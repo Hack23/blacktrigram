@@ -1171,7 +1171,7 @@ const createFallbackTexture = (): THREE.CanvasTexture =&gt; {
       needsUpdate: true,
       wrapS: 1000, // THREE.RepeatWrapping value
       wrapT: 1000,
-      repeat: { <span class="fstat-no" title="function not covered" >set: () =&gt; {</span>} },
+      repeat: { <span class="fstat-no" title="function not covered" >set: ()</span> =&gt; {} },
       uuid: "mock-fabric-texture",
       isTexture: true,
     };
@@ -1219,7 +1219,7 @@ export const generateFabricColorMap = (
   const threadWidth = <span class="cstat-no" title="statement not covered" >resolution / weaveDensity;</span>
 &nbsp;
   // Horizontal threads (weft)
-<span class="cstat-no" title="statement not covered" >  for (let y = <span class="cstat-no" title="statement not covered" >0; y</span> &lt; weaveDensity; y++) {</span>
+<span class="cstat-no" title="statement not covered" >  for (let y = <span class="cstat-no" title="statement not covered" >0;</span> y &lt; weaveDensity; y++) {</span>
     const yPos = <span class="cstat-no" title="statement not covered" >y * threadWidth;</span>
     const <span class="cstat-no" title="statement not covered" >variation = (seededRandom(y * 17) - 0.5) * threadVariation * 255;</span>
 &nbsp;
@@ -1230,7 +1230,7 @@ export const generateFabricColorMap = (
 <span class="cstat-no" title="statement not covered" >    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;</span>
 &nbsp;
     // Draw thread with slight offset pattern
-<span class="cstat-no" title="statement not covered" >    for (let x = <span class="cstat-no" title="statement not covered" >0; x</span> &lt; weaveDensity; x++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let x = <span class="cstat-no" title="statement not covered" >0;</span> x &lt; weaveDensity; x++) {</span>
       const xPos = <span class="cstat-no" title="statement not covered" >x * threadWidth;</span>
       // Alternating over/under pattern
 <span class="cstat-no" title="statement not covered" >      if ((x + y) % 2 === 0) {</span>
@@ -1240,7 +1240,7 @@ export const generateFabricColorMap = (
   }
 &nbsp;
   // Vertical threads (warp)
-<span class="cstat-no" title="statement not covered" >  for (let x = <span class="cstat-no" title="statement not covered" >0; x</span> &lt; weaveDensity; x++) {</span>
+<span class="cstat-no" title="statement not covered" >  for (let x = <span class="cstat-no" title="statement not covered" >0;</span> x &lt; weaveDensity; x++) {</span>
     const xPos = <span class="cstat-no" title="statement not covered" >x * threadWidth;</span>
     const <span class="cstat-no" title="statement not covered" >variation = (seededRandom(x * 31) - 0.5) * threadVariation * 255;</span>
 &nbsp;
@@ -1250,7 +1250,7 @@ export const generateFabricColorMap = (
 &nbsp;
 <span class="cstat-no" title="statement not covered" >    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >    for (let y = <span class="cstat-no" title="statement not covered" >0; y</span> &lt; weaveDensity; y++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let y = <span class="cstat-no" title="statement not covered" >0;</span> y &lt; weaveDensity; y++) {</span>
       const yPos = <span class="cstat-no" title="statement not covered" >y * threadWidth;</span>
       // Opposite pattern for weave effect
 <span class="cstat-no" title="statement not covered" >      if ((x + y) % 2 === 1) {</span>
@@ -1305,8 +1305,8 @@ export const generateFabricNormalMap = (
   const threadWidth = <span class="cstat-no" title="statement not covered" >resolution / weaveDensity;</span>
 &nbsp;
   // Create normal variations for weave pattern
-<span class="cstat-no" title="statement not covered" >  for (let y = <span class="cstat-no" title="statement not covered" >0; y</span> &lt; weaveDensity; y++) {</span>
-<span class="cstat-no" title="statement not covered" >    for (let x = <span class="cstat-no" title="statement not covered" >0; x</span> &lt; weaveDensity; x++) {</span>
+<span class="cstat-no" title="statement not covered" >  for (let y = <span class="cstat-no" title="statement not covered" >0;</span> y &lt; weaveDensity; y++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let x = <span class="cstat-no" title="statement not covered" >0;</span> x &lt; weaveDensity; x++) {</span>
       const xPos = <span class="cstat-no" title="statement not covered" >x * threadWidth;</span>
       const yPos = <span class="cstat-no" title="statement not covered" >y * threadWidth;</span>
 &nbsp;
@@ -1375,8 +1375,8 @@ export const generateFabricRoughnessMap = (
   const threadWidth = <span class="cstat-no" title="statement not covered" >resolution / weaveDensity;</span>
 &nbsp;
   // Create roughness variation for weave pattern
-<span class="cstat-no" title="statement not covered" >  for (let y = <span class="cstat-no" title="statement not covered" >0; y</span> &lt; weaveDensity; y++) {</span>
-<span class="cstat-no" title="statement not covered" >    for (let x = <span class="cstat-no" title="statement not covered" >0; x</span> &lt; weaveDensity; x++) {</span>
+<span class="cstat-no" title="statement not covered" >  for (let y = <span class="cstat-no" title="statement not covered" >0;</span> y &lt; weaveDensity; y++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let x = <span class="cstat-no" title="statement not covered" >0;</span> x &lt; weaveDensity; x++) {</span>
       const xPos = <span class="cstat-no" title="statement not covered" >x * threadWidth;</span>
       const yPos = <span class="cstat-no" title="statement not covered" >y * threadWidth;</span>
 &nbsp;
@@ -1505,8 +1505,8 @@ export default generateFabricTextureSet;
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.930Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.974Z
             </div>
         <script src="../prettify.js"></script>
         <script>

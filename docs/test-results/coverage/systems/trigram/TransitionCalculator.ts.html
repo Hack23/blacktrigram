@@ -48,9 +48,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">85.71% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>12/14</span>
+                <span class='fraction'>0/14</span>
             </div>
         
             
@@ -693,7 +693,7 @@ import { TrigramTransitionCost, TrigramTransitionRule } from "./types";
  * @korean 자세전환계산기
  */
 export class TransitionCalculator {
-<span class="fstat-no" title="function not covered" >  private c</span>alculateBaseCost(
+  private <span class="fstat-no" title="function not covered" >calculateBaseCost(</span>
     from: TrigramStance,
     to: TrigramStance
   ): TrigramTransitionCost {
@@ -737,7 +737,7 @@ export class TransitionCalculator {
    *
    * @korean 자세전환비용계산
    */
-  static calculateCost(
+<span class="fstat-no" title="function not covered" >  st</span>atic calculateCost(
     from: TrigramStance,
     to: TrigramStance
   ): TrigramTransitionCost {
@@ -762,7 +762,7 @@ export class TransitionCalculator {
   /**
    * Check if a transition is valid for a player
    */
-  static canTransition(
+<span class="fstat-no" title="function not covered" >  st</span>atic canTransition(
     from: TrigramStance,
     to: TrigramStance,
     player: PlayerState
@@ -774,7 +774,7 @@ export class TransitionCalculator {
   /**
    * Check if transition is valid based on player state
    */
-  static isTransitionValid(
+<span class="fstat-no" title="function not covered" >  st</span>atic isTransitionValid(
     from: TrigramStance,
     to: TrigramStance,
     player: PlayerState
@@ -785,7 +785,7 @@ export class TransitionCalculator {
   /**
    * Get Ki cost for transition
    */
-  static getKiCost(
+<span class="fstat-no" title="function not covered" >  st</span>atic getKiCost(
     from: TrigramStance,
     to: TrigramStance,
     _player: PlayerState
@@ -796,7 +796,7 @@ export class TransitionCalculator {
   /**
    * Get Stamina cost for transition
    */
-  static getStaminaCost(
+<span class="fstat-no" title="function not covered" >  st</span>atic getStaminaCost(
     from: TrigramStance,
     to: TrigramStance,
     _player: PlayerState
@@ -807,7 +807,7 @@ export class TransitionCalculator {
   /**
    * Get transition time
    */
-  static getTransitionTime(
+<span class="fstat-no" title="function not covered" >  st</span>atic getTransitionTime(
     from: TrigramStance,
     to: TrigramStance,
     _player: PlayerState
@@ -829,7 +829,7 @@ export class TransitionCalculator {
    *
    * @korean 인접도수정자
    */
-  private static getAdjacencyModifier(
+<span class="fstat-no" title="function not covered" >  private static g</span>etAdjacencyModifier(
     from: TrigramStance,
     to: TrigramStance
   ): number {
@@ -870,7 +870,7 @@ export class TransitionCalculator {
    *
    * @korean 최단전환경로
    */
-  static getTransitionPath(
+<span class="fstat-no" title="function not covered" >  st</span>atic getTransitionPath(
     from: TrigramStance,
     to: TrigramStance
   ): TrigramStance[] {
@@ -894,7 +894,7 @@ export class TransitionCalculator {
    *
    * @korean 전환유형가져오기
    */
-  static getTransitionType(
+<span class="fstat-no" title="function not covered" >  st</span>atic getTransitionType(
     from: TrigramStance,
     to: TrigramStance
   ): StanceTransitionType {
@@ -914,21 +914,21 @@ export class TransitionCalculator {
    *
    * @korean 자세거리계산
    */
-  static getStanceDistance(from: TrigramStance, to: TrigramStance): number {
+<span class="fstat-no" title="function not covered" >  st</span>atic getStanceDistance(from: TrigramStance, to: TrigramStance): number {
 <span class="cstat-no" title="statement not covered" >    return calculateStanceDistance(from, to);</span>
   }
 &nbsp;
   /**
    * Calculate total cost for a transition path
    */
-  static calculatePathCost(path: TrigramStance[]): TrigramTransitionCost {
+<span class="fstat-no" title="function not covered" >  st</span>atic calculatePathCost(path: TrigramStance[]): TrigramTransitionCost {
 <span class="cstat-no" title="statement not covered" >    if (path.length &lt;= 1) {</span>
 <span class="cstat-no" title="statement not covered" >      return { ki: 0, stamina: 0, timeMilliseconds: 0 }; // Fix: Use timeMilliseconds</span>
     }
 &nbsp;
     const totalCost = <span class="cstat-no" title="statement not covered" >{ ki: 0, stamina: 0, timeMilliseconds: 0 };</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; path.length - 1; i++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; path.length - 1; i++) {</span>
       const stepCost = <span class="cstat-no" title="statement not covered" >this.calculateCost(path[i], path[i + 1]);</span>
 <span class="cstat-no" title="statement not covered" >      totalCost.ki += stepCost.ki;</span>
 <span class="cstat-no" title="statement not covered" >      totalCost.stamina += stepCost.stamina;</span>
@@ -941,7 +941,7 @@ export class TransitionCalculator {
   /**
    * Get all valid transitions from a stance
    */
-  static getValidTransitions(
+<span class="fstat-no" title="function not covered" >  st</span>atic getValidTransitions(
     from: TrigramStance,
     player: PlayerState
   ): TrigramTransitionRule[] {
@@ -974,8 +974,8 @@ export class TransitionCalculator {
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

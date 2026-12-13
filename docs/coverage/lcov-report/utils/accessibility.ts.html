@@ -1633,9 +1633,9 @@ let liveRegionInstance: HTMLElement | null = null;
 export function <span class="fstat-no" title="function not covered" >announceToScreenReader(</span>
   announcement: ScreenReaderAnnouncement,
 ): void {
-  const { message, politeness = <span class="branch-0 cbranch-no" title="branch not covered" >"polite", d</span>elay = <span class="branch-0 cbranch-no" title="branch not covered" >0 } = <span class="cstat-no" title="statement not covered" >a</span>nnouncement;</span>
+  const { message, politeness = <span class="branch-0 cbranch-no" title="branch not covered" >"polite",</span> delay = <span class="branch-0 cbranch-no" title="branch not covered" >0 </span>} = <span class="cstat-no" title="statement not covered" >announcement;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  setTimeout(()</span> =&gt; {</span>
     // Create or get existing live region
 <span class="cstat-no" title="statement not covered" >    if (!liveRegionInstance) {</span>
 <span class="cstat-no" title="statement not covered" >      liveRegionInstance = document.createElement("div");</span>
@@ -1661,7 +1661,7 @@ export function <span class="fstat-no" title="function not covered" >announceToS
 <span class="cstat-no" title="statement not covered" >    liveRegionInstance.textContent = message;</span>
 &nbsp;
     // Clear message after 3 seconds
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      if (liveRegionInstance) {</span>
 <span class="cstat-no" title="statement not covered" >        liveRegionInstance.textContent = "";</span>
       }
@@ -1694,8 +1694,8 @@ export function <span class="fstat-no" title="function not covered" >cleanupScre
  * }, []);
  * ```
  */
-export function <span class="fstat-no" title="function not covered" >trapFocus(c</span>ontainer: HTMLElement | null): () =&gt; void {
-<span class="cstat-no" title="statement not covered" >  if (!container) <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >return () =&gt; {</span>};</span></span>
+export function <span class="fstat-no" title="function not covered" >trapFocus(</span>container: HTMLElement | null): () =&gt; void {
+<span class="cstat-no" title="statement not covered" >  if (!container) <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >return ()</span> =&gt; {};</span></span>
 &nbsp;
   const focusableElements = <span class="cstat-no" title="statement not covered" >getFocusableElements(container);</span>
   const firstElement = <span class="cstat-no" title="statement not covered" >focusableElements[0];</span>
@@ -1725,7 +1725,7 @@ export function <span class="fstat-no" title="function not covered" >trapFocus(c
 <span class="cstat-no" title="statement not covered" >  firstElement?.focus();</span>
 &nbsp;
   // Return cleanup function
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  return () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  return ()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >    container.removeEventListener("keydown", handleKeyDown);</span>
   };
 }
@@ -1736,7 +1736,7 @@ export function <span class="fstat-no" title="function not covered" >trapFocus(c
  * @param container - Container element
  * @returns Array of focusable elements
  */
-export function <span class="fstat-no" title="function not covered" >getFocusableElements(c</span>ontainer: HTMLElement): HTMLElement[] {
+export function <span class="fstat-no" title="function not covered" >getFocusableElements(</span>container: HTMLElement): HTMLElement[] {
   const selector = <span class="cstat-no" title="statement not covered" >[</span>
     "a[href]",
     "button:not([disabled])",
@@ -1896,7 +1896,7 @@ export function createAriaAttributes(
  * @param element - Element to check
  * @returns Whether element is visible
  */
-export function <span class="fstat-no" title="function not covered" >isElementVisible(e</span>lement: HTMLElement | null): boolean {
+export function <span class="fstat-no" title="function not covered" >isElementVisible(</span>element: HTMLElement | null): boolean {
 <span class="cstat-no" title="statement not covered" >  if (!element) <span class="cstat-no" title="statement not covered" >return false;</span></span>
 &nbsp;
   const style = <span class="cstat-no" title="statement not covered" >window.getComputedStyle(element);</span>
@@ -1914,7 +1914,7 @@ export function <span class="fstat-no" title="function not covered" >isElementVi
  *
  * @param container - Form container
  */
-export function <span class="fstat-no" title="function not covered" >focusFirstError(c</span>ontainer: HTMLElement): void {
+export function <span class="fstat-no" title="function not covered" >focusFirstError(</span>container: HTMLElement): void {
   const errorElements = <span class="cstat-no" title="statement not covered" >container.querySelectorAll&lt;HTMLElement&gt;(</span>
     '[aria-invalid="true"]',
   );
@@ -2009,8 +2009,8 @@ export function createSkipLink(targetId: string): {
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.930Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.974Z
             </div>
         <script src="../prettify.js"></script>
         <script>

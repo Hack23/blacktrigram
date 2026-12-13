@@ -628,7 +628,7 @@ import { KOREAN_COLORS } from "../types/constants/colors";
 /**
  * Convert RGB components to hex color
  */
-export function <span class="fstat-no" title="function not covered" >rgbToHex(r</span>: number, g: number, b: number): number {
+export function <span class="fstat-no" title="function not covered" >rgbToHex(</span>r: number, g: number, b: number): number {
 <span class="cstat-no" title="statement not covered" >  return ((r &amp; 0xff) &lt;&lt; 16) | ((g &amp; 0xff) &lt;&lt; 8) | (b &amp; 0xff);</span>
 }
 &nbsp;
@@ -646,7 +646,7 @@ export function hexToRgb(hex: number): { r: number; g: number; b: number } {
 /**
  * Darken a color by a specified amount
  */
-export function <span class="fstat-no" title="function not covered" >darkenColor(c</span>olor: number, amount: number = <span class="branch-0 cbranch-no" title="branch not covered" >0.1): number {</span>
+export function <span class="fstat-no" title="function not covered" >darkenColor(</span>color: number, amount: number = <span class="branch-0 cbranch-no" title="branch not covered" >0.1): number {</span>
   const { r, g, b } = <span class="cstat-no" title="statement not covered" >hexToRgb(color);</span>
   const factor = <span class="cstat-no" title="statement not covered" >Math.max(0, 1 - amount);</span>
 &nbsp;
@@ -660,7 +660,7 @@ export function <span class="fstat-no" title="function not covered" >darkenColor
 /**
  * Lighten a color by a specified amount
  */
-export function <span class="fstat-no" title="function not covered" >lightenColor(c</span>olor: number, amount: number = <span class="branch-0 cbranch-no" title="branch not covered" >0.1): number {</span>
+export function <span class="fstat-no" title="function not covered" >lightenColor(</span>color: number, amount: number = <span class="branch-0 cbranch-no" title="branch not covered" >0.1): number {</span>
   const { r, g, b } = <span class="cstat-no" title="statement not covered" >hexToRgb(color);</span>
   const factor = <span class="cstat-no" title="statement not covered" >Math.min(1, amount);</span>
 &nbsp;
@@ -674,7 +674,7 @@ export function <span class="fstat-no" title="function not covered" >lightenColo
 /**
  * Get archetype colors
  */
-export function <span class="fstat-no" title="function not covered" >getArchetypeColors(a</span>rchetype: PlayerArchetype): {
+export function <span class="fstat-no" title="function not covered" >getArchetypeColors(</span>archetype: PlayerArchetype): {
   primary: number;
   secondary: number;
 } {
@@ -733,14 +733,14 @@ export function <span class="fstat-no" title="function not covered" >interpolate
 /**
  * Get color with alpha
  */
-export function <span class="fstat-no" title="function not covered" >getColorWithAlpha(c</span>olor: number, alpha: number): number {
+export function <span class="fstat-no" title="function not covered" >getColorWithAlpha(</span>color: number, alpha: number): number {
 <span class="cstat-no" title="statement not covered" >  return (Math.floor(alpha * 255) &lt;&lt; 24) | color;</span>
 }
 &nbsp;
 /**
  * Get contrast color (black or white) for given background
  */
-export function <span class="fstat-no" title="function not covered" >getContrastColor(b</span>ackgroundColor: number): number {
+export function <span class="fstat-no" title="function not covered" >getContrastColor(</span>backgroundColor: number): number {
   const { r, g, b } = <span class="cstat-no" title="statement not covered" >hexToRgb(backgroundColor);</span>
   const <span class="cstat-no" title="statement not covered" >luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;</span>
 <span class="cstat-no" title="statement not covered" >  return luminance &gt; 0.5</span>
@@ -751,7 +751,7 @@ export function <span class="fstat-no" title="function not covered" >getContrast
 /**
  * Get color based on health percentage
  */
-export function <span class="fstat-no" title="function not covered" >getHealthColor(h</span>ealthPercentage: number): number {
+export function <span class="fstat-no" title="function not covered" >getHealthColor(</span>healthPercentage: number): number {
 <span class="cstat-no" title="statement not covered" >  if (healthPercentage &gt; 0.6) {</span>
 <span class="cstat-no" title="statement not covered" >    return KOREAN_COLORS.POSITIVE_GREEN;</span>
   } else <span class="cstat-no" title="statement not covered" >if (healthPercentage &gt; 0.3) {</span>
@@ -858,7 +858,7 @@ export function getArchetypeSkinTone(archetype: PlayerArchetype): number {
  *
  * @korean 원형시각속성
  */
-export function <span class="fstat-no" title="function not covered" >getArchetypeVisualProperties(a</span>rchetype: PlayerArchetype): {
+export function <span class="fstat-no" title="function not covered" >getArchetypeVisualProperties(</span>archetype: PlayerArchetype): {
   readonly primary: number;
   readonly secondary: number;
   readonly skinTone: number;
@@ -902,8 +902,8 @@ export function <span class="fstat-no" title="function not covered" >getArchetyp
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../prettify.js"></script>
         <script>

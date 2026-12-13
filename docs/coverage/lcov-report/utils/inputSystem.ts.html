@@ -2024,25 +2024,25 @@ export function usePlayerMovement(
         case "w":
         case "arrowup":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.up = true;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, up: true }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, up: true })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          event.preventDefault();</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
         case "s":
         case "arrowdown":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.down = true;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, down: true }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, down: true })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          event.preventDefault();</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
         case "a":
         case "arrowleft":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.left = true;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, left: true }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, left: true })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          event.preventDefault();</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
         case "d":
         case "arrowright":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.right = true;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, right: true }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, right: true })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          event.preventDefault();</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
       }
@@ -2063,22 +2063,22 @@ export function usePlayerMovement(
         case "w":
         case "arrowup":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.up = false;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, up: false }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, up: false })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
         case "s":
         case "arrowdown":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.down = false;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, down: false }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, down: false })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
         case "a":
         case "arrowleft":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.left = false;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, left: false }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, left: false })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
         case "d":
         case "arrowright":
 <span class="cstat-no" title="statement not covered" >          keyStateRef.current.right = false;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, right: false }))</span>;</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setKeyState((p</span>rev) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...prev, right: false })</span>);</span>
 <span class="cstat-no" title="statement not covered" >          break;</span>
       }
     },
@@ -2263,10 +2263,10 @@ export function usePlayerMovement(
 &nbsp;
   // Start animation loop when movement begins
   useEffect(() =&gt; {
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (isMoving &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!animationFrameId.current) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (isMoving &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!animationFrameId.current)</span> {
 <span class="cstat-no" title="statement not covered" >      lastUpdateTime.current = performance.now();</span>
       // Use ref to avoid dependency on updatePosition callback
-<span class="cstat-no" title="statement not covered" >      animationFrameId.current = <span class="fstat-no" title="function not covered" >requestAnimationFrame(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" >      animationFrameId.current = <span class="fstat-no" title="function not covered" >requestAnimationFrame(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        updatePositionRef.current?.();</span>
       });
     } else <span class="missing-if-branch" title="if path not taken" >I</span>if (!isMoving &amp;&amp; animationFrameId.current) {
@@ -2315,16 +2315,16 @@ export class InputSystem {
   private actionCallbacks = <span class="cstat-no" title="statement not covered" >new Map&lt;string, (() =&gt; void)[]&gt;();</span>
   private isEnabled = <span class="cstat-no" title="statement not covered" >true;</span>
 &nbsp;
-<span class="fstat-no" title="function not covered" >  constructor() {</span>
+<span class="fstat-no" title="function not covered" >  co</span>nstructor() {
 <span class="cstat-no" title="statement not covered" >    this.setupEventListeners();</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  private s</span>etupEventListeners() {
+  private <span class="fstat-no" title="function not covered" >se</span>tupEventListeners() {
 <span class="cstat-no" title="statement not covered" >    window.addEventListener("keydown", this.handleKeyDown.bind(this));</span>
 <span class="cstat-no" title="statement not covered" >    window.addEventListener("keyup", this.handleKeyUp.bind(this));</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  private h</span>andleKeyDown(event: KeyboardEvent) {
+  private <span class="fstat-no" title="function not covered" >ha</span>ndleKeyDown(event: KeyboardEvent) {
 <span class="cstat-no" title="statement not covered" >    if (!this.isEnabled) <span class="cstat-no" title="statement not covered" >return;</span></span>
 &nbsp;
     const key = <span class="cstat-no" title="statement not covered" >event.key;</span>
@@ -2332,7 +2332,7 @@ export class InputSystem {
 <span class="cstat-no" title="statement not covered" >    this.triggerAction("keydown");</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  private h</span>andleKeyUp(event: KeyboardEvent) {
+  private <span class="fstat-no" title="function not covered" >ha</span>ndleKeyUp(event: KeyboardEvent) {
 <span class="cstat-no" title="statement not covered" >    if (!this.isEnabled) <span class="cstat-no" title="statement not covered" >return;</span></span>
 &nbsp;
     const key = <span class="cstat-no" title="statement not covered" >event.key;</span>
@@ -2340,7 +2340,7 @@ export class InputSystem {
 <span class="cstat-no" title="statement not covered" >    this.triggerAction("keyup");</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  registerAction(a</span>ction: string, callback: () =&gt; void) {
+<span class="fstat-no" title="function not covered" >  re</span>gisterAction(action: string, callback: () =&gt; void) {
 <span class="cstat-no" title="statement not covered" >    if (!this.actionCallbacks.has(action)) {</span>
 <span class="cstat-no" title="statement not covered" >      this.actionCallbacks.set(action, []);</span>
     }
@@ -2350,7 +2350,7 @@ export class InputSystem {
     }
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  unregisterAction(a</span>ction: string, callback?: () =&gt; void) {
+<span class="fstat-no" title="function not covered" >  un</span>registerAction(action: string, callback?: () =&gt; void) {
 <span class="cstat-no" title="statement not covered" >    if (!this.actionCallbacks.has(action)) <span class="cstat-no" title="statement not covered" >return;</span></span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >    if (callback) {</span>
@@ -2366,30 +2366,30 @@ export class InputSystem {
     }
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  clearActions() {</span>
+<span class="fstat-no" title="function not covered" >  cl</span>earActions() {
 <span class="cstat-no" title="statement not covered" >    this.actionCallbacks.clear();</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  isActionActive(a</span>ction: string): boolean {
+<span class="fstat-no" title="function not covered" >  is</span>ActionActive(action: string): boolean {
 <span class="cstat-no" title="statement not covered" >    return this.actionCallbacks.has(action);</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  enable() {</span>
+<span class="fstat-no" title="function not covered" >  en</span>able() {
 <span class="cstat-no" title="statement not covered" >    this.isEnabled = true;</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  disable() {</span>
+<span class="fstat-no" title="function not covered" >  di</span>sable() {
 <span class="cstat-no" title="statement not covered" >    this.isEnabled = false;</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  private t</span>riggerAction(action: string) {
+  private <span class="fstat-no" title="function not covered" >tr</span>iggerAction(action: string) {
     const callbacks = <span class="cstat-no" title="statement not covered" >this.actionCallbacks.get(action);</span>
 <span class="cstat-no" title="statement not covered" >    if (callbacks) {</span>
 <span class="cstat-no" title="statement not covered" >      callbacks.<span class="fstat-no" title="function not covered" >forEach((c</span>allback) =&gt; <span class="cstat-no" title="statement not covered" >callback())</span>;</span>
     }
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  destroy() {</span>
+<span class="fstat-no" title="function not covered" >  de</span>stroy() {
 <span class="cstat-no" title="statement not covered" >    window.removeEventListener("keydown", this.handleKeyDown.bind(this));</span>
 <span class="cstat-no" title="statement not covered" >    window.removeEventListener("keyup", this.handleKeyUp.bind(this));</span>
 <span class="cstat-no" title="statement not covered" >    this.clearActions();</span>
@@ -2399,7 +2399,7 @@ export class InputSystem {
 /**
  * Get stance from keyboard input
  */
-export function <span class="fstat-no" title="function not covered" >getStanceFromKey(k</span>ey: string): TrigramStance | null {
+export function <span class="fstat-no" title="function not covered" >getStanceFromKey(</span>key: string): TrigramStance | null {
   const stanceKey = <span class="cstat-no" title="statement not covered" >key as keyof typeof COMBAT_CONTROLS.stanceControls;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  if (stanceKey in COMBAT_CONTROLS.stanceControls) {</span>
@@ -2412,7 +2412,7 @@ export function <span class="fstat-no" title="function not covered" >getStanceFr
 /**
  * Process combat input and return structured combat data
  */
-export function <span class="fstat-no" title="function not covered" >processCombatInput(e</span>vent: KeyboardEvent): CombatInput | null {
+export function <span class="fstat-no" title="function not covered" >processCombatInput(</span>event: KeyboardEvent): CombatInput | null {
   const key = <span class="cstat-no" title="statement not covered" >event.key;</span>
   const timestamp = <span class="cstat-no" title="statement not covered" >performance.now();</span>
 &nbsp;
@@ -2445,7 +2445,7 @@ export function <span class="fstat-no" title="function not covered" >processComb
 /**
  * Hook for combat input handling
  */
-export function <span class="fstat-no" title="function not covered" >useCombatInput(o</span>nCombatInput: (input: CombatInput) =&gt; void) {
+export function <span class="fstat-no" title="function not covered" >useCombatInput(</span>onCombatInput: (input: CombatInput) =&gt; void) {
   const isEnabled = <span class="cstat-no" title="statement not covered" >useRef&lt;boolean&gt;(true);</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  useEffect(() =&gt; {</span></span>
@@ -2459,14 +2459,14 @@ export function <span class="fstat-no" title="function not covered" >useCombatIn
     };
 &nbsp;
 <span class="cstat-no" title="statement not covered" >    window.addEventListener("keydown", handleKeyDown);</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    return () =&gt; <span class="cstat-no" title="statement not covered" >w</span>indow.removeEventListener("keydown", handleKeyDown);</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    return ()</span> =&gt; <span class="cstat-no" title="statement not covered" >window.removeEventListener("keydown", handleKeyDown);</span></span>
   }, [onCombatInput]);
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  return {</span>
-<span class="fstat-no" title="function not covered" >    enable: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    enable: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      isEnabled.current = true;</span>
     },
-<span class="fstat-no" title="function not covered" >    disable: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    disable: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      isEnabled.current = false;</span>
     },
   };
@@ -2477,8 +2477,8 @@ export function <span class="fstat-no" title="function not covered" >useCombatIn
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.930Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.974Z
             </div>
         <script src="../prettify.js"></script>
         <script>

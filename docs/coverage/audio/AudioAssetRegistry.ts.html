@@ -3388,7 +3388,7 @@ export class AudioAssetRegistry {
     this.music[id] = track;
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  public r</span>egisterVoice(id: VoiceLineId, voice: VoiceLine): void {
+  public <span class="fstat-no" title="function not covered" >re</span>gisterVoice(id: VoiceLineId, voice: VoiceLine): void {
 <span class="cstat-no" title="statement not covered" >    this.voiceMap.set(id, voice);</span>
 <span class="cstat-no" title="statement not covered" >    this.voice[id] = voice;</span>
   }
@@ -3401,11 +3401,11 @@ export class AudioAssetRegistry {
     return this.musicMap.get(id);
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  public g</span>etVoice(id: VoiceLineId): VoiceLine | undefined {
+  public <span class="fstat-no" title="function not covered" >ge</span>tVoice(id: VoiceLineId): VoiceLine | undefined {
 <span class="cstat-no" title="statement not covered" >    return this.voiceMap.get(id);</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  public g</span>etAll(): IAudioAssetRegistry {
+  public <span class="fstat-no" title="function not covered" >getAll(): IAudioAssetRegistry {</span>
 <span class="cstat-no" title="statement not covered" >    return {</span>
       sfx: this.sfx,
       music: this.music,
@@ -3541,14 +3541,14 @@ export class AudioAssetRegistry {
   ] as unknown as ReadonlyArray&lt;[MusicTrackId, MusicTrack]&gt;);
 &nbsp;
   // Fix: Remove unused destructured variables
-<span class="fstat-no" title="function not covered" >  public l</span>oadSoundEffects(): void {
+  public <span class="fstat-no" title="function not covered" >loadSoundEffects(): void {</span>
     // Process sound effects without unused variables
 <span class="cstat-no" title="statement not covered" >    this.soundEffects.<span class="fstat-no" title="function not covered" >forEach((e</span>ffect) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      console.log(`Loading sound effect: ${effect.id}`);</span>
     });
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  public l</span>oadMusicTracks(): void {
+  public <span class="fstat-no" title="function not covered" >loadMusicTracks(): void {</span>
     // Process music tracks without unused variables
 <span class="cstat-no" title="statement not covered" >    this.musicTracks.<span class="fstat-no" title="function not covered" >forEach((t</span>rack) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      console.log(`Loading music track: ${track.id}`);</span>
@@ -3556,7 +3556,7 @@ export class AudioAssetRegistry {
   }
 &nbsp;
   // Fix: Remove Map.find usage - Maps don't have find method
-<span class="fstat-no" title="function not covered" >  public f</span>indSoundEffectByName(name: string): SoundEffect | undefined {
+  public <span class="fstat-no" title="function not covered" >fi</span>ndSoundEffectByName(name: string): SoundEffect | undefined {
 <span class="cstat-no" title="statement not covered" >    for (const [, effect] of this.soundEffects) {</span>
 <span class="cstat-no" title="statement not covered" >      if (effect.name === name) {</span>
 <span class="cstat-no" title="statement not covered" >        return effect;</span>
@@ -3565,7 +3565,7 @@ export class AudioAssetRegistry {
 <span class="cstat-no" title="statement not covered" >    return undefined;</span>
   }
 &nbsp;
-<span class="fstat-no" title="function not covered" >  public f</span>indMusicTrackByName(name: string): MusicTrack | undefined {
+  public <span class="fstat-no" title="function not covered" >fi</span>ndMusicTrackByName(name: string): MusicTrack | undefined {
 <span class="cstat-no" title="statement not covered" >    for (const [, track] of this.musicTracks) {</span>
 <span class="cstat-no" title="statement not covered" >      if (track.name === name) {</span>
 <span class="cstat-no" title="statement not covered" >        return track;</span>
@@ -3575,17 +3575,17 @@ export class AudioAssetRegistry {
   }
 &nbsp;
   // Fix: Add getSoundEffect method
-<span class="fstat-no" title="function not covered" >  public g</span>etSoundEffect(id: SoundEffectId): SoundEffect | undefined {
+  public <span class="fstat-no" title="function not covered" >ge</span>tSoundEffect(id: SoundEffectId): SoundEffect | undefined {
 <span class="cstat-no" title="statement not covered" >    return this.soundEffects.get(id);</span>
   }
 &nbsp;
   // Fix: Add getMusicTrack method
-<span class="fstat-no" title="function not covered" >  public g</span>etMusicTrack(id: MusicTrackId): MusicTrack | undefined {
+  public <span class="fstat-no" title="function not covered" >ge</span>tMusicTrack(id: MusicTrackId): MusicTrack | undefined {
 <span class="cstat-no" title="statement not covered" >    return this.musicTracks.get(id);</span>
   }
 &nbsp;
   // Fix: Remove unused lightHitEffect and use string for name
-<span class="fstat-no" title="function not covered" >  public g</span>etPlaceholderEffect(): SoundEffect {
+  public <span class="fstat-no" title="function not covered" >getPlaceholderEffect(): SoundEffect {</span>
 <span class="cstat-no" title="statement not covered" >    return {</span>
       id: "placeholder_hit",
       name: "Placeholder Hit", // Fix: Use string instead of KoreanText object
@@ -3600,7 +3600,7 @@ export class AudioAssetRegistry {
   }
 &nbsp;
   // Add missing loadAssets method
-  public async <span class="fstat-no" title="function not covered" >loadAssets(): Promise&lt;void&gt; {</span>
+<span class="fstat-no" title="function not covered" >  public async l</span>oadAssets(): Promise&lt;void&gt; {
 <span class="cstat-no" title="statement not covered" >    console.log("Loading audio assets...");</span>
     // Implementation would preload audio files
   }
@@ -3760,7 +3760,7 @@ export class AudioAssetRegistry {
    * Get all registered asset groups
    * @returns Array of all asset groups
    */
-<span class="fstat-no" title="function not covered" >  public g</span>etAllAssetGroups(): readonly AssetGroup[] {
+  public <span class="fstat-no" title="function not covered" >getAllAssetGroups(): readonly AssetGroup[] {</span>
 <span class="cstat-no" title="statement not covered" >    return Array.from(this.assetGroups.values());</span>
   }
 &nbsp;
@@ -3800,7 +3800,7 @@ export class AudioAssetRegistry {
    * Create a manifest for efficient asset registration
    * @returns Audio asset manifest with version, total assets, size estimates, groups, and all assets
    */
-<span class="fstat-no" title="function not covered" >  public c</span>reateManifest(): AudioAssetManifest {
+  public <span class="fstat-no" title="function not covered" >createManifest(): AudioAssetManifest {</span>
     const allAssets: Record&lt;string, EnhancedAudioAsset&gt; = <span class="cstat-no" title="statement not covered" >{};</span>
 &nbsp;
     // Add SFX assets
@@ -3851,8 +3851,8 @@ export default audioAssetRegistry;
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../prettify.js"></script>
         <script>

@@ -937,7 +937,7 @@ export function useCombatAttackMovement(
     const wasAttacking = player1WasAttackingRef.current;
     player1WasAttackingRef.current = player1Attacking;
 &nbsp;
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (player1Attacking &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >player1AnimationType &amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!</span>wasAttacking) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (player1Attacking &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >player1AnimationType </span>&amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!wasAttacking)</span> {
 <span class="cstat-no" title="statement not covered" >      player1AttackStartTimeRef.current = Date.now();</span>
 &nbsp;
       const direction = <span class="cstat-no" title="statement not covered" >calculateAttackDirection(</span>
@@ -957,7 +957,7 @@ export function useCombatAttackMovement(
 &nbsp;
       let animationFrameId: number;
 &nbsp;
-      const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >updatePosition = () =&gt; {</span></span>
+      const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >updatePosition = ()</span> =&gt; {</span>
         const elapsed = <span class="cstat-no" title="statement not covered" >Date.now() - (player1AttackStartTimeRef.current ?? 0);</span>
         const movementResult = <span class="cstat-no" title="statement not covered" >player1MovementResultRef.current;</span>
 &nbsp;
@@ -1005,7 +1005,7 @@ export function useCombatAttackMovement(
 &nbsp;
 <span class="cstat-no" title="statement not covered" >      animationFrameId = requestAnimationFrame(updatePosition);</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      return () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      return ()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        if (animationFrameId) {</span>
 <span class="cstat-no" title="statement not covered" >          cancelAnimationFrame(animationFrameId);</span>
         }
@@ -1029,7 +1029,7 @@ export function useCombatAttackMovement(
     const wasAttacking = player2WasAttackingRef.current;
     player2WasAttackingRef.current = player2Attacking;
 &nbsp;
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (player2Attacking &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >player2AnimationType &amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!</span>wasAttacking) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (player2Attacking &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >player2AnimationType </span>&amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!wasAttacking)</span> {
 <span class="cstat-no" title="statement not covered" >      player2AttackStartTimeRef.current = Date.now();</span>
 &nbsp;
       const direction = <span class="cstat-no" title="statement not covered" >calculateAttackDirection(</span>
@@ -1049,7 +1049,7 @@ export function useCombatAttackMovement(
 &nbsp;
       let animationFrameId: number;
 &nbsp;
-      const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >updatePosition = () =&gt; {</span></span>
+      const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >updatePosition = ()</span> =&gt; {</span>
         const elapsed = <span class="cstat-no" title="statement not covered" >Date.now() - (player2AttackStartTimeRef.current ?? 0);</span>
         const movementResult = <span class="cstat-no" title="statement not covered" >player2MovementResultRef.current;</span>
 &nbsp;
@@ -1097,7 +1097,7 @@ export function useCombatAttackMovement(
 &nbsp;
 <span class="cstat-no" title="statement not covered" >      animationFrameId = requestAnimationFrame(updatePosition);</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      return () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      return ()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        if (animationFrameId) {</span>
 <span class="cstat-no" title="statement not covered" >          cancelAnimationFrame(animationFrameId);</span>
         }
@@ -1130,8 +1130,8 @@ export function useCombatAttackMovement(
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

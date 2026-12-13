@@ -1050,7 +1050,7 @@ const BackgroundParticles3D: React.FC&lt;{ color: number }&gt; = ({ color }) =&g
     const attr = <span class="cstat-no" title="statement not covered" >pointsRef.current.geometry.attributes.position;</span>
     const array = <span class="cstat-no" title="statement not covered" >attr.array as Float32Array;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; 100; i++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; 100; i++) {</span>
       const i3 = <span class="cstat-no" title="statement not covered" >i * 3;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >      array[i3] += velocities[i3] * delta;</span>
@@ -1124,7 +1124,7 @@ const EndScreenBackground3D: React.FC&lt;{
       {/* Directional lights */}
       &lt;directionalLight
         position={[10, 15, 10]}
-        intensity={isVictory ? <span class="branch-0 cbranch-no" title="branch not covered" >1.2 : 0</span>.8}
+        intensity={isVictory ? <span class="branch-0 cbranch-no" title="branch not covered" >1.2 </span>: 0.8}
         color={primaryColor}
       /&gt;
       &lt;directionalLight
@@ -1136,7 +1136,7 @@ const EndScreenBackground3D: React.FC&lt;{
       {/* Point light for dramatic effect */}
       &lt;pointLight
         position={[0, 5, 0]}
-        intensity={isVictory ? <span class="branch-0 cbranch-no" title="branch not covered" >2 : 1</span>}
+        intensity={isVictory ? <span class="branch-0 cbranch-no" title="branch not covered" >2 </span>: 1}
         distance={30}
         color={primaryColor}
       /&gt;
@@ -1171,7 +1171,7 @@ export const EndScreen3D: React.FC&lt;EndScreen3DProps&gt; = ({
   height: propHeight,
 }) =&gt; {
   useWebGLContextLossHandler({
-<span class="fstat-no" title="function not covered" >    onContextLost: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    onContextLost: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      console.warn("⚠️ WebGL context lost in EndScreen");</span>
     },
     autoRestore: true,
@@ -1226,11 +1226,11 @@ export const EndScreen3D: React.FC&lt;EndScreen3DProps&gt; = ({
   useEffect(() =&gt; {
     <span class="missing-if-branch" title="if path not taken" >I</span>if (isVictory) {
 <span class="cstat-no" title="statement not covered" >      audio.playSFX?.("victory_fanfare");</span>
-      const timeoutId = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >setTimeout(() =&gt; {</span></span>
+      const timeoutId = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        audio.playMusic?.("victory_theme");</span>
       }, 1000);
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      return () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      return ()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        clearTimeout(timeoutId);</span>
 <span class="cstat-no" title="statement not covered" >        audio.stopMusic?.();</span>
       };
@@ -1355,15 +1355,15 @@ export const EndScreen3D: React.FC&lt;EndScreen3DProps&gt; = ({
           {/* Match Statistics Toggle */}
           &lt;div style={{ marginBottom: layoutConstants.spacing }}&gt;
             &lt;BaseButtonOverlayHtml
-              korean={showStats ? <span class="branch-0 cbranch-no" title="branch not covered" >"통계 숨기기" : "</span>통계 보기"}
-              english={showStats ? <span class="branch-0 cbranch-no" title="branch not covered" >"Hide Stats" : "</span>View Stats"}
+              korean={showStats ? <span class="branch-0 cbranch-no" title="branch not covered" >"통계 숨기기" </span>: "통계 보기"}
+              english={showStats ? <span class="branch-0 cbranch-no" title="branch not covered" >"Hide Stats" </span>: "View Stats"}
               onClick={toggleStats}
-<span class="fstat-no" title="function not covered" >              onMouseEnter={() =&gt; <span class="cstat-no" title="statement not covered" >a</span>udio.playSFX?.("menu_hover")}</span>
+<span class="fstat-no" title="function not covered" >              onMouseEnter={()</span> =&gt; <span class="cstat-no" title="statement not covered" >audio.playSFX?.("menu_hover")}</span>
               variant="secondary"
               size={isMobile ? "sm" : <span class="branch-1 cbranch-no" title="branch not covered" >"md"}</span>
               fullWidth
               testId="toggle-stats-button"
-              ariaLabel={showStats ? <span class="branch-0 cbranch-no" title="branch not covered" >"Hide match statistics" : "</span>View match statistics"}
+              ariaLabel={showStats ? <span class="branch-0 cbranch-no" title="branch not covered" >"Hide match statistics" </span>: "View match statistics"}
               isMobile={isMobile}
             /&gt;
           &lt;/div&gt;
@@ -1383,7 +1383,7 @@ export const EndScreen3D: React.FC&lt;EndScreen3DProps&gt; = ({
               korean={showBreakdown ? "분석 숨기기" : "상세 분석"}
               english={showBreakdown ? "Hide Breakdown" : "View Breakdown"}
               onClick={toggleBreakdown}
-<span class="fstat-no" title="function not covered" >              onMouseEnter={() =&gt; <span class="cstat-no" title="statement not covered" >a</span>udio.playSFX?.("menu_hover")}</span>
+<span class="fstat-no" title="function not covered" >              onMouseEnter={()</span> =&gt; <span class="cstat-no" title="statement not covered" >audio.playSFX?.("menu_hover")}</span>
               variant="primary"
               size={isMobile ? "sm" : <span class="branch-1 cbranch-no" title="branch not covered" >"md"}</span>
               fullWidth
@@ -1424,8 +1424,8 @@ export const EndScreen3D: React.FC&lt;EndScreen3DProps&gt; = ({
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

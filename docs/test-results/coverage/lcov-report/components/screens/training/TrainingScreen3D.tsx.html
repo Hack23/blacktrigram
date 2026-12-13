@@ -2407,10 +2407,10 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
   const [blocking, setBlocking] = useState(false);
 &nbsp;
   useWebGLContextLossHandler({
-<span class="fstat-no" title="function not covered" >    onContextLost: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    onContextLost: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      console.warn("⚠️ WebGL context lost in TrainingScreen");</span>
     },
-<span class="fstat-no" title="function not covered" >    onContextRestored: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    onContextRestored: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      console.log("✓ WebGL context restored in TrainingScreen");</span>
     },
     autoRestore: true,
@@ -2481,11 +2481,11 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
   }, [playerPosition]);
 &nbsp;
   const drillOrigin = useMemo&lt;[number, number, number]&gt;(() =&gt; [initialPositionMeters.x, 0, initialPositionMeters.y], [initialPositionMeters]);
-  const drillPattern = trainingState.footworkDrillType === "free_practice" ? <span class="branch-0 cbranch-no" title="branch not covered" >"none" : t</span>rainingState.footworkDrillType;
+  const drillPattern = trainingState.footworkDrillType === "free_practice" ? <span class="branch-0 cbranch-no" title="branch not covered" >"none" </span>: trainingState.footworkDrillType;
   const drillMarkers = useMemo(() =&gt; getFootworkMarkers(drillPattern, drillOrigin), [drillOrigin, drillPattern]);
   const reachedDrillStep = useRef&lt;number | null&gt;(null);
   useEffect(() =&gt; {
-    <span class="missing-if-branch" title="else path not taken" >E</span>if (!trainingState.isTraining || !trainingState.footworkDrillActive || <span class="branch-2 cbranch-no" title="branch not covered" >trainingState.trainingMode !== "footwork") {</span>
+    <span class="missing-if-branch" title="else path not taken" >E</span>if (!trainingState.isTraining || !trainingState.footworkDrillActive || <span class="branch-2 cbranch-no" title="branch not covered" >trainingState.trainingMode !== "footwork")</span> {
       reachedDrillStep.current = null;
       return;
     }
@@ -2518,7 +2518,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
   );
 &nbsp;
   const playerRotation = useMemo(() =&gt; {
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (!attack &amp;&amp; !blocking &amp;&amp; isMoving &amp;&amp; <span class="branch-3 cbranch-no" title="branch not covered" >velocity &amp;&amp; (<span class="branch-4 cbranch-no" title="branch not covered" >v</span>elocity.x !== 0 || <span class="branch-5 cbranch-no" title="branch not covered" >v</span>elocity.y !== 0)) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (!attack &amp;&amp; !blocking &amp;&amp; isMoving &amp;&amp; <span class="branch-3 cbranch-no" title="branch not covered" >velocity </span>&amp;&amp; (<span class="branch-4 cbranch-no" title="branch not covered" >velocity.x !== 0 </span>|| <span class="branch-5 cbranch-no" title="branch not covered" >velocity.y !== 0)</span>) {
 <span class="cstat-no" title="statement not covered" >      return Math.atan2(velocity.x, velocity.y);</span>
     } else {
       const dx = dummyPosition[0] - player3DPosition[0];
@@ -2723,7 +2723,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >      prevIsRunningRef.current = isRunning;</span>
     }
     
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (stanceChanged &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!isMoving) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (stanceChanged &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!isMoving)</span> {
 <span class="cstat-no" title="statement not covered" >      if (playerAnimation.currentState === AnimationState.IDLE || </span>
           playerAnimation.isInStanceGuard()) {
 <span class="cstat-no" title="statement not covered" >        playerAnimation.transitionToStanceGuard(currentStance);</span>
@@ -2744,7 +2744,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
   const selectedTechnique = techniqueSelection.availableTechniques[techniqueSelection.selectedIndex];
   const currentTechniqueReach = useMemo(() =&gt; selectedTechnique
     ? getTrainingTechnique(selectedTechnique, selectedArchetype, currentStance).reach
-    : <span class="branch-1 cbranch-no" title="branch not covered" >0, [</span>selectedTechnique, selectedArchetype, currentStance]);
+    : <span class="branch-1 cbranch-no" title="branch not covered" >0,</span> [selectedTechnique, selectedArchetype, currentStance]);
 &nbsp;
 &nbsp;
   const activeMobileKeys = useRef&lt;readonly ("a" | "d" | "s" | "w")[]&gt;([]);
@@ -2846,7 +2846,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
     const <span class="fstat-no" title="function not covered" >releaseGuard = (e</span>vent: KeyboardEvent) =&gt; {
 <span class="cstat-no" title="statement not covered" >      if (event.key === "Shift") <span class="cstat-no" title="statement not covered" >setBlocking(false);</span></span>
     };
-    const <span class="fstat-no" title="function not covered" >releaseControls = () =&gt; {</span>
+    const <span class="fstat-no" title="function not covered" >releaseControls = ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      setBlocking(false);</span>
 <span class="cstat-no" title="statement not covered" >      handleMobileMove(null, "end");</span>
     };
@@ -2900,7 +2900,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
 &nbsp;
   useEffect(() =&gt; {
     if (trainingState.showFeedback) {
-      const timer = <span class="fstat-no" title="function not covered" >setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >t</span>rainingActions.hideFeedback(), 1</span>500);
+      const timer = <span class="fstat-no" title="function not covered" >setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >trainingActions.hideFeedback(),</span> 1500);
       return () =&gt; clearTimeout(timer);
     }
   }, [trainingState.showFeedback, trainingState.feedback, trainingActions]);
@@ -2908,7 +2908,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
   useEffect(() =&gt; {
     if (!trainingState.isTraining || !trainingState.sessionStartTime) return;
 &nbsp;
-    const interval = <span class="fstat-no" title="function not covered" >setInterval(() =&gt; {</span>
+    const interval = <span class="fstat-no" title="function not covered" >setInterval(()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      trainingActions.updateSessionDuration(</span>
         Math.floor((Date.now() - (trainingState.sessionStartTime ?? 0)) / 1000),
       );
@@ -3071,7 +3071,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
               opponentPosition: dummyPosition,
             },
           )}
-          currentAnimation={blocking ? <span class="branch-0 cbranch-no" title="branch not covered" >"defend" : a</span>nimationStateToPlayerAnimation(
+          currentAnimation={blocking ? <span class="branch-0 cbranch-no" title="branch not covered" >"defend" </span>: animationStateToPlayerAnimation(
             playerAnimation.currentState,
           )}
           attackAnimation={attack?.animation}
@@ -3104,7 +3104,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
             type={effect.type}
             damage={effect.damage}
             visible={effect.visible}
-<span class="fstat-no" title="function not covered" >            onComplete={() =&gt; <span class="cstat-no" title="statement not covered" >h</span>andleEffectComplete(effect.id)}</span>
+<span class="fstat-no" title="function not covered" >            onComplete={()</span> =&gt; <span class="cstat-no" title="statement not covered" >handleEffectComplete(effect.id)}</span>
             isMobile={isMobile}
           /&gt;
         ))}
@@ -3299,8 +3299,8 @@ export default TrainingScreen3D;
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.930Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.974Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

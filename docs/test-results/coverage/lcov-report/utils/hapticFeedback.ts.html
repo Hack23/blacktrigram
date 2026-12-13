@@ -713,7 +713,7 @@ export function triggerHapticFeedback(intensity: HapticIntensity): boolean {
  * 
  * @korean 햅틱패턴트리거
  */
-export function <span class="fstat-no" title="function not covered" >triggerHapticPattern(p</span>attern: readonly number[]): boolean {
+export function <span class="fstat-no" title="function not covered" >triggerHapticPattern(</span>pattern: readonly number[]): boolean {
 <span class="cstat-no" title="statement not covered" >  if (!isHapticSupported()) {</span>
 <span class="cstat-no" title="statement not covered" >    return false;</span>
   }
@@ -748,19 +748,19 @@ export const UIHaptics = {
   /** Menu hover/navigation feedback @korean 메뉴호버피드백 */
   menuHover: () =&gt; triggerHapticFeedback("light"),
   /** Stance change feedback @korean 자세변경피드백 */
-<span class="fstat-no" title="function not covered" >  stanceChange: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticFeedback("light"),</span>
+<span class="fstat-no" title="function not covered" >  stanceChange: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticFeedback("light"),</span>
   /** Attack execution feedback @korean 공격실행피드백 */
-<span class="fstat-no" title="function not covered" >  attackExecution: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticFeedback("medium"),</span>
+<span class="fstat-no" title="function not covered" >  attackExecution: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticFeedback("medium"),</span>
   /** Critical hit feedback @korean 치명타피드백 */
-<span class="fstat-no" title="function not covered" >  criticalHit: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([50, 30, 100]),</span>
+<span class="fstat-no" title="function not covered" >  criticalHit: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([50, 30, 100]),</span>
   /** Vital point strike feedback @korean 급소타격피드백 */
-<span class="fstat-no" title="function not covered" >  vitalPointStrike: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([100, 50, 100, 50, 100]),</span>
+<span class="fstat-no" title="function not covered" >  vitalPointStrike: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([100, 50, 100, 50, 100]),</span>
   /** Block/defend feedback @korean 방어피드백 */
-<span class="fstat-no" title="function not covered" >  blockDefend: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticFeedback("medium"),</span>
+<span class="fstat-no" title="function not covered" >  blockDefend: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticFeedback("medium"),</span>
   /** Error/invalid action feedback @korean 오류피드백 */
-<span class="fstat-no" title="function not covered" >  error: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([50, 50, 50]),</span>
+<span class="fstat-no" title="function not covered" >  error: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([50, 50, 50]),</span>
   /** Success/achievement feedback @korean 성공피드백 */
-<span class="fstat-no" title="function not covered" >  success: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([30, 30, 30, 30, 100]),</span>
+<span class="fstat-no" title="function not covered" >  success: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([30, 30, 30, 30, 100]),</span>
 } as const;
 &nbsp;
 /**
@@ -772,19 +772,19 @@ export const UIHaptics = {
  */
 export const CombatHaptics = {
   /** Normal hit feedback @korean 일반타격피드백 */
-<span class="fstat-no" title="function not covered" >  normalHit: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticFeedback("medium"),</span>
+<span class="fstat-no" title="function not covered" >  normalHit: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticFeedback("medium"),</span>
   /** Critical hit feedback with double pulse @korean 치명타피드백 */
-<span class="fstat-no" title="function not covered" >  criticalHit: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([50, 30, 100]),</span>
+<span class="fstat-no" title="function not covered" >  criticalHit: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([50, 30, 100]),</span>
   /** Perfect strike feedback (triple pulse) @korean 완벽타격피드백 */
-<span class="fstat-no" title="function not covered" >  perfectStrike: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([30, 30, 30, 30, 100]),</span>
+<span class="fstat-no" title="function not covered" >  perfectStrike: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([30, 30, 30, 30, 100]),</span>
   /** Vital point strike feedback (intense pattern) @korean 급소타격피드백 */
-<span class="fstat-no" title="function not covered" >  vitalPointHit: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([100, 50, 100, 50, 100]),</span>
+<span class="fstat-no" title="function not covered" >  vitalPointHit: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([100, 50, 100, 50, 100]),</span>
   /** Blocked attack feedback (sharp double pulse) @korean 방어성공피드백 */
-<span class="fstat-no" title="function not covered" >  attackBlocked: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([30, 30, 30]),</span>
+<span class="fstat-no" title="function not covered" >  attackBlocked: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([30, 30, 30]),</span>
   /** Miss feedback (quick light pulse) @korean 빗나감피드백 */
-<span class="fstat-no" title="function not covered" >  attackMissed: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticFeedback("light"),</span>
+<span class="fstat-no" title="function not covered" >  attackMissed: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticFeedback("light"),</span>
   /** Counter-attack feedback (building intensity) @korean 반격피드백 */
-<span class="fstat-no" title="function not covered" >  counterAttack: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([30, 20, 50, 20, 100]),</span>
+<span class="fstat-no" title="function not covered" >  counterAttack: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([30, 20, 50, 20, 100]),</span>
   /**
    * Combo hit feedback (rhythmic pattern)
    * @korean 콤보타격피드백
@@ -792,14 +792,14 @@ export const CombatHaptics = {
 <span class="fstat-no" title="function not covered" >  comboHit: (c</span>omboCount: number) =&gt; {
     const pattern = <span class="cstat-no" title="statement not covered" >Array(Math.min(comboCount, 5))</span>
       .fill(null)
-      .<span class="fstat-no" title="function not covered" >flatMap(() =&gt; <span class="cstat-no" title="statement not covered" >[</span>30, 20])</span>;
+      .<span class="fstat-no" title="function not covered" >flatMap(()</span> =&gt; <span class="cstat-no" title="statement not covered" >[30, 20])</span>;
 <span class="cstat-no" title="statement not covered" >    pattern.push(50); // Final pulse</span>
 <span class="cstat-no" title="statement not covered" >    return triggerHapticPattern(pattern);</span>
   },
   /** Heavy damage taken feedback (long intense pulse) @korean 큰피해피드백 */
-<span class="fstat-no" title="function not covered" >  heavyDamage: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([150, 50, 150]),</span>
+<span class="fstat-no" title="function not covered" >  heavyDamage: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([150, 50, 150]),</span>
   /** Knockout feedback (dramatic pattern) @korean 녹다운피드백 */
-<span class="fstat-no" title="function not covered" >  knockout: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([100, 50, 100, 50, 200]),</span>
+<span class="fstat-no" title="function not covered" >  knockout: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([100, 50, 100, 50, 200]),</span>
 } as const;
 &nbsp;
 /**
@@ -811,15 +811,15 @@ export const CombatHaptics = {
  */
 export const TrainingHaptics = {
   /** Correct technique feedback @korean 정확한기술피드백 */
-<span class="fstat-no" title="function not covered" >  correctTechnique: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([30, 30, 100]),</span>
+<span class="fstat-no" title="function not covered" >  correctTechnique: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([30, 30, 100]),</span>
   /** Incorrect technique feedback @korean 부정확한기술피드백 */
-<span class="fstat-no" title="function not covered" >  incorrectTechnique: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([50, 50, 50]),</span>
+<span class="fstat-no" title="function not covered" >  incorrectTechnique: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([50, 50, 50]),</span>
   /** Target hit feedback @korean 표적명중피드백 */
-<span class="fstat-no" title="function not covered" >  targetHit: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticFeedback("medium"),</span>
+<span class="fstat-no" title="function not covered" >  targetHit: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticFeedback("medium"),</span>
   /** Perfect timing feedback @korean 완벽한타이밍피드백 */
-<span class="fstat-no" title="function not covered" >  perfectTiming: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([20, 20, 20, 20, 80]),</span>
+<span class="fstat-no" title="function not covered" >  perfectTiming: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([20, 20, 20, 20, 80]),</span>
   /** New skill unlocked feedback @korean 새기술해금피드백 */
-<span class="fstat-no" title="function not covered" >  skillUnlocked: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>riggerHapticPattern([50, 30, 50, 30, 50, 30, 150]),</span>
+<span class="fstat-no" title="function not covered" >  skillUnlocked: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >triggerHapticPattern([50, 30, 50, 30, 50, 30, 150]),</span>
 } as const;
 &nbsp;</pre></td></tr></table></pre>
 
@@ -827,8 +827,8 @@ export const TrainingHaptics = {
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.930Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.974Z
             </div>
         <script src="../prettify.js"></script>
         <script>

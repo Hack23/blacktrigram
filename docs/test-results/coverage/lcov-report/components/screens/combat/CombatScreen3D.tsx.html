@@ -6081,19 +6081,19 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
   const contextLossCountRef = useRef(0);
 &nbsp;
   useWebGLContextLossHandler({
-<span class="fstat-no" title="function not covered" >    onContextLost: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    onContextLost: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      console.warn("⚠️ WebGL context lost in CombatScreen");</span>
 <span class="cstat-no" title="statement not covered" >      contextLossCountRef.current += 1;</span>
 <span class="cstat-no" title="statement not covered" >      setContentReady(false);</span>
     },
-<span class="fstat-no" title="function not covered" >    onContextRestored: () =&gt; {</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etContentReady(true), 1</span>00);</span>
+<span class="fstat-no" title="function not covered" >    onContextRestored: ()</span> =&gt; {
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setContentReady(true),</span> 100);</span>
     },
     autoRestore: true,
   });
 &nbsp;
   useEffect(() =&gt; {
-    const timer = <span class="fstat-no" title="function not covered" >setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etContentReady(true), 5</span>0);
+    const timer = <span class="fstat-no" title="function not covered" >setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setContentReady(true),</span> 50);
     return () =&gt; clearTimeout(timer);
   }, []);
 &nbsp;
@@ -6214,7 +6214,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
           : matchScoreRef.current.player2,
     };
 <span class="cstat-no" title="statement not covered" >    matchScoreRef.current = newScore;</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etMatchScore(newScore), 0</span>);</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setMatchScore(newScore),</span> 0);</span>
   }, []);
 &nbsp;
   const [internalRound, setInternalRound] = useState(currentRound);
@@ -6314,7 +6314,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >      if (import.meta.env.DEV) {</span>
 <span class="cstat-no" title="statement not covered" >        console.log("[DEV] Incrementing round from", prev, "to", nextRound);</span>
       }
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        if (import.meta.env.DEV) {</span>
 <span class="cstat-no" title="statement not covered" >          console.log(</span>
             "[DEV] Showing round start announcement for round",
@@ -6481,7 +6481,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
   }, [players]); // speedModifierSystem is memoized and never changes
 &nbsp;
   useEffect(() =&gt; {
-    const <span class="fstat-no" title="function not covered" >updateTime = () =&gt; {</span>
+    const <span class="fstat-no" title="function not covered" >updateTime = ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      setCurrentTime(Date.now());</span>
     };
 &nbsp;
@@ -6606,7 +6606,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
     <span class="missing-if-branch" title="if path not taken" >I</span>if (
       player1IsMoving &amp;&amp;
 <span class="branch-1 cbranch-no" title="branch not covered" >      player1Velocity &amp;&amp;</span>
-      (<span class="branch-2 cbranch-no" title="branch not covered" >player1Velocity.x !== 0 || <span class="branch-3 cbranch-no" title="branch not covered" >p</span>layer1Velocity.y !== 0)</span>
+      (<span class="branch-2 cbranch-no" title="branch not covered" >player1Velocity.x !== 0 </span>|| <span class="branch-3 cbranch-no" title="branch not covered" >player1Velocity.y !== 0)</span>
     ) {
       const movementRotation = <span class="cstat-no" title="statement not covered" >Math.atan2(player1Velocity.x, player1Velocity.y);</span>
 <span class="cstat-no" title="statement not covered" >      return movementRotation;</span>
@@ -6900,7 +6900,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
       combatState.roundEnded ||
       !matchCountdownComplete ||
       showRoundStart,
-    onTimeUp: <span class="fstat-no" title="function not covered" >useCallback(() =&gt; <span class="cstat-no" title="statement not covered" >h</span>andleTimeUpRef.current(), [</span>]),
+    onTimeUp: <span class="fstat-no" title="function not covered" >useCallback(() =&gt; <span class="cstat-no" title="statement not covered" >h</span>andleTimeUpRef.current(),</span> []),
     warningThreshold: 10,
     urgentThreshold: 5,
     resetKey: timerResetKey,
@@ -7017,7 +7017,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
   );
 &nbsp;
   const addHitEffect = <span class="fstat-no" title="function not covered" >useCallback(</span>
-    (type: HitEffectType, position: Position, intensity: number = <span class="branch-0 cbranch-no" title="branch not covered" >1) =&gt; {</span>
+    (type: HitEffectType, position: Position, intensity: number = <span class="branch-0 cbranch-no" title="branch not covered" >1)</span> =&gt; {
       const effect = <span class="cstat-no" title="statement not covered" >createHitEffect(</span>
         `effect_${Date.now()}`,
         type,
@@ -7215,7 +7215,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
     const previousHealth = lastPlayer2HealthRef.current;
     const damageDone = previousHealth - currentHealth;
 &nbsp;
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (damageDone &gt; 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >combatState.roundStarted &amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!</span>combatState.roundEnded) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (damageDone &gt; 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >combatState.roundStarted </span>&amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!combatState.roundEnded)</span> {
       const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >getDamageType = (): "critical" | "vital" | "normal" =&gt; {</span></span>
 <span class="cstat-no" title="statement not covered" >        if (damageDone &gt;= 25) <span class="cstat-no" title="statement not covered" >return "critical";</span></span>
 <span class="cstat-no" title="statement not covered" >        if (damageDone &gt;= 20) <span class="cstat-no" title="statement not covered" >return "vital";</span></span>
@@ -7257,7 +7257,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
     const previousHealth = lastPlayer1HealthRef.current;
     const damageDone = previousHealth - currentHealth;
 &nbsp;
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (damageDone &gt; 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >combatState.roundStarted &amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!</span>combatState.roundEnded) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (damageDone &gt; 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >combatState.roundStarted </span>&amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >!combatState.roundEnded)</span> {
       const damageType =
 <span class="cstat-no" title="statement not covered" >        damageDone &gt;= 20 ? ("critical" as const) : ("normal" as const);</span>
 <span class="cstat-no" title="statement not covered" >      feedbackActions.addDamageNumber(</span>
@@ -7548,13 +7548,13 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >      switch (gesture.type) {</span>
         case "swipe-right":
 <span class="cstat-no" title="statement not covered" >          window.dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >            window.dispatchEvent(new KeyboardEvent("keyup", { key: "d" }));</span>
           }, 100);
 <span class="cstat-no" title="statement not covered" >          break;</span>
         case "swipe-left":
 <span class="cstat-no" title="statement not covered" >          window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >            window.dispatchEvent(new KeyboardEvent("keyup", { key: "a" }));</span>
           }, 100);
 <span class="cstat-no" title="statement not covered" >          break;</span>
@@ -7590,7 +7590,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
   useEffect(() =&gt; {
     if (isPaused) return;
 &nbsp;
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (timeRemaining &lt;= 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!combatState.roundEnded) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (timeRemaining &lt;= 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!combatState.roundEnded)</span> {
 <span class="cstat-no" title="statement not covered" >      combatActions.setRoundEnded(true);</span>
 <span class="cstat-no" title="statement not covered" >      combatActions.setRoundStarted(false);</span>
 <span class="cstat-no" title="statement not covered" >      combatActions.setRoundDisplayStatus("end");</span>
@@ -7604,7 +7604,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
 &nbsp;
 <span class="cstat-no" title="statement not covered" >      addCombatMessage("라운드 종료!", "Round Over!");</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        startTransition(roundWinner, internalRound);</span>
       }, 1500);
     }
@@ -7650,7 +7650,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
         targetVitalPoint,
       ),
     onStanceChange: handleAIStanceChange,
-<span class="fstat-no" title="function not covered" >    onLateralityChange: () =&gt; <span class="cstat-no" title="statement not covered" >h</span>andleStanceSideSwitch(1), // AI player (index 1)</span>
+<span class="fstat-no" title="function not covered" >    onLateralityChange: ()</span> =&gt; <span class="cstat-no" title="statement not covered" >handleStanceSideSwitch(1), // AI player (index 1)</span>
     playerLaterality: combatState.playerLaterality[1], // AI's own laterality
     opponentLaterality: combatState.playerLaterality[0], // Opponent (human) laterality
   });
@@ -7661,7 +7661,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
   );
 &nbsp;
   useEffect(() =&gt; {
-    <span class="missing-if-branch" title="else path not taken" >E</span>if (!combatState.roundEnded || <span class="branch-1 cbranch-no" title="branch not covered" >internalRound &lt; 1) {</span>
+    <span class="missing-if-branch" title="else path not taken" >E</span>if (!combatState.roundEnded || <span class="branch-1 cbranch-no" title="branch not covered" >internalRound &lt; 1)</span> {
       return;
     }
 &nbsp;
@@ -7782,7 +7782,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >            moveAIPlayer(feintPos);</span>
 <span class="cstat-no" title="statement not covered" >            addCombatMessage("AI 페인트", "AI Feint");</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >            setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >            setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >              if (</span>
                 !combatState.roundEnded &amp;&amp;
                 combatState.roundStarted &amp;&amp;
@@ -7863,7 +7863,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
   }, [executeAIActionCallback]);
 &nbsp;
   useEffect(() =&gt; {
-    <span class="missing-if-branch" title="if path not taken" >I</span>if (combatState.roundEnded &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >validPlayers.length === 2) {</span>
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (combatState.roundEnded &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >validPlayers.length === 2)</span> {
       const player = <span class="cstat-no" title="statement not covered" >validPlayers[0];</span>
       const <span class="cstat-no" title="statement not covered" >totalAttacks = (player.hitsLanded ?? 0) + (player.hitsTaken ?? 0);</span>
 &nbsp;
@@ -7903,7 +7903,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
         p1Defeated ? "Player 1 Defeated" : "Player 1 Victory!",
       );
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        startTransition(roundWinner, internalRound);</span>
       }, 1500);
     }
@@ -8285,7 +8285,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
                 showLabels={showLabels}
                 scale={scale}
                 animated={animated}
-<span class="fstat-no" title="function not covered" >                onPointClick={() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >                onPointClick={()</span> =&gt; {
                 }}
               /&gt;
 &nbsp;
@@ -8299,7 +8299,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
                 showLabels={showLabels}
                 scale={scale}
                 animated={animated}
-<span class="fstat-no" title="function not covered" >                onPointClick={() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >                onPointClick={()</span> =&gt; {
                 }}
               /&gt;
 &nbsp;
@@ -8351,7 +8351,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
               korean={feedbackState.currentTechnique.korean}
               english={feedbackState.currentTechnique.english}
               isMobile={isMobile}
-<span class="fstat-no" title="function not covered" >              onComplete={() =&gt; <span class="cstat-no" title="statement not covered" >f</span>eedbackActions.hideTechnique()}</span>
+<span class="fstat-no" title="function not covered" >              onComplete={()</span> =&gt; <span class="cstat-no" title="statement not covered" >feedbackActions.hideTechnique()}</span>
             /&gt;
           )}
 &nbsp;
@@ -8601,7 +8601,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
             vitalPointsHit: roundWinner.vitalPointHits ?? 0,
             accuracy: calculateAccuracy(roundWinner),
           }}
-<span class="fstat-no" title="function not covered" >          onCountdownComplete={() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >          onCountdownComplete={()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >            if (matchScore.player1 &gt;= 2 || matchScore.player2 &gt;= 2) {</span>
               const winner = <span class="cstat-no" title="statement not covered" >matchScore.player1 &gt;= 2 ? 0 : 1;</span>
 <span class="cstat-no" title="statement not covered" >              onGameEnd(winner);</span>
@@ -8609,7 +8609,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >              skipCountdown();</span>
             }
           }}
-<span class="fstat-no" title="function not covered" >          onSkip={() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >          onSkip={()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >            if (matchScore.player1 &gt;= 2 || matchScore.player2 &gt;= 2) {</span>
               const winner = <span class="cstat-no" title="statement not covered" >matchScore.player1 &gt;= 2 ? 0 : 1;</span>
 <span class="cstat-no" title="statement not covered" >              onGameEnd(winner);</span>
@@ -8625,7 +8625,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
       {/* Match Start Countdown Overlay - only shows once at match start */}
       {showMatchCountdown &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >!hasShownMatchCountdown &amp;&amp; (</span>
 <span class="branch-2 cbranch-no" title="branch not covered" >        &lt;MatchCountdown</span>
-<span class="fstat-no" title="function not covered" >          onComplete={() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >          onComplete={()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >            setHasShownMatchCountdown(true);</span>
 <span class="cstat-no" title="statement not covered" >            setShowMatchCountdown(false);</span>
 <span class="cstat-no" title="statement not covered" >            setMatchCountdownComplete(true);</span>
@@ -8642,7 +8642,7 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
 <span class="branch-1 cbranch-no" title="branch not covered" >        &lt;RoundStartAnnouncement</span>
           roundNumber={internalRound}
           duration={2}
-<span class="fstat-no" title="function not covered" >          onComplete={() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >          onComplete={()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >            if (import.meta.env.DEV) {</span>
 <span class="cstat-no" title="statement not covered" >              console.log(</span>
                 "[DEV] Round start announcement complete for round",
@@ -8705,8 +8705,8 @@ export default CombatScreen3D;
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.930Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.974Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

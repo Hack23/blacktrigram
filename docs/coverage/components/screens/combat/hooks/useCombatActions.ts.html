@@ -2959,7 +2959,7 @@ function createInjuryFromDamage(
     severity,
     hitCount: 1,
     timestamp: Date.now(),
-    playerId: targetPlayerIndex === 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >"player" : "</span>enemy",
+    playerId: targetPlayerIndex === 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >"player" </span>: "enemy",
   };
 }
 &nbsp;
@@ -3268,7 +3268,7 @@ export function useCombatActions(
         const now = Date.now();
         const timeSinceLastHit = now - combatState.lastHitTime;
         const newCombo =
-          timeSinceLastHit &lt; 2000 ? <span class="branch-0 cbranch-no" title="branch not covered" >combatState.comboCount + 1 : 1</span>;
+          timeSinceLastHit &lt; 2000 ? <span class="branch-0 cbranch-no" title="branch not covered" >combatState.comboCount + 1 </span>: 1;
         combatActions.setComboCount(newCombo);
         combatActions.setLastHitTime(now);
 &nbsp;
@@ -3292,7 +3292,7 @@ export function useCombatActions(
           onInjuryCreated(injury, 1);
         }
 &nbsp;
-        <span class="missing-if-branch" title="if path not taken" >I</span>if (result.knockback &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >config.onPlayerPositionUpdate) {</span>
+        <span class="missing-if-branch" title="if path not taken" >I</span>if (result.knockback &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >config.onPlayerPositionUpdate)</span> {
           const newDefenderPosition = <span class="cstat-no" title="statement not covered" >applyKnockbackDisplacement(</span>
             result,
             playerPositions[1],
@@ -3383,7 +3383,7 @@ export function useCombatActions(
         );
       }
 &nbsp;
-<span class="fstat-no" title="function not covered" >      setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >c</span>ombatActions.setExecutingTechnique(false), 5</span>00);
+<span class="fstat-no" title="function not covered" >      setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >combatActions.setExecutingTechnique(false),</span> 500);
     },
     [
       validPlayers,
@@ -3413,7 +3413,7 @@ export function useCombatActions(
     addCombatMessage("방어 자세", "Defensive Stance");
     addHitEffect(HitEffectType.BLOCK, playerPositions[0], 0.8);
 &nbsp;
-<span class="fstat-no" title="function not covered" >    setTimeout(() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    setTimeout(()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      onPlayerUpdate(0, { isBlocking: false });</span>
     }, 1000);
   }, [
@@ -3494,7 +3494,7 @@ export function useCombatActions(
       stamina: Math.max(0, validPlayers[0].stamina - 15),
     });
 &nbsp;
-<span class="fstat-no" title="function not covered" >    setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >c</span>ombatActions.setExecutingTechnique(false), 8</span>00);
+<span class="fstat-no" title="function not covered" >    setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >combatActions.setExecutingTechnique(false),</span> 800);
   }, [
     validPlayers,
     playerPositions,
@@ -3716,7 +3716,7 @@ export function useCombatActions(
       );
 &nbsp;
       const effectType = getHitEffectType(result);
-      addHitEffect(effectType, playerPositions[1], result.hit ? <span class="branch-0 cbranch-no" title="branch not covered" >1 : 0</span>.5);
+      addHitEffect(effectType, playerPositions[1], result.hit ? <span class="branch-0 cbranch-no" title="branch not covered" >1 </span>: 0.5);
 &nbsp;
       <span class="missing-if-branch" title="if path not taken" >I</span>if (result.hit) {
         const hitPosition = <span class="cstat-no" title="statement not covered" >calculateHitPosition(playerPositions[0]);</span>
@@ -3851,7 +3851,7 @@ export function useCombatActions(
     addCombatMessage("AI 방어 자세", "AI Defensive Stance");
     addHitEffect(HitEffectType.BLOCK, playerPositions[1], 0.8);
 &nbsp;
-<span class="fstat-no" title="function not covered" >    setTimeout(() =&gt; {</span>
+<span class="fstat-no" title="function not covered" >    setTimeout(()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >      onPlayerUpdate(1, { isBlocking: false });</span>
     }, 1000);
   }, [
@@ -3907,7 +3907,7 @@ export function useCombatActions(
         ? <span class="branch-0 cbranch-no" title="branch not covered" >HitEffectType.CRITICAL_HIT</span>
         : HitEffectType.MISS;
 &nbsp;
-      addHitEffect(effectType, playerPositions[1], result.hit ? <span class="branch-0 cbranch-no" title="branch not covered" >1.5 : 0</span>.5);
+      addHitEffect(effectType, playerPositions[1], result.hit ? <span class="branch-0 cbranch-no" title="branch not covered" >1.5 </span>: 0.5);
 &nbsp;
       <span class="missing-if-branch" title="if path not taken" >I</span>if (result.hit) {
         const hitPosition = <span class="cstat-no" title="statement not covered" >calculateHitPosition(playerPositions[0]);</span>
@@ -4046,7 +4046,7 @@ export function useCombatActions(
       const distance = Math.sqrt(dx * dx + dy * dy);
 &nbsp;
       let finalSpeed = baseSpeed;
-      <span class="missing-if-branch" title="if path not taken" >I</span>if (aiPlayer.bodyPartHealth &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >aiPlayer.bodyPartMaxHealth) {</span>
+      <span class="missing-if-branch" title="if path not taken" >I</span>if (aiPlayer.bodyPartHealth &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >aiPlayer.bodyPartMaxHealth)</span> {
         const movementDirection = <span class="cstat-no" title="statement not covered" >{</span>
           x: distance &gt; 0 ? dx / distance : 0,
           y: distance &gt; 0 ? dy / distance : 0,
@@ -4097,8 +4097,8 @@ export function useCombatActions(
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

@@ -1018,7 +1018,7 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >      try {</span>
 <span class="cstat-no" title="statement not covered" >        tempColor.set(INTERNAL_DAMAGE_CONSTANTS.ORGAN_COLOR);</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; pulseCount; i++) {</span>
+<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; pulseCount; i++) {</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >          positions[i * 3] = 0;</span>
 <span class="cstat-no" title="statement not covered" >          positions[i * 3 + 1] = 0;</span>
@@ -1054,12 +1054,12 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
       const points = <span class="cstat-no" title="statement not covered" >new THREE.Points(geometry, material);</span>
 <span class="cstat-no" title="statement not covered" >      points.position.set(...effect.position);</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >      (geometry as THREE.BufferGeometry &amp; { sphereData: Record&lt;string, number | Float32Array&gt; }).sphereData = { positions: positions.slice() };</span>
-<span class="cstat-no" title="statement not covered" >      for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; pulseCount; i++) {</span>
+      (<span class="cstat-no" title="statement not covered" >geometry as THREE.BufferGeometry &amp; { sphereData: Record&lt;string, number | Float32Array&gt; }).sphereData = { positions: positions.slice() };</span>
+<span class="cstat-no" title="statement not covered" >      for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; pulseCount; i++) {</span>
         const phi = <span class="cstat-no" title="statement not covered" >Math.acos(1 - 2 * (i + 0.5) / pulseCount);</span>
         const theta = <span class="cstat-no" title="statement not covered" >Math.PI * (1 + Math.sqrt(5)) * i;</span>
-<span class="cstat-no" title="statement not covered" >        (geometry as THREE.BufferGeometry &amp; { sphereData: Record&lt;string, number | Float32Array&gt; }).sphereData[`phi_${i}`] = phi;</span>
-<span class="cstat-no" title="statement not covered" >        (geometry as THREE.BufferGeometry &amp; { sphereData: Record&lt;string, number | Float32Array&gt; }).sphereData[`theta_${i}`] = theta;</span>
+        (<span class="cstat-no" title="statement not covered" >geometry as THREE.BufferGeometry &amp; { sphereData: Record&lt;string, number | Float32Array&gt; }).sphereData[`phi_${i}`] = phi;</span>
+        (<span class="cstat-no" title="statement not covered" >geometry as THREE.BufferGeometry &amp; { sphereData: Record&lt;string, number | Float32Array&gt; }).sphereData[`theta_${i}`] = theta;</span>
       }
 &nbsp;
 <span class="cstat-no" title="statement not covered" >      return points;</span>
@@ -1080,7 +1080,7 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >      try {</span>
 <span class="cstat-no" title="statement not covered" >        tempColor.set(INTERNAL_DAMAGE_CONSTANTS.RIPPLE_COLOR);</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; rippleCount; i++) {</span>
+<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; rippleCount; i++) {</span>
           const angle = (<span class="cstat-no" title="statement not covered" >i / rippleCount) * Math.PI * 2;</span>
 <span class="cstat-no" title="statement not covered" >          positions[i * 3] = 0;</span>
 <span class="cstat-no" title="statement not covered" >          positions[i * 3 + 1] = 0;</span>
@@ -1092,7 +1092,7 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
 &nbsp;
 <span class="cstat-no" title="statement not covered" >          sizes[i] = 0.02;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >          (geometry as THREE.BufferGeometry &amp; { [key: string]: number })[`angle_${i}`] = angle;</span>
+          (<span class="cstat-no" title="statement not covered" >geometry as THREE.BufferGeometry &amp; { [key: string]: number })[`angle_${i}`] = angle;</span>
         }
       } finally {
 <span class="cstat-no" title="statement not covered" >        ThreeObjectPools.color.release(tempColor);</span>
@@ -1145,9 +1145,9 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
           const instance = <span class="cstat-no" title="statement not covered" >updated.get(id);</span>
 <span class="cstat-no" title="statement not covered" >          if (instance) {</span>
 <span class="cstat-no" title="statement not covered" >            instance.pulseParticles.geometry.dispose();</span>
-<span class="cstat-no" title="statement not covered" >            (instance.pulseParticles.material as THREE.Material).dispose();</span>
+            (<span class="cstat-no" title="statement not covered" >instance.pulseParticles.material as THREE.Material).dispose();</span>
 <span class="cstat-no" title="statement not covered" >            instance.rippleParticles.geometry.dispose();</span>
-<span class="cstat-no" title="statement not covered" >            (instance.rippleParticles.material as THREE.Material).dispose();</span>
+            (<span class="cstat-no" title="statement not covered" >instance.rippleParticles.material as THREE.Material).dispose();</span>
           }
 <span class="cstat-no" title="statement not covered" >          updated.delete(id);</span>
         }
@@ -1179,9 +1179,9 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
         effect: InternalDamageEffect;
       }) =&gt; {
 <span class="cstat-no" title="statement not covered" >        instance.pulseParticles.geometry.dispose();</span>
-<span class="cstat-no" title="statement not covered" >        (instance.pulseParticles.material as THREE.Material).dispose();</span>
+        (<span class="cstat-no" title="statement not covered" >instance.pulseParticles.material as THREE.Material).dispose();</span>
 <span class="cstat-no" title="statement not covered" >        instance.rippleParticles.geometry.dispose();</span>
-<span class="cstat-no" title="statement not covered" >        (instance.rippleParticles.material as THREE.Material).dispose();</span>
+        (<span class="cstat-no" title="statement not covered" >instance.rippleParticles.material as THREE.Material).dispose();</span>
       });
     };
   }, []); // Empty deps - cleanup on unmount only
@@ -1209,7 +1209,7 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
 &nbsp;
         const { pulseCount } = <span class="cstat-no" title="statement not covered" >particleCounts;</span>
         const sphereData = (<span class="cstat-no" title="statement not covered" >pulseGeometry as THREE.BufferGeometry &amp; { sphereData: Record&lt;string, number | Float32Array&gt; }).sphereData;</span>
-<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; pulseCount; i++) {</span>
+<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; pulseCount; i++) {</span>
           const phi = <span class="cstat-no" title="statement not covered" >sphereData[`phi_${i}`] as number;</span>
           const theta = <span class="cstat-no" title="statement not covered" >sphereData[`theta_${i}`] as number;</span>
           const radius = <span class="cstat-no" title="statement not covered" >maxRadius * pulseProgress;</span>
@@ -1236,7 +1236,7 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
 &nbsp;
         const { rippleCount } = <span class="cstat-no" title="statement not covered" >particleCounts;</span>
         const rippleRadius = <span class="cstat-no" title="statement not covered" >0.6 * rippleProgress;</span>
-<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; rippleCount; i++) {</span>
+<span class="cstat-no" title="statement not covered" >        for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; rippleCount; i++) {</span>
           const angle = (<span class="cstat-no" title="statement not covered" >rippleGeometry as THREE.BufferGeometry &amp; { [key: string]: number })[`angle_${i}`];</span>
 <span class="cstat-no" title="statement not covered" >          ripplePositions[i * 3] = rippleRadius * Math.cos(angle);</span>
 <span class="cstat-no" title="statement not covered" >          ripplePositions[i * 3 + 1] = 0;</span>
@@ -1280,8 +1280,8 @@ export const InternalDamage3D: React.FC&lt;InternalDamage3DProps&gt; = ({
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.930Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.974Z
             </div>
         <script src="../../../../../prettify.js"></script>
         <script>

@@ -1223,7 +1223,7 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
     (<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >stanceIndex: number) =&gt; (e</span>: React.KeyboardEvent) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      if (disabled) <span class="cstat-no" title="statement not covered" >return;</span></span>
 <span class="cstat-no" title="statement not covered" >      handleKeyboardNav(e.nativeEvent, {</span>
-<span class="fstat-no" title="function not covered" >        onActivate: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >        onActivate: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >          if (stanceIndex === currentStance) {</span>
 <span class="cstat-no" title="statement not covered" >            onToggle();</span>
           } else {
@@ -1231,7 +1231,7 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
           }
 <span class="cstat-no" title="statement not covered" >          triggerHaptic("medium");</span>
         },
-<span class="fstat-no" title="function not covered" >        onCancel: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >        onCancel: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >          onToggle();</span>
         },
 <span class="fstat-no" title="function not covered" >        onNavigate: (d</span>irection) =&gt; {
@@ -1242,7 +1242,7 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >            newIndex = (stanceIndex + 1) % 8;</span>
           }
 <span class="cstat-no" title="statement not covered" >          setFocusedStance(newIndex);</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          requestAnimationFrame(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          requestAnimationFrame(()</span> =&gt; {</span>
             const button = <span class="cstat-no" title="statement not covered" >document.querySelector(</span>
               `[data-testid="stance-button-pure-${newIndex}"]`,
             ) as HTMLElement | null;
@@ -1261,7 +1261,7 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
     (e: React.KeyboardEvent) =&gt; {
 <span class="cstat-no" title="statement not covered" >      if (disabled) <span class="cstat-no" title="statement not covered" >return;</span></span>
 <span class="cstat-no" title="statement not covered" >      handleKeyboardNav(e.nativeEvent, {</span>
-<span class="fstat-no" title="function not covered" >        onActivate: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >        onActivate: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >          onToggle();</span>
 <span class="cstat-no" title="statement not covered" >          triggerHaptic("light");</span>
         },
@@ -1270,7 +1270,7 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
     [disabled, onToggle],
   );
 &nbsp;
-  const dynamicBottom = bottom ?? (expanded ? <span class="branch-0 cbranch-no" title="branch not covered" >100 : 3</span>4);
+  const dynamicBottom = bottom ?? (expanded ? <span class="branch-0 cbranch-no" title="branch not covered" >100 </span>: 34);
 &nbsp;
   const currentStanceColor = getColorRGB(
     getStanceColor(TRIGRAM_STANCES_ORDER[currentStance]),
@@ -1331,11 +1331,11 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >                  setHoveredStance(null);</span>
                 }}
 <span class="fstat-no" title="function not covered" >                onMouseDown={(e</span>) =&gt; <span class="cstat-no" title="statement not covered" >handleStanceSelect(e, index)}</span>
-<span class="fstat-no" title="function not covered" >                onMouseEnter={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etHoveredStance(index)}</span>
-<span class="fstat-no" title="function not covered" >                onMouseLeave={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etHoveredStance(null)}</span>
+<span class="fstat-no" title="function not covered" >                onMouseEnter={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setHoveredStance(index)}</span>
+<span class="fstat-no" title="function not covered" >                onMouseLeave={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setHoveredStance(null)}</span>
                 onKeyDown={handleStanceKeyDown(index)}
-<span class="fstat-no" title="function not covered" >                onFocus={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etFocusedStance(index)}</span>
-<span class="fstat-no" title="function not covered" >                onBlur={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etFocusedStance(null)}</span>
+<span class="fstat-no" title="function not covered" >                onFocus={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setFocusedStance(index)}</span>
+<span class="fstat-no" title="function not covered" >                onBlur={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setFocusedStance(null)}</span>
                 style={{
                   position: "absolute",
                   left: `${x - 25}px`,
@@ -1435,8 +1435,8 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
         onTouchStart={handleToggle}
         onMouseDown={handleToggle}
         onKeyDown={handleToggleKeyDown}
-<span class="fstat-no" title="function not covered" >        onFocus={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etFocusedStance(currentStance)}</span>
-<span class="fstat-no" title="function not covered" >        onBlur={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etFocusedStance(null)}</span>
+<span class="fstat-no" title="function not covered" >        onFocus={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setFocusedStance(currentStance)}</span>
+<span class="fstat-no" title="function not covered" >        onBlur={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setFocusedStance(null)}</span>
         style={{
           width: "60px",
           height: "60px",
@@ -1490,8 +1490,8 @@ export const StanceWheelPure: React.FC&lt;StanceWheelPureProps&gt; = ({
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

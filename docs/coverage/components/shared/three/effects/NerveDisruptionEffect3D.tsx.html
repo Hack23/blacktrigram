@@ -966,7 +966,7 @@ const CONSTANTS = {
 /**
  * Get color for nerve disruption type with fallback
  */
-function <span class="fstat-no" title="function not covered" >getEffectColor(e</span>ffect: NerveDisruptionEffect): number {
+function <span class="fstat-no" title="function not covered" >getEffectColor(</span>effect: NerveDisruptionEffect): number {
 <span class="cstat-no" title="statement not covered" >  if (typeof effect.color === 'number') <span class="cstat-no" title="statement not covered" >return effect.color;</span></span>
   
 <span class="cstat-no" title="statement not covered" >  switch (effect.type) {</span>
@@ -1017,7 +1017,7 @@ export const <span class="fstat-no" title="function not covered" >NerveDisruptio
     const group = <span class="cstat-no" title="statement not covered" >groupRef.current;</span>
     const effectInstances = <span class="cstat-no" title="statement not covered" >effectInstancesRef.current;</span>
     
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    return () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    return ()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      effectInstances.<span class="fstat-no" title="function not covered" >forEach((i</span>nstance) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        if (instance.particleSystem) {</span>
 <span class="cstat-no" title="statement not covered" >          if (instance.particleSystem.parent) {</span>
@@ -1028,7 +1028,7 @@ export const <span class="fstat-no" title="function not covered" >NerveDisruptio
 <span class="cstat-no" title="statement not covered" >            instance.particleSystem.geometry.dispose();</span>
           }
 <span class="cstat-no" title="statement not covered" >          if (instance.particleSystem.material) {</span>
-<span class="cstat-no" title="statement not covered" >            (instance.particleSystem.material as THREE.Material).dispose();</span>
+            (<span class="cstat-no" title="statement not covered" >instance.particleSystem.material as THREE.Material).dispose();</span>
           }
         }
 &nbsp;
@@ -1040,7 +1040,7 @@ export const <span class="fstat-no" title="function not covered" >NerveDisruptio
 <span class="cstat-no" title="statement not covered" >            line.geometry.dispose();</span>
           }
 <span class="cstat-no" title="statement not covered" >          if (line.material) {</span>
-<span class="cstat-no" title="statement not covered" >            (line.material as THREE.Material).dispose();</span>
+            (<span class="cstat-no" title="statement not covered" >line.material as THREE.Material).dispose();</span>
           }
         });
       });
@@ -1072,10 +1072,10 @@ export const <span class="fstat-no" title="function not covered" >NerveDisruptio
 <span class="cstat-no" title="statement not covered" >              groupRef.current?.remove(line);</span>
             }
 <span class="cstat-no" title="statement not covered" >            line.geometry.dispose();</span>
-<span class="cstat-no" title="statement not covered" >            (line.material as THREE.Material).dispose();</span>
+            (<span class="cstat-no" title="statement not covered" >line.material as THREE.Material).dispose();</span>
           });
 <span class="cstat-no" title="statement not covered" >          instance.particleSystem.geometry.dispose();</span>
-<span class="cstat-no" title="statement not covered" >          (instance.particleSystem.material as THREE.Material).dispose();</span>
+          (<span class="cstat-no" title="statement not covered" >instance.particleSystem.material as THREE.Material).dispose();</span>
 <span class="cstat-no" title="statement not covered" >          effectInstancesRef.current.delete(id);</span>
         }
 <span class="cstat-no" title="statement not covered" >        return;</span>
@@ -1120,7 +1120,7 @@ function <span class="fstat-no" title="function not covered" >createParticleSyst
   const tempDir = <span class="cstat-no" title="statement not covered" >ThreeObjectPools.vector3.acquire();</span>
   
 <span class="cstat-no" title="statement not covered" >  try {</span>
-<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; particleCount; i++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; particleCount; i++) {</span>
       const theta = <span class="cstat-no" title="statement not covered" >Math.random() * Math.PI * 2;</span>
       const phi = <span class="cstat-no" title="statement not covered" >Math.acos(2 * Math.random() - 1);</span>
       
@@ -1168,11 +1168,11 @@ function <span class="fstat-no" title="function not covered" >createParticleSyst
 /**
  * Create arc lines for branching electric effect
  */
-function <span class="fstat-no" title="function not covered" >createArcLines(e</span>ffect: NerveDisruptionEffect): THREE.Line[] {
+function <span class="fstat-no" title="function not covered" >createArcLines(</span>effect: NerveDisruptionEffect): THREE.Line[] {
   const lines: THREE.Line[] = <span class="cstat-no" title="statement not covered" >[];</span>
   const color = <span class="cstat-no" title="statement not covered" >getEffectColor(effect);</span>
   
-<span class="cstat-no" title="statement not covered" >  for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; CONSTANTS.ARC_BRANCHES; i++) {</span>
+<span class="cstat-no" title="statement not covered" >  for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; CONSTANTS.ARC_BRANCHES; i++) {</span>
     const geometry = <span class="cstat-no" title="statement not covered" >new THREE.BufferGeometry();</span>
     
     const angle = (<span class="cstat-no" title="statement not covered" >Math.PI * 2 * i) / CONSTANTS.ARC_BRANCHES;</span>
@@ -1236,7 +1236,7 @@ function <span class="fstat-no" title="function not covered" >updateParticleAnim
 <span class="cstat-no" title="statement not covered" >  try {</span>
 <span class="cstat-no" title="statement not covered" >    effectPos.set(effect.position[0], effect.position[1], effect.position[2]);</span>
     
-<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; particleCount; i++) {</span>
+<span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0;</span> i &lt; particleCount; i++) {</span>
       const i3 = <span class="cstat-no" title="statement not covered" >i * 3;</span>
       
       const targetRadius = <span class="cstat-no" title="statement not covered" >currentRadius + initialRadii[i];</span>
@@ -1283,8 +1283,8 @@ NerveDisruptionEffect3D.displayName = "NerveDisruptionEffect3D";
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

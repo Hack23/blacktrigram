@@ -1182,7 +1182,7 @@ const <span class="fstat-no" title="function not covered" >ActionButtonsComponen
     const attackButton = <span class="cstat-no" title="statement not covered" >attackButtonRef.current;</span>
     const blockButton = <span class="cstat-no" title="statement not covered" >blockButtonRef.current;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    return () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    return ()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      if (attackButton) {</span>
 <span class="cstat-no" title="statement not covered" >        attackButton.style.transform = createTransformStyle(false);</span>
 <span class="cstat-no" title="statement not covered" >        attackButton.style.filter = createFilterStyle(false);</span>
@@ -1201,11 +1201,11 @@ const <span class="fstat-no" title="function not covered" >ActionButtonsComponen
     (e: React.KeyboardEvent) =&gt; {
 <span class="cstat-no" title="statement not covered" >      if (disabled) <span class="cstat-no" title="statement not covered" >return;</span></span>
 <span class="cstat-no" title="statement not covered" >      handleKeyboardNav(e.nativeEvent, {</span>
-<span class="fstat-no" title="function not covered" >        onActivate: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >        onActivate: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >          setAttackPressed(true);</span>
 <span class="cstat-no" title="statement not covered" >          onAttack();</span>
 <span class="cstat-no" title="statement not covered" >          triggerOptimizedHaptic("medium");</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etAttackPressed(false), 1</span>50);</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setAttackPressed(false),</span> 150);</span>
         },
       });
     },
@@ -1219,11 +1219,11 @@ const <span class="fstat-no" title="function not covered" >ActionButtonsComponen
     (e: React.KeyboardEvent) =&gt; {
 <span class="cstat-no" title="statement not covered" >      if (disabled) <span class="cstat-no" title="statement not covered" >return;</span></span>
 <span class="cstat-no" title="statement not covered" >      handleKeyboardNav(e.nativeEvent, {</span>
-<span class="fstat-no" title="function not covered" >        onActivate: () =&gt; {</span>
+<span class="fstat-no" title="function not covered" >        onActivate: ()</span> =&gt; {
 <span class="cstat-no" title="statement not covered" >          setBlockPressed(true);</span>
 <span class="cstat-no" title="statement not covered" >          onBlock("start");</span>
 <span class="cstat-no" title="statement not covered" >          triggerOptimizedHaptic("light");</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(() =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >          setTimeout(()</span> =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >            setBlockPressed(false);</span>
 <span class="cstat-no" title="statement not covered" >            onBlock("end");</span>
           }, 150);
@@ -1266,8 +1266,8 @@ const <span class="fstat-no" title="function not covered" >ActionButtonsComponen
           onMouseUp={handleAttackEnd}
           onMouseLeave={handleAttackEnd}
           onKeyDown={handleAttackKeyDown}
-<span class="fstat-no" title="function not covered" >          onFocus={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etAttackFocused(true)}</span>
-<span class="fstat-no" title="function not covered" >          onBlur={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etAttackFocused(false)}</span>
+<span class="fstat-no" title="function not covered" >          onFocus={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setAttackFocused(true)}</span>
+<span class="fstat-no" title="function not covered" >          onBlur={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setAttackFocused(false)}</span>
           style={{
             width: "80px",
             height: "80px",
@@ -1316,8 +1316,8 @@ const <span class="fstat-no" title="function not covered" >ActionButtonsComponen
           onMouseUp={handleBlockEnd}
           onMouseLeave={handleBlockEnd}
           onKeyDown={handleBlockKeyDown}
-<span class="fstat-no" title="function not covered" >          onFocus={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etBlockFocused(true)}</span>
-<span class="fstat-no" title="function not covered" >          onBlur={() =&gt; <span class="cstat-no" title="statement not covered" >s</span>etBlockFocused(false)}</span>
+<span class="fstat-no" title="function not covered" >          onFocus={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setBlockFocused(true)}</span>
+<span class="fstat-no" title="function not covered" >          onBlur={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setBlockFocused(false)}</span>
           style={{
             width: "70px",
             height: "70px",
@@ -1403,8 +1403,8 @@ ActionButtons.displayName = "ActionButtons";
             </div><!-- /wrapper -->
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
-                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-20T10:40:51.662Z
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T16:09:24.644Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
