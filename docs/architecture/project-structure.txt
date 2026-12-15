@@ -1345,6 +1345,7 @@ src/utils/__tests__/arenaWorldDimensions.test.ts
 src/utils/__tests__/cameraShake.test.ts
 src/utils/__tests__/crossScreenPhysicsValidation.test.ts
 src/utils/__tests__/highResMobile.test.ts
+src/utils/__tests__/injectCloudflareAnalytics.test.ts
 src/utils/__tests__/lowEndMobile.test.ts
 src/utils/__tests__/particlePool.test.ts
 src/utils/__tests__/responsiveLayoutHelpers.test.ts
