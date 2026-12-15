@@ -205,6 +205,9 @@ jobs:
       - name: Update sitemap
         run: npm run docs:sitemap
 
+      - name: Add Cloudflare Web Analytics to generated pages
+        run: node scripts/inject-cloudflare-analytics.mjs docs
+
       - name: Deploy Documentation to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
