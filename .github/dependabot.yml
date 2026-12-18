@@ -19,7 +19,7 @@ updates:
       - "dependencies"
       - "github-actions"
 
-  # npm dependency updates with grouping
+  # npm dependency updates with grouping.
   - package-ecosystem: npm
     directory: /
     schedule:
