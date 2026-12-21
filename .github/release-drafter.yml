@@ -5,78 +5,123 @@ history-limit: 5
 # Categories match exactly with PR labels from labeler.yml
 categories:
   - title: "🚀 New Features"
-    labels:
-      - "feature"
-      - "enhancement"
+    when:
+      labels:
+        - "feature"
+        - "enhancement"
 
   - title: "🎮 Game Development"
-    labels:
-      - "game-logic"
-      - "graphics"
-      - "audio"
-      - "three-components"
+    when:
+      labels:
+        - "game-logic"
+        - "graphics"
+        - "audio"
+        - "three-components"
 
   - title: "🎨 UI/UX Improvements"
-    labels:
-      - "ui"
-      - "design"
-      - "style"
+    when:
+      labels:
+        - "ui"
+        - "design"
+        - "style"
 
   - title: "🏗️ Infrastructure & Performance"
-    labels:
-      - "infrastructure"
-      - "performance"
-      - "build"
-      - "config"
+    when:
+      labels:
+        - "infrastructure"
+        - "performance"
+        - "build"
+        - "config"
 
   - title: "🔄 Code Quality & Refactoring"
-    labels:
-      - "refactor"
-      - "testing"
-      - "types"
+    when:
+      labels:
+        - "refactor"
+        - "testing"
+        - "types"
 
   - title: "🔒 Security & Compliance"
-    labels:
-      - "security"
+    when:
+      labels:
+        - "security"
 
   - title: "📝 Documentation"
-    labels:
-      - "documentation"
+    when:
+      labels:
+        - "documentation"
 
   - title: "📦 Dependencies"
-    labels:
-      - "dependencies"
-      - "javascript"
-      - "github_actions"
+    when:
+      labels:
+        - "dependencies"
+        - "javascript"
+        - "github_actions"
 
   - title: "🐛 Bug Fixes"
-    labels:
-      - "bug"
-      - "fix"
+    when:
+      labels:
+        - "bug"
+        - "fix"
 
   - title: "🧪 Test Coverage Improvements"
-    labels:
-      - "test-coverage-impact"
-      - "needs-tests"
-      - "e2e"
-      - "high-coverage"
+    when:
+      labels:
+        - "test-coverage-impact"
+        - "needs-tests"
+        - "e2e"
+        - "high-coverage"
 
   - title: "🎨 Assets & Resources"
-    labels:
-      - "assets"
+    when:
+      labels:
+        - "assets"
 
   - title: "🔧 Development Environment"
-    labels:
-      - "devcontainer"
+    when:
+      labels:
+        - "devcontainer"
 
   - title: "⚙️ Component Updates"
-    labels:
-      - "component-app"
-      - "component-main"
-      - "component-game"
-      - "component-ui"
+    when:
+      labels:
+        - "component-app"
+        - "component-main"
+        - "component-game"
+        - "component-ui"
 
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+  - type: "version-resolver"
+    semver-increment: "major"
+    when:
+      labels:
+        - "major"
+        - "breaking"
+
+  - type: "version-resolver"
+    semver-increment: "minor"
+    when:
+      labels:
+        - "feature"
+        - "enhancement"
+        - "game-logic"
+        - "graphics"
+        - "audio"
+
+  - type: "version-resolver"
+    semver-increment: "patch"
+    when:
+      labels:
+        - "bug"
+        - "fix"
+        - "security"
+        - "dependencies"
+        - "documentation"
+        - "performance"
+        - "refactor"
+
+  - type: "version-resolver"
+    semver-increment: "patch"
+
+change-template: "- $CHANGE_TITLE $CHANGE_AUTHORS ($CHANGE_REFERENCE)"
 change-title-escapes: '\<*_&'
 
 template: |
@@ -183,35 +228,12 @@ template: |
   ## 👥 Contributors
   Thanks to $CONTRIBUTORS for their contributions to this release!
 
-  **Full Changelog**: https://github.com/Hack23/cia/compare/$PREVIOUS_TAG...$RESOLVED_TAG
+  **Full Changelog**: https://github.com/Hack23/blacktrigram/compare/$PREVIOUS_TAG...$RESOLVED_TAG
 
   ---
 
   ### 흑괘의 길을 걸어라 | Walk the Path of the Black Trigram
   _An immersive educational experience honoring Korean martial arts tradition through modern 3D technology._
-
-version-resolver:
-  major:
-    labels:
-      - "major"
-      - "breaking"
-  minor:
-    labels:
-      - "feature"
-      - "enhancement"
-      - "game-logic"
-      - "graphics"
-      - "audio"
-  patch:
-    labels:
-      - "bug"
-      - "fix"
-      - "security"
-      - "dependencies"
-      - "documentation"
-      - "performance"
-      - "refactor"
-  default: patch
 
 # Autolabeler is BACKUP for PRs without labels
 # Primary labeling happens via .github/labeler.yml

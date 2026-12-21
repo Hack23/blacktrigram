@@ -364,10 +364,6 @@ jobs:
 
       - name: Draft Release Notes
         id: release-drafter
-        # NOTE: release-drafter v6.2.0 emits cosmetic warnings about
-        # "pull_request_target.X is not a known webhook name" due to
-        # Probot framework limitations. These are harmless and tracked
-        # upstream: https://github.com/release-drafter/release-drafter/issues/1369
         uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         with:
           version: ${{ needs.prepare.outputs.version }}
