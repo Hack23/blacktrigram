@@ -214,6 +214,38 @@ function computeStrikeApproachTarget(
 }
 
 /**
+ * Compute a retreat step target away from the opponent (along the direction
+ * from the human opponent to the AI, so moveAIPlayer steps back, never toward
+ * or through the human).
+ */
+function computeRetreatTarget(
+  aiPosition: Position,
+  opponentPosition: Position,
+  arenaBounds: CombatContext["arenaBounds"],
+  retreatDistanceMeters = 1.5,
+): Position {
+  const dx = aiPosition.x - opponentPosition.x;
+  const dy = aiPosition.y - opponentPosition.y;
+  const len = Math.hypot(dx, dy);
+  const ux = len > 1e-4 ? dx / len : 1;
+  const uy = len > 1e-4 ? dy / len : 0;
+
+  const halfWidth = Math.max(0.5, (arenaBounds?.worldWidthMeters ?? 10) / 2 - 0.5);
+  const halfDepth = Math.max(0.5, (arenaBounds?.worldDepthMeters ?? 7.5) / 2 - 0.5);
+
+  return {
+    x: Math.max(
+      -halfWidth,
+      Math.min(halfWidth, aiPosition.x + ux * retreatDistanceMeters),
+    ),
+    y: Math.max(
+      -halfDepth,
+      Math.min(halfDepth, aiPosition.y + uy * retreatDistanceMeters),
+    ),
+  };
+}
+
+/**
  * Compute an observation position on a safe ring (~1.3m center-to-center) around
  * the opponent, stepping tangentially from player's current bearing so Hacker
  * actually circles instead of standing on stale coordinates or walking onto opponent.
@@ -1357,7 +1389,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
       // reaction-cooldown WAIT ticks between observation decisions stay in observation
       // (circling on a safe ~1.3m ring, never walking onto the human or attacking).
       const isHackerObserving =
-        player.archetype === PlayerArchetype.HACKER &&
+        adjustedPersonality.archetype === PlayerArchetype.HACKER &&
         context.timeInMatch < HACKER_OBSERVATION_DURATION_MS &&
         context.playerHealth / Math.max(1, context.playerMaxHealth) >=
           adjustedPersonality.tacticalRetreatThreshold &&
@@ -1497,13 +1529,15 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
         case AIActionType.RETREAT:
           actionType = "retreat";
+          // context.playerPosition is the AI's own position (player prop = AI),
+          // context.opponentPosition is the human's position.
           newTargetPosition =
             decision.targetPosition ??
-            computeStrikeApproachTarget(
-              context.opponentPosition,
+            computeRetreatTarget(
               context.playerPosition,
+              context.opponentPosition,
               arenaBounds,
-              1.4,
+              1.5,
             );
           newConsecutiveAttacks = 0;
           break;

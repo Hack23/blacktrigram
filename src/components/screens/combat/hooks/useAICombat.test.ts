@@ -3,7 +3,7 @@
  * Verifies AI combat behavior and decision-making
  */
 
-import { AdaptiveDifficulty } from "@/systems/ai";
+import { AdaptiveDifficulty, AIActionType } from "@/systems/ai";
 import {
   AI_PERSONALITIES,
   getPersonalityByArchetype,
@@ -1505,5 +1505,77 @@ describe("useAICombat engagement against real CombatSystem (dead-zone fixes)", (
     );
     expect(afterObs.length).toBeGreaterThanOrEqual(3);
     expect(finalAi.hitsLanded).toBeGreaterThanOrEqual(2);
+  });
+});
+
+
+describe("AI retreat target without decision.targetPosition", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("steps away from the human opponent (never toward or across them) when RETREAT has no targetPosition", () => {
+    const opponentPos = { x: 0, y: 0 }; // human
+    const aiPos = { x: 0, y: 1.0 }; // AI (useAICombat's player = index 1)
+    const onExecuteAction = vi.fn();
+    const arenaBounds = {
+      x: 0,
+      y: 0,
+      width: 800,
+      height: 600,
+      worldWidthMeters: 10,
+      worldDepthMeters: 7.5,
+      scale: 1,
+    };
+    const { result } = renderHook(() =>
+      useAICombat({
+        player: createMockPlayer({
+          position: aiPos,
+          archetype: PlayerArchetype.MUSA,
+          currentStance: TrigramStance.GEON,
+        }),
+        opponent: createMockPlayer({
+          position: opponentPos,
+          archetype: PlayerArchetype.MUSA,
+          currentStance: TrigramStance.GEON,
+        }),
+        personality: getPersonalityByArchetype(PlayerArchetype.MUSA),
+        adaptiveDifficulty: new AdaptiveDifficulty(),
+        isPaused: false,
+        roundStarted: true,
+        roundEnded: false,
+        arenaBounds,
+        onExecuteAction,
+        onStanceChange: vi.fn(),
+      }),
+    );
+
+    vi.spyOn(result.current.decisionTree, "makeDecision").mockReturnValue({
+      action: AIActionType.RETREAT,
+      priority: 5,
+      reason: "test retreat without explicit targetPosition",
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+
+    const retreatCalls = onExecuteAction.mock.calls.filter((c) => c[0] === "retreat");
+    expect(retreatCalls.length).toBeGreaterThan(0);
+    for (const call of retreatCalls) {
+      const target = call[1] as { x: number; y: number };
+      expect(target).toBeDefined();
+      // AI is at +y (north) of human at (0,0): retreat target must stay on AI's side (+y)
+      // and further from human than AI's current position (> 1.0m)
+      expect(target.y).toBeGreaterThan(aiPos.y);
+      expect(Math.hypot(target.x - opponentPos.x, target.y - opponentPos.y)).toBeGreaterThan(
+        Math.hypot(aiPos.x - opponentPos.x, aiPos.y - opponentPos.y) + 0.5,
+      );
+    }
   });
 });

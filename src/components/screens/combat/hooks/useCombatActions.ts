@@ -1083,7 +1083,7 @@ export function useCombatActions(
 
           combatAudio?.playBoneImpactSound({
             damage: result.damage,
-            remainingHealth: validPlayers[0].health - result.damage,
+            remainingHealth: latestTargetPlayer.health - result.damage,
             vitalPoint: result.isCritical,
             hitPosition,
           });
@@ -1286,7 +1286,7 @@ export function useCombatActions(
 
           combatAudio?.playBoneImpactSound({
             damage: result.damage,
-            remainingHealth: validPlayers[0].health - result.damage,
+            remainingHealth: latestTargetPlayer.health - result.damage,
             vitalPoint: result.isCritical === true || !!targetVitalPoint, // Special techniques often target vital points
             hitPosition,
           });
@@ -1455,28 +1455,40 @@ export function useCombatActions(
         newPos.x = Math.max(-halfWidth, Math.min(halfWidth, newPos.x));
         newPos.y = Math.max(-halfDepth, Math.min(halfDepth, newPos.y));
 
-        // Never walk onto the opponent: keep at least 0.65m center-to-center separation.
+        // Never walk onto the opponent: keep at least 0.65m center-to-center separation,
+        // even when the opponent stands right against an arena wall or corner.
         const opponentPos = playerPositions[0];
-        const sepX = newPos.x - opponentPos.x;
-        const sepY = newPos.y - opponentPos.y;
-        const sepDist = Math.hypot(sepX, sepY);
         const MIN_OPPONENT_SEPARATION = 0.65;
+        const sepDist = Math.hypot(
+          newPos.x - opponentPos.x,
+          newPos.y - opponentPos.y,
+        );
         if (sepDist < MIN_OPPONENT_SEPARATION) {
-          const dirX =
-            sepDist > 1e-4
-              ? sepX / sepDist
-              : currentPos.x >= opponentPos.x
-                ? 1
-                : -1;
-          const dirY = sepDist > 1e-4 ? sepY / sepDist : 0;
-          newPos.x = Math.max(
-            -halfWidth,
-            Math.min(halfWidth, opponentPos.x + dirX * MIN_OPPONENT_SEPARATION),
-          );
-          newPos.y = Math.max(
-            -halfDepth,
-            Math.min(halfDepth, opponentPos.y + dirY * MIN_OPPONENT_SEPARATION),
-          );
+          let best: { x: number; y: number } | null = null;
+          let bestDistSq = Number.POSITIVE_INFINITY;
+          for (let i = 0; i < 32; i++) {
+            const angle = (i / 32) * Math.PI * 2;
+            const candX =
+              opponentPos.x + Math.cos(angle) * MIN_OPPONENT_SEPARATION;
+            const candY =
+              opponentPos.y + Math.sin(angle) * MIN_OPPONENT_SEPARATION;
+            if (Math.abs(candX) > halfWidth || Math.abs(candY) > halfDepth) {
+              continue;
+            }
+            const dSq =
+              (candX - newPos.x) ** 2 + (candY - newPos.y) ** 2;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              best = { x: candX, y: candY };
+            }
+          }
+          if (best) {
+            newPos.x = best.x;
+            newPos.y = best.y;
+          } else {
+            newPos.x = Math.max(-halfWidth, Math.min(halfWidth, newPos.x));
+            newPos.y = Math.max(-halfDepth, Math.min(halfDepth, newPos.y));
+          }
         }
 
         onPlayerUpdate(1, { position: newPos });

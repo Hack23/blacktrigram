@@ -138,6 +138,13 @@ function getWalkArmSwing(
 // IK-DRIVEN STANCE WALKS (grounded single half-stride, looped via mirror stitch)
 // ═══════════════════════════════════════════════════════════════════════════
 
+/**
+ * Single half-stride: left foot forward at t=0, left foot planted while sliding
+ * under the body and right foot swinging to land forward at t=duration.
+ * useSkeletalAnimation's loopWalk() appends applyLaterality(clip, "left") at
+ * duration + 0.05s, so the last keyframe MUST mirror the first keyframe (no
+ * left-forward -> left-forward double stride, which made loopWalk snap feet).
+ */
 function buildStanceWalkClip(
   name: string,
   koreanName: string,
@@ -154,47 +161,50 @@ function buildStanceWalkClip(
 ): SkeletalAnimation {
   const fractions = [0, 0.15, 0.3, 0.5, 0.7, 0.85, 1];
   const keyframes = fractions.map((f) => {
-    // f in [0, 0.5]: left foot planted (z moves +step -> -step), right foot swings
-    // f in [0.5, 1]: right foot planted (z moves +step -> -step), left foot swings
-    const phase = f <= 0.5 ? f / 0.5 : (f - 0.5) / 0.5;
-    const strideAngle = Math.PI * phase;
-    const sStep = opts.stepLength;
-    let lz: number, lFootY: number, rz: number, rFootY: number;
-    if (f <= 0.5) {
-      lz = sStep * Math.cos(strideAngle);
-      lFootY = GROUND_FOOT_Y;
-      rz = -sStep * Math.cos(strideAngle);
-      rFootY = GROUND_FOOT_Y + opts.liftHeight * Math.sin(strideAngle);
-    } else {
-      rz = sStep * Math.cos(strideAngle);
-      rFootY = GROUND_FOOT_Y;
-      lz = -sStep * Math.cos(strideAngle);
-      lFootY = GROUND_FOOT_Y + opts.liftHeight * Math.sin(strideAngle);
-    }
-    // Vertical bob: slightly higher at mid-stance (phase=0.5 of each half)
-    const bob = opts.basePelvisY + 0.018 * Math.sin(2 * strideAngle) ** 2;
+    const strideAngle = Math.PI * f;
+    const lz = opts.stepLength * Math.cos(strideAngle); // +step -> -step (support foot)
+    const rz = -opts.stepLength * Math.cos(strideAngle); // -step -> +step (swing foot lands forward)
+    const lFootY = GROUND_FOOT_Y;
+    const rFootY = GROUND_FOOT_Y + opts.liftHeight * Math.sin(strideAngle);
+    // Vertical bob: highest at mid-stride passing, same height at both endpoints
+    const bob = opts.basePelvisY + 0.016 * Math.sin(strideAngle);
+    const yaw = 0.05 * Math.cos(strideAngle);
+    const roll = opts.rollBase * Math.cos(strideAngle) + 0.02 * Math.sin(2 * Math.PI * f);
+    const handBob = 0.018 * Math.cos(strideAngle);
+    const handFwd = 0.02 * Math.cos(strideAngle);
     const w = opts.width;
-    const sway = 0.03 * Math.sin(4 * Math.PI * f);
-    const armBob = 0.045 * Math.cos(2 * Math.PI * f);
     const pose: CanonicalPose = {
       pelvisOffset: [0, Number(bob.toFixed(4)), 0],
-      pelvisRot: [opts.pitchX, 0, Number((opts.rollBase + sway).toFixed(4))],
-      spineLowerRot: [0.04, 0, 0],
-      spineMiddleRot: [0.03, 0, 0],
-      spineUpperRot: [0.05, -sway * 1.5, 0],
-      headRot: [-0.06, 0, 0],
-      leftHand: [-0.18, 1.38 + armBob * 0.6, 0.34 - armBob],
-      rightHand: [0.18, 1.4 - armBob * 0.6, 0.32 + armBob],
-      shoulderLRot: [-0.52, 0, -0.06],
+      pelvisRot: [
+        opts.pitchX,
+        Number(yaw.toFixed(4)),
+        Number(roll.toFixed(4)),
+      ],
+      spineLowerRot: [0.04, Number((yaw * 0.4).toFixed(4)), 0],
+      spineMiddleRot: [0.03, Number((yaw * 0.3).toFixed(4)), 0],
+      spineUpperRot: [0.05, Number((yaw * 0.3).toFixed(4)), 0],
+      headRot: [-0.06, Number((-yaw * 0.5).toFixed(4)), 0],
+      leftHand: [
+        -0.18,
+        Number((1.4 + handBob).toFixed(4)),
+        Number((0.33 + handFwd).toFixed(4)),
+      ],
+      rightHand: [
+        0.18,
+        Number((1.4 - handBob).toFixed(4)),
+        Number((0.33 - handFwd).toFixed(4)),
+      ],
+      shoulderLRot: [-0.5, 0, -0.06],
       shoulderRRot: [-0.5, 0, 0.06],
-      leftFoot: [-w, Number(lFootY.toFixed(4)), Number(lz.toFixed(4))],
+      leftFoot: [-w, lFootY, Number(lz.toFixed(4))],
       rightFoot: [w, Number(rFootY.toFixed(4)), Number(rz.toFixed(4))],
       leftFootYaw: 0.1,
-      rightFootYaw: -0.12,
+      rightFootYaw: -0.1,
       leftHandPose: "fist",
       rightHandPose: "fist",
     };
-    const time = f === 0 ? 0 : f === 1 ? duration : Number((duration * f).toFixed(5));
+    const time =
+      f === 0 ? 0 : f === 1 ? duration : Number((duration * f).toFixed(5));
     return canonicalPoseToKeyframe(time, pose, opts.ease);
   });
   return {

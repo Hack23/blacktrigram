@@ -1735,4 +1735,81 @@ describe("useCombatActions technique costs & peak-time resolution", () => {
     expect(Math.hypot(pos.x - 0, pos.y - 0)).toBeGreaterThanOrEqual(0.64);
     unmount();
   });
+
+  it("moveAIPlayer keeps >=0.65m separation from an opponent pinned against arena walls or corners", () => {
+    const hw = arenaBounds.worldWidthMeters / 2;
+    const hd = arenaBounds.worldDepthMeters / 2;
+    type P = { x: number; y: number };
+    const wallCases: [P, P][] = [
+      [{ x: hw, y: 0 }, { x: hw - 0.4, y: 0.2 }],
+      [{ x: -hw, y: 0.5 }, { x: -hw + 0.3, y: 0.5 }],
+      [{ x: hw, y: hd }, { x: hw - 0.3, y: hd - 0.3 }],
+      [{ x: -hw, y: -hd }, { x: -hw + 0.2, y: -hd + 0.2 }],
+      [{ x: 0, y: hd }, { x: 0, y: hd - 0.2 }],
+    ];
+    for (const [humanPos, aiPos] of wallCases) {
+      const onPlayerUpdate = vi.fn();
+      const { result, unmount } = renderHook(() =>
+        useCombatActions({
+          validPlayers: [
+            {
+              ...createPlayerFromArchetype(PlayerArchetype.MUSA, 0, humanPos),
+              currentStance: TrigramStance.GEON,
+            },
+            {
+              ...createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1, aiPos),
+              currentStance: TrigramStance.SON,
+            },
+          ],
+          playerPositions: [humanPos, aiPos],
+          combatState: {
+            hitEffects: [],
+            isExecutingTechnique: false,
+            combatMessages: [],
+            roundStarted: true,
+            roundEnded: false,
+            roundDisplayStatus: null,
+            comboCount: 0,
+            lastHitTime: 0,
+            screenShake: { x: 0, y: 0 },
+            playerLaterality: ["right", "right"] as const,
+          },
+          combatActions: {
+            setHitEffects: vi.fn(),
+            addHitEffect: vi.fn(),
+            removeHitEffect: vi.fn(),
+            setExecutingTechnique: vi.fn(),
+            addCombatMessage: vi.fn(),
+            setRoundStarted: vi.fn(),
+            setRoundEnded: vi.fn(),
+            setRoundDisplayStatus: vi.fn(),
+            setComboCount: vi.fn(),
+            incrementCombo: vi.fn(),
+            resetCombo: vi.fn(),
+            setLastHitTime: vi.fn(),
+            setScreenShake: vi.fn(),
+            resetScreenShake: vi.fn(),
+            resetRoundState: vi.fn(),
+            setPlayerLaterality: vi.fn(),
+            setPlayerLateralityIndex: vi.fn(),
+          },
+          combatSystem: new CombatSystem(),
+          onPlayerUpdate,
+          addCombatMessage: vi.fn(),
+          addHitEffect: vi.fn(),
+          arenaBounds,
+        }),
+      );
+      act(() => {
+        result.current.moveAIPlayer(humanPos);
+      });
+      const call = onPlayerUpdate.mock.calls.find((c) => c[0] === 1);
+      expect(call, `move for opponent at ${JSON.stringify(humanPos)}`).toBeDefined();
+      const pos = (call![1] as { position: P }).position;
+      expect(Math.abs(pos.x)).toBeLessThanOrEqual(hw + 1e-6);
+      expect(Math.abs(pos.y)).toBeLessThanOrEqual(hd + 1e-6);
+      expect(Math.hypot(pos.x - humanPos.x, pos.y - humanPos.y)).toBeGreaterThanOrEqual(0.649);
+      unmount();
+    }
+  });
 });
