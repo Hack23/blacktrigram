@@ -243,7 +243,7 @@
     "typedoc-plugin-missing-exports": "4.1.4",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-7": "npm:typescript@7.0.2",
-    "typescript-eslint": "8.76.0",
+    "typescript-eslint": "8.77.0",
     "vite": "8.4.5",
     "vite-bundle-analyzer": "1.3.9",
     "vite-tsconfig-paths": "6.1.1",
