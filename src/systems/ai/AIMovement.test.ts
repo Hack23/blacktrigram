@@ -12,6 +12,8 @@ import { AI_PERSONALITIES } from "./AIPersonality";
 import { AIComboSystem } from "./ComboSystem";
 import { AIDecisionTree, CombatContext } from "./DecisionTree";
 
+const SIMULATED_MOVEMENT_STEP_METERS = 0.35;
+
 // Arena boundary constants from DecisionTree are used inline in tests where needed
 // (not needed as top-level constants after physics-first refactoring)
 
@@ -26,6 +28,7 @@ describe("AI Movement System", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -115,6 +118,7 @@ describe("AI Movement System", () => {
     });
 
     it("should reduce distance over multiple decisions", () => {
+      vi.useFakeTimers();
       vi.spyOn(Math, "random").mockReturnValue(0);
       const personality = AI_PERSONALITIES.AGGRESSIVE_STRIKER;
       let context: CombatContext = {
@@ -124,8 +128,8 @@ describe("AI Movement System", () => {
 
       // Simulate 10 decision cycles
       for (let i = 0; i < 10; i++) {
-        // Reset cooldowns so each iteration represents a new decision tick.
-        decisionTree.reset();
+        // Advance beyond the decision cooldown to represent a new decision tick.
+        vi.advanceTimersByTime(51);
         const decision = decisionTree.makeDecision(
           context,
           personality,
@@ -133,17 +137,26 @@ describe("AI Movement System", () => {
         );
 
         if (decision.action === "approach" && decision.targetPosition) {
-          const dx =
-            decision.targetPosition.x - context.opponentPosition.x;
-          const dy =
-            decision.targetPosition.y - context.opponentPosition.y;
-          const newDistance = Math.hypot(dx, dy);
+          const dx = decision.targetPosition.x - context.playerPosition.x;
+          const dy = decision.targetPosition.y - context.playerPosition.y;
+          const distanceToTarget = Math.hypot(dx, dy);
+          const stepScale = Math.min(
+            1,
+            SIMULATED_MOVEMENT_STEP_METERS / distanceToTarget,
+          );
+          const playerPosition = {
+            x: context.playerPosition.x + dx * stepScale,
+            y: context.playerPosition.y + dy * stepScale,
+          };
+          const opponentDx = playerPosition.x - context.opponentPosition.x;
+          const opponentDy = playerPosition.y - context.opponentPosition.y;
+          const newDistance = Math.hypot(opponentDx, opponentDy);
 
           expect(newDistance).toBeLessThan(currentDistance);
           currentDistance = newDistance;
           context = {
             ...context,
-            playerPosition: decision.targetPosition,
+            playerPosition,
             distanceToOpponent: newDistance,
           };
         } else if (currentDistance > 2.5) {
