@@ -30,7 +30,12 @@ describe("Combat Integration Tests", () => {
       const onStanceTransitionStart = vi.fn();
       const onStanceTransitionComplete = vi.fn();
 
-      extend(THREE);
+      extend({
+        Group: THREE.Group,
+        Mesh: THREE.Mesh,
+        MeshBasicMaterial: THREE.MeshBasicMaterial,
+        RingGeometry: THREE.RingGeometry,
+      });
       const root = createRoot(document.createElement("canvas"));
       const gl = { render: vi.fn(), setSize: vi.fn(), setPixelRatio: vi.fn() };
       const scene = new THREE.Scene();
