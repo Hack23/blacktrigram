@@ -314,14 +314,9 @@ export function useKeyboardControls({
         }
         lastStanceChangeRef.current = now;
 
-        // Execute stance change
+        // The fighter plays audio only once the requested stance is accepted.
         onStanceChange(stanceIndex);
         addToQueue(`Stance ${stanceIndex + 1}`, e.key);
-
-        // Play stance change sound
-        if (playSFX) {
-          playSFX("stance_change");
-        }
         return;
       }
 

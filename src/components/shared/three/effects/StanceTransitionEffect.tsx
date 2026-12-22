@@ -4,8 +4,7 @@
  * Manages the visual transition when a player changes stance, providing:
  * - 0.5s smooth color fade between old and new stance colors
  * - Expanding energy ring effect
- * - Bilingual stance name display (Korean + English) for 1s
- * - Audio synchronization for stance change SFX
+ * - Bilingual stance name display synchronized with the ring
  *
  * @module components/three/StanceTransitionEffect
  * @category 3D Components
@@ -14,7 +13,7 @@
 
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { TrigramStance } from "../../../../types/common";
 import { FONT_FAMILY } from "../../../../types/constants";
@@ -46,7 +45,7 @@ export interface StanceTransitionEffectProps {
  * Provides smooth visual feedback during stance changes:
  * 1. Expanding energy ring effect from player center
  * 2. Color interpolation from old to new stance
- * 3. Bilingual stance name overlay (1 second display)
+ * 3. Bilingual stance name overlay for the duration of the transition
  *
  * Performance optimized:
  * - Single animation frame callback
@@ -70,11 +69,10 @@ export const StanceTransitionEffect: React.FC<StanceTransitionEffectProps> = ({
   duration = 0.5,
   showNameOverlay = true,
 }) => {
-  const ringRef = useRef<THREE.Mesh>(null);
-  const startTimeRef = useRef<number>(0);
-  const isInitializedRef = useRef(false);
-  const [isTransitioning, setIsTransitioning] = useState(true);
-  const [showName, setShowName] = useState(showNameOverlay);
+  const ringRef = useRef<THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>>(null);
+  const startTimeRef = useRef<number | null>(null);
+  const finished = useRef(false);
+  const [visible, setVisible] = useState(true);
 
   const fromColor = useMemo(
     () => (fromStance ? getStanceColor(fromStance) : getStanceColor(toStance)),
@@ -84,49 +82,34 @@ export const StanceTransitionEffect: React.FC<StanceTransitionEffectProps> = ({
   const stanceNames = useMemo(() => getStanceNames(toStance), [toStance]);
 
 
-  useEffect(() => {
-    isInitializedRef.current = false;
-    startTimeRef.current = 0;
-    setIsTransitioning(true);
-    setShowName(showNameOverlay);
-
-    if (showNameOverlay) {
-      const nameTimer = setTimeout(() => {
-        setShowName(false);
-      }, 1000);
-
-      return () => clearTimeout(nameTimer);
-    }
-  }, [toStance, showNameOverlay]);
+  useLayoutEffect(() => {
+    startTimeRef.current = null;
+    finished.current = false;
+    setVisible(true);
+  }, [fromStance, toStance]);
 
   useFrame((state) => {
-    if (!isTransitioning || !ringRef.current) return;
+    const ring = ringRef.current;
+    if (finished.current || !ring) return;
 
-    if (!isInitializedRef.current) {
-      startTimeRef.current = state.clock.elapsedTime;
-      isInitializedRef.current = true;
-    }
-
+    startTimeRef.current ??= state.clock.elapsedTime;
     const elapsed = state.clock.elapsedTime - startTimeRef.current;
-    const progress = Math.min(elapsed / duration, 1.0);
-
-    const currentColor = colorUtils.blend(fromColor, toColor, progress);
-    (ringRef.current.material as THREE.MeshBasicMaterial).color.setHex(
-      currentColor
-    );
-
-    const scale = 0.5 + progress * 2.5; // From 0.5 to 3.0
-    ringRef.current.scale.setScalar(scale);
-
-    const opacity = 1.0 - progress * 0.7; // From 1.0 to 0.3
-    (ringRef.current.material as THREE.MeshBasicMaterial).opacity = opacity;
+    const progress = duration > 0 && Number.isFinite(duration)
+      ? THREE.MathUtils.clamp(elapsed / duration, 0, 1)
+      : 1;
+    ring.material.color.setHex(colorUtils.blend(fromColor, toColor, progress));
+    // Keep the flash near the changing fighter rather than spanning both guards.
+    ring.scale.setScalar(0.45 + 0.8 * (1 - (1 - progress) ** 2));
+    ring.material.opacity = 0.85 * (1 - THREE.MathUtils.smoothstep(progress, 0, 1));
 
     if (progress >= 1.0) {
-      setIsTransitioning(false);
+      finished.current = true;
+      setVisible(false);
       onTransitionComplete?.();
     }
   });
 
+  if (!visible) return null;
   const toColorHex = `#${toColor.toString(16).padStart(6, "0")}`;
 
   return (
@@ -138,7 +121,7 @@ export const StanceTransitionEffect: React.FC<StanceTransitionEffectProps> = ({
         rotation={[-Math.PI / 2, 0, 0]}
         name="transition-ring"
       >
-        <ringGeometry args={[0.8, 1.0, 32]} />
+        <ringGeometry args={[0.91, 1.0, 48]} />
         <meshBasicMaterial
           color={fromColor}
           transparent
@@ -150,7 +133,7 @@ export const StanceTransitionEffect: React.FC<StanceTransitionEffectProps> = ({
       </mesh>
 
       {/* Stance name overlay (Korean + English) */}
-      {showName && (
+      {showNameOverlay && (
         <Html
           position={[0, 2.0, 0]}
           center
@@ -172,7 +155,7 @@ export const StanceTransitionEffect: React.FC<StanceTransitionEffectProps> = ({
               borderRadius: "8px",
               border: `2px solid ${toColorHex}`,
               boxShadow: `0 0 20px ${toColorHex}`,
-              animation: "fadeInOut 1s ease-in-out",
+              animation: `fadeInOut ${duration}s ease-in-out`,
             }}
           >
             {/* Korean name */}

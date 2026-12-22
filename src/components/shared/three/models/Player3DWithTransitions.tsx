@@ -1,7 +1,7 @@
 /**
  * Enhanced Player3D component with stance transition animations
  *
- * Demonstrates integration of stance change visual effects:
+ * Shared combat and training renderer with stance change visual effects:
  * - StanceSymbol3D for floating trigram symbol
  * - StanceTransitionEffect for smooth transitions
  *
@@ -33,14 +33,14 @@ export interface Player3DWithTransitionsProps extends Player3DUnifiedProps {
   readonly enableStanceSymbol?: boolean;
   /** Enable stance change audio (default: true) */
   readonly enableStanceAudio?: boolean;
-  /** Transition duration in seconds (default: 0.5) */
+  /** Seconds (default: 0.5). Non-positive or non-finite durations skip the ring. */
   readonly transitionDuration?: number;
   /** Callback when stance transition starts */
   readonly onStanceTransitionStart?: (
     fromStance: TrigramStance,
     toStance: TrigramStance
   ) => void;
-  /** Callback when stance transition completes */
+  /** Completes immediately without effects. Superseded transitions are cancelled. */
   readonly onStanceTransitionComplete?: (stance: TrigramStance) => void;
 }
 
@@ -105,31 +105,42 @@ export const Player3DWithTransitions: React.FC<
   ...playerProps
 }) => {
   const audio = useAudio();
-  const prevStanceRef = useRef<TrigramStance>(stance);
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const [fromStance, setFromStance] = useState<TrigramStance>(stance);
-
-
-  useEffect(() => {
-    const previousStance = prevStanceRef.current;
-
-    if (previousStance !== stance) {
-      prevStanceRef.current = stance;
-
-      setIsTransitioning(true);
-      setFromStance(previousStance);
-      onStanceTransitionStart?.(previousStance, stance);
-
-      if (enableStanceAudio) {
-        audio.playSFX(AUDIO_ASSETS.STANCE_CHANGE);
-      }
-    }
-  }, [stance, audio, enableStanceAudio, onStanceTransitionStart]);
+  const { playerId, position, scale = 1 } = playerProps;
+  const previous = useRef({ playerId, stance });
+  const [transition, setTransition] = useState<{
+    readonly from: TrigramStance;
+    readonly target: typeof previous.current;
+  } | null>(null);
+  const animate = enableTransitionEffects && Number.isFinite(transitionDuration) && transitionDuration > 0;
 
   const handleTransitionComplete = useCallback(() => {
-    setIsTransitioning(false);
-    onStanceTransitionComplete?.(stance);
-  }, [stance, onStanceTransitionComplete]);
+    if (previous.current !== transition?.target) return;
+    // Invalidate this completion before notifying the parent, even within one frame.
+    previous.current = { ...transition.target };
+    setTransition(null);
+    onStanceTransitionComplete?.(transition.target.stance);
+  }, [transition, onStanceTransitionComplete]);
+
+  useEffect(() => {
+    const last = previous.current;
+    if (last.playerId !== playerId) {
+      previous.current = { playerId, stance };
+      setTransition(null);
+      return;
+    }
+    if (last.stance === stance) {
+      if (!animate) handleTransitionComplete();
+      return;
+    }
+
+    const target = { playerId, stance };
+    previous.current = target;
+    onStanceTransitionStart?.(last.stance, stance);
+    if (enableStanceAudio) audio.playSFX(AUDIO_ASSETS.STANCE_CHANGE);
+    setTransition(animate ? { from: last.stance, target } : null);
+    if (!animate) onStanceTransitionComplete?.(stance);
+  }, [playerId, stance, animate, audio, enableStanceAudio, onStanceTransitionStart,
+    onStanceTransitionComplete, handleTransitionComplete]);
 
   return (
     <group name="player3d-with-transitions">
@@ -142,7 +153,7 @@ export const Player3DWithTransitions: React.FC<
         {...playerProps}
       />
 
-      <group position={playerProps.position}>
+      <group position={position} scale={scale}>
         {enableStanceSymbol && (
           <StanceSymbol3D
             stance={stance}
@@ -152,9 +163,10 @@ export const Player3DWithTransitions: React.FC<
             showName={!isMobile}
           />
         )}
-        {enableTransitionEffects && isTransitioning && (
+        {animate && transition?.target.playerId === playerId && transition.target.stance === stance && (
           <StanceTransitionEffect
-            fromStance={fromStance}
+            key={stance}
+            fromStance={transition.from}
             toStance={stance}
             onTransitionComplete={handleTransitionComplete}
             duration={transitionDuration}

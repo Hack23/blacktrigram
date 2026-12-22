@@ -94,6 +94,10 @@ const DEFENDER_BODY_RADIUS_METERS = 0.23;
  * All 8 trigram stances have multiple techniques that land at ~1.05m center-to-center.
  */
 const APPROACH_TARGET_DISTANCE_METERS = 1.0;
+const APPROACH_BASE_PRIORITY = 4.5;
+const APPROACH_MAX_PRIORITY = 6.5;
+const APPROACH_URGENCY_START_DISTANCE_METERS = 1.0;
+const APPROACH_PRIORITY_PER_METER_OUT_OF_RANGE = 1.25;
 
 /**
  * Distance-based stance preferences for tactical positioning
@@ -929,7 +933,12 @@ export class AIDecisionTree {
     } else if (distance > maxStrikeRange) {
       // Beyond striking reach - close the gap before attacking
       decisions.push(
-        this.evaluateApproach(context, personality, killModeActive),
+        this.evaluateApproach(
+          context,
+          personality,
+          killModeActive,
+          maxStrikeRange,
+        ),
       );
     } else {
       // Edge of striking range - mix attacks with tactical footwork/approach
@@ -1998,7 +2007,8 @@ export class AIDecisionTree {
   private evaluateApproach(
     context: CombatContext,
     personality: AIPersonality,
-    killModeActive: boolean = false,
+    killModeActive: boolean,
+    maxStrikeRange: number,
   ): AIDecision {
     const optimalRange = this.getOptimalRange(personality, context);
     const distance = context.distanceToOpponent;
@@ -2076,6 +2086,18 @@ export class AIDecisionTree {
     const distanceRatio = Math.min(2, (distance - optimalRange) / optimalRange);
     const priorityBoost = distanceRatio * movementBias * 0.8;
     const finalPriority = basePriority + priorityBoost;
+    const distanceBeyondUrgencyThreshold = Math.max(
+      0,
+      distance -
+        maxStrikeRange -
+        APPROACH_URGENCY_START_DISTANCE_METERS,
+    );
+    const normalPriority = Math.min(
+      APPROACH_MAX_PRIORITY,
+      APPROACH_BASE_PRIORITY +
+        distanceBeyondUrgencyThreshold *
+          APPROACH_PRIORITY_PER_METER_OUT_OF_RANGE,
+    );
 
     let killModeReason = "";
     if (killModeActive) {
@@ -2101,9 +2123,9 @@ export class AIDecisionTree {
     return {
       action: AIActionType.APPROACH,
       targetPosition: approachPos,
-      // Normal mode: priority 4.5 sits above DEFEND/FEINT (4) and below
-      // STANCE_CHANGE (5) and damage-triggered DEFEND (6).
-      priority: killModeActive ? Math.min(9, finalPriority) : 4.5,
+      // Prioritize closing when well outside striking range, while preserving
+      // higher-priority counters and defensive decisions.
+      priority: killModeActive ? Math.min(9, finalPriority) : normalPriority,
       reason: `Moving closer (distance: ${Math.round(
         distance,
       )}, optimal: ${optimalRange})${killModeReason}`,

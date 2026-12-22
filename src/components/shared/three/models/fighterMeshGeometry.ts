@@ -11,6 +11,8 @@ export interface CostumeRing {
   readonly radius: Pair;
   readonly blend: number;
   readonly shade?: number;
+  readonly color?: number;
+  readonly joints?: readonly [string, string];
 }
 
 /**
@@ -48,6 +50,9 @@ export class FighterMeshGeometry {
     readonly rings: readonly CostumeRing[];
     readonly axis: "x" | "y";
     readonly color: number;
+    /** Exponents below one flatten the faces of tailored panels and soles. */
+    readonly profile?: number;
+    readonly capped?: boolean;
   }): void {
     const { joints, rings, axis, color } = options;
     this.axisU.set(axis === "y" ? 1 : 0, axis === "x" ? 1 : 0, 0);
@@ -63,17 +68,19 @@ export class FighterMeshGeometry {
     const skinIndices: number[] = [];
     const weights: number[] = [];
     const colors: number[] = [];
-    const firstIndex = this.index(joints[0]);
-    const secondIndex = this.index(joints[1]);
-    rings.forEach(({ center, radius, blend, shade = 1 }, row) => {
+    const profile = options.profile ?? 1;
+    const contour = (value: number) => Math.sign(value) * Math.abs(value) ** profile;
+    rings.forEach(({ center, radius, blend, shade = 1, color: tint = color, joints: pair = joints }, row) => {
+      const firstIndex = this.index(pair[0]);
+      const secondIndex = this.index(pair[1]);
+      this.color.setHex(tint).multiplyScalar(shade);
       for (let column = 0; column < this.sides; column++) {
         const angle = (column / this.sides) * Math.PI * 2;
-        const u = Math.cos(angle) * radius[0];
-        const v = Math.sin(angle) * radius[1];
+        const u = contour(Math.cos(angle)) * radius[0];
+        const v = contour(Math.sin(angle)) * radius[1];
         positions.push(center.x + u * this.axisU.x, center.y + u * this.axisU.y, center.z + v * this.axisV.z);
         skinIndices.push(firstIndex, secondIndex, 0, 0);
         weights.push(1 - blend, blend, 0, 0);
-        this.color.setHex(color).multiplyScalar(shade);
         colors.push(this.color.r, this.color.g, this.color.b);
         if (row === 0) continue;
         const a = (row - 1) * this.sides + column;
@@ -81,6 +88,22 @@ export class FighterMeshGeometry {
         indices.push(a, b, a + this.sides, b, b + this.sides, a + this.sides);
       }
     });
+    if (options.capped) {
+      // Keep the flat cap normals out of the curved sidewall's smooth shading.
+      const start = positions.length / 3;
+      const end = start + this.sides;
+      const copyEnds = (values: number[], stride: number) => {
+        const count = this.sides * stride;
+        values.push(...values.slice(0, count), ...values.slice(-count));
+      };
+      copyEnds(positions, 3);
+      copyEnds(colors, 3);
+      copyEnds(skinIndices, 4);
+      copyEnds(weights, 4);
+      for (let i = 1; i < this.sides - 1; i++) {
+        indices.push(start, start + i + 1, start + i, end, end + i, end + i + 1);
+      }
+    }
 
     const geometry = new THREE.BufferGeometry();
     geometry.setIndex(indices);

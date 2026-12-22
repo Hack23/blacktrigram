@@ -8,6 +8,7 @@ import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { BoneName } from "../../../../../types/skeletal";
 import { createFighterCostume, getBootSupportHeight, updateFighterCostume } from "../fighterCostume";
+import { FighterMeshGeometry } from "../fighterMeshGeometry";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
@@ -29,6 +30,37 @@ function createCostume(archetype: PlayerArchetype, mobile = false) {
 }
 
 describe("fighter costumes", () => {
+  it.each([-1, 1])("keeps flat sleeve caps and smooth outward walls on side %i", (side) => {
+    const body = new FighterMeshGeometry(new Map([["arm", 0], ["elbow", 1]]), new Map(), 8);
+    body.tube({
+      joints: ["arm", "elbow"], axis: "x", color: 0xffffff, capped: true,
+      rings: [
+        { center: new Vector3(), radius: [1, 1], blend: 0 },
+        { center: new Vector3(side, 0, 0), radius: [1, 1], blend: 1 },
+      ],
+    });
+    const mesh = body.finish();
+    try {
+      const normals = mesh.getAttribute("normal");
+      const positions = mesh.getAttribute("position");
+      const weights = mesh.getAttribute("skinWeight");
+      let flat = 0;
+      for (let i = 0; i < normals.count; i++) {
+        const x = positions.getX(i);
+        expect(weights.getY(i)).toBe(Math.abs(x));
+        if (Math.abs(normals.getX(i)) > 0.001) {
+          expect(normals.getX(i)).toBe(x === 0 ? -side : side);
+          flat++;
+        } else {
+          expect(normals.getY(i) * positions.getY(i) + normals.getZ(i) * positions.getZ(i)).toBeGreaterThan(0.95);
+        }
+      }
+      expect(flat).toBe(normals.count / 2);
+    } finally {
+      mesh.dispose();
+    }
+  });
+
   it("binds the full roster with normalized weights and distinct silhouettes at both detail levels", () => {
     const sizes = new Set<number>();
     for (const archetype of Object.values(PlayerArchetype)) {
@@ -56,6 +88,40 @@ describe("fighter costumes", () => {
       }
     }
     expect(sizes.size).toBe(Object.values(PlayerArchetype).length);
+  });
+
+  it.each([false, true])("places contact at the center of the flat rendered sole (mobile: %s)", (mobile) => {
+    const { mesh, dispose } = createCostume(PlayerArchetype.MUSA, mobile);
+    try {
+      mesh.position.set(2, 0.3, -1);
+      mesh.rotation.y = 1.1;
+      mesh.scale.set(-0.9, 0.9, 0.9);
+      mesh.updateMatrixWorld(true);
+      const joints = mesh.geometry.getAttribute("skinIndex");
+      const probe = new Vector3();
+      const contact = new Vector3();
+      for (const name of [BoneName.FOOT_L, BoneName.FOOT_R]) {
+        const foot = mesh.skeleton.getBoneByName(name);
+        if (!foot) throw new Error("Missing boot");
+        const height = getBootSupportHeight(foot, probe, contact);
+        const index = mesh.skeleton.bones.indexOf(foot);
+        const center = new Vector3();
+        let count = 0;
+        for (let i = 0; i < joints.count; i++) {
+          if (joints.getX(i) !== index) continue;
+          mesh.getVertexPosition(i, probe).applyMatrix4(mesh.matrixWorld);
+          expect(probe.y).toBeGreaterThanOrEqual(height - 1e-6);
+          if (Math.abs(probe.y - height) < 1e-6) {
+            center.add(probe);
+            count++;
+          }
+        }
+        expect(count).toBeGreaterThanOrEqual(4);
+        expect(center.divideScalar(count).distanceTo(contact)).toBeLessThan(1e-6);
+      }
+    } finally {
+      dispose();
+    }
   });
 
   it("deforms the actual boot geometry and keeps each fighter's visual rig independent", () => {
