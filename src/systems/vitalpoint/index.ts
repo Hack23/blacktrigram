@@ -8,6 +8,7 @@ export * from "./HitDetection";
 export * from "./KoreanAnatomy";
 export * from "./KoreanVitalPoints";
 export * from "./MeridianVitalPointMapping";
+export * from "./VitalPointBodyMapping";
 export * from "./types";
 
 // Re-export types

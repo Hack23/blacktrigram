@@ -6,7 +6,21 @@ import { Canvas } from "@react-three/fiber";
 import { render } from "@testing-library/react";
 import { Suspense } from "react";
 import { describe, expect, it, vi } from "vitest";
-import TrainingDummy3D from "./TrainingDummy3D";
+import TrainingDummy3D, {
+  getVitalPointPosition,
+} from "./TrainingDummy3D";
+import {
+  KOREAN_VITAL_POINTS,
+  getVitalPointById,
+} from "../../../../systems/vitalpoint/KoreanVitalPoints";
+import {
+  AMSALJA_PHYSICAL,
+  HACKER_PHYSICAL,
+} from "../../../../data/archetypePhysicalAttributes";
+import { PlayerArchetype } from "../../../../types/common";
+
+/** Musa total height in meters (180 cm) */
+const MUSA_TOTAL_HEIGHT = 1.8;
 
 // Mock React Three Fiber hooks
 vi.mock("@react-three/fiber", async (importOriginal) => {
@@ -59,5 +73,62 @@ describe("TrainingDummy3D", () => {
       <TrainingDummy3D {...defaultProps} position={[5, 0, 3]} />,
     );
     expect(container).toBeTruthy();
+  });
+
+  it("should render with an explicit archetype", () => {
+    const { container } = renderWithCanvas(
+      <TrainingDummy3D
+        {...defaultProps}
+        archetype={PlayerArchetype.AMSALJA}
+      />,
+    );
+    expect(container).toBeTruthy();
+  });
+});
+
+describe("getVitalPointPosition", () => {
+  it("should place the crown at the fighter's head top", () => {
+    const crown = getVitalPointById("head_crown");
+    expect(crown).toBeDefined();
+    const [, y] = getVitalPointPosition(crown!, PlayerArchetype.MUSA);
+    expect(y).toBeCloseTo(MUSA_TOTAL_HEIGHT, 5);
+  });
+
+  it("should place the feet at ground level", () => {
+    const foot = getVitalPointById("leg_left_foot");
+    expect(foot).toBeDefined();
+    const [, y] = getVitalPointPosition(foot!, PlayerArchetype.MUSA);
+    expect(y).toBeCloseTo(0, 5);
+  });
+
+  it("should keep every vital point above ground", () => {
+    for (const point of KOREAN_VITAL_POINTS) {
+      const [, y] = getVitalPointPosition(point, PlayerArchetype.MUSA);
+      expect(y).toBeGreaterThanOrEqual(-1e-9);
+    }
+  });
+
+  it("should align with the archetype's physical build (height)", () => {
+    const crown = getVitalPointById("head_crown")!;
+    const tall = getVitalPointPosition(crown, PlayerArchetype.AMSALJA);
+    const short = getVitalPointPosition(crown, PlayerArchetype.HACKER);
+    expect(tall[1]).toBeGreaterThan(short[1]);
+    expect(tall[1]).toBeCloseTo(AMSALJA_PHYSICAL.totalHeight / 100, 5);
+    expect(short[1]).toBeCloseTo(HACKER_PHYSICAL.totalHeight / 100, 5);
+  });
+
+  it("should align with the archetype's shoulder width (lateral spread)", () => {
+    const hand = getVitalPointById("arm_right_hand")!;
+    const wide = getVitalPointPosition(hand, PlayerArchetype.JOJIK_POKRYEOKBAE);
+    const narrow = getVitalPointPosition(hand, PlayerArchetype.HACKER);
+    expect(wide[0]).toBeGreaterThan(narrow[0]);
+  });
+
+  it("should place back points behind the body center", () => {
+    const spine = getVitalPointById("torso_spine_mid")!;
+    const [x, , z] = getVitalPointPosition(spine, PlayerArchetype.MUSA);
+    expect(z).toBeLessThan(0);
+    // Spine is left-of-center in the chart (x=80)
+    expect(x).toBeLessThan(0);
   });
 });

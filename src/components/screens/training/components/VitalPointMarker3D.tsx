@@ -14,7 +14,12 @@ import React, {
   useState,
 } from "react";
 import * as THREE from "three";
+import {
+  getVitalPointMarkerRadius,
+  getVitalPointSeverityColor,
+} from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
+import type { PhysicalAttributes } from "../../../../types/common";
 import { VitalPointSeverity } from "../../../../types/common";
 import {
   FONT_FAMILY,
@@ -48,26 +53,16 @@ export interface VitalPointMarker3DProps {
   readonly pulseAmplitude?: number;
   /** Maximum emissive intensity for selected/hovered state (default: 3.5) */
   readonly maxEmissiveIntensity?: number;
+  /** Fighter build to align marker size with body mass */
+  readonly physicalAttributes?: PhysicalAttributes;
 }
 
 /**
- * Get color based on vital point severity
+ * Get display color for a vital point severity.
+ * Uses the unified severity heat palette shared with VitalPointMarkers3D.
  */
 const getSeverityColor = (severity: VitalPointSeverity): number => {
-  switch (severity) {
-    case VitalPointSeverity.MINOR:
-      return KOREAN_COLORS.POSITIVE_GREEN;
-    case VitalPointSeverity.MODERATE:
-      return KOREAN_COLORS.WARNING_YELLOW;
-    case VitalPointSeverity.MAJOR:
-      return KOREAN_COLORS.ACCENT_GOLD;
-    case VitalPointSeverity.CRITICAL:
-      return KOREAN_COLORS.ACCENT_RED;
-    case VitalPointSeverity.LETHAL:
-      return KOREAN_COLORS.NEGATIVE_RED; // Most severe - red for lethal vital points
-    default:
-      return KOREAN_COLORS.TEXT_SECONDARY;
-  }
+  return getVitalPointSeverityColor(severity);
 };
 
 /**
@@ -92,6 +87,7 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
   pulseFrequency,
   pulseAmplitude,
   maxEmissiveIntensity = 3.5,
+  physicalAttributes,
 }) => {
   const defaultPulseFrequency = isTraining && !isSelected ? 4 : 6;
   const defaultPulseAmplitude = isTraining && !isSelected ? 0.15 : 0.25;
@@ -101,8 +97,14 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
   const meshRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
-  const baseSize = isMobile ? 0.15 : 0.1;
-  const markerSize = baseSize * sizeMultiplier;
+  // Anatomically-scaled base radius; mobile gets larger hit targets,
+  // training difficulty scales via sizeMultiplier.
+  const markerSize = useMemo(() => {
+    const baseRadius = getVitalPointMarkerRadius(vitalPoint.severity, {
+      physicalAttributes,
+    });
+    return baseRadius * (isMobile ? 1.5 : 1.0) * sizeMultiplier;
+  }, [vitalPoint.severity, physicalAttributes, isMobile, sizeMultiplier]);
 
   const targetScale = useMemo(() => new THREE.Vector3(1, 1, 1), []);
 

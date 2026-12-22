@@ -93,6 +93,7 @@ import {
   VitalPointMarkers3D,
   type BodyRegionFilter,
 } from "../../shared/three";
+import { getArchetypePhysicalAttributes } from "../../../data/archetypePhysicalAttributes";
 import { StanceChangeIndicator } from "../../shared/three/indicators/StanceChangeIndicator";
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { VitalPointOverlayControlsPure } from "../../shared/ui/VitalPointOverlayControlsPure";
@@ -807,6 +808,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           onDefeated={handleDummyDefeated}
           vitalPointCount={0}
           isMobile={isMobile}
+          archetype={selectedArchetype}
           opponentPosition={player3DPosition}
         />
 
@@ -831,6 +833,9 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
             showLabels={showLabels}
             scale={scale}
             animated={animated}
+            physicalAttributes={getArchetypePhysicalAttributes(
+              selectedArchetype,
+            )}
             selectedPoint={trainingState.selectedVitalPoint}
             onPointClick={handleVitalPointClick}
           />

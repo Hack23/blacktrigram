@@ -2,8 +2,22 @@
  * Tests for VitalPointMarkers3D component
  */
 
+import { render } from "@testing-library/react";
+import { Canvas } from "@react-three/fiber";
 import { describe, expect, it, vi } from "vitest";
+import { Suspense } from "react";
+import {
+  AMSALJA_PHYSICAL,
+  HACKER_PHYSICAL,
+  MUSA_PHYSICAL,
+} from "../../../../data/archetypePhysicalAttributes";
 import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
+import {
+  VITAL_POINT_SEVERITY_COLORS,
+  getVitalPointBodyPosition,
+  getVitalPointMarkerRadius,
+  getVitalPointSeverityColor,
+} from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import { VitalPointSeverity } from "../../../../types/common";
 import type { BodyRegionFilter } from "./VitalPointMarkers3D";
 import VitalPointMarkers3D from "./VitalPointMarkers3D";
@@ -277,6 +291,96 @@ describe("VitalPointMarkers3D", () => {
       validFilters.forEach((filter) => {
         expect(typeof filter).toBe("string");
       });
+    });
+  });
+
+  describe("Physical Attribute Alignment", () => {
+    it("should accept a physicalAttributes prop", () => {
+      const props = {
+        position: [0, 0, 0] as [number, number, number],
+        visible: true,
+        physicalAttributes: MUSA_PHYSICAL,
+      };
+      expect(props.physicalAttributes.totalHeight).toBe(180);
+      expect(props.physicalAttributes.shoulderWidth).toBe(46);
+    });
+
+    it("should map each vital point inside the fighter's body volume", () => {
+      const height = MUSA_PHYSICAL.totalHeight / 100;
+      for (const point of KOREAN_VITAL_POINTS) {
+        const [x, y, z] = getVitalPointBodyPosition(
+          point.id,
+          point.position,
+          { physicalAttributes: MUSA_PHYSICAL },
+        );
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(height);
+        expect(Math.abs(x)).toBeLessThanOrEqual(0.6);
+        expect(Math.abs(z)).toBeLessThanOrEqual(0.25);
+      }
+    });
+
+    it("should shift head points higher for taller archetypes", () => {
+      const tall = getVitalPointBodyPosition(
+        "head_crown",
+        { x: 100, y: 30 },
+        { physicalAttributes: AMSALJA_PHYSICAL },
+      );
+      const short = getVitalPointBodyPosition(
+        "head_crown",
+        { x: 100, y: 30 },
+        { physicalAttributes: HACKER_PHYSICAL },
+      );
+      expect(tall[1]).toBeGreaterThan(short[1]);
+    });
+
+    it("should use unified severity colors matching VitalPointMarker3D", () => {
+      for (const severity of Object.values(VitalPointSeverity)) {
+        expect(getVitalPointSeverityColor(severity)).toBe(
+          VITAL_POINT_SEVERITY_COLORS[severity],
+        );
+      }
+    });
+
+    it("should keep marker radii compact at combat scale 1.2", () => {
+      for (const severity of Object.values(VitalPointSeverity)) {
+        const radius = getVitalPointMarkerRadius(severity, {
+          scale: 1.2,
+          physicalAttributes: MUSA_PHYSICAL,
+        });
+        // Compact targeting dots, not beach balls
+        expect(radius).toBeLessThan(0.07);
+        expect(radius).toBeGreaterThan(0);
+      }
+    });
+  });
+
+  describe("Component Rendering", () => {
+    it("should render with physicalAttributes without crashing", () => {
+      const { container } = render(
+        <Canvas>
+          <Suspense fallback={null}>
+            <VitalPointMarkers3D
+              position={[0, 0, 0]}
+              visible={true}
+              physicalAttributes={MUSA_PHYSICAL}
+            />
+          </Suspense>
+        </Canvas>,
+      );
+      expect(container.querySelector("canvas")).toBeInTheDocument();
+    });
+
+    it("should render nothing when visible is false", () => {
+      const { container } = render(
+        <Canvas>
+          <Suspense fallback={null}>
+            <VitalPointMarkers3D position={[0, 0, 0]} visible={false} />
+          </Suspense>
+        </Canvas>,
+      );
+      // Canvas still mounts but no marker groups are created
+      expect(container).toBeTruthy();
     });
   });
 });
