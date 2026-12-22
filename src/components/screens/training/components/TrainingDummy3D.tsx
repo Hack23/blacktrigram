@@ -19,7 +19,10 @@ import React, {
   useState,
 } from "react";
 import * as THREE from "three";
+import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
+import { getVitalPointBodyPosition } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { VitalPoint } from "../../../../systems/vitalpoint/types";
 import { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import SkeletalPlayer3D from "../../../shared/three/models/SkeletalPlayer3D";
@@ -64,44 +67,26 @@ export interface TrainingDummy3DProps {
 }
 
 /**
- * Map body region to 3D position on dummy
+ * Map a vital point to 3D position on the dummy.
  *
- * Positions are calibrated for SkeletalPlayer3D bone structure.
+ * Placement is derived from the vital point's real chart coordinates via
+ * {@link getVitalPointBodyPosition} and the dummy archetype's physical
+ * attributes (height, shoulder width, weight), so markers hug the actual
+ * SkeletalPlayer3D body of the selected fighter build.
  *
- * @param pointId - Unique identifier for the vital point
- * @param category - Anatomical category (head, neck, torso, etc.)
+ * @param point - The vital point to place
+ * @param archetype - Dummy archetype (determines body proportions)
  * @returns 3D coordinates [x, y, z] relative to dummy center
  * @korean 급소위치계산
  */
-const getVitalPointPosition = (
-  pointId: string,
-  category: string,
+// eslint-disable-next-line react-refresh/only-export-components -- pure placement helper shared with tests
+export const getVitalPointPosition = (
+  point: VitalPoint,
+  archetype: PlayerArchetype = PlayerArchetype.MUSA,
 ): [number, number, number] => {
-  const positions: Record<string, [number, number, number]> = {
-    head: [0, 1.75, 0.12], // Head bone + offset
-    neck: [0, 1.5, 0.1], // Neck bone
-    torso: [0, 1.15, 0.18], // Chest/spine area
-    chest: [0, 1.2, 0.2], // Upper chest
-    abdomen: [0, 0.85, 0.18], // Lower torso
-    back: [0, 1.1, -0.15], // Spine back
-    arm: [-0.45, 1.15, 0], // Upper arm area
-    leg: [-0.18, 0.4, 0.05], // Thigh area
-    neurological: [0, 1.7, 0.08], // Temple/head neural points
-    vascular: [0, 1.45, 0.12], // Neck vascular points
-    muscular: [0, 1.1, 0.2], // Muscle groups
-    skeletal: [0, 0.9, 0.15], // Joints/bones
-  };
-
-  const basePos = positions[category.toLowerCase()] ?? [0, 1.1, 0.15];
-
-  const hash =
-    pointId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0) *
-    0.001;
-  return [
-    basePos[0] + Math.sin(hash * 7.3) * 0.08,
-    basePos[1] + Math.cos(hash * 5.1) * 0.08,
-    basePos[2] + Math.sin(hash * 3.7) * 0.03,
-  ];
+  return getVitalPointBodyPosition(point.id, point.position, {
+    physicalAttributes: getArchetypePhysicalAttributes(archetype),
+  });
 };
 
 /**
@@ -318,7 +303,7 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
       {vitalPoints.map((point) => (
         <group
           key={point.id}
-          position={getVitalPointPosition(point.id, point.category)}
+          position={getVitalPointPosition(point, archetype)}
         >
           <VitalPointMarker3D
             vitalPoint={point}
@@ -327,6 +312,7 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
             isMobile={isMobile}
             onHit={handlePointHit}
             sizeMultiplier={sizeMultiplier}
+            physicalAttributes={getArchetypePhysicalAttributes(archetype)}
           />
         </group>
       ))}

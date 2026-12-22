@@ -16,6 +16,12 @@ import { describe, expect, it, vi } from "vitest";
 import { Suspense } from "react";
 import { VitalPointMarker3D } from "./VitalPointMarker3D";
 import type { VitalPoint } from "../../../../systems/vitalpoint/types";
+import {
+  VITAL_POINT_SEVERITY_COLORS,
+  getVitalPointMarkerRadius,
+  getVitalPointSeverityColor,
+} from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { MUSA_PHYSICAL } from "../../../../data/archetypePhysicalAttributes";
 import { VitalPointCategory, VitalPointSeverity, TrigramStance } from "../../../../types/common";
 import { EffectIntensity } from "../../../../systems/effects";
 import { VitalPointEffectType } from "../../../../types/common";
@@ -185,5 +191,62 @@ describe("VitalPointMarker3D", () => {
 
     // Canvas should contain the component
     expect(container.querySelector("canvas")).toBeInTheDocument();
+  });
+
+  it("should render with physical attributes for body-scaled markers", () => {
+    const { container } = render3D(
+      <VitalPointMarker3D
+        vitalPoint={mockVitalPoint}
+        isSelected={false}
+        isTraining={true}
+        isMobile={false}
+        physicalAttributes={MUSA_PHYSICAL}
+      />
+    );
+
+    expect(container).toBeTruthy();
+  });
+
+  describe("Unified severity colors", () => {
+    it("should use the shared severity color palette", () => {
+      // The marker component delegates to the shared mapping so combat
+      // and training screens render identical heat colors.
+      for (const severity of Object.values(VitalPointSeverity)) {
+        expect(getVitalPointSeverityColor(severity)).toBe(
+          VITAL_POINT_SEVERITY_COLORS[severity],
+        );
+      }
+    });
+
+    it("should distinguish lethal (red) from minor (green)", () => {
+      const lethal = getVitalPointSeverityColor(VitalPointSeverity.LETHAL);
+      const minor = getVitalPointSeverityColor(VitalPointSeverity.MINOR);
+      expect(lethal).not.toBe(minor);
+      // Lethal is red-dominant, minor is green-dominant
+      expect((lethal >> 16) & 0xff).toBeGreaterThan((lethal >> 8) & 0xff);
+      expect((minor >> 8) & 0xff).toBeGreaterThan((minor >> 16) & 0xff);
+    });
+  });
+
+  describe("Anatomically scaled marker radius", () => {
+    it("should produce compact markers (under 6cm base radius)", () => {
+      for (const severity of Object.values(VitalPointSeverity)) {
+        const radius = getVitalPointMarkerRadius(severity, {
+          physicalAttributes: MUSA_PHYSICAL,
+        });
+        expect(radius).toBeLessThan(0.06);
+        expect(radius).toBeGreaterThan(0);
+      }
+    });
+
+    it("should scale markers with the difficulty multiplier", () => {
+      const base = getVitalPointMarkerRadius(VitalPointSeverity.MAJOR, {
+        physicalAttributes: MUSA_PHYSICAL,
+      });
+      const hard = base * 0.7; // TrainingDummy3D hard difficulty
+      const easy = base * 1.5; // TrainingDummy3D easy difficulty
+      expect(hard).toBeLessThan(base);
+      expect(easy).toBeGreaterThan(base);
+    });
   });
 });

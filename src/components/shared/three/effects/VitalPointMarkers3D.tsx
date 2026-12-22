@@ -2,8 +2,13 @@
  * VitalPointMarkers3D - 3D vital point visualization
  *
  * Renders anatomical vital points (급소) in 3D space around character models
- * Provides Korean martial arts targeting system visualization
- * Note: Currently displays points from KOREAN_VITAL_POINTS data (expandable to 70 points)
+ * with placement derived from each fighter's physical attributes
+ * (height, shoulder width, weight) via {@link getVitalPointBodyPosition}.
+ *
+ * Visual style: compact glowing core + thin severity ring, severity heat
+ * colors (green -> cyan -> gold -> orange -> red), gentle breathing pulse.
+ *
+ * Note: Displays points from KOREAN_VITAL_POINTS data (70 points).
  */
 
 import { Html } from "@react-three/drei";
@@ -11,8 +16,14 @@ import { useFrame } from "@react-three/fiber";
 import React, { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
+import {
+  getVitalPointBodyPosition,
+  getVitalPointMarkerRadius,
+  getVitalPointSeverityColor,
+} from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
-import { Position, VitalPointSeverity } from "../../../../types/common";
+import type { PhysicalAttributes } from "../../../../types/common";
+import { VitalPointSeverity } from "../../../../types/common";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 
 /**
@@ -47,33 +58,12 @@ export interface VitalPointMarkers3DProps {
   readonly scale?: number;
   /** Whether to enable pulsing animation. Defaults to true */
   readonly animated?: boolean;
+  /**
+   * Fighter build used to align markers with the body.
+   * Scales height, shoulder width and torso depth per archetype.
+   */
+  readonly physicalAttributes?: PhysicalAttributes;
 }
-
-/**
- * Get color based on vital point severity
- */
-const getSeverityColor = (severity: VitalPointSeverity): number => {
-  switch (severity) {
-    case VitalPointSeverity.LETHAL:
-      return KOREAN_COLORS.ACCENT_RED;
-    case VitalPointSeverity.CRITICAL:
-      return KOREAN_COLORS.SECONDARY_MAGENTA;
-    case VitalPointSeverity.MAJOR:
-      return KOREAN_COLORS.ACCENT_GOLD;
-    case VitalPointSeverity.MODERATE:
-      return KOREAN_COLORS.SECONDARY_YELLOW;
-    case VitalPointSeverity.MINOR:
-      return KOREAN_COLORS.ACCENT_CYAN;
-    default:
-      return KOREAN_COLORS.PRIMARY_CYAN;
-  }
-};
-
-const CHARACTER_CENTER_X = 100; // Pixel center of character sprite
-const CHARACTER_SPRITE_HEIGHT = 200; // Pixel height of character sprite
-const CHARACTER_3D_HEIGHT = 2.8; // 3D model height in world units
-const CHARACTER_3D_WIDTH = 0.8; // Approximate 3D model width
-const SPRITE_WIDTH = 100; // Half-width of sprite (total ~200 pixels)
 
 const LABEL_STYLES = {
   padding: "4px 8px",
@@ -95,34 +85,6 @@ const colorToRgbaHex = (color: number, alpha: string = "ff"): string => {
 };
 
 /**
- * Convert 2D sprite coordinates to 3D body position
- * Maps vital point pixel coordinates to 3D character model space
- *
- * Input: 2D pixel coordinates where:
- *   - X: ~50-150 (100 = center), positive = right side of character
- *   - Y: 0 = top of head, 200 = feet (y increases downward)
- *
- * Output: 3D world coordinates relative to character position where:
- *   - X: horizontal offset from character center
- *   - Y: height from ground (0 = feet, 2.8 = top)
- *   - Z: depth offset (positive = in front of character)
- */
-const convert2DTo3D = (
-  pos2D: Position,
-  basePosition: [number, number, number]
-): [number, number, number] => {
-  const normalizedX = (pos2D.x - CHARACTER_CENTER_X) / SPRITE_WIDTH;
-  const x3D = normalizedX * CHARACTER_3D_WIDTH;
-
-  const normalizedY = 1 - pos2D.y / CHARACTER_SPRITE_HEIGHT;
-  const y3D = normalizedY * CHARACTER_3D_HEIGHT;
-
-  const z3D = 0.15;
-
-  return [basePosition[0] + x3D, basePosition[1] + y3D, basePosition[2] + z3D];
-};
-
-/**
  * Individual Vital Point Marker Component
  */
 interface VitalPointMarkerProps {
@@ -133,6 +95,7 @@ interface VitalPointMarkerProps {
   readonly showLabel: boolean;
   readonly scale: number;
   readonly animated: boolean;
+  readonly physicalAttributes?: PhysicalAttributes;
   readonly onHover: (hovered: boolean) => void;
   readonly onClick: () => void;
 }
@@ -145,52 +108,58 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
   showLabel,
   scale,
   animated,
+  physicalAttributes,
   onHover,
   onClick,
 }) => {
-  const sphereRef = useRef<THREE.Mesh>(null);
+  const coreRef = useRef<THREE.Mesh>(null);
   const ringRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
-    if (!sphereRef.current || !animated) return;
+    if (!animated && !selected && !hovered) return;
 
-    const pulse = Math.sin(state.clock.elapsedTime * 2) * 0.1 + 1;
-    sphereRef.current.scale.setScalar(pulse * scale);
+    // Gentle breathing pulse around 1.0 — never compounds with `scale`
+    // (marker radius already includes the scale multiplier).
+    const isHot = selected || hovered;
+    const isUrgent =
+      vitalPoint.severity === VitalPointSeverity.LETHAL ||
+      vitalPoint.severity === VitalPointSeverity.CRITICAL;
+    const amplitude = isHot ? 0.14 : isUrgent ? 0.07 : 0.04;
+    const speed = isHot ? 5.5 : isUrgent ? 3.2 : 2.1;
+    const pulse =
+      1 + Math.sin(state.clock.elapsedTime * speed) * amplitude;
 
-    if (ringRef.current && (selected || hovered)) {
-      ringRef.current.rotation.z += 0.05;
+    if (coreRef.current) {
+      coreRef.current.scale.setScalar(pulse);
+    }
+
+    if (ringRef.current && isHot) {
+      ringRef.current.rotation.z += 0.04;
     }
   });
 
   const color = useMemo(() => {
     if (selected) return KOREAN_COLORS.ACCENT_GOLD;
     if (hovered) return KOREAN_COLORS.PRIMARY_CYAN;
-    return getSeverityColor(vitalPoint.severity);
+    return getVitalPointSeverityColor(vitalPoint.severity);
   }, [selected, hovered, vitalPoint.severity]);
 
-  const markerSize = useMemo(() => {
-    const DEFAULT_MARKER_SIZE = 0.08;
+  const markerSize = useMemo(
+    () =>
+      getVitalPointMarkerRadius(vitalPoint.severity, {
+        scale,
+        physicalAttributes,
+      }),
+    [vitalPoint.severity, scale, physicalAttributes],
+  );
 
-    switch (vitalPoint.severity) {
-      case VitalPointSeverity.LETHAL:
-      case VitalPointSeverity.CRITICAL:
-        return DEFAULT_MARKER_SIZE * 1.6 * scale; // 0.128
-      case VitalPointSeverity.MAJOR:
-        return DEFAULT_MARKER_SIZE * 1.3 * scale; // 0.104
-      case VitalPointSeverity.MODERATE:
-        return DEFAULT_MARKER_SIZE * 1.0 * scale; // 0.08
-      case VitalPointSeverity.MINOR:
-        return DEFAULT_MARKER_SIZE * 0.8 * scale; // 0.064
-      default:
-        return DEFAULT_MARKER_SIZE * scale;
-    }
-  }, [vitalPoint.severity, scale]);
+  const isHot = selected || hovered;
 
   return (
     <group position={position3D}>
-      {/* Main sphere marker */}
+      {/* Compact glowing core */}
       <mesh
-        ref={sphereRef}
+        ref={coreRef}
         onPointerOver={() => onHover(true)}
         onPointerOut={() => onHover(false)}
         onClick={(e) => {
@@ -198,33 +167,38 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
           onClick();
         }}
       >
-        <sphereGeometry args={[markerSize, 16, 16]} />
+        <sphereGeometry args={[markerSize, 12, 12]} />
         <meshStandardMaterial
           color={color}
           emissive={color}
-          emissiveIntensity={hovered || selected ? 0.8 : 0.4}
+          emissiveIntensity={isHot ? 1.2 : 0.55}
           transparent
-          opacity={hovered || selected ? 1.0 : 0.85}
+          opacity={isHot ? 1.0 : 0.9}
         />
       </mesh>
 
-      {/* Outer ring for selected/hovered */}
-      {(selected || hovered) && (
-        <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-          <ringGeometry args={[markerSize * 1.5, markerSize * 1.8, 32]} />
-          <meshBasicMaterial
-            color={color}
-            transparent
-            opacity={0.5}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
+      {/* Thin targeting ring — always visible, spins when hot */}
+      <mesh
+        ref={ringRef}
+        rotation={[Math.PI / 2, 0, 0]}
+        position={[0, 0, 0]}
+      >
+        <ringGeometry
+          args={[markerSize * 1.45, markerSize * 1.7, 24]}
+        />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={isHot ? 0.85 : 0.35}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
 
       {/* Label overlay */}
-      {showLabel && (hovered || selected) && (
+      {showLabel && isHot && (
         <Html
-          position={[0, markerSize * 2, 0]}
+          position={[0, markerSize * 2.4, 0]}
           center
           distanceFactor={5}
           style={{
@@ -279,6 +253,7 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
   showLabels = true,
   scale = 1.0,
   animated = true,
+  physicalAttributes,
 }) => {
   const [hoveredPoint, setHoveredPoint] = useState<string | null>(null);
 
@@ -335,7 +310,11 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
   return (
     <group position={position}>
       {visiblePoints.map((vitalPoint) => {
-        const position3D = convert2DTo3D(vitalPoint.position, [0, 0, 0]);
+        const position3D = getVitalPointBodyPosition(
+          vitalPoint.id,
+          vitalPoint.position,
+          { physicalAttributes }
+        );
 
         return (
           <VitalPointMarker
@@ -347,6 +326,7 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
             showLabel={showLabels}
             scale={scale}
             animated={animated}
+            physicalAttributes={physicalAttributes}
             onHover={(hovered) => handlePointHover(vitalPoint.id, hovered)}
             onClick={() => handlePointClick(vitalPoint.id)}
           />

@@ -2501,6 +2501,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
                 showLabels={showLabels}
                 scale={scale}
                 animated={animated}
+                physicalAttributes={validPlayers[0].physicalAttributes}
                 onPointClick={() => {
                 }}
               />
@@ -2515,6 +2516,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
                 showLabels={showLabels}
                 scale={scale}
                 animated={animated}
+                physicalAttributes={validPlayers[1].physicalAttributes}
                 onPointClick={() => {
                 }}
               />
