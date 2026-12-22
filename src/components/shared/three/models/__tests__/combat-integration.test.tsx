@@ -10,12 +10,15 @@
  * @korean 전투통합테스트
  */
 
-import { Canvas } from "@react-three/fiber";
+import { Canvas, createRoot, extend } from "@react-three/fiber";
 import { act, render } from "@testing-library/react";
+import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { PlayerArchetype, TrigramStance } from "../../../../../types/common";
 import { Player3DWithTransitions } from "../Player3DWithTransitions";
 import { SkeletalPlayer3D } from "../SkeletalPlayer3D";
+
+vi.mock("../../../../../audio/AudioProvider", () => ({ useAudio: () => ({ playSFX: vi.fn() }) }));
 
 describe("Combat Integration Tests", () => {
   const renderWithCanvas = (component: React.ReactElement) => {
@@ -27,65 +30,83 @@ describe("Combat Integration Tests", () => {
       const onStanceTransitionStart = vi.fn();
       const onStanceTransitionComplete = vi.fn();
 
-      const { rerender, container } = renderWithCanvas(
-        <Player3DWithTransitions
-          playerId="player1"
-          archetype={PlayerArchetype.MUSA}
-          stance={TrigramStance.GEON}
-          position={[0, 0, 0]}
-          rotation={0}
-          health={100}
-          maxHealth={100}
-          stamina={100}
-          ki={50}
-          pain={0}
-          balance="READY"
-          consciousness={100}
-          bloodLoss={0}
-          isBlocking={false}
-          isMobile={false}
-          currentAnimation="idle"
-          enableTransitionEffects={true}
-          onStanceTransitionStart={onStanceTransitionStart}
-          onStanceTransitionComplete={onStanceTransitionComplete}
-        />
+      extend(THREE);
+      const root = createRoot(document.createElement("canvas"));
+      const gl = { render: vi.fn(), setSize: vi.fn(), setPixelRatio: vi.fn() };
+      const scene = new THREE.Scene();
+      await root.configure({ scene, gl, frameloop: "never" });
+      const fighter = (stance: TrigramStance) => (
+        <group scale={1.5} position={[2, 1, 3]}>
+          <Player3DWithTransitions
+            playerId="player1"
+            archetype={PlayerArchetype.MUSA}
+            stance={stance}
+            position={[0, 0, 0]}
+            rotation={0.7}
+            scale={0.8}
+            facing="left"
+            health={100}
+            maxHealth={100}
+            stamina={100}
+            ki={50}
+            pain={0}
+            balance="READY"
+            consciousness={100}
+            bloodLoss={0}
+            isBlocking={false}
+            isMobile
+            showDetails={false}
+            enableStanceSymbol={false}
+            currentAnimation="idle"
+            enableTransitionEffects={true}
+            onStanceTransitionStart={onStanceTransitionStart}
+            onStanceTransitionComplete={onStanceTransitionComplete}
+          />
+        </group>
       );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-
-      // Change stance
-      await act(async () => {
-        rerender(
-          <Canvas>
-            <Player3DWithTransitions
-              playerId="player1"
-              archetype={PlayerArchetype.MUSA}
-              stance={TrigramStance.TAE}
-              position={[0, 0, 0]}
-              rotation={0}
-              health={100}
-              maxHealth={100}
-              stamina={100}
-              ki={50}
-              pain={0}
-              balance="READY"
-              consciousness={100}
-              bloodLoss={0}
-              isBlocking={false}
-              isMobile={false}
-              currentAnimation="idle"
-              enableTransitionEffects={true}
-              onStanceTransitionStart={onStanceTransitionStart}
-              onStanceTransitionComplete={onStanceTransitionComplete}
-            />
-          </Canvas>
+      try {
+        let advance: (time: number) => void;
+        await act(async () => {
+          advance = root.render(fighter(TrigramStance.GEON)).getState().advance;
+        });
+        await act(async () => {
+          root.render(fighter(TrigramStance.TAE));
+        });
+        expect(onStanceTransitionStart).toHaveBeenCalledExactlyOnceWith(
+          TrigramStance.GEON, TrigramStance.TAE,
         );
-      });
-
-      // Component should render successfully with new stance
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-      // Note: Callback may not fire in test environment due to useEffect timing
-      // In actual usage, stance transitions trigger audio and visual effects
+        await act(async () => {
+          for (let frame = 1; frame <= 20; frame++) advance(frame / 60);
+        });
+        const ring = scene.getObjectByName("transition-ring");
+        if (!(ring instanceof THREE.Mesh) || !(ring.material instanceof THREE.MeshBasicMaterial)) {
+          throw new Error("Missing transition ring");
+        }
+        expect(ring.scale.x).toBeGreaterThan(0.5);
+        expect(ring.scale.x).toBeLessThan(1.25);
+        const ringMaterial = ring.material;
+        expect(ringMaterial.opacity).toBeGreaterThan(0);
+        expect(ringMaterial.opacity).toBeLessThan(0.5);
+        expect(onStanceTransitionComplete).not.toHaveBeenCalled();
+        const shadow = scene.getObjectByName("fighter-contact-shadow");
+        if (!(shadow instanceof THREE.Mesh) || !(shadow.material instanceof THREE.ShaderMaterial)) {
+          throw new Error("Missing fighter shadow");
+        }
+        const { leftBoot, rightBoot } = shadow.material.uniforms;
+        expect(leftBoot.value.distanceTo(rightBoot.value)).toBeGreaterThan(0.1);
+        expect(Math.min(leftBoot.value.y, rightBoot.value.y)).toBeCloseTo(0, 2);
+        const dispose = vi.spyOn(shadow.material, "dispose");
+        await act(async () => {
+          for (let frame = 21; frame <= 35; frame++) advance(frame / 60);
+        });
+        expect(onStanceTransitionComplete).toHaveBeenCalledExactlyOnceWith(TrigramStance.TAE);
+        expect(ringMaterial.opacity).toBe(0);
+        expect(scene.getObjectByName("transition-ring")).toBeUndefined();
+        await act(async () => { root.render(null); });
+        expect(dispose).toHaveBeenCalled();
+      } finally {
+        await act(async () => { root.unmount(); });
+      }
     });
 
     it("should sync stance changes with audio playback", async () => {

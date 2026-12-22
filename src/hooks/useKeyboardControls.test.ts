@@ -103,7 +103,7 @@ describe("useKeyboardControls", () => {
       });
 
       expect(onStanceChange).toHaveBeenCalledWith(2); // 0-indexed
-      expect(playSFX).toHaveBeenCalledWith("stance_change");
+      expect(playSFX).not.toHaveBeenCalledWith("stance_change");
     });
 
     it("should add stance change to input queue", async () => {

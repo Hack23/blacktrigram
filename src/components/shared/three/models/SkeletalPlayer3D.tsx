@@ -172,6 +172,11 @@ export const SkeletalPlayer3D: React.FC<
     right: costume?.skeleton.getBoneByName("foot_R"),
   }), [costume]);
   const soleProbe = useMemo(() => new THREE.Vector3(), []);
+  const contacts = useMemo(() => ({
+    left: new THREE.Vector3(),
+    right: new THREE.Vector3(),
+  }), []);
+  const worldToFighter = useMemo(() => new THREE.Matrix4(), []);
   const facingGroup = useRef<THREE.Group>(null);
   const costumeMount = useRef<THREE.Group>(null);
 
@@ -230,9 +235,11 @@ export const SkeletalPlayer3D: React.FC<
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    if (health < lastHealthRef.current) {
+    if (showSkeleton && enableFacialExpressions && health < lastHealthRef.current) {
       setJustHit(true);
       timeoutId = setTimeout(() => setJustHit(false), 1000); // Clear after 1 second
+    } else {
+      setJustHit(false);
     }
 
     lastHealthRef.current = health;
@@ -242,14 +249,16 @@ export const SkeletalPlayer3D: React.FC<
         clearTimeout(timeoutId);
       }
     };
-  }, [health]);
+  }, [health, showSkeleton, enableFacialExpressions]);
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-    if (currentAnimation === "attack") {
+    if (showSkeleton && enableFacialExpressions && currentAnimation === "attack") {
       setJustLanded(true);
       timeoutId = setTimeout(() => setJustLanded(false), 500); // Clear after 0.5 seconds
+    } else {
+      setJustLanded(false);
     }
 
     return () => {
@@ -257,7 +266,7 @@ export const SkeletalPlayer3D: React.FC<
         clearTimeout(timeoutId);
       }
     };
-  }, [currentAnimation]);
+  }, [currentAnimation, showSkeleton, enableFacialExpressions]);
 
   const calculatedExpression = useMemo(() => {
     if (!enableFacialExpressions) {
@@ -386,19 +395,21 @@ export const SkeletalPlayer3D: React.FC<
       const grounded = currentAnimation === "idle" || currentAnimation === "defend" ||
         currentAnimation.startsWith("stance_");
       costume.updateWorldMatrix(true, true);
-      const lowestSole = Math.min(
-        getBootSupportHeight(footBones.left, soleProbe),
-        getBootSupportHeight(footBones.right, soleProbe),
-      );
-      const relativeSole = (lowestSole - mount.matrixWorld.elements[13]) / scale -
-        groundMount.position.y;
+      worldToFighter.copy(mount.matrixWorld).invert();
+      const leftHeight = getBootSupportHeight(footBones.left, soleProbe, contacts.left, worldToFighter);
+      const rightHeight = getBootSupportHeight(footBones.right, soleProbe, contacts.right, worldToFighter);
+      const relativeSole = Math.min(leftHeight, rightHeight) - groundMount.position.y;
       const correction = grounded ? -relativeSole : Math.max(0, -relativeSole);
+      const previousY = groundMount.position.y;
       groundMount.position.y = THREE.MathUtils.damp(
         groundMount.position.y,
         THREE.MathUtils.clamp(correction, -MAX_BOOT_CORRECTION_METERS, MAX_BOOT_CORRECTION_METERS),
         24,
         safeDelta,
       );
+      const lift = groundMount.position.y - previousY;
+      contacts.left.setY(leftHeight + lift);
+      contacts.right.setY(rightHeight + lift);
     }
   });
   const [initialRotation] = useState(rotation);
@@ -411,7 +422,7 @@ export const SkeletalPlayer3D: React.FC<
       scale={[facing === "left" ? -scale : scale, scale, scale]}
       name={`skeletal-player3d-${playerId}`}
     >
-      {costume && <FighterContactShadow />}
+      {costume && <FighterContactShadow {...contacts} />}
       {/* Inner group for sway animation and helpless lean */}
       <group position={swayPosition} rotation={[helplessRotation, 0, 0]}>
         {costume ? (

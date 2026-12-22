@@ -9,15 +9,52 @@
  */
 
 import { Canvas } from "@react-three/fiber";
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { PlayerArchetype, TrigramStance } from "../../../../types/common";
+import { FacialExpression } from "../../../../types/facial";
 import { SkeletalPlayer3D } from "./SkeletalPlayer3D";
+
+const face = vi.hoisted(() => vi.fn<(props: { facialExpression: FacialExpression }) => null>(() => null));
+vi.mock("../anatomy/BoneRenderer", () => ({ default: face }));
+vi.mock("@react-three/fiber", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@react-three/fiber")>(),
+  useFrame: vi.fn(),
+}));
 
 describe("SkeletalPlayer3D - Guard Visual Integration", () => {
   const renderWithCanvas = (component: React.ReactElement) => {
     return render(<Canvas>{component}</Canvas>);
   };
+
+  it("clears interrupted attack and damage expressions when returning to guard", () => {
+    vi.useFakeTimers();
+    try {
+      const pose = (currentAnimation: "idle" | "attack", health: number) => (
+        <SkeletalPlayer3D
+          playerId="p1" archetype={PlayerArchetype.MUSA} stance={TrigramStance.GEON}
+          position={[0, 0, 0]} rotation={0} health={health} maxHealth={100}
+          stamina={100} ki={50} pain={0} balance="READY" consciousness={100}
+          isBlocking={false} isMobile={false} currentAnimation={currentAnimation}
+          showSkeleton enableFacialExpressions showDetails={false}
+        />
+      );
+      const expression = () => face.mock.lastCall?.[0].facialExpression;
+      const { rerender } = render(pose("idle", 100));
+      rerender(pose("attack", 100));
+      expect(expression()).toBe(FacialExpression.VICTORIOUS);
+      rerender(pose("idle", 100));
+      act(() => vi.advanceTimersByTime(600));
+      expect(expression()).toBe(FacialExpression.FOCUSED);
+      rerender(pose("idle", 80));
+      expect(expression()).toBe(FacialExpression.PAINED);
+      rerender(pose("idle", 90));
+      act(() => vi.advanceTimersByTime(1100));
+      expect(expression()).toBe(FacialExpression.FOCUSED);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   describe("Stance Guard Animation Detection", () => {
     it("should render when currentAnimation is stance_geon", () => {
