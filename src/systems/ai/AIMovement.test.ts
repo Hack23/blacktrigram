@@ -7,7 +7,7 @@
  */
 
 import { TrigramStance } from "@/types";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_PERSONALITIES } from "./AIPersonality";
 import { AIComboSystem } from "./ComboSystem";
 import { AIDecisionTree, CombatContext } from "./DecisionTree";
@@ -23,6 +23,10 @@ describe("AI Movement System", () => {
     decisionTree = new AIDecisionTree();
     comboSystem = new AIComboSystem();
     decisionTree.setDifficultyLevel(0.5); // Medium difficulty
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   /**
@@ -94,13 +98,34 @@ describe("AI Movement System", () => {
       expect(foundApproach).toBe(true);
     });
 
+    it("should prioritize approach when far beyond striking range", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const context: CombatContext = {
+        ...createContext(3.0),
+        playerStance: TrigramStance.TAE,
+      };
+      const decision = decisionTree.makeDecision(
+        context,
+        AI_PERSONALITIES.AGGRESSIVE_STRIKER,
+        comboSystem,
+      );
+
+      expect(decision.action).toBe("approach");
+      expect(decision.priority).toBeGreaterThan(5);
+    });
+
     it("should reduce distance over multiple decisions", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
       const personality = AI_PERSONALITIES.AGGRESSIVE_STRIKER;
-      let currentDistance = 3.0; // 3m = far distance
+      let context: CombatContext = {
+        ...createContext(3.0), // 3m = far distance
+      };
+      let currentDistance = context.distanceToOpponent;
 
       // Simulate 10 decision cycles
       for (let i = 0; i < 10; i++) {
-        const context = createContext(currentDistance);
+        // Reset cooldowns so each iteration represents a new decision tick.
+        decisionTree.reset();
         const decision = decisionTree.makeDecision(
           context,
           personality,
@@ -108,17 +133,24 @@ describe("AI Movement System", () => {
         );
 
         if (decision.action === "approach" && decision.targetPosition) {
-          const dx = decision.targetPosition.x - context.opponentPosition.x;
-          const dy = decision.targetPosition.y - context.opponentPosition.y;
-          const newDistance = Math.sqrt(dx * dx + dy * dy);
+          const dx =
+            decision.targetPosition.x - context.opponentPosition.x;
+          const dy =
+            decision.targetPosition.y - context.opponentPosition.y;
+          const newDistance = Math.hypot(dx, dy);
 
-          // Distance should decrease or stay similar (not increase by more than 0.1m)
-          expect(newDistance).toBeLessThanOrEqual(currentDistance + 0.1);
+          expect(newDistance).toBeLessThan(currentDistance);
           currentDistance = newDistance;
+          context = {
+            ...context,
+            playerPosition: decision.targetPosition,
+            distanceToOpponent: newDistance,
+          };
+        } else if (currentDistance > 2.5) {
+          expect(decision.action).toBe("approach");
         }
       }
 
-      // After 10 cycles, distance should have decreased significantly
       expect(currentDistance).toBeLessThan(3.0);
     });
   });
