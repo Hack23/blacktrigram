@@ -1297,6 +1297,8 @@ src/systems/vitalpoint/KoreanVitalPoints.test.ts
 src/systems/vitalpoint/KoreanVitalPoints.ts
 src/systems/vitalpoint/MeridianVitalPointMapping.test.ts
 src/systems/vitalpoint/MeridianVitalPointMapping.ts
+src/systems/vitalpoint/VitalPointBodyMapping.test.ts
+src/systems/vitalpoint/VitalPointBodyMapping.ts
 src/systems/vitalpoint/VitalPointsData.ts
 src/systems/vitalpoint/index.ts
 src/systems/vitalpoint/types.ts

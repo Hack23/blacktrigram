@@ -35,30 +35,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">5.45% </span>
+                <span class="strong">6% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>3/55</span>
+                <span class='fraction'>3/50</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/63</span>
+                <span class='fraction'>0/57</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/17</span>
+                <span class='fraction'>0/18</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">5.88% </span>
+                <span class="strong">6.52% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>3/51</span>
+                <span class='fraction'>3/46</span>
             </div>
         
             
@@ -371,7 +371,17 @@
 <a name='L294'></a><a href='#L294'>294</a>
 <a name='L295'></a><a href='#L295'>295</a>
 <a name='L296'></a><a href='#L296'>296</a>
-<a name='L297'></a><a href='#L297'>297</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -428,19 +438,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -466,6 +463,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -474,8 +472,14 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -683,7 +687,12 @@ import React, {
   useState,
 } from "react";
 import * as THREE from "three";
+import {
+  getVitalPointMarkerRadius,
+  getVitalPointSeverityColor,
+} from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
+import type { PhysicalAttributes } from "../../../../types/common";
 import { VitalPointSeverity } from "../../../../types/common";
 import {
   FONT_FAMILY,
@@ -717,26 +726,16 @@ export interface VitalPointMarker3DProps {
   readonly pulseAmplitude?: number;
   /** Maximum emissive intensity for selected/hovered state (default: 3.5) */
   readonly maxEmissiveIntensity?: number;
+  /** Fighter build to align marker size with body mass */
+  readonly physicalAttributes?: PhysicalAttributes;
 }
 &nbsp;
 /**
- * Get color based on vital point severity
+ * Get display color for a vital point severity.
+ * Uses the unified severity heat palette shared with VitalPointMarkers3D.
  */
 const <span class="fstat-no" title="function not covered" >getSeverityColor = (s</span>everity: VitalPointSeverity): number =&gt; {
-<span class="cstat-no" title="statement not covered" >  switch (severity) {</span>
-    case VitalPointSeverity.MINOR:
-<span class="cstat-no" title="statement not covered" >      return KOREAN_COLORS.POSITIVE_GREEN;</span>
-    case VitalPointSeverity.MODERATE:
-<span class="cstat-no" title="statement not covered" >      return KOREAN_COLORS.WARNING_YELLOW;</span>
-    case VitalPointSeverity.MAJOR:
-<span class="cstat-no" title="statement not covered" >      return KOREAN_COLORS.ACCENT_GOLD;</span>
-    case VitalPointSeverity.CRITICAL:
-<span class="cstat-no" title="statement not covered" >      return KOREAN_COLORS.ACCENT_RED;</span>
-    case VitalPointSeverity.LETHAL:
-<span class="cstat-no" title="statement not covered" >      return KOREAN_COLORS.NEGATIVE_RED; // Most severe - red for lethal vital points</span>
-    default:
-<span class="cstat-no" title="statement not covered" >      return KOREAN_COLORS.TEXT_SECONDARY;</span>
-  }
+<span class="cstat-no" title="statement not covered" >  return getVitalPointSeverityColor(severity);</span>
 };
 &nbsp;
 /**
@@ -761,6 +760,7 @@ export const <span class="fstat-no" title="function not covered" >VitalPointMark
   pulseFrequency,
   pulseAmplitude,
   maxEmissiveIntensity = <span class="branch-0 cbranch-no" title="branch not covered" >3.5,</span>
+  physicalAttributes,
 }) =&gt; {
   const defaultPulseFrequency = <span class="cstat-no" title="statement not covered" >isTraining &amp;&amp; !isSelected ? 4 : 6;</span>
   const defaultPulseAmplitude = <span class="cstat-no" title="statement not covered" >isTraining &amp;&amp; !isSelected ? 0.15 : 0.25;</span>
@@ -770,8 +770,14 @@ export const <span class="fstat-no" title="function not covered" >VitalPointMark
   const meshRef = <span class="cstat-no" title="statement not covered" >useRef&lt;THREE.Mesh&gt;(null);</span>
   const [hovered, setHovered] = <span class="cstat-no" title="statement not covered" >useState(false);</span>
 &nbsp;
-  const baseSize = <span class="cstat-no" title="statement not covered" >isMobile ? 0.15 : 0.1;</span>
-  const markerSize = <span class="cstat-no" title="statement not covered" >baseSize * sizeMultiplier;</span>
+  // Anatomically-scaled base radius; mobile gets larger hit targets,
+  // training difficulty scales via sizeMultiplier.
+  const markerSize = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >useMemo(() =&gt; {</span></span>
+    const baseRadius = <span class="cstat-no" title="statement not covered" >getVitalPointMarkerRadius(vitalPoint.severity, {</span>
+      physicalAttributes,
+    });
+<span class="cstat-no" title="statement not covered" >    return baseRadius * (isMobile ? 1.5 : 1.0) * sizeMultiplier;</span>
+  }, [vitalPoint.severity, physicalAttributes, isMobile, sizeMultiplier]);
 &nbsp;
   const targetScale = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >useMemo(() =&gt; <span class="cstat-no" title="statement not covered" >n</span>ew THREE.Vector3(1, 1, 1),</span> []);</span>
 &nbsp;
@@ -970,7 +976,7 @@ export default VitalPointMarker3D;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T18:13:49.949Z
+                at 2026-12-22T20:24:02.096Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

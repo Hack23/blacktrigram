@@ -35,30 +35,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">65.15% </span>
+                <span class="strong">70.96% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>43/66</span>
+                <span class='fraction'>44/62</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">54.54% </span>
+                <span class="strong">59.37% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>18/33</span>
+                <span class='fraction'>19/32</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">65% </span>
+                <span class="strong">73.68% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>13/20</span>
+                <span class='fraction'>14/19</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">71.18% </span>
+                <span class="strong">76.78% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>42/59</span>
+                <span class='fraction'>43/56</span>
             </div>
         
             
@@ -408,21 +408,14 @@
 <a name='L331'></a><a href='#L331'>331</a>
 <a name='L332'></a><a href='#L332'>332</a>
 <a name='L333'></a><a href='#L333'>333</a>
-<a name='L334'></a><a href='#L334'>334</a>
-<a name='L335'></a><a href='#L335'>335</a>
-<a name='L336'></a><a href='#L336'>336</a>
-<a name='L337'></a><a href='#L337'>337</a>
-<a name='L338'></a><a href='#L338'>338</a>
-<a name='L339'></a><a href='#L339'>339</a>
-<a name='L340'></a><a href='#L340'>340</a>
-<a name='L341'></a><a href='#L341'>341</a>
-<a name='L342'></a><a href='#L342'>342</a>
-<a name='L343'></a><a href='#L343'>343</a>
-<a name='L344'></a><a href='#L344'>344</a>
-<a name='L345'></a><a href='#L345'>345</a>
-<a name='L346'></a><a href='#L346'>346</a>
-<a name='L347'></a><a href='#L347'>347</a>
-<a name='L348'></a><a href='#L348'>348</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L334'></a><a href='#L334'>334</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -501,29 +494,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">77x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -741,6 +712,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -790,7 +762,10 @@ import React, {
   useState,
 } from "react";
 import * as THREE from "three";
+import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
+import { getVitalPointBodyPosition } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { VitalPoint } from "../../../../systems/vitalpoint/types";
 import { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import SkeletalPlayer3D from "../../../shared/three/models/SkeletalPlayer3D";
@@ -835,44 +810,26 @@ export interface TrainingDummy3DProps {
 }
 &nbsp;
 /**
- * Map body region to 3D position on dummy
+ * Map a vital point to 3D position on the dummy.
  *
- * Positions are calibrated for SkeletalPlayer3D bone structure.
+ * Placement is derived from the vital point's real chart coordinates via
+ * {@link getVitalPointBodyPosition} and the dummy archetype's physical
+ * attributes (height, shoulder width, weight), so markers hug the actual
+ * SkeletalPlayer3D body of the selected fighter build.
  *
- * @param pointId - Unique identifier for the vital point
- * @param category - Anatomical category (head, neck, torso, etc.)
+ * @param point - The vital point to place
+ * @param archetype - Dummy archetype (determines body proportions)
  * @returns 3D coordinates [x, y, z] relative to dummy center
  * @korean 급소위치계산
  */
-const <span class="fstat-no" title="function not covered" >getVitalPointPosition = (</span>
-  pointId: string,
-  category: string,
+// eslint-disable-next-line react-refresh/only-export-components -- pure placement helper shared with tests
+export const getVitalPointPosition = (
+  point: VitalPoint,
+  archetype: PlayerArchetype = PlayerArchetype.MUSA,
 ): [number, number, number] =&gt; {
-  const positions: Record&lt;string, [number, number, number]&gt; = <span class="cstat-no" title="statement not covered" >{</span>
-    head: [0, 1.75, 0.12], // Head bone + offset
-    neck: [0, 1.5, 0.1], // Neck bone
-    torso: [0, 1.15, 0.18], // Chest/spine area
-    chest: [0, 1.2, 0.2], // Upper chest
-    abdomen: [0, 0.85, 0.18], // Lower torso
-    back: [0, 1.1, -0.15], // Spine back
-    arm: [-0.45, 1.15, 0], // Upper arm area
-    leg: [-0.18, 0.4, 0.05], // Thigh area
-    neurological: [0, 1.7, 0.08], // Temple/head neural points
-    vascular: [0, 1.45, 0.12], // Neck vascular points
-    muscular: [0, 1.1, 0.2], // Muscle groups
-    skeletal: [0, 0.9, 0.15], // Joints/bones
-  };
-&nbsp;
-  const basePos = <span class="cstat-no" title="statement not covered" >positions[category.toLowerCase()] ?? [0, 1.1, 0.15];</span>
-&nbsp;
-  const hash =
-<span class="cstat-no" title="statement not covered" >    pointId.split("").<span class="fstat-no" title="function not covered" >reduce((a</span>cc, char) =&gt; <span class="cstat-no" title="statement not covered" >acc + char.charCodeAt(0),</span> 0) *</span>
-    0.001;
-<span class="cstat-no" title="statement not covered" >  return [</span>
-    basePos[0] + Math.sin(hash * 7.3) * 0.08,
-    basePos[1] + Math.cos(hash * 5.1) * 0.08,
-    basePos[2] + Math.sin(hash * 3.7) * 0.03,
-  ];
+  return getVitalPointBodyPosition(point.id, point.position, {
+    physicalAttributes: getArchetypePhysicalAttributes(archetype),
+  });
 };
 &nbsp;
 /**
@@ -1089,7 +1046,7 @@ export const TrainingDummy3D: React.FC&lt;TrainingDummy3DProps&gt; = ({
       {vitalPoints.<span class="fstat-no" title="function not covered" >map((p</span>oint) =&gt; (
 <span class="cstat-no" title="statement not covered" >        &lt;group</span>
           key={point.id}
-          position={getVitalPointPosition(point.id, point.category)}
+          position={getVitalPointPosition(point, archetype)}
         &gt;
           &lt;VitalPointMarker3D
             vitalPoint={point}
@@ -1098,6 +1055,7 @@ export const TrainingDummy3D: React.FC&lt;TrainingDummy3DProps&gt; = ({
             isMobile={isMobile}
             onHit={handlePointHit}
             sizeMultiplier={sizeMultiplier}
+            physicalAttributes={getArchetypePhysicalAttributes(archetype)}
           /&gt;
         &lt;/group&gt;
       ))}
@@ -1123,7 +1081,7 @@ export default TrainingDummy3D;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T18:13:49.949Z
+                at 2026-12-22T20:24:02.096Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
