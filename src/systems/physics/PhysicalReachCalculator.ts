@@ -193,8 +193,12 @@ export class PhysicalReachCalculator {
     stance: TrigramStance,
     reachConfig?: PhysicalReachConfig,
   ): PhysicalReachResult {
-    // Determine technique type from animation
-    const techniqueType = this.getTechniqueTypeFromAnimation(animationType);
+    // Prefer technique-specific reach configuration classification over
+    // animation-name inference when available (e.g. a kick-named or generic
+    // animation used by a technique with explicit reachConfig.techniqueType).
+    const techniqueType =
+      reachConfig?.techniqueType ??
+      this.getTechniqueTypeFromAnimation(animationType);
 
     // Get base limb length for technique type
     const baseLimbLength = this.getLimbLength(

@@ -172,6 +172,10 @@ export {
   TAE_WRIST_LOCK_STRIKE,
   getAttackAnimation,
   getAttackAnimationsForStance,
+  CANONICAL_COMBAT_ANIMATIONS,
+  CANONICAL_COMBAT_KEYS,
+  CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+  CANONICAL_TECHNIQUE_IDS,
 } from "./StanceAttackAnimations";
 
 // Enhanced attack animations with recovery phases

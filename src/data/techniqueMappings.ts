@@ -52,6 +52,89 @@ export const ATTACK_ANIMATION_TO_MOVEMENT_TYPE: Record<
 };
 
 /**
+ * Static, side-effect-free lookup from all 66 Korean martial arts technique IDs
+ * to their combat AnimationType (folded from the technique table; equals
+ * KoreanTechnique.animationType for every one of the 66 techniques).
+ *
+ * @korean 한국무술기술애니메이션맵
+ */
+export const KOREAN_TECHNIQUE_ANIMATION_MAP: Readonly<
+  Record<string, AnimationType>
+> = {
+  "geon_heaven_strike": AnimationType.HEAVEN_STRIKE,
+  "geon_heavenly_fist": AnimationType.GEON_HEAVENLY_FIST,
+  "geon_frontal_kick": AnimationType.GEON_FRONTAL_KICK,
+  "geon_roundhouse_kick": AnimationType.GEON_ROUNDHOUSE,
+  "geon_axe_kick": AnimationType.AXE_KICK,
+  "geon_palm_strike": AnimationType.GEON_PALM_STRIKE,
+  "geon_elbow_smash": AnimationType.CRUSHING_ELBOW,
+  "tae_flowing_strikes": AnimationType.FLOWING_CROSS,
+  "tae_wrist_lock": AnimationType.TAE_WRIST_LOCK,
+  "tae_small_circle": AnimationType.SMALL_CIRCLE_LOCK,
+  "tae_finger_lock": AnimationType.FINGER_LOCK,
+  "tae_elbow_lock": AnimationType.ELBOW_LOCK,
+  "tae_shoulder_lock": AnimationType.SHOULDER_MANIPULATION,
+  "tae_arm_bar": AnimationType.ARM_BAR,
+  "li_flame_spear": AnimationType.SPEAR_HAND_STRIKE,
+  "li_temple_strike": AnimationType.TEMPLE_ELBOW,
+  "li_nerve_strike": AnimationType.NERVE_STRIKE,
+  "li_sidekick": AnimationType.SIDE_KICK,
+  "li_pressure_point": AnimationType.PRESSURE_POINT_STRIKE,
+  "li_solar_plexus_strike": AnimationType.SOLAR_PLEXUS_STRIKE,
+  "jin_lightning_flash": AnimationType.LIGHTNING_STRIKE,
+  "jin_jumping_front_kick": AnimationType.JIN_JUMPING_FRONT_KICK,
+  "jin_tornado_kick": AnimationType.TORNADO_KICK,
+  "jin_flying_sidekick": AnimationType.JIN_FLYING_SIDEKICK,
+  "jin_back_kick": AnimationType.BACK_KICK,
+  "jin_knee_strike": AnimationType.KNEE_STRIKE,
+  "son_whirlwind_barrage": AnimationType.RAPID_BARRAGE,
+  "son_sweeping_low_kick": AnimationType.SON_SWEEPING_LOW_KICK,
+  "son_rapid_footwork": AnimationType.SON_RAPID_FOOTWORK,
+  "son_rhythmic_strikes": AnimationType.SON_RHYTHMIC_STRIKES,
+  "son_flowing_push": AnimationType.SON_FLOWING_PUSH,
+  "son_spinning_elbow": AnimationType.ELBOW_STRIKE,
+  "gam_water_counter": AnimationType.WATER_COUNTER,
+  "gam_redirect_throw": AnimationType.GAM_REDIRECT_THROW,
+  "gam_hip_throw": AnimationType.GAM_HIP_THROW,
+  "gam_flowing_block": AnimationType.BLOCK,
+  "gam_circular_parry": AnimationType.GAM_CIRCULAR_PARRY,
+  "gam_wrist_twist_counter": AnimationType.GAM_WRIST_TWIST_COUNTER,
+  "gan_rock_defense": AnimationType.GAN_ROCK_DEFENSE_BLOCK,
+  "gan_immovable_stance": AnimationType.GAN_IMMOVABLE_STANCE,
+  "gan_iron_block": AnimationType.IRON_BLOCK,
+  "gan_counter_strike": AnimationType.GAN_COUNTER_STRIKE,
+  "gan_reversal_technique": AnimationType.GAN_REVERSAL_TECHNIQUE,
+  "gan_mountain_stance_lock": AnimationType.GAN_MOUNTAIN_STANCE_LOCK,
+  "gon_earth_embrace": AnimationType.GON_EARTH_EMBRACE,
+  "gon_leg_sweep": AnimationType.GON_LEG_SWEEP,
+  "gon_ankle_pick": AnimationType.GRAPPLE,
+  "gon_ssireum_throw": AnimationType.THROW,
+  "gon_ground_pound": AnimationType.SLAM,
+  "gon_body_lock_takedown": AnimationType.GRAPPLE,
+  "gon_sacrifice_throw": AnimationType.GON_SACRIFICE_THROW,
+  "darkops_silent_carotid": AnimationType.GRAPPLE,
+  "darkops_nerve_paralysis": AnimationType.JAB,
+  "darkops_liver_disruption": AnimationType.HOOK,
+  "darkops_kidney_strike": AnimationType.HOOK,
+  "darkops_throat_strike": AnimationType.JAB,
+  "darkops_solar_plexus_paralyze": AnimationType.JAB,
+  "darkops_brachial_plexus_strike": AnimationType.JAB,
+  "darkops_femoral_nerve_strike": AnimationType.LOW_KICK,
+  "darkops_rear_choke": AnimationType.GRAPPLE,
+  "darkops_spinal_strike": AnimationType.CROSS,
+  "darkops_jaw_dislocation": AnimationType.GRAPPLE,
+  "darkops_temple_strike": AnimationType.HOOK,
+  "darkops_achilles_sever": AnimationType.LOW_KICK,
+  "darkops_ear_strike": AnimationType.PALM_STRIKE,
+  "darkops_eye_gouge": AnimationType.JAB,
+};
+
+/** Ordered list of all 66 Korean technique IDs. */
+export const KOREAN_TECHNIQUE_IDS: readonly string[] = Object.keys(
+  KOREAN_TECHNIQUE_ANIMATION_MAP,
+);
+
+/**
  * Maps TechniqueId to AnimationType for movement physics
  *
  * This is the primary lookup table used by CombatScreen3D to determine
@@ -97,9 +180,10 @@ export const TECHNIQUE_TO_ANIMATION_TYPE: Record<TechniqueId, AnimationType> = {
 /**
  * Get AnimationType for a given technique ID
  *
- * Looks up the AnimationType from the TECHNIQUE_TO_ANIMATION_TYPE mapping.
- * Currently only supports archetype techniques (TechniqueId enum).
- * Returns undefined for unknown techniques or trigram techniques.
+ * Looks up archetype techniques (TechniqueId enum) first from
+ * TECHNIQUE_TO_ANIMATION_TYPE, then Korean trigram/Dark Ops techniques from
+ * KOREAN_TECHNIQUE_ANIMATION_MAP so every Korean technique resolves to its
+ * dedicated canonical AnimationType.
  *
  * @param techniqueId - The technique ID
  * @returns The AnimationType for movement physics, or undefined if not found
@@ -111,10 +195,11 @@ export function getAnimationTypeForTechnique(
   if (!techniqueId) {
     return undefined;
   }
-  
-  // Check if techniqueId is in our mapping
-  // Note: Only archetype techniques (TechniqueId enum) are currently mapped
-  return TECHNIQUE_TO_ANIMATION_TYPE[techniqueId as TechniqueId];
+
+  return (
+    TECHNIQUE_TO_ANIMATION_TYPE[techniqueId as TechniqueId] ??
+    (KOREAN_TECHNIQUE_ANIMATION_MAP[techniqueId] as AnimationType | undefined)
+  );
 }
 
 /**
@@ -130,8 +215,60 @@ export function getAnimationTypeFromAttackAnimation(
   return ATTACK_ANIMATION_TO_MOVEMENT_TYPE[attackAnimationType];
 }
 
+
+/**
+ * Minimal technique shape accepted by {@link resolveTechniqueCombatAnimationType}.
+ * Matches KoreanTechnique, archetype Technique, and partial test/double objects.
+ */
+export interface TechniqueCombatAnimationHint {
+  readonly id?: string;
+  readonly animationType?: AnimationType | string;
+  readonly animation?: { readonly type?: AttackAnimationType } | null;
+}
+
+/**
+ * Single shared resolver for the combat AnimationType of a technique.
+ *
+ * Combat hit windows (CombatSystem.resolveAttack), technique reach calculations,
+ * canonical clip authoring, and CombatScreen3D visual playback all use this exact
+ * function so the rendered strike peaks at the moment hits are resolved:
+ *  1. An explicit `technique.animationType` that is a valid AnimationType value.
+ *  2. The Korean technique's combat `animationType` (66 KT techniques).
+ *  3. The archetype technique mapping `TECHNIQUE_TO_ANIMATION_TYPE` (21 techniques).
+ *  4. `ATTACK_ANIMATION_TO_MOVEMENT_TYPE` derived from `technique.animation.type`.
+ *
+ * @param technique - Technique or technique-like object.
+ * @returns Resolved AnimationType, or undefined when nothing matches.
+ */
+export function resolveTechniqueCombatAnimationType(
+  technique: TechniqueCombatAnimationHint | null | undefined,
+): AnimationType | undefined {
+  if (!technique) return undefined;
+  const explicit = technique.animationType;
+  if (
+    explicit &&
+    (Object.values(AnimationType) as readonly string[]).includes(explicit)
+  ) {
+    return explicit as AnimationType;
+  }
+  const id = technique.id;
+  if (id) {
+    const ktAt = KOREAN_TECHNIQUE_ANIMATION_MAP[id];
+    if (ktAt) return ktAt;
+    const archAt = TECHNIQUE_TO_ANIMATION_TYPE[id as TechniqueId];
+    if (archAt) return archAt;
+  }
+  const animType = technique.animation?.type;
+  if (animType && ATTACK_ANIMATION_TO_MOVEMENT_TYPE[animType]) {
+    return ATTACK_ANIMATION_TO_MOVEMENT_TYPE[animType];
+  }
+  return undefined;
+}
+
 export default {
   TECHNIQUE_TO_ANIMATION_TYPE,
+  KOREAN_TECHNIQUE_ANIMATION_MAP,
+  resolveTechniqueCombatAnimationType,
   ATTACK_ANIMATION_TO_MOVEMENT_TYPE,
   getAnimationTypeForTechnique,
   getAnimationTypeFromAttackAnimation,

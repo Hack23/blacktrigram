@@ -38,6 +38,7 @@
  */
 
 import { PlayerState } from "@/systems";
+import { ATTACK_ANIMATION_TO_MOVEMENT_TYPE, getAnimationTypeForTechnique } from "@/data/techniqueMappings";
 import {
   AnimationType,
   getAnimationHitTiming,
@@ -53,6 +54,7 @@ import type { CombatResult } from "@/systems/combat/types";
 import { CombatSystem } from "@/systems/CombatSystem";
 import { HitEffectType } from "@/systems/effects";
 import { KnockbackPhysics } from "@/systems/physics";
+import { physicalReachCalculator } from "@/systems/physics/PhysicalReachCalculator";
 import { StanceManager } from "@/systems/trigram";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { getVitalPointById } from "@/systems/vitalpoint/KoreanVitalPoints";
@@ -319,7 +321,7 @@ export interface UseCombatActionsConfig {
 }
 
 export interface UseCombatActionsReturn {
-  readonly handleAttack: (technique?: Technique) => void;
+  readonly handleAttack: (technique?: Technique) => boolean;
   readonly handleDefend: () => void;
   readonly handleTechniqueExecute: () => void;
   readonly handleStanceSwitch: (stance: TrigramStance) => void;
@@ -346,6 +348,33 @@ function convertTechniqueToKorean(
   technique: Technique,
   stance: TrigramStance,
 ): KoreanTechnique {
+  const koreanMatch = KoreanTechniquesSystem.getTechniqueById(technique.id);
+  const explicitAnimationType = (
+    technique as Technique & { readonly animationType?: AnimationType }
+  ).animationType;
+  const mappedAnimationType: AnimationType | undefined =
+    explicitAnimationType ??
+    koreanMatch?.animationType ??
+    getAnimationTypeForTechnique(technique.id) ??
+    (technique.animation?.type
+      ? ATTACK_ANIMATION_TO_MOVEMENT_TYPE[technique.animation.type]
+      : undefined);
+  const techniqueType = mappedAnimationType
+    ? physicalReachCalculator.getTechniqueTypeFromAnimation(mappedAnimationType)
+    : "punch";
+  const isLegTechnique = techniqueType === "kick" || techniqueType === "knee";
+
+  const techExtras = technique as unknown as {
+    reachConfig?: KoreanTechnique["reachConfig"];
+    stance?: TrigramStance;
+  };
+  const existingReachConfig = techExtras.reachConfig;
+  const rawDamage = technique.damage as number | { min: number; max: number };
+  const damageValue =
+    typeof rawDamage === "number"
+      ? rawDamage
+      : (rawDamage.min + rawDamage.max) / 2;
+
   return {
     id: technique.id,
     name: {
@@ -360,23 +389,35 @@ function convertTechniqueToKorean(
       korean: technique.description.korean,
       english: technique.description.english,
     },
-    stance: technique.requiredStance ?? stance,
-    type: "attack",
+    stance:
+      koreanMatch?.stance ??
+      techExtras.stance ??
+      technique.requiredStance ??
+      stance,
+    type: koreanMatch?.type ?? "attack",
     damageType: technique.damageType,
-    damage: (technique.damage.min + technique.damage.max) / 2, // Use average damage
+    damage: damageValue,
     kiCost: technique.kiCost,
     staminaCost: technique.staminaCost,
-    accuracy: 0.85, // Default accuracy
-    reachConfig: {
-      bodyPart: "arm" as const,
-      techniqueType: "punch" as const,
-      baseExtension: 0.9,
-    },
-    executionTime: technique.animationDuration ?? 400,
+    accuracy: koreanMatch?.accuracy ?? 0.85,
+    reachConfig:
+      koreanMatch?.reachConfig ??
+      (existingReachConfig &&
+      typeof existingReachConfig.baseExtension === "number" &&
+      existingReachConfig.techniqueType
+        ? existingReachConfig
+        : {
+            bodyPart: isLegTechnique ? "leg" : "arm",
+            techniqueType,
+            baseExtension: 0.9,
+          }),
+    executionTime:
+      technique.animationDuration ?? koreanMatch?.executionTime ?? 400,
     recoveryTime: 300,
     critChance: technique.criticalChance ?? 0.1,
     critMultiplier: 1.5,
     effects: [],
+    ...(mappedAnimationType ? { animationType: mappedAnimationType } : {}),
   };
 }
 
@@ -420,14 +461,57 @@ export function useCombatActions(
     };
   }, []);
 
+  // Track pending impact timers so strikes land ONCE at animation peakTime and
+  // are cancelled cleanly on unmount. Latest state refs let impact use positions
+  // and resources at strike time rather than button-press time.
+  const pendingStrikeTimeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(
+    new Set(),
+  );
+  const latestActionStateRef = useRef({
+    validPlayers,
+    playerPositions,
+    combatState,
+  });
+
+  useEffect(() => {
+    latestActionStateRef.current = {
+      validPlayers,
+      playerPositions,
+      combatState,
+    };
+  });
+
+  useEffect(() => {
+    const pendingStrikes = pendingStrikeTimeoutsRef.current;
+    return () => {
+      clearTimeoutSet(pendingStrikes);
+    };
+  }, []);
+
+  /**
+   * Schedule hit resolution to run once at the animation's peak time.
+   * Nothing about damage, injury, knockback, or hit/miss effects runs before this timer.
+   */
+  const scheduleStrikeAtPeak = useCallback(
+    (peakTimeSeconds: number, onPeak: () => void) => {
+      const peakDelayMs = Math.max(0, Math.round(peakTimeSeconds * 1000));
+      const timeoutId = setTimeout(() => {
+        pendingStrikeTimeoutsRef.current.delete(timeoutId);
+        onPeak();
+      }, peakDelayMs);
+      pendingStrikeTimeoutsRef.current.add(timeoutId);
+    },
+    [],
+  );
+
   const handleAttack = useCallback(
-    (technique?: Technique) => {
+    (technique?: Technique): boolean => {
       if (
         combatState.isExecutingTechnique ||
         !combatState.roundStarted ||
         combatState.roundEnded
       )
-        return;
+        return false;
 
       const player = validPlayers[0];
       const currentStance = player.currentStance;
@@ -449,19 +533,15 @@ export function useCombatActions(
             `No techniques found for stance: ${currentStance}, archetype: ${archetype}`,
           );
           addCombatMessage("기술 없음", "No techniques available");
-          return;
+          return false;
         }
 
-        const selectedTechnique = availableTechniques[0];
+        attackTechnique = availableTechniques[0];
+      }
 
-        if (
-          !KoreanTechniquesSystem.canExecuteTechnique(player, selectedTechnique)
-        ) {
-          addCombatMessage("기력/체력 부족", "Insufficient Ki/Stamina");
-          return;
-        }
-
-        attackTechnique = selectedTechnique;
+      if (!KoreanTechniquesSystem.canExecuteTechnique(player, attackTechnique)) {
+        addCombatMessage("기력/체력 부족", "Insufficient Ki/Stamina");
+        return false;
       }
 
       combatActions.setExecutingTechnique(true);
@@ -480,165 +560,194 @@ export function useCombatActions(
       const animationType = attackTechnique.animationType ?? AnimationType.JAB;
       const hitTiming = getAnimationHitTiming(animationType);
       const peakTime = hitTiming?.hitWindow.peakTime ?? 0.15; // Default to typical punch peak
-      const animationContext = {
-        animationType,
-        currentTime: peakTime, // Use peak time for synchronous hit detection
-      };
 
-      const result = combatSystem.resolveAttack(
-        validPlayers[0],
-        validPlayers[1],
-        attackTechnique,
-        undefined,
-        animationContext,
-      );
+      // Resolve hit once at animation peakTime, never on button press.
+      scheduleStrikeAtPeak(peakTime, () => {
+        const latestPlayers = latestActionStateRef.current.validPlayers;
+        const latestPositions = latestActionStateRef.current.playerPositions;
+        const latestCombatState = latestActionStateRef.current.combatState;
+        const animationContext = {
+          animationType,
+          currentTime: peakTime,
+        };
 
-      const effectType = result.hit
-        ? result.isCritical
-          ? HitEffectType.CRITICAL_HIT
-          : HitEffectType.HIT
-        : HitEffectType.MISS;
+        const result = combatSystem.resolveAttack(
+          latestPlayers[0],
+          latestPlayers[1],
+          attackTechnique,
+          undefined,
+          animationContext,
+        );
 
-      addHitEffect(effectType, playerPositions[0], result.hit ? 1 : 0.5);
+        const effectType = result.hit
+          ? result.isCritical
+            ? HitEffectType.CRITICAL_HIT
+            : HitEffectType.HIT
+          : HitEffectType.MISS;
 
-      if (result.hit) {
-        const hitPosition = calculateHitPosition(playerPositions[1]);
+        addHitEffect(effectType, latestPositions[0], result.hit ? 1 : 0.5);
 
-        combatAudio?.playBoneImpactSound({
-          damage: result.damage,
-          remainingHealth: validPlayers[1].health - result.damage,
-          vitalPoint: result.isCritical, // Critical hits are often vital points
-          hitPosition,
-        });
+        if (result.hit) {
+          const hitPosition = calculateHitPosition(latestPositions[1]);
 
-        const now = Date.now();
-        const timeSinceLastHit = now - combatState.lastHitTime;
-        const newCombo =
-          timeSinceLastHit < 2000 ? combatState.comboCount + 1 : 1;
-        combatActions.setComboCount(newCombo);
-        combatActions.setLastHitTime(now);
+          combatAudio?.playBoneImpactSound({
+            damage: result.damage,
+            remainingHealth: latestPlayers[1].health - result.damage,
+            vitalPoint: result.isCritical, // Critical hits are often vital points
+            hitPosition,
+          });
 
-        const { updatedAttacker, updatedDefender } =
-          combatSystem.applyCombatResult(
-            result,
-            validPlayers[0],
-            validPlayers[1],
-          );
+          const now = Date.now();
+          const timeSinceLastHit = now - latestCombatState.lastHitTime;
+          const newCombo =
+            timeSinceLastHit < 2000 ? latestCombatState.comboCount + 1 : 1;
+          combatActions.setComboCount(newCombo);
+          combatActions.setLastHitTime(now);
 
-        onPlayerUpdate(0, updatedAttacker);
-        onPlayerUpdate(1, updatedDefender);
-
-        if (onInjuryCreated) {
-          const injury = createInjuryFromDamage(
-            result,
-            attackTechnique,
-            updatedDefender.health,
-            1, // Player 2 (enemy) was hit
-          );
-          onInjuryCreated(injury, 1);
-        }
-
-        if (result.knockback && config.onPlayerPositionUpdate) {
-          const newDefenderPosition = applyKnockbackDisplacement(
-            result,
-            playerPositions[1],
-            config.arenaBounds,
-          );
-          config.onPlayerPositionUpdate(1, newDefenderPosition);
-
-          const knockbackDistance = Math.sqrt(
-            result.knockback.displacement.x ** 2 +
-              result.knockback.displacement.z ** 2,
-          );
-          if (knockbackDistance > 1.5) {
-            const knockbackName = KnockbackPhysics.getKnockbackStateName(
-              result.knockback.shouldFall,
+          const { updatedAttacker, updatedDefender } =
+            combatSystem.applyCombatResult(
+              result,
+              latestPlayers[0],
+              latestPlayers[1],
             );
-            addCombatMessage(knockbackName.korean, knockbackName.english);
+
+          onPlayerUpdate(0, {
+            ...updatedAttacker,
+            ki: Math.max(0, latestPlayers[0].ki - (attackTechnique.kiCost ?? 0)),
+            stamina: Math.max(
+              0,
+              latestPlayers[0].stamina - (attackTechnique.staminaCost ?? 0),
+            ),
+          });
+          onPlayerUpdate(1, updatedDefender);
+
+          if (onInjuryCreated) {
+            const injury = createInjuryFromDamage(
+              result,
+              attackTechnique,
+              updatedDefender.health,
+              1, // Player 2 (enemy) was hit
+            );
+            onInjuryCreated(injury, 1);
           }
 
-          if (result.knockback.duration > 0) {
-            if (player2KnockbackTimeoutRef.current) {
-              clearTimeout(player2KnockbackTimeoutRef.current);
+          if (result.knockback && config.onPlayerPositionUpdate) {
+            const newDefenderPosition = applyKnockbackDisplacement(
+              result,
+              latestPositions[1],
+              config.arenaBounds,
+            );
+            config.onPlayerPositionUpdate(1, newDefenderPosition);
+
+            const knockbackDistance = Math.sqrt(
+              result.knockback.displacement.x ** 2 +
+                result.knockback.displacement.z ** 2,
+            );
+            if (knockbackDistance > 1.5) {
+              const knockbackName = KnockbackPhysics.getKnockbackStateName(
+                result.knockback.shouldFall,
+              );
+              addCombatMessage(knockbackName.korean, knockbackName.english);
             }
 
-            onPlayerUpdate(1, { isStunned: true });
+            if (result.knockback.duration > 0) {
+              if (player2KnockbackTimeoutRef.current) {
+                clearTimeout(player2KnockbackTimeoutRef.current);
+              }
 
-            player2KnockbackTimeoutRef.current = setTimeout(
-              () => {
-                onPlayerUpdate(1, { isStunned: false });
-                player2KnockbackTimeoutRef.current = null;
-              },
-              (result.knockback.duration + result.knockback.recoveryWindow) *
-                1000,
+              onPlayerUpdate(1, { isStunned: true });
+
+              player2KnockbackTimeoutRef.current = setTimeout(
+                () => {
+                  onPlayerUpdate(1, { isStunned: false });
+                  player2KnockbackTimeoutRef.current = null;
+                },
+                (result.knockback.duration + result.knockback.recoveryWindow) *
+                  1000,
+              );
+            }
+          }
+
+          if (config.playerAnimations?.player2) {
+            const fallCheck = checkForFall(
+              updatedDefender,
+              combatSystem,
+              undefined, // lastImpactAngle not tracked yet
+              undefined, // attackAngle not tracked yet
+            );
+
+            if (
+              fallCheck.shouldFall &&
+              fallCheck.animationState &&
+              fallCheck.fallType
+            ) {
+              config.playerAnimations.player2.transitionTo(
+                fallCheck.animationState,
+              );
+              const fallName = getFallTypeName(fallCheck.fallType);
+              addCombatMessage(`${fallName.korean}!`, `${fallName.english}!`);
+            }
+          }
+
+          const techniqueNameKorean =
+            attackTechnique.koreanName ?? attackTechnique.name.korean;
+          const techniqueNameEnglish =
+            attackTechnique.englishName ?? attackTechnique.name.english;
+
+          if (result.isCritical) {
+            addCombatMessage(
+              `치명타! ${techniqueNameKorean}`,
+              `Critical Hit! ${techniqueNameEnglish}`,
+            );
+          } else if (newCombo > 2) {
+            addCombatMessage(
+              `${newCombo} 연속! ${techniqueNameKorean}`,
+              `${newCombo} Combo! ${techniqueNameEnglish}`,
+            );
+          } else {
+            addCombatMessage(
+              `${techniqueNameKorean} 성공!`,
+              `${techniqueNameEnglish} Hit!`,
             );
           }
-        }
-
-        if (config.playerAnimations?.player2) {
-          const fallCheck = checkForFall(
-            updatedDefender,
-            combatSystem,
-            undefined, // lastImpactAngle not tracked yet
-            undefined, // attackAngle not tracked yet
-          );
-
-          if (
-            fallCheck.shouldFall &&
-            fallCheck.animationState &&
-            fallCheck.fallType
-          ) {
-            config.playerAnimations.player2.transitionTo(
-              fallCheck.animationState,
-            );
-            const fallName = getFallTypeName(fallCheck.fallType);
-            addCombatMessage(`${fallName.korean}!`, `${fallName.english}!`);
-          }
-        }
-
-        const techniqueNameKorean =
-          attackTechnique.koreanName ?? attackTechnique.name.korean;
-        const techniqueNameEnglish =
-          attackTechnique.englishName ?? attackTechnique.name.english;
-
-        if (result.isCritical) {
-          addCombatMessage(
-            `치명타! ${techniqueNameKorean}`,
-            `Critical Hit! ${techniqueNameEnglish}`,
-          );
-        } else if (newCombo > 2) {
-          addCombatMessage(
-            `${newCombo} 연속! ${techniqueNameKorean}`,
-            `${newCombo} Combo! ${techniqueNameEnglish}`,
-          );
         } else {
+          combatActions.resetCombo();
+          if (
+            latestPlayers[0].ki >= (attackTechnique.kiCost ?? 0) &&
+            latestPlayers[0].stamina >= (attackTechnique.staminaCost ?? 0)
+          ) {
+            onPlayerUpdate(0, {
+              ki: Math.max(0, latestPlayers[0].ki - (attackTechnique.kiCost ?? 0)),
+              stamina: Math.max(
+                0,
+                latestPlayers[0].stamina - (attackTechnique.staminaCost ?? 0),
+              ),
+            });
+          }
+          const techniqueNameKorean =
+            attackTechnique.koreanName ?? attackTechnique.name.korean;
+          const techniqueNameEnglish =
+            attackTechnique.englishName ?? attackTechnique.name.english;
           addCombatMessage(
-            `${techniqueNameKorean} 성공!`,
-            `${techniqueNameEnglish} Hit!`,
+            `${techniqueNameKorean} 빗나감`,
+            `${techniqueNameEnglish} Missed`,
           );
         }
-      } else {
-        combatActions.resetCombo();
-        const techniqueNameKorean =
-          attackTechnique.koreanName ?? attackTechnique.name.korean;
-        const techniqueNameEnglish =
-          attackTechnique.englishName ?? attackTechnique.name.english;
-        addCombatMessage(
-          `${techniqueNameKorean} 빗나감`,
-          `${techniqueNameEnglish} Missed`,
-        );
-      }
+      });
 
-      setTimeout(() => combatActions.setExecutingTechnique(false), 500);
+      const resetTimeout = setTimeout(() => {
+        pendingStrikeTimeoutsRef.current.delete(resetTimeout);
+        combatActions.setExecutingTechnique(false);
+      }, Math.max(500, Math.round(peakTime * 1000) + 100));
+      pendingStrikeTimeoutsRef.current.add(resetTimeout);
+
+      return true;
     },
     [
       validPlayers,
-      playerPositions,
       combatState.isExecutingTechnique,
       combatState.roundStarted,
       combatState.roundEnded,
-      combatState.comboCount,
-      combatState.lastHitTime,
       combatActions,
       combatSystem,
       onPlayerUpdate,
@@ -647,6 +756,7 @@ export function useCombatActions(
       addHitEffect,
       combatAudio,
       config,
+      scheduleStrikeAtPeak,
     ],
   );
 
@@ -930,8 +1040,6 @@ export function useCombatActions(
   const handleAIAttack = useCallback(
     (technique?: KoreanTechnique, targetVitalPoint?: string) => {
       const aiPlayer = validPlayers[1];
-      const targetPlayer = validPlayers[0];
-
       const attackTechnique = technique ?? createAITechnique("basic", aiPlayer);
 
       const damage = attackTechnique.damage ?? 10;
@@ -948,136 +1056,149 @@ export function useCombatActions(
       const animationType = attackTechnique.animationType ?? AnimationType.JAB;
       const hitTiming = getAnimationHitTiming(animationType);
       const peakTime = hitTiming?.hitWindow.peakTime ?? 0.15;
-      const animationContext = {
-        animationType,
-        currentTime: peakTime,
-      };
 
-      const result = combatSystem.resolveAttack(
-        aiPlayer,
-        targetPlayer,
-        attackTechnique,
-        targetVitalPoint, // Pass vital point ID for targeting
-        animationContext, // Pass animation context for distance/reach check
-      );
+      // Resolve AI attack once at animation peakTime, never on initiation.
+      scheduleStrikeAtPeak(peakTime, () => {
+        const latestAiPlayer = latestActionStateRef.current.validPlayers[1];
+        const latestTargetPlayer = latestActionStateRef.current.validPlayers[0];
+        const latestPositions = latestActionStateRef.current.playerPositions;
+        const animationContext = {
+          animationType,
+          currentTime: peakTime,
+        };
 
-      const effectType = getHitEffectType(result);
-      addHitEffect(effectType, playerPositions[1], result.hit ? 1 : 0.5);
+        const result = combatSystem.resolveAttack(
+          latestAiPlayer,
+          latestTargetPlayer,
+          attackTechnique,
+          targetVitalPoint, // Pass vital point ID for targeting
+          animationContext, // Pass animation context for distance/reach check
+        );
 
-      if (result.hit) {
-        const hitPosition = calculateHitPosition(playerPositions[0]);
+        const effectType = getHitEffectType(result);
+        addHitEffect(effectType, latestPositions[1], result.hit ? 1 : 0.5);
 
-        combatAudio?.playBoneImpactSound({
-          damage: result.damage,
-          remainingHealth: validPlayers[0].health - result.damage,
-          vitalPoint: result.isCritical,
-          hitPosition,
-        });
+        if (result.hit) {
+          const hitPosition = calculateHitPosition(latestPositions[0]);
 
-        const { updatedAttacker, updatedDefender } =
-          combatSystem.applyCombatResult(result, aiPlayer, targetPlayer);
+          combatAudio?.playBoneImpactSound({
+            damage: result.damage,
+            remainingHealth: latestTargetPlayer.health - result.damage,
+            vitalPoint: result.isCritical,
+            hitPosition,
+          });
 
-        onPlayerUpdate(1, updatedAttacker);
-        onPlayerUpdate(0, updatedDefender);
+          const { updatedAttacker, updatedDefender } =
+            combatSystem.applyCombatResult(result, latestAiPlayer, latestTargetPlayer);
 
-        if (onInjuryCreated) {
-          const injury = createInjuryFromDamage(
-            result,
-            attackTechnique,
-            updatedDefender.health,
-            0, // Player 1 (player) was hit by AI
-          );
-          onInjuryCreated(injury, 0);
-        }
+          onPlayerUpdate(1, {
+            ...updatedAttacker,
+            ki: Math.max(0, latestAiPlayer.ki - (attackTechnique.kiCost ?? 0)),
+            stamina: Math.max(
+              0,
+              latestAiPlayer.stamina - (attackTechnique.staminaCost ?? 0),
+            ),
+          });
+          onPlayerUpdate(0, updatedDefender);
 
-        if (result.knockback && config.onPlayerPositionUpdate) {
-          const newDefenderPosition = applyKnockbackDisplacement(
-            result,
-            playerPositions[0],
-            config.arenaBounds,
-          );
-          config.onPlayerPositionUpdate(0, newDefenderPosition);
-
-          const knockbackDistance = Math.sqrt(
-            result.knockback.displacement.x ** 2 +
-              result.knockback.displacement.z ** 2,
-          );
-          if (knockbackDistance > 1.5) {
-            const knockbackName = KnockbackPhysics.getKnockbackStateName(
-              result.knockback.shouldFall,
+          if (onInjuryCreated) {
+            const injury = createInjuryFromDamage(
+              result,
+              attackTechnique,
+              updatedDefender.health,
+              0, // Player 1 (player) was hit by AI
             );
-            addCombatMessage(
-              `AI ${knockbackName.korean}`,
-              `AI ${knockbackName.english}`,
-            );
+            onInjuryCreated(injury, 0);
           }
 
-          if (result.knockback.duration > 0) {
-            if (player1KnockbackTimeoutRef.current) {
-              clearTimeout(player1KnockbackTimeoutRef.current);
+          if (result.knockback && config.onPlayerPositionUpdate) {
+            const newDefenderPosition = applyKnockbackDisplacement(
+              result,
+              latestPositions[0],
+              config.arenaBounds,
+            );
+            config.onPlayerPositionUpdate(0, newDefenderPosition);
+
+            const knockbackDistance = Math.sqrt(
+              result.knockback.displacement.x ** 2 +
+                result.knockback.displacement.z ** 2,
+            );
+            if (knockbackDistance > 1.5) {
+              const knockbackName = KnockbackPhysics.getKnockbackStateName(
+                result.knockback.shouldFall,
+              );
+              addCombatMessage(
+                `AI ${knockbackName.korean}`,
+                `AI ${knockbackName.english}`,
+              );
             }
 
-            onPlayerUpdate(0, { isStunned: true });
+            if (result.knockback.duration > 0) {
+              if (player1KnockbackTimeoutRef.current) {
+                clearTimeout(player1KnockbackTimeoutRef.current);
+              }
 
-            player1KnockbackTimeoutRef.current = setTimeout(
-              () => {
-                onPlayerUpdate(0, { isStunned: false });
-                player1KnockbackTimeoutRef.current = null;
-              },
-              (result.knockback.duration + result.knockback.recoveryWindow) *
-                1000,
-            );
+              onPlayerUpdate(0, { isStunned: true });
+
+              player1KnockbackTimeoutRef.current = setTimeout(
+                () => {
+                  onPlayerUpdate(0, { isStunned: false });
+                  player1KnockbackTimeoutRef.current = null;
+                },
+                (result.knockback.duration + result.knockback.recoveryWindow) *
+                  1000,
+              );
+            }
           }
-        }
 
-        if (config.playerAnimations?.player1) {
-          const fallCheck = checkForFall(
-            updatedDefender,
-            combatSystem,
-            undefined, // lastImpactAngle not tracked yet
-            undefined, // attackAngle not tracked yet
-          );
-
-          if (
-            fallCheck.shouldFall &&
-            fallCheck.animationState &&
-            fallCheck.fallType
-          ) {
-            config.playerAnimations.player1.transitionTo(
-              fallCheck.animationState,
+          if (config.playerAnimations?.player1) {
+            const fallCheck = checkForFall(
+              updatedDefender,
+              combatSystem,
+              undefined, // lastImpactAngle not tracked yet
+              undefined, // attackAngle not tracked yet
             );
-            const fallName = getFallTypeName(fallCheck.fallType);
-            addCombatMessage(`${fallName.korean}!`, `${fallName.english}!`);
-          }
-        }
 
-        if (result.vitalPointHit && targetVitalPoint) {
-          const vitalPoint = getVitalPointById(targetVitalPoint);
-          const vpName = vitalPoint
-            ? vitalPoint.names.korean
-            : targetVitalPoint;
-          addCombatMessage(
-            `AI 급소 타격! ${vpName}`,
-            `AI Vital Point Hit! ${
-              vitalPoint?.names.english ?? targetVitalPoint
-            }`,
-          );
-        } else if (result.isCritical) {
-          addCombatMessage("AI 치명타!", "AI Critical Hit!");
+            if (
+              fallCheck.shouldFall &&
+              fallCheck.animationState &&
+              fallCheck.fallType
+            ) {
+              config.playerAnimations.player1.transitionTo(
+                fallCheck.animationState,
+              );
+              const fallName = getFallTypeName(fallCheck.fallType);
+              addCombatMessage(`${fallName.korean}!`, `${fallName.english}!`);
+            }
+          }
+
+          if (result.vitalPointHit && targetVitalPoint) {
+            const vitalPoint = getVitalPointById(targetVitalPoint);
+            const vpName = vitalPoint
+              ? vitalPoint.names.korean
+              : targetVitalPoint;
+            addCombatMessage(
+              `AI 급소 타격! ${vpName}`,
+              `AI Vital Point Hit! ${
+                vitalPoint?.names.english ?? targetVitalPoint
+              }`,
+            );
+          } else if (result.isCritical) {
+            addCombatMessage("AI 치명타!", "AI Critical Hit!");
+          } else {
+            addCombatMessage("AI 공격 성공!", "AI Attack Hit!");
+          }
         } else {
-          addCombatMessage("AI 공격 성공!", "AI Attack Hit!");
+          onPlayerUpdate(1, {
+            ki: Math.max(0, latestAiPlayer.ki - attackTechnique.kiCost),
+            stamina: Math.max(0, latestAiPlayer.stamina - attackTechnique.staminaCost),
+          });
+          addCombatMessage("AI 공격 빗나감", "AI Attack Missed");
         }
-      } else {
-        onPlayerUpdate(1, {
-          ki: Math.max(0, aiPlayer.ki - attackTechnique.kiCost),
-          stamina: Math.max(0, aiPlayer.stamina - attackTechnique.staminaCost),
-        });
-        addCombatMessage("AI 공격 빗나감", "AI Attack Missed");
-      }
+      });
     },
     [
       validPlayers,
-      playerPositions,
       combatSystem,
       onPlayerUpdate,
       onInjuryCreated,
@@ -1087,6 +1208,7 @@ export function useCombatActions(
       createAITechnique,
       getHitEffectType,
       config,
+      scheduleStrikeAtPeak,
     ],
   );
 
@@ -1117,8 +1239,6 @@ export function useCombatActions(
   const handleAITechnique = useCallback(
     (technique?: KoreanTechnique, targetVitalPoint?: string) => {
       const aiPlayer = validPlayers[1];
-      const targetPlayer = validPlayers[0];
-
       const specialTechnique =
         technique ?? createAITechnique("special", aiPlayer);
 
@@ -1126,7 +1246,7 @@ export function useCombatActions(
         aiPlayer.ki < specialTechnique.kiCost ||
         aiPlayer.stamina < specialTechnique.staminaCost
       ) {
-        handleAIAttack(undefined, targetVitalPoint); // Fallback to basic attack with same targeting
+        handleAIAttack(undefined, targetVitalPoint); // Fallback to basic attack with same targeting (schedules single strike)
         return;
       }
 
@@ -1136,145 +1256,159 @@ export function useCombatActions(
         specialTechnique.animationType ?? AnimationType.SPINNING_HOOK;
       const hitTiming = getAnimationHitTiming(animationType);
       const peakTime = hitTiming?.hitWindow.peakTime ?? 0.25; // Special techniques often have longer peak times
-      const animationContext = {
-        animationType,
-        currentTime: peakTime,
-      };
 
-      const result = combatSystem.resolveAttack(
-        aiPlayer,
-        targetPlayer,
-        specialTechnique,
-        targetVitalPoint, // Pass vital point ID for targeting
-        animationContext, // Pass animation context for distance/reach check
-      );
+      // Resolve AI technique once at animation peakTime, never on initiation.
+      scheduleStrikeAtPeak(peakTime, () => {
+        const latestAiPlayer = latestActionStateRef.current.validPlayers[1];
+        const latestTargetPlayer = latestActionStateRef.current.validPlayers[0];
+        const latestPositions = latestActionStateRef.current.playerPositions;
+        const animationContext = {
+          animationType,
+          currentTime: peakTime,
+        };
 
-      const effectType = result.hit
-        ? HitEffectType.CRITICAL_HIT
-        : HitEffectType.MISS;
+        const result = combatSystem.resolveAttack(
+          latestAiPlayer,
+          latestTargetPlayer,
+          specialTechnique,
+          targetVitalPoint, // Pass vital point ID for targeting
+          animationContext, // Pass animation context for distance/reach check
+        );
 
-      addHitEffect(effectType, playerPositions[1], result.hit ? 1.5 : 0.5);
+        const effectType = result.hit
+          ? HitEffectType.CRITICAL_HIT
+          : HitEffectType.MISS;
 
-      if (result.hit) {
-        const hitPosition = calculateHitPosition(playerPositions[0]);
+        addHitEffect(effectType, latestPositions[1], result.hit ? 1.5 : 0.5);
 
-        combatAudio?.playBoneImpactSound({
-          damage: result.damage,
-          remainingHealth: validPlayers[0].health - result.damage,
-          vitalPoint: result.isCritical === true || !!targetVitalPoint, // Special techniques often target vital points
-          hitPosition,
-        });
+        if (result.hit) {
+          const hitPosition = calculateHitPosition(latestPositions[0]);
 
-        const { updatedAttacker, updatedDefender } =
-          combatSystem.applyCombatResult(result, aiPlayer, targetPlayer);
+          combatAudio?.playBoneImpactSound({
+            damage: result.damage,
+            remainingHealth: latestTargetPlayer.health - result.damage,
+            vitalPoint: result.isCritical === true || !!targetVitalPoint, // Special techniques often target vital points
+            hitPosition,
+          });
 
-        onPlayerUpdate(1, updatedAttacker);
-        onPlayerUpdate(0, updatedDefender);
+          const { updatedAttacker, updatedDefender } =
+            combatSystem.applyCombatResult(result, latestAiPlayer, latestTargetPlayer);
 
-        if (onInjuryCreated) {
-          const injury = createInjuryFromDamage(
-            result,
-            specialTechnique,
-            updatedDefender.health,
-            0, // Player 1 (player) was hit by AI technique
-          );
-          onInjuryCreated(injury, 0);
-        }
+          onPlayerUpdate(1, {
+            ...updatedAttacker,
+            ki: Math.max(0, latestAiPlayer.ki - (specialTechnique.kiCost ?? 0)),
+            stamina: Math.max(
+              0,
+              latestAiPlayer.stamina - (specialTechnique.staminaCost ?? 0),
+            ),
+          });
+          onPlayerUpdate(0, updatedDefender);
 
-        if (result.knockback && config.onPlayerPositionUpdate) {
-          const newDefenderPosition = applyKnockbackDisplacement(
-            result,
-            playerPositions[0],
-            config.arenaBounds,
-          );
-          config.onPlayerPositionUpdate(0, newDefenderPosition);
-
-          const knockbackDistance = Math.sqrt(
-            result.knockback.displacement.x ** 2 +
-              result.knockback.displacement.z ** 2,
-          );
-          if (knockbackDistance > 1.5) {
-            const knockbackName = KnockbackPhysics.getKnockbackStateName(
-              result.knockback.shouldFall,
+          if (onInjuryCreated) {
+            const injury = createInjuryFromDamage(
+              result,
+              specialTechnique,
+              updatedDefender.health,
+              0, // Player 1 (player) was hit by AI technique
             );
-            addCombatMessage(
-              `AI 특수 ${knockbackName.korean}`,
-              `AI Special ${knockbackName.english}`,
-            );
+            onInjuryCreated(injury, 0);
           }
 
-          if (result.knockback.duration > 0) {
-            if (player1KnockbackTimeoutRef.current) {
-              clearTimeout(player1KnockbackTimeoutRef.current);
+          if (result.knockback && config.onPlayerPositionUpdate) {
+            const newDefenderPosition = applyKnockbackDisplacement(
+              result,
+              latestPositions[0],
+              config.arenaBounds,
+            );
+            config.onPlayerPositionUpdate(0, newDefenderPosition);
+
+            const knockbackDistance = Math.sqrt(
+              result.knockback.displacement.x ** 2 +
+                result.knockback.displacement.z ** 2,
+            );
+            if (knockbackDistance > 1.5) {
+              const knockbackName = KnockbackPhysics.getKnockbackStateName(
+                result.knockback.shouldFall,
+              );
+              addCombatMessage(
+                `AI 특수 ${knockbackName.korean}`,
+                `AI Special ${knockbackName.english}`,
+              );
             }
 
-            onPlayerUpdate(0, { isStunned: true });
+            if (result.knockback.duration > 0) {
+              if (player1KnockbackTimeoutRef.current) {
+                clearTimeout(player1KnockbackTimeoutRef.current);
+              }
 
-            player1KnockbackTimeoutRef.current = setTimeout(
-              () => {
-                onPlayerUpdate(0, { isStunned: false });
-                player1KnockbackTimeoutRef.current = null;
-              },
-              (result.knockback.duration + result.knockback.recoveryWindow) *
-                1000,
-            );
+              onPlayerUpdate(0, { isStunned: true });
+
+              player1KnockbackTimeoutRef.current = setTimeout(
+                () => {
+                  onPlayerUpdate(0, { isStunned: false });
+                  player1KnockbackTimeoutRef.current = null;
+                },
+                (result.knockback.duration + result.knockback.recoveryWindow) *
+                  1000,
+              );
+            }
           }
-        }
 
-        if (config.playerAnimations?.player1) {
-          const fallCheck = checkForFall(
-            updatedDefender,
-            combatSystem,
-            undefined, // lastImpactAngle not tracked yet
-            undefined, // attackAngle not tracked yet
-          );
-
-          if (
-            fallCheck.shouldFall &&
-            fallCheck.animationState &&
-            fallCheck.fallType
-          ) {
-            config.playerAnimations.player1.transitionTo(
-              fallCheck.animationState,
+          if (config.playerAnimations?.player1) {
+            const fallCheck = checkForFall(
+              updatedDefender,
+              combatSystem,
+              undefined, // lastImpactAngle not tracked yet
+              undefined, // attackAngle not tracked yet
             );
-            const fallName = getFallTypeName(fallCheck.fallType);
-            addCombatMessage(`${fallName.korean}!`, `${fallName.english}!`);
-          }
-        }
 
-        if (result.vitalPointHit && targetVitalPoint) {
-          const vitalPoint = getVitalPointById(targetVitalPoint);
-          const vpName = vitalPoint
-            ? vitalPoint.names.korean
-            : targetVitalPoint;
-          addCombatMessage(
-            `AI 특수 급소 기술! ${vpName}`,
-            `AI Special Vital Point Technique! ${
-              vitalPoint?.names.english ?? targetVitalPoint
-            }`,
-          );
+            if (
+              fallCheck.shouldFall &&
+              fallCheck.animationState &&
+              fallCheck.fallType
+            ) {
+              config.playerAnimations.player1.transitionTo(
+                fallCheck.animationState,
+              );
+              const fallName = getFallTypeName(fallCheck.fallType);
+              addCombatMessage(`${fallName.korean}!`, `${fallName.english}!`);
+            }
+          }
+
+          if (result.vitalPointHit && targetVitalPoint) {
+            const vitalPoint = getVitalPointById(targetVitalPoint);
+            const vpName = vitalPoint
+              ? vitalPoint.names.korean
+              : targetVitalPoint;
+            addCombatMessage(
+              `AI 특수 급소 기술! ${vpName}`,
+              `AI Special Vital Point Technique! ${
+                vitalPoint?.names.english ?? targetVitalPoint
+              }`,
+            );
+          } else {
+            addCombatMessage("AI 특수 기술!", "AI Special Technique!");
+          }
         } else {
-          addCombatMessage("AI 특수 기술!", "AI Special Technique!");
+          onPlayerUpdate(1, {
+            ki: Math.max(0, latestAiPlayer.ki - specialTechnique.kiCost),
+            stamina: Math.max(0, latestAiPlayer.stamina - specialTechnique.staminaCost),
+          });
+          addCombatMessage("AI 기술 빗나감", "AI Technique Missed");
         }
-      } else {
-        onPlayerUpdate(1, {
-          ki: Math.max(0, aiPlayer.ki - specialTechnique.kiCost),
-          stamina: Math.max(0, aiPlayer.stamina - specialTechnique.staminaCost),
-        });
-        addCombatMessage("AI 기술 빗나감", "AI Technique Missed");
-      }
+      });
     },
     [
       validPlayers,
-      playerPositions,
+      combatAudio,
+      handleAIAttack,
+      createAITechnique,
+      scheduleStrikeAtPeak,
       combatSystem,
       onPlayerUpdate,
       onInjuryCreated,
       addCombatMessage,
       addHitEffect,
-      handleAIAttack,
-      combatAudio,
-      createAITechnique,
       config,
     ],
   );
@@ -1284,8 +1418,9 @@ export function useCombatActions(
       const currentPos = playerPositions[1];
       const aiPlayer = validPlayers[1];
 
-      const AI_DECISION_FREQUENCY_HZ = 20; // 20 calls/second (50ms interval)
-      const baseSpeed = 2.5 / AI_DECISION_FREQUENCY_HZ; // meters per call (0.125m per call)
+      // AI issues movement actions once per decision tick (~200-300ms), not per frame.
+      // Take a deliberate footwork step (~0.35m per call => ~1.4 m/s approach speed).
+      const baseSpeed = 0.35; // meters per call
 
       const dx = targetPos.x - currentPos.x;
       const dy = targetPos.y - currentPos.y;
@@ -1309,15 +1444,52 @@ export function useCombatActions(
       const MIN_MOVEMENT_THRESHOLD_METERS = 0.05;
 
       if (distance > MIN_MOVEMENT_THRESHOLD_METERS) {
+        const stepDistance = Math.min(finalSpeed, distance);
         const newPos = {
-          x: currentPos.x + (dx / distance) * finalSpeed,
-          y: currentPos.y + (dy / distance) * finalSpeed,
+          x: currentPos.x + (dx / distance) * stepDistance,
+          y: currentPos.y + (dy / distance) * stepDistance,
         };
 
         const halfWidth = arenaBounds.worldWidthMeters / 2;
         const halfDepth = arenaBounds.worldDepthMeters / 2;
         newPos.x = Math.max(-halfWidth, Math.min(halfWidth, newPos.x));
         newPos.y = Math.max(-halfDepth, Math.min(halfDepth, newPos.y));
+
+        // Never walk onto the opponent: keep at least 0.65m center-to-center separation,
+        // even when the opponent stands right against an arena wall or corner.
+        const opponentPos = playerPositions[0];
+        const MIN_OPPONENT_SEPARATION = 0.65;
+        const sepDist = Math.hypot(
+          newPos.x - opponentPos.x,
+          newPos.y - opponentPos.y,
+        );
+        if (sepDist < MIN_OPPONENT_SEPARATION) {
+          let best: { x: number; y: number } | null = null;
+          let bestDistSq = Number.POSITIVE_INFINITY;
+          for (let i = 0; i < 32; i++) {
+            const angle = (i / 32) * Math.PI * 2;
+            const candX =
+              opponentPos.x + Math.cos(angle) * MIN_OPPONENT_SEPARATION;
+            const candY =
+              opponentPos.y + Math.sin(angle) * MIN_OPPONENT_SEPARATION;
+            if (Math.abs(candX) > halfWidth || Math.abs(candY) > halfDepth) {
+              continue;
+            }
+            const dSq =
+              (candX - newPos.x) ** 2 + (candY - newPos.y) ** 2;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              best = { x: candX, y: candY };
+            }
+          }
+          if (best) {
+            newPos.x = best.x;
+            newPos.y = best.y;
+          } else {
+            newPos.x = Math.max(-halfWidth, Math.min(halfWidth, newPos.x));
+            newPos.y = Math.max(-halfDepth, Math.min(halfDepth, newPos.y));
+          }
+        }
 
         onPlayerUpdate(1, { position: newPos });
       }

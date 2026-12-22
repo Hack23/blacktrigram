@@ -60,6 +60,7 @@ import {
   interpolateDifficultyParameters,
   shouldExecuteSignatureMove,
 } from "@/systems/ai";
+import { AnimationType } from "@/systems/animation";
 import { physicalReachCalculator } from "@/systems/physics";
 import { PlayerState } from "@/systems/player";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
@@ -74,10 +75,24 @@ import {
 } from "@/types";
 import { STANCE_REACH_MODIFIERS } from "@/types/physics";
 import { getBalanceState } from "@/utils/player3DHelpers";
+import { calculateBodyRadius } from "@/utils/skeletonScaling";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const AI_DECISION_THRESHOLD_MS = 10; // Threshold for slow decision warnings
 const WARNING_THROTTLE_MS = 5000; // Throttle performance warnings to every 5 seconds
+/**
+ * Preferred center-to-center distance from opponent when closing to strike (meters).
+ * Verified against CombatSystem.resolveAttack at animation peak: at 1.0m center-to-center
+ * all 8 trigram stances have 5-7 of their 6-7 techniques landing cleanly once defender
+ * body radius (~0.22-0.27m) is subtracted.
+ */
+const AI_STRIKE_DISTANCE_METERS = 1.0;
+/** Radius of the ring Hacker circles on while observing the opponent (never clinch range). */
+const OBSERVATION_RING_METERS = 1.3;
+const HACKER_OBSERVATION_DURATION_MS = 10000;
+const BASIC_JAB_KI_COST = 5;
+const BASIC_JAB_STAMINA_COST = 8;
+const DEFAULT_DEFENDER_BODY_RADIUS_METERS = 0.23;
 
 /**
  * Technique range system (physics-first: meters)
@@ -107,12 +122,203 @@ const WARNING_THROTTLE_MS = 5000; // Throttle performance warnings to every 5 se
  * @param recentTechniques - Array of recently used technique IDs (for variation)
  * @returns Array of viable techniques sorted by effectiveness with variation bias
  */
+/**
+ * Compute physical reach (in meters, measured from attacker center to striking limb)
+ * using the exact same calculator and reachConfig as CombatSystem.resolveAttack.
+ */
+function getTechniqueMaxEffectiveReach(
+  physicalAttributes: ReturnType<typeof getArchetypePhysicalAttributes>,
+  tech: KoreanTechnique,
+  stance: TrigramStance,
+): number {
+  if (tech.animationType) {
+    return physicalReachCalculator.calculateMaxReach(
+      physicalAttributes,
+      tech.animationType,
+      stance,
+      tech.reachConfig,
+    );
+  }
+
+  const limbLength =
+    tech.reachConfig?.bodyPart === "leg"
+      ? physicalAttributes.legLength
+      : physicalAttributes.armLength;
+  const bodyPivot =
+    tech.reachConfig?.bodyPart === "leg"
+      ? 0.25
+      : physicalAttributes.shoulderWidth / 2 / 100 + 0.1;
+  const baseExtension = tech.reachConfig?.baseExtension ?? 1;
+
+  return (
+    (limbLength / 100 + bodyPivot) *
+    baseExtension *
+    STANCE_REACH_MODIFIERS[stance]
+  );
+}
+
+/**
+ * Check whether a technique can actually land at the given center-to-center distance
+ * from the given stance with sufficient ki/stamina. Mirrors CombatSystem.resolveAttack:
+ * Math.max(0, centerDistance - defenderBodyRadius) <= effectiveReach.
+ */
+function isTechniqueLandableAtDistance(
+  tech: KoreanTechnique,
+  physicalAttributes: ReturnType<typeof getArchetypePhysicalAttributes>,
+  stance: TrigramStance,
+  distance: number,
+  stamina: number,
+  ki: number,
+  defenderBodyRadius: number,
+): boolean {
+  if (tech.stance !== stance) return false;
+  if (ki < (tech.kiCost ?? 0) || stamina < (tech.staminaCost ?? 0)) return false;
+  const maxReach = getTechniqueMaxEffectiveReach(
+    physicalAttributes,
+    tech,
+    stance,
+  );
+  const strikingDistance = Math.max(0, distance - defenderBodyRadius);
+  return strikingDistance <= maxReach;
+}
+
+/**
+ * Compute an approach target on the player's side of the opponent at a center-to-center
+ * strike distance (~1.05m) so AI closes into landable range instead of wandering or idling.
+ */
+function computeStrikeApproachTarget(
+  playerPosition: Position,
+  opponentPosition: Position,
+  arenaBounds: CombatContext["arenaBounds"],
+  targetDistance: number = AI_STRIKE_DISTANCE_METERS,
+): Position {
+  const dx = playerPosition.x - opponentPosition.x;
+  const dy = playerPosition.y - opponentPosition.y;
+  const len = Math.hypot(dx, dy);
+  const ux = len > 1e-4 ? dx / len : 1;
+  const uy = len > 1e-4 ? dy / len : 0;
+  // Small lateral angle variation keeps approach direct and inside strike range.
+  const angle = (Math.random() - 0.5) * 0.45;
+  const dirX = ux * Math.cos(angle) - uy * Math.sin(angle);
+  const dirY = ux * Math.sin(angle) + uy * Math.cos(angle);
+
+  const halfWidth = Math.max(0.5, (arenaBounds?.worldWidthMeters ?? 10) / 2 - 0.4);
+  const halfDepth = Math.max(0.5, (arenaBounds?.worldDepthMeters ?? 7.5) / 2 - 0.4);
+  const rawX = opponentPosition.x + dirX * targetDistance;
+  const rawY = opponentPosition.y + dirY * targetDistance;
+
+  return {
+    x: Math.max(-halfWidth, Math.min(halfWidth, rawX)),
+    y: Math.max(-halfDepth, Math.min(halfDepth, rawY)),
+  };
+}
+
+/**
+ * Compute a retreat step target away from the opponent (along the direction
+ * from the human opponent to the AI, so moveAIPlayer steps back, never toward
+ * or through the human).
+ */
+function computeRetreatTarget(
+  aiPosition: Position,
+  opponentPosition: Position,
+  arenaBounds: CombatContext["arenaBounds"],
+  retreatDistanceMeters = 1.5,
+): Position {
+  const dx = aiPosition.x - opponentPosition.x;
+  const dy = aiPosition.y - opponentPosition.y;
+  const len = Math.hypot(dx, dy);
+  const ux = len > 1e-4 ? dx / len : 1;
+  const uy = len > 1e-4 ? dy / len : 0;
+
+  const halfWidth = Math.max(0.5, (arenaBounds?.worldWidthMeters ?? 10) / 2 - 0.5);
+  const halfDepth = Math.max(0.5, (arenaBounds?.worldDepthMeters ?? 7.5) / 2 - 0.5);
+
+  return {
+    x: Math.max(
+      -halfWidth,
+      Math.min(halfWidth, aiPosition.x + ux * retreatDistanceMeters),
+    ),
+    y: Math.max(
+      -halfDepth,
+      Math.min(halfDepth, aiPosition.y + uy * retreatDistanceMeters),
+    ),
+  };
+}
+
+/**
+ * Compute an observation position on a safe ring (~1.3m center-to-center) around
+ * the opponent, stepping tangentially from player's current bearing so Hacker
+ * actually circles instead of standing on stale coordinates or walking onto opponent.
+ */
+function computeObservationOrbitTarget(
+  playerPosition: Position,
+  opponentPosition: Position,
+  arenaBounds: CombatContext["arenaBounds"],
+  orbitDir: 1 | -1 = 1,
+): Position {
+  const baseAngle = Math.atan2(
+    playerPosition.y - opponentPosition.y,
+    playerPosition.x - opponentPosition.x,
+  );
+  const step = orbitDir * (0.3 + Math.random() * 0.15);
+  const angle = baseAngle + step;
+
+  const halfWidth = Math.max(0.5, (arenaBounds?.worldWidthMeters ?? 10) / 2 - 0.5);
+  const halfDepth = Math.max(0.5, (arenaBounds?.worldDepthMeters ?? 7.5) / 2 - 0.5);
+  const rawX = opponentPosition.x + Math.cos(angle) * OBSERVATION_RING_METERS;
+  const rawY = opponentPosition.y + Math.sin(angle) * OBSERVATION_RING_METERS;
+
+  return {
+    x: Math.max(-halfWidth, Math.min(halfWidth, rawX)),
+    y: Math.max(-halfDepth, Math.min(halfDepth, rawY)),
+  };
+}
+
+/**
+ * Low-cost basic jab usable in the player's current stance when ki/stamina are
+ * too low for named trigram techniques. Uses standard punch reach so it passes
+ * the exact same landable check as other techniques.
+ */
+function createBasicJabForStance(stance: TrigramStance): KoreanTechnique {
+  return {
+    id: `basic_jab_${stance}`,
+    name: { korean: "기본 잽", english: "Basic Jab", romanized: "gibon jeb" },
+    koreanName: "기본 잽",
+    englishName: "Basic Jab",
+    romanized: "gibon jeb",
+    description: {
+      korean: "기본 펀치 공격",
+      english: "Basic punch attack",
+    },
+    stance,
+    type: "attack" as const,
+    damageType: "physical" as const,
+    damage: 12,
+    kiCost: BASIC_JAB_KI_COST,
+    staminaCost: BASIC_JAB_STAMINA_COST,
+    accuracy: 0.85,
+    reachConfig: {
+      bodyPart: "arm" as const,
+      techniqueType: "punch" as const,
+      baseExtension: 0.95,
+    },
+    executionTime: 350,
+    recoveryTime: 250,
+    critChance: 0.05,
+    critMultiplier: 1.5,
+    effects: [],
+    animationType: AnimationType.JAB,
+  };
+}
+
 function getViableTechniques(
   distance: number,
   stance: TrigramStance,
   stamina: number,
   archetype: PlayerState["archetype"],
   recentTechniques: string[] = [],
+  ki: number = Number.POSITIVE_INFINITY,
+  defenderBodyRadius: number = DEFAULT_DEFENDER_BODY_RADIUS_METERS,
 ): readonly KoreanTechnique[] {
   const stanceTechniques = KoreanTechniquesSystem.getAllAvailableTechniques(
     stance,
@@ -123,46 +329,19 @@ function getViableTechniques(
     return [];
   }
 
-  const viableTechniques = stanceTechniques.filter((tech) => {
-    const physicalAttributes = getArchetypePhysicalAttributes(archetype);
+  const physicalAttributes = getArchetypePhysicalAttributes(archetype);
 
-    const animType = tech.animationType;
-    let maxReach: number;
-
-    if (animType) {
-      maxReach = physicalReachCalculator.calculateMaxReach(
-        physicalAttributes,
-        animType,
-        stance,
-      );
-    } else {
-      const limbLength =
-        tech.reachConfig.bodyPart === "leg"
-          ? physicalAttributes.legLength
-          : physicalAttributes.armLength;
-
-      let bodyPivot: number;
-      if (tech.reachConfig.bodyPart === "leg") {
-        bodyPivot = 0.25; // meters for kicks
-      } else {
-        const shoulderOffset = physicalAttributes.shoulderWidth / 2 / 100;
-        const torsoRotation = 0.1;
-        bodyPivot = shoulderOffset + torsoRotation;
-      }
-
-      const stanceModifier = STANCE_REACH_MODIFIERS[stance];
-      maxReach =
-        (limbLength / 100 + bodyPivot) *
-        tech.reachConfig.baseExtension *
-        stanceModifier;
-    }
-
-    const inRange = distance <= maxReach;
-
-    const hasStamina = stamina >= tech.staminaCost;
-
-    return inRange && hasStamina;
-  });
+  const viableTechniques = stanceTechniques.filter((tech) =>
+    isTechniqueLandableAtDistance(
+      tech,
+      physicalAttributes,
+      stance,
+      distance,
+      stamina,
+      ki,
+      defenderBodyRadius,
+    ),
+  );
 
   const recentUseCounts = new Map<string, number>();
   for (const tech of viableTechniques) {
@@ -612,6 +791,7 @@ function selectTechniqueForAction(
   adaptiveDifficulty: AdaptiveDifficulty,
   rotationQueue: TechniqueRotationQueue,
   cooldownMap: TechniqueCooldownMap,
+  defenderBodyRadius: number = DEFAULT_DEFENDER_BODY_RADIUS_METERS,
 ): {
   technique?: KoreanTechnique;
   vitalPoint?: string;
@@ -637,10 +817,17 @@ function selectTechniqueForAction(
         techniqueCooldown - (now - lastUsed),
       );
 
+      const signatureStance = signatureTechnique.stance;
       if (
         cooldownRemaining === 0 &&
         player.stamina >= signatureTechnique.staminaCost &&
-        player.ki >= signatureTechnique.kiCost
+        player.ki >= signatureTechnique.kiCost &&
+        Math.max(0, context.distanceToOpponent - defenderBodyRadius) <=
+          getTechniqueMaxEffectiveReach(
+            getArchetypePhysicalAttributes(player.archetype),
+            signatureTechnique,
+            signatureStance,
+          )
       ) {
         console.log(
           `[AI] Executing signature move: ${signatureMoveId} for ${player.archetype}`,
@@ -657,7 +844,7 @@ function selectTechniqueForAction(
         return {
           technique: signatureTechnique,
           vitalPoint,
-          actionType: "signature_move",
+          actionType: "technique",
           isCrossStance: signatureTechnique.stance !== player.currentStance,
         };
       }
@@ -670,6 +857,8 @@ function selectTechniqueForAction(
     player.stamina,
     player.archetype,
     rotationQueue.used, // Pass recent techniques for penalty
+    player.ki,
+    defenderBodyRadius,
   );
 
   const readyTechniques = filterByCooldown(viableTechniques, cooldownMap);
@@ -690,8 +879,15 @@ function selectTechniqueForAction(
     const crossStanceTechniques = allTechniques.filter(
       (t) =>
         t.stance !== player.currentStance &&
-        context.distanceToOpponent <= (t.reachConfig?.baseExtension ?? 1.0) &&
-        player.stamina >= t.staminaCost &&
+        isTechniqueLandableAtDistance(
+          t,
+          getArchetypePhysicalAttributes(player.archetype),
+          t.stance, // stance AI switches into via onStanceChange before impact
+          context.distanceToOpponent,
+          player.stamina,
+          player.ki,
+          defenderBodyRadius,
+        ) &&
         !isOverused(t.id, rotationQueue), // Apply rotation diversity to cross-stance
     );
 
@@ -740,7 +936,7 @@ function selectTechniqueForAction(
     }
   }
 
-  return { actionType: "idle" };
+  return { actionType: "approach" };
 }
 
 /**
@@ -972,6 +1168,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
   });
 
   const techniqueCooldownMapRef = useRef<TechniqueCooldownMap>(new Map());
+  const observationOrbitDirRef = useRef<1 | -1>(1);
 
   const archetypeTechniqueIds = useMemo(() => {
     const allTechs = getAllArchetypeTechniques(player.archetype);
@@ -1183,11 +1380,30 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
       }
       lastDecisionTimeRef.current = decisionTime;
 
+      const defenderBodyRadius = calculateBodyRadius(
+        getArchetypePhysicalAttributes(opponent.archetype),
+      );
+      const physicalAttrs = getArchetypePhysicalAttributes(player.archetype);
+
+      // Hacker observation phase: mirror DecisionTree's observation conditions so
+      // reaction-cooldown WAIT ticks between observation decisions stay in observation
+      // (circling on a safe ~1.3m ring, never walking onto the human or attacking).
+      const isHackerObserving =
+        adjustedPersonality.archetype === PlayerArchetype.HACKER &&
+        context.timeInMatch < HACKER_OBSERVATION_DURATION_MS &&
+        context.playerHealth / Math.max(1, context.playerMaxHealth) >=
+          adjustedPersonality.tacticalRetreatThreshold &&
+        context.opponentHealth / Math.max(1, context.opponentMaxHealth ?? context.playerMaxHealth) >=
+          0.3 &&
+        context.opponentBalance !== "VULNERABLE" &&
+        context.opponentBalance !== "HELPLESS";
+
       let actionType = "idle";
       let newTargetPosition = aiState.targetPosition;
       let newConsecutiveAttacks = aiState.consecutiveAttacks;
       let selectedTechnique: KoreanTechnique | undefined;
       let targetVitalPoint: string | undefined;
+      let stanceChangedThisTick = false;
 
       switch (decision.action) {
         case AIActionType.ATTACK:
@@ -1199,6 +1415,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
               adaptiveDifficulty,
               techniqueRotationQueueRef.current,
               techniqueCooldownMapRef.current,
+              defenderBodyRadius,
             );
             selectedTechnique = result.technique;
             targetVitalPoint = result.vitalPoint;
@@ -1226,7 +1443,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
               }
             }
 
-            if (actionType === "attack") {
+            if (actionType === "attack" || actionType === "technique") {
               newConsecutiveAttacks++;
             }
           }
@@ -1241,6 +1458,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
               adaptiveDifficulty,
               techniqueRotationQueueRef.current,
               techniqueCooldownMapRef.current,
+              defenderBodyRadius,
             );
             selectedTechnique = result.technique;
             targetVitalPoint = result.vitalPoint;
@@ -1288,6 +1506,10 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
           ) {
             const technique = comboSystem.getNextComboTechnique();
             actionType = technique ? "technique" : "attack";
+            selectedTechnique =
+              technique && technique.stance === player.currentStance
+                ? technique
+                : undefined;
             newConsecutiveAttacks++;
           } else {
             comboSystem.resetCombo();
@@ -1307,27 +1529,66 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
         case AIActionType.RETREAT:
           actionType = "retreat";
-          newTargetPosition = decision.targetPosition ?? aiState.targetPosition;
+          // context.playerPosition is the AI's own position (player prop = AI),
+          // context.opponentPosition is the human's position.
+          newTargetPosition =
+            decision.targetPosition ??
+            computeRetreatTarget(
+              context.playerPosition,
+              context.opponentPosition,
+              arenaBounds,
+              1.5,
+            );
           newConsecutiveAttacks = 0;
           break;
 
         case AIActionType.APPROACH:
           actionType = "approach";
-          newTargetPosition = decision.targetPosition ?? opponent.position;
+          newTargetPosition = computeStrikeApproachTarget(
+            context.playerPosition,
+            context.opponentPosition,
+            arenaBounds,
+            AI_STRIKE_DISTANCE_METERS,
+          );
           newConsecutiveAttacks = 0;
           break;
 
         case AIActionType.CIRCLE:
           actionType = "circle";
-          newTargetPosition = decision.targetPosition ?? aiState.targetPosition;
+          newTargetPosition =
+            decision.targetPosition ??
+            computeStrikeApproachTarget(
+              context.playerPosition,
+              context.opponentPosition,
+              arenaBounds,
+              AI_STRIKE_DISTANCE_METERS,
+            );
           newConsecutiveAttacks = 0;
           break;
 
         case AIActionType.STANCE_CHANGE:
-          if (decision.targetStance && onStanceChange) {
+          if (
+            decision.targetStance &&
+            decision.targetStance !== player.currentStance &&
+            onStanceChange
+          ) {
             onStanceChange(decision.targetStance);
           }
-          actionType = "idle";
+          // Stance switch tick: step toward striking range without playing an
+          // attack animation on top of the stance-change transition. Strike next tick.
+          stanceChangedThisTick = Boolean(
+            decision.targetStance &&
+            decision.targetStance !== player.currentStance &&
+            onStanceChange,
+          );
+          actionType = "approach";
+          newTargetPosition = computeStrikeApproachTarget(
+            context.playerPosition,
+            context.opponentPosition,
+            arenaBounds,
+            AI_STRIKE_DISTANCE_METERS,
+          );
+          selectedTechnique = undefined;
           newConsecutiveAttacks = 0;
           break;
 
@@ -1341,6 +1602,121 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
           actionType = "idle";
           newConsecutiveAttacks = 0;
           break;
+      }
+
+      if (isHackerObserving) {
+        selectedTechnique = undefined;
+        targetVitalPoint = undefined;
+        newConsecutiveAttacks = 0;
+        if (context.distanceToOpponent > OBSERVATION_RING_METERS + 0.25) {
+          actionType = "approach";
+          newTargetPosition = computeStrikeApproachTarget(
+            context.playerPosition,
+            context.opponentPosition,
+            arenaBounds,
+            OBSERVATION_RING_METERS,
+          );
+        } else {
+          actionType = "circle";
+          newTargetPosition = computeObservationOrbitTarget(
+            context.playerPosition,
+            context.opponentPosition,
+            arenaBounds,
+            observationOrbitDirRef.current,
+          );
+        }
+      } else {
+        // Unified striking & approach engagement policy (current stance only so
+        // both the played animation and CombatSystem.canExecuteTechnique match at peak).
+        // - Strikes only techniques that actually land from this center-to-center
+        //   distance using CombatSystem's reach (reachConfig + defender body radius)
+        //   and ki/stamina requirements (plus a low-cost basic jab fallback).
+        // - Converts reaction-delay WAIT/idle and circling-at-reach into strikes
+        //   or closes the gap to ~1.0m where stance techniques land.
+        const engagementActions = new Set([
+          "idle",
+          "circle",
+          "approach",
+          "attack",
+          "technique",
+        ]);
+
+        if (stanceChangedThisTick) {
+          actionType = "approach";
+          selectedTechnique = undefined;
+          targetVitalPoint = undefined;
+        } else if (engagementActions.has(actionType)) {
+          const selectedIsLandableHere =
+            actionType === "attack" || actionType === "technique"
+              ? Boolean(
+                  selectedTechnique &&
+                    selectedTechnique.stance === player.currentStance &&
+                    !player.isStunned &&
+                    isTechniqueLandableAtDistance(
+                      selectedTechnique,
+                      physicalAttrs,
+                      player.currentStance,
+                      context.distanceToOpponent,
+                      player.stamina,
+                      player.ki,
+                      defenderBodyRadius,
+                    ),
+                )
+              : false;
+
+          const viableInCurrentStance = player.isStunned
+            ? []
+            : [
+                ...getViableTechniques(
+                  context.distanceToOpponent,
+                  player.currentStance,
+                  player.stamina,
+                  player.archetype,
+                  aiState.recentTechniques,
+                  player.ki,
+                  defenderBodyRadius,
+                ),
+              ];
+
+          const basicJab = createBasicJabForStance(player.currentStance);
+          if (
+            !player.isStunned &&
+            isTechniqueLandableAtDistance(
+              basicJab,
+              physicalAttrs,
+              player.currentStance,
+              context.distanceToOpponent,
+              player.stamina,
+              player.ki,
+              defenderBodyRadius,
+            )
+          ) {
+            viableInCurrentStance.push(basicJab);
+          }
+
+          const stillClosing =
+            actionType === "approach" &&
+            context.distanceToOpponent > AI_STRIKE_DISTANCE_METERS + 0.18;
+
+          if (selectedIsLandableHere && !stillClosing) {
+            if (actionType === "approach" || actionType === "idle") {
+              actionType = "attack";
+            }
+          } else if (viableInCurrentStance.length > 0 && !stillClosing) {
+            selectedTechnique = viableInCurrentStance[0];
+            actionType = actionType === "technique" ? "technique" : "attack";
+          } else {
+            actionType = "approach";
+            selectedTechnique = undefined;
+            targetVitalPoint = undefined;
+            newTargetPosition = computeStrikeApproachTarget(
+              context.playerPosition,
+              context.opponentPosition,
+              arenaBounds,
+              AI_STRIKE_DISTANCE_METERS,
+            );
+          }
+        }
       }
 
       if (onLateralityChange && playerLaterality && opponentLaterality) {
@@ -1410,6 +1786,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
     opponentLaterality,
     adaptiveDifficulty,
     archetypeTechniqueIds,
+    arenaBounds,
   ]);
 
   return {

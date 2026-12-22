@@ -6,6 +6,7 @@
  */
 
 import { Canvas } from "@react-three/fiber";
+import { KoreanTechniquesSystem } from "../../../systems/trigram/KoreanTechniques";
 import { Html } from "@react-three/drei";
 import {
   Bloom,
@@ -39,17 +40,16 @@ import {
   AnimationEvents,
   AnimationState,
   AnimationType,
+  CANONICAL_TECHNIQUE_ID_ANIMATIONS,
   determineRecoveryType,
   getAnimation,
   getRecoveryAnimationState,
-  resolveTechniqueAnimation,
 } from "../../../systems/animation";
 import { BalanceSystem } from "../../../systems/combat/BalanceSystem";
 import type { BalancePlayerState } from "../../../systems/combat/BalanceSystem";
 import { HitEffectType } from "../../../systems/effects";
 import { injuryMovementModifier } from "../../../systems/movement/InjuryMovementModifier";
 import { TRIGRAM_STANCES_ORDER } from "../../../systems/trigram/types";
-import { TRIGRAM_TECHNIQUES } from "../../../systems/trigram/techniques";
 import type { KoreanTechnique } from "../../../systems/vitalpoint/types";
 import {
   CombatState,
@@ -58,6 +58,7 @@ import {
   Position,
   TrigramStance,
 } from "../../../types";
+import { BASE_STAMINA_REGEN_RATE } from "../../../types/physicsConstants";
 import { Injury, InjuryType } from "../../../types/injury";
 import { Z_INDEX } from "../../../types/LayoutTypes";
 import {
@@ -236,6 +237,37 @@ const AdaptiveQualityWrapper: React.FC<{
 
   return <>{children}</>;
 };
+
+interface CombatAttackVisual {
+  readonly animationName: string;
+  readonly duration: number;
+}
+
+/**
+ * Resolve the skeletal attack clip for an accepted attack so its peak keyframe
+ * sits at the exact moment CombatSystem.resolveAttack fires in useCombatActions
+ * (hitWindow.peakTime of the attack's combat AnimationType).
+ *
+ * Technique IDs in CANONICAL_TECHNIQUE_ID_ANIMATIONS (all 66 Korean technique
+ * IDs plus the 21 archetype TechniqueIds) resolve directly by technique ID;
+ * generic AI fallbacks resolve by their combat AnimationType (JAB or SPINNING_HOOK).
+ */
+function getCombatAttackVisual(
+  techniqueId: string | undefined,
+  fallbackType: AnimationType,
+): CombatAttackVisual {
+  const techClip = techniqueId
+    ? CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(techniqueId)
+    : undefined;
+  if (techClip) {
+    return { animationName: techClip.name, duration: techClip.duration };
+  }
+  const fallbackClip = getAnimation(String(fallbackType));
+  return {
+    animationName: String(fallbackType),
+    duration: fallbackClip?.duration ?? 0.55,
+  };
+}
 
 export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   players,
@@ -664,6 +696,46 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     return () => clearInterval(intervalId);
   }, []);
 
+  // Regenerate stamina and ki over time during active rounds for BOTH human and AI.
+  // Without periodic regeneration, a handful of techniques drain stamina to 0 and
+  // lock both fighters out of techniques for the rest of the round.
+  useEffect(() => {
+    if (
+      isPaused ||
+      !combatState.roundStarted ||
+      combatState.roundEnded ||
+      players.length === 0
+    ) {
+      return;
+    }
+
+    const REGEN_INTERVAL_MS = 200;
+    const seconds = REGEN_INTERVAL_MS / 1000;
+    const KI_REGEN_PER_SECOND = 6;
+
+    const intervalId = setInterval(() => {
+      for (let index = 0; index < Math.min(2, players.length); index++) {
+        const p = players[index];
+        if (!p || p.health <= 0) continue;
+        const maxKi = p.maxKi ?? 100;
+        const maxStamina = p.maxStamina ?? 100;
+        if (p.stamina >= maxStamina && p.ki >= maxKi) continue;
+
+        const nextStamina = Math.min(maxStamina, p.stamina + BASE_STAMINA_REGEN_RATE * seconds);
+        const nextKi = Math.min(maxKi, p.ki + KI_REGEN_PER_SECOND * seconds);
+        onPlayerUpdate(index, { stamina: nextStamina, ki: nextKi });
+      }
+    }, REGEN_INTERVAL_MS);
+
+    return () => clearInterval(intervalId);
+  }, [
+    isPaused,
+    combatState.roundStarted,
+    combatState.roundEnded,
+    players,
+    onPlayerUpdate,
+  ]);
+
   const calculateLegInjuryFactor = useCallback(
     (player: PlayerState): number => {
       if (!player.bodyPartHealth) return 0;
@@ -700,6 +772,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const [player2TechniqueId, setPlayer2TechniqueId] = useState<
     string | undefined
   >(undefined);
+  const [player1PlaybackKey, setPlayer1PlaybackKey] = useState<number>(0);
+  const [player2PlaybackKey, setPlayer2PlaybackKey] = useState<number>(0);
 
   const [player1Injuries, setPlayer1Injuries] = useState<readonly Injury[]>([]);
   const [player2Injuries, setPlayer2Injuries] = useState<readonly Injury[]>([]);
@@ -792,8 +866,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     }
   }, [player1IsMoving, player1Velocity, player1Position3D, player2Position3D]);
 
-  const handleAttackRef = useRef<(() => void) | null>(null);
-
   const player1AnimationRef = useRef<ReturnType<
     typeof usePlayerAnimation
   > | null>(null);
@@ -801,9 +873,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const validPlayersRefForAnimation = useRef<[PlayerState, PlayerState] | null>(
     null,
   );
-
-  const player1HitTriggerFrameRef = useRef<number>(6);
-  const player1AttackHitFiredRef = useRef<boolean>(false);
 
   const [player1AttackDuration, setPlayer1AttackDuration] =
     useState<number>(0.55);
@@ -820,25 +889,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   });
 
   const preparePlayer1AttackTiming = useCallback((animationName: string) => {
-    const { duration: attackDuration, impactFrame } = getAttackPresentation(animationName);
-    player1HitTriggerFrameRef.current = impactFrame;
-    player1AttackHitFiredRef.current = false;
+    const { duration: attackDuration } = getAttackPresentation(animationName);
     setPlayer1AttackDuration(attackDuration);
     return attackDuration;
   }, []);
 
   const player1AnimationEvents = useMemo<AnimationEvents>(
     () => ({
-      onFrame: (frame, state) => {
-        if (
-          state === AnimationState.ATTACK &&
-          frame >= player1HitTriggerFrameRef.current &&
-          !player1AttackHitFiredRef.current
-        ) {
-          player1AttackHitFiredRef.current = true;
-          handleAttackRef.current?.();
-        }
-      },
       onAnimationComplete: (state) => {
         if (
           state === AnimationState.ATTACK ||
@@ -1288,10 +1345,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     },
   });
 
-  useEffect(() => {
-    handleAttackRef.current = handleAttack;
-  }, [handleAttack]);
-
   const techniqueSelection = useTechniqueSelection({
     player: player1WithLocalStance,
     enabled:
@@ -1301,41 +1354,47 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       matchCountdownComplete &&
       !showRoundStart,
     onTechniqueExecute: useCallback(
-      (technique: Technique) => {
+      (technique: Technique): boolean => {
+        if (combatState.isExecutingTechnique) {
+          return false;
+        }
+
+        // Hit resolution, technique resource costs, and effects are scheduled once
+        // at the animation's hitWindow.peakTime inside handleAttack. If handleAttack
+        // rejects (insufficient ki/stamina or wrong stance), do not play fake animation.
+        const started = handleAttack(technique);
+        if (!started) {
+          return false;
+        }
+
         feedbackActions.showTechnique(
           technique.name.korean,
           technique.name.english,
         );
 
-        const animationName = resolveTechniqueAnimation(technique);
-        setPlayer1AttackAnimation(animationName);
-
+        const visual = getCombatAttackVisual(
+          technique.id,
+          getAnimationTypeForTechnique(technique.id) ?? AnimationType.JAB,
+        );
+        setPlayer1AttackAnimation(visual.animationName);
         setPlayer1TechniqueId(technique.id);
+        setPlayer1PlaybackKey((k) => k + 1);
 
-        const attackDuration = preparePlayer1AttackTiming(animationName);
+        const attackDuration = preparePlayer1AttackTiming(visual.animationName);
         player1Animation.transitionToAttack(attackDuration);
-        combatActions.setExecutingTechnique(true);
-
-        onPlayerUpdate(0, {
-          stamina: Math.max(0, validPlayers[0].stamina - technique.staminaCost),
-          ki: Math.max(0, validPlayers[0].ki - technique.kiCost),
-        });
-
-        handleAttack(technique);
 
         addCombatMessage(
           `${technique.name.korean} 사용!`,
           `Used ${technique.name.english}!`,
         );
+        return true;
       },
       [
-        validPlayers,
-        onPlayerUpdate,
+        combatState.isExecutingTechnique,
         feedbackActions,
         handleAttack,
         addCombatMessage,
         player1Animation,
-        combatActions,
         preparePlayer1AttackTiming,
       ],
     ),
@@ -1452,31 +1511,37 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   ]);
 
   const handleAttackWithFeedback = useCallback(() => {
-    const basicTechnique = techniqueSelection.availableTechniques[0];
-    const animationName = basicTechnique
-      ? resolveTechniqueAnimation(basicTechnique)
-      : "jab";
+    if (combatState.isExecutingTechnique) return;
+
+    // Match handleAttack()'s no-argument default technique selection.
+    const defaultTech = KoreanTechniquesSystem.getAllAvailableTechniques(
+      validPlayers[0].currentStance,
+      validPlayers[0].archetype,
+    )[0];
+
+    // Single hit resolution at animation peakTime (handled inside handleAttack).
+    const started = handleAttack();
+    if (!started) return;
+
+    const visual = getCombatAttackVisual(
+      defaultTech?.id,
+      defaultTech?.animationType ?? AnimationType.JAB,
+    );
+    const animationName = visual.animationName;
     setPlayer1AttackAnimation(animationName);
-    if (basicTechnique?.id) {
-      setPlayer1TechniqueId(basicTechnique.id);
+    if (defaultTech?.id) {
+      setPlayer1TechniqueId(defaultTech.id);
     }
+    setPlayer1PlaybackKey((k) => k + 1);
 
     const attackDuration = preparePlayer1AttackTiming(animationName);
-    const success = player1Animation.transitionToAttack(attackDuration);
-    if (success) {
-      combatActions.setExecutingTechnique(true);
-    } else {
-      console.warn(
-        "Attack animation transition failed; executing attack logic directly.",
-      );
-      handleAttack();
-    }
+    player1Animation.transitionToAttack(attackDuration);
   }, [
     player1Animation,
-    combatActions,
     handleAttack,
-    techniqueSelection.availableTechniques,
+    validPlayers,
     preparePlayer1AttackTiming,
+    combatState.isExecutingTechnique,
   ]);
 
   const handleDefendWithFeedback = useCallback(() => {
@@ -1879,65 +1944,54 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       selectedTechnique?: KoreanTechnique,
       targetVitalPoint?: string,
     ) => {
-      const aiStance = validPlayers[1]?.currentStance ?? TrigramStance.GEON;
-      const aiFallbackTechnique = TRIGRAM_TECHNIQUES[aiStance]?.[0];
-      const aiFallbackAnim = aiFallbackTechnique
-        ? resolveTechniqueAnimation(aiFallbackTechnique)
-        : "jab";
       switch (action) {
         case "attack":
-          if (selectedTechnique) {
-            const p2AttackAnimName = resolveTechniqueAnimation(selectedTechnique);
-            setPlayer2AttackAnimation(p2AttackAnimName);
-
-            if (selectedTechnique.id) {
-              setPlayer2TechniqueId(selectedTechnique.id);
-            }
-            const p2AttackAnim = getAnimation(p2AttackAnimName);
-            const p2AttackDur = p2AttackAnim?.duration ?? 0.55;
-            setPlayer2AttackDuration(p2AttackDur);
-            player2Animation.transitionToAttack(p2AttackDur);
-          } else {
-            setPlayer2AttackAnimation(aiFallbackAnim);
-            if (aiFallbackTechnique?.id) {
-              setPlayer2TechniqueId(aiFallbackTechnique.id);
-            }
-            const p2FallbackAnim = getAnimation(aiFallbackAnim);
-            const p2FallbackDur = p2FallbackAnim?.duration ?? 0.55;
-            setPlayer2AttackDuration(p2FallbackDur);
-            player2Animation.transitionToAttack(p2FallbackDur);
-          }
+        case "counter": {
+          // handleAIAttack uses technique.animationType ?? JAB (JAB peakTime when undefined).
+          const visual = getCombatAttackVisual(
+            selectedTechnique?.id,
+            selectedTechnique?.animationType ?? AnimationType.JAB,
+          );
+          setPlayer2AttackAnimation(visual.animationName);
+          setPlayer2TechniqueId(selectedTechnique?.id);
+          setPlayer2AttackDuration(visual.duration);
+          setPlayer2PlaybackKey((k) => k + 1);
+          player2Animation.transitionToAttack(visual.duration);
           handleAIAttack(selectedTechnique, targetVitalPoint);
+          if (action === "counter") {
+            addCombatMessage("AI 반격!", "AI Counter!");
+          }
           break;
+        }
         case "defend":
           player2Animation.transitionTo(AnimationState.DEFEND);
           handleAIDefend();
           break;
         case "technique":
-        case "combo":
-          if (selectedTechnique) {
-            const p2TechAnimName = resolveTechniqueAnimation(selectedTechnique);
-            setPlayer2AttackAnimation(p2TechAnimName);
-
-            if (selectedTechnique.id) {
-              setPlayer2TechniqueId(selectedTechnique.id);
-            }
-            const p2TechAnim = getAnimation(p2TechAnimName);
-            const p2TechDur = p2TechAnim?.duration ?? 0.6;
-            setPlayer2AttackDuration(p2TechDur);
-            player2Animation.transitionToAttack(p2TechDur);
-          } else {
-            setPlayer2AttackAnimation(aiFallbackAnim);
-            if (aiFallbackTechnique?.id) {
-              setPlayer2TechniqueId(aiFallbackTechnique.id);
-            }
-            const p2FallbackAnim = getAnimation(aiFallbackAnim);
-            const p2FallbackDur = p2FallbackAnim?.duration ?? 0.6;
-            setPlayer2AttackDuration(p2FallbackDur);
-            player2Animation.transitionToAttack(p2FallbackDur);
-          }
+        case "combo": {
+          // Mirror handleAITechnique timing: special technique peaks at its own
+          // animationType (SPINNING_HOOK peakTime when undefined); when AI lacks
+          // the special's ki/stamina it delegates to handleAIAttack(undefined) (JAB).
+          const aiPlayer = validPlayers[1];
+          const specKiCost = selectedTechnique?.kiCost ?? 10;
+          const specStaminaCost = selectedTechnique?.staminaCost ?? 15;
+          const specialRuns =
+            !aiPlayer ||
+            (aiPlayer.ki >= specKiCost && aiPlayer.stamina >= specStaminaCost);
+          const visual = specialRuns
+            ? getCombatAttackVisual(
+                selectedTechnique?.id,
+                selectedTechnique?.animationType ?? AnimationType.SPINNING_HOOK,
+              )
+            : getCombatAttackVisual(undefined, AnimationType.JAB);
+          setPlayer2AttackAnimation(visual.animationName);
+          setPlayer2TechniqueId(specialRuns ? selectedTechnique?.id : undefined);
+          setPlayer2AttackDuration(visual.duration);
+          setPlayer2PlaybackKey((k) => k + 1);
+          player2Animation.transitionToAttack(visual.duration);
           handleAITechnique(selectedTechnique, targetVitalPoint);
           break;
+        }
         case "approach":
         case "retreat":
         case "circle":
@@ -1948,10 +2002,20 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         case "feint":
           {
             const playerPos = validPlayers[0].position;
-            const feintOffsetMeters = 0.5;
+            const aiPos = validPlayers[1].position;
+            const fdx = aiPos.x - playerPos.x;
+            const fdy = aiPos.y - playerPos.y;
+            const fdist = Math.hypot(fdx, fdy) || 1;
+            const feintRangeMeters = 1.15;
             const feintPos = {
-              x: playerPos.x + (Math.random() - 0.5) * feintOffsetMeters,
-              y: playerPos.y + (Math.random() - 0.5) * feintOffsetMeters,
+              x:
+                playerPos.x +
+                (fdx / fdist) * feintRangeMeters +
+                (Math.random() - 0.5) * 0.2,
+              y:
+                playerPos.y +
+                (fdy / fdist) * feintRangeMeters +
+                (Math.random() - 0.5) * 0.2,
             };
             moveAIPlayer(feintPos);
             addCombatMessage("AI 페인트", "AI Feint");
@@ -1967,7 +2031,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
                 const dx = currentAiPos.x - currentPlayerPos.x;
                 const dy = currentAiPos.y - currentPlayerPos.y;
                 const dist = Math.sqrt(dx * dx + dy * dy) || 1;
-                const retreatDistanceMeters = 0.8;
+                const retreatDistanceMeters = 1.2;
                 const halfWidth = arenaBounds.worldWidthMeters / 2;
                 const halfDepth = arenaBounds.worldDepthMeters / 2;
                 const retreatPos = {
@@ -1991,31 +2055,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             }, 200);
           }
           break;
-        case "counter":
-          if (selectedTechnique) {
-            const p2CounterAnimName = resolveTechniqueAnimation(selectedTechnique);
-            setPlayer2AttackAnimation(p2CounterAnimName);
 
-            if (selectedTechnique.id) {
-              setPlayer2TechniqueId(selectedTechnique.id);
-            }
-            const p2CounterAnim = getAnimation(p2CounterAnimName);
-            const p2CounterDur = p2CounterAnim?.duration ?? 0.6;
-            setPlayer2AttackDuration(p2CounterDur);
-            player2Animation.transitionToAttack(p2CounterDur);
-          } else {
-            setPlayer2AttackAnimation(aiFallbackAnim);
-            if (aiFallbackTechnique?.id) {
-              setPlayer2TechniqueId(aiFallbackTechnique.id);
-            }
-            const p2FallbackAnim = getAnimation(aiFallbackAnim);
-            const p2FallbackDur = p2FallbackAnim?.duration ?? 0.6;
-            setPlayer2AttackDuration(p2FallbackDur);
-            player2Animation.transitionToAttack(p2FallbackDur);
-          }
-          handleAIAttack(selectedTechnique, targetVitalPoint);
-          addCombatMessage("AI 반격!", "AI Counter!");
-          break;
       }
     },
     [
@@ -2315,6 +2355,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
               player1Animation.currentState,
             )}
             attackAnimation={player1AttackAnimation}
+            playbackKey={player1PlaybackKey}
             laterality={combatState.playerLaterality[0]}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
@@ -2338,6 +2379,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
               player2Animation.currentState,
             )}
             attackAnimation={player2AttackAnimation}
+            playbackKey={player2PlaybackKey}
             laterality={combatState.playerLaterality[1]}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}

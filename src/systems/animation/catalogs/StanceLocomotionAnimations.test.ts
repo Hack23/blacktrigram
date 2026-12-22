@@ -8,7 +8,19 @@
  * @korean 자세별이동애니메이션테스트
  */
 
+import { applyLaterality } from "@/systems/animation/core/LateralityTransform";
+import { createInitialHandAnimationState } from "@/systems/animation/builders/HandPoses";
+import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttributes";
+import { createScaledHumanoidRig } from "@/systems/animation";
+import { PlayerArchetype } from "@/types/common";
+import { HandPoseType } from "@/types/hand-animation";
 import { BoneName } from "@/types/skeletal";
+import { Vector3 } from "three";
+import {
+  createFighterCostume,
+  getBootSupportHeight,
+  updateFighterCostume,
+} from "@/components/shared/three/models/fighterCostume";
 import { describe, expect, it } from "vitest";
 import { createHumanoidRig, getBoneWorldPosition } from "../builders/SkeletonRig";
 import { ALL_ANIMATIONS, getAnimation } from "../core/AnimationRegistry";
@@ -318,6 +330,130 @@ describe("StanceLocomotionAnimations", () => {
         if (!pelvisPos) return;
         expect(pelvisPos.y).toBeLessThan(0);
       });
+    });
+  });
+
+  describe("IK half-stride geometry and mirror stitch continuity", () => {
+    const allWalks = [
+      GEON_WALK_ANIMATION,
+      TAE_WALK_ANIMATION,
+      LI_WALK_ANIMATION,
+      JIN_WALK_ANIMATION,
+      SON_WALK_ANIMATION,
+      GAM_WALK_ANIMATION,
+      GAN_WALK_ANIMATION,
+      GON_WALK_ANIMATION,
+    ];
+
+    it.each(allWalks)(
+      "$name is a single half-stride ending on opposite-foot lead for loopWalk mirror stitching",
+      (walk) => {
+        expect(walk.loop).toBe(false);
+        expect(walk.keyframes.length).toBeGreaterThanOrEqual(3);
+        const rig = createHumanoidRig();
+        const pb = new SkeletalPosePlayback(rig);
+        const pose = prepareSkeletalPose(walk);
+        const footL = rig.bones.get(BoneName.FOOT_L)!;
+        const footR = rig.bones.get(BoneName.FOOT_R)!;
+
+        pb.apply(pose, 0, 1);
+        const l0 = getBoneWorldPosition(footL);
+        const r0 = getBoneWorldPosition(footR);
+        expect(l0.z - r0.z).toBeGreaterThan(0.2);
+
+        pb.apply(pose, walk.duration, 1);
+        const l1 = getBoneWorldPosition(footL);
+        const r1 = getBoneWorldPosition(footR);
+        expect(r1.z - l1.z).toBeGreaterThan(0.2);
+        expect(l1.z).toBeCloseTo(r0.z, 2);
+        expect(r1.z).toBeCloseTo(l0.z, 2);
+
+        const mirrored = applyLaterality(walk, "left");
+        const rigMir = createHumanoidRig();
+        const pbMir = new SkeletalPosePlayback(rigMir);
+        pbMir.apply(prepareSkeletalPose(mirrored), 0, 1);
+        const ml1 = getBoneWorldPosition(rigMir.bones.get(BoneName.FOOT_L)!);
+        const mr1 = getBoneWorldPosition(rigMir.bones.get(BoneName.FOOT_R)!);
+        expect(l1.distanceTo(ml1)).toBeLessThan(0.02);
+        expect(r1.distanceTo(mr1)).toBeLessThan(0.02);
+      },
+    );
+
+    it.each(allWalks)(
+      "$name stitched cycle (clip + mirrored clip via loopWalk pattern) has no foot teleport",
+      (walk) => {
+        const seam = 0.05;
+        const oppositeStart = walk.duration + seam;
+        const duration = oppositeStart * 2;
+        const mirrored = applyLaterality(walk, "left");
+        const cycle = {
+          ...walk,
+          loop: true,
+          duration,
+          keyframes: [
+            ...walk.keyframes,
+            ...mirrored.keyframes.map((k) => ({ ...k, time: k.time + oppositeStart })),
+            { ...walk.keyframes[0], time: duration },
+          ],
+        };
+        const rig = createHumanoidRig();
+        const pb = new SkeletalPosePlayback(rig);
+        const pose = prepareSkeletalPose(cycle);
+        const footL = rig.bones.get(BoneName.FOOT_L)!;
+        const footR = rig.bones.get(BoneName.FOOT_R)!;
+        let prevL: Vector3 | null = null;
+        let prevR: Vector3 | null = null;
+        let maxMoveCm = 0;
+        for (let t = 0; t <= duration + 1e-6; t += 0.01) {
+          pb.apply(pose, t, 1);
+          const l = getBoneWorldPosition(footL);
+          const r = getBoneWorldPosition(footR);
+          if (prevL && prevR) {
+            maxMoveCm = Math.max(maxMoveCm, l.distanceTo(prevL) * 100, r.distanceTo(prevR) * 100);
+          }
+          prevL = l.clone();
+          prevR = r.clone();
+        }
+        // Full-stride clips teleported feet ~14cm in 10ms at the mirror stitch; smooth half-strides stay <3.5cm
+        expect(maxMoveCm).toBeLessThan(3.5);
+      },
+    );
+
+    it("keeps the planted support boot sole grounded throughout half-stride on all 5 archetypes", () => {
+      const point = new Vector3();
+      const open = createInitialHandAnimationState(HandPoseType.OPEN);
+      const archetypes = Object.values(PlayerArchetype);
+      expect(archetypes.length).toBe(5);
+      for (const walk of allWalks) {
+        const prep = prepareSkeletalPose(walk);
+        for (const arch of archetypes) {
+          const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(arch));
+          const mesh = createFighterCostume(rig, arch, false);
+          const pb = new SkeletalPosePlayback(rig);
+          try {
+            const footL = mesh.skeleton.getBoneByName(BoneName.FOOT_L)!;
+            const footR = mesh.skeleton.getBoneByName(BoneName.FOOT_R)!;
+            for (let f = 0; f <= 1.001; f += 0.1) {
+              pb.apply(prep, Math.min(walk.duration, f * walk.duration), 1);
+              updateFighterCostume(mesh, rig, open, open);
+              mesh.updateMatrixWorld(true);
+              const supportSole = getBootSupportHeight(footL, point);
+              expect(supportSole, `${walk.name} ${arch} left sole`).toBeGreaterThanOrEqual(-0.03);
+              expect(supportSole, `${walk.name} ${arch} left sole`).toBeLessThanOrEqual(0.02);
+              if (f === 0 || f >= 0.999) {
+                const endSole = getBootSupportHeight(footR, point);
+                expect(endSole, `${walk.name} ${arch} end right sole`).toBeGreaterThanOrEqual(-0.03);
+                expect(endSole, `${walk.name} ${arch} end right sole`).toBeLessThanOrEqual(0.02);
+              }
+            }
+          } finally {
+            mesh.geometry.dispose();
+            if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose());
+            else mesh.material.dispose();
+            mesh.skeleton.dispose();
+          }
+        }
+      }
     });
   });
 });

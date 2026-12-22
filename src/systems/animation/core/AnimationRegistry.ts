@@ -140,6 +140,10 @@ import { STANCE_ANIMATIONS } from "../catalogs/StanceAnimations";
 import { ALL_ATTACK_ANIMATIONS } from "../catalogs/StanceAttackAnimations";
 import { TRIGRAM_IDLE_ANIMATIONS_BY_NAME } from "../catalogs/StanceIdleAnimations";
 import { STANCE_LOCOMOTION_ANIMATIONS } from "../catalogs/StanceLocomotionAnimations";
+import {
+  CANONICAL_COMBAT_ANIMATIONS,
+  CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+} from "../catalogs/StanceAttackAnimations";
 
 // Trigram-specific stance and technique animation maps
 import { GAM_STANCE_ANIMATIONS } from "../catalogs/GamStanceAnimations";
@@ -241,7 +245,8 @@ const STANCE_TRANSITION_ANIMATION: SkeletalAnimation = {
  * 애니메이션 타입별 마스터 레지스트리
  */
 export const ANIMATION_REGISTRY: ReadonlyMap<AnimationType, SkeletalAnimation> =
-  new Map([
+  (() => {
+    const registry = new Map<AnimationType, SkeletalAnimation>([
     // Kicks (발차기) - Using enhanced versions with recovery phases
     [AnimationType.FRONT_KICK, FRONT_KICK_ANIMATION_ENHANCED],
     [AnimationType.ROUNDHOUSE_KICK, ROUNDHOUSE_KICK_ANIMATION_ENHANCED],
@@ -496,9 +501,18 @@ export const ANIMATION_REGISTRY: ReadonlyMap<AnimationType, SkeletalAnimation> =
     [AnimationType.BLOCK, BLOCK_ANIMATION],
     [AnimationType.BLOCK_HIGH, HIGH_BLOCK_ANIMATION],
     [AnimationType.BLOCK_LOW, LOW_BLOCK_ANIMATION],
-    [AnimationType.JOINT_LOCK_DEFENSE, JOINT_LOCK_DEFENSE_ANIMATION],
-    [AnimationType.SWEEP_DEFENSE, SWEEP_DEFENSE_ANIMATION],
-  ]);
+      [AnimationType.JOINT_LOCK_DEFENSE, JOINT_LOCK_DEFENSE_ANIMATION],
+      [AnimationType.SWEEP_DEFENSE, SWEEP_DEFENSE_ANIMATION],
+    ]);
+
+    // Every timed combat AnimationType resolves to its dedicated canonical IK
+    // clip (peak keyframe at hitWindow.peakTime, non-looping, .name === type).
+    // The 14 untimed locomotion/idle/stance types keep their entries above.
+    for (const [key, clip] of CANONICAL_COMBAT_ANIMATIONS) {
+      registry.set(key as AnimationType, clip);
+    }
+    return registry;
+  })();
 
 /**
  * All animations combined into a single map by name
@@ -546,6 +560,14 @@ export const ALL_ANIMATIONS: ReadonlyMap<string, SkeletalAnimation> = new Map([
   ["forward_dash", FORWARD_DASH_ANIMATION],
   ["backward_retreat", BACKWARD_RETREAT_ANIMATION],
   ["side_step", SIDE_STEP_ANIMATION],
+
+  // Canonical IK combat clips keyed by AnimationType (193 combat types) and
+  // dedicated canonical IK clips for all 87 technique IDs (66 Korean technique
+  // IDs + 21 archetype TechniqueIds), each with .name === its key and peaking at
+  // getAnimationTypeForTechnique's hitWindow.peakTime. None of these keys are
+  // "walk", stance idles ("stance_*"), stance walks/runs, or movement keys.
+  ...CANONICAL_COMBAT_ANIMATIONS,
+  ...CANONICAL_TECHNIQUE_ID_ANIMATIONS,
 ]);
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -565,7 +587,8 @@ export const ALL_ANIMATIONS: ReadonlyMap<string, SkeletalAnimation> = new Map([
  * @korean 애니메이션ID레지스트리
  */
 export const ANIMATION_ID_REGISTRY: ReadonlyMap<string, SkeletalAnimation> =
-  new Map([
+  (() => {
+    const registry = new Map<string, SkeletalAnimation>([
     // Complete mapping for all 57 techniques using existing animations
     ["amsalja_silent_death", SPEAR_HAND_ANIMATION],
     ["darkops_ear_strike", EAR_STRIKE_ANIMATION],
@@ -621,8 +644,16 @@ export const ANIMATION_ID_REGISTRY: ReadonlyMap<string, SkeletalAnimation> =
     ["tae_finger_lock", FINGER_LOCK_ANIMATION],
     ["tae_flowing_strikes", FLOWING_CROSS_ANIMATION],
     ["tae_sweep_defense", SWEEP_DEFENSE_ANIMATION],
-    ["tae_wrist_lock", WRIST_LOCK_ANIMATION],
-  ]);
+      ["tae_wrist_lock", WRIST_LOCK_ANIMATION],
+    ]);
+
+    // Keep all 87 technique IDs aligned with getAnimation(id): same dedicated
+    // canonical IK clip object whose .name matches the technique ID.
+    for (const [id, clip] of CANONICAL_TECHNIQUE_ID_ANIMATIONS) {
+      registry.set(id, clip);
+    }
+    return registry;
+  })();
 
 /**
  * Category-based default animations for fallback
@@ -1009,11 +1040,17 @@ export function getAnimationForTechnique(techniqueNameOrId: string): string {
   // 2. Try a normalized form: "Thunder Strike" → "thunder_strike".
   //    This lets us catch techniques whose English name happens to match
   //    an animation key exactly once spaces are collapsed.
-  const normalized = techniqueNameOrId
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_")
-    .replace(/[^a-z0-9_]/g, "");
+  // Keep the normalized exact-key shortcut for already-lowercase identifiers
+  // (e.g. "front kick" or "low_kick"). Mixed-case English display names such as
+  // "Thunder Strike" continue to the regex table below so they preserve their
+  // established pattern-based routing rather than matching a newly added key.
+  const isLowerInput = techniqueNameOrId === techniqueNameOrId.toLowerCase();
+  const normalized = isLowerInput
+    ? techniqueNameOrId
+        .trim()
+        .replace(/[\s-]+/g, "_")
+        .replace(/[^a-z0-9_]/g, "")
+    : "";
   if (normalized && ALL_ANIMATIONS.has(normalized)) {
     return normalized;
   }
