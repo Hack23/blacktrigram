@@ -4,6 +4,8 @@
  */
 
 import { AnimationType } from "@/systems/animation/builders/MartialArtsConstants";
+import { getAnimationHitTiming } from "@/systems/animation";
+import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { CombatSystem } from "@/systems/CombatSystem";
 import { HitEffectType } from "@/systems/effects";
 import { DamageType, PlayerArchetype, TrigramStance } from "@/types";
@@ -15,6 +17,25 @@ import {
   useCombatActions,
 } from "./useCombatActions";
 import { useCombatState } from "./useCombatState";
+
+function peakMsForAnimation(at: AnimationType, fallbackSeconds: number): number {
+  const peak = getAnimationHitTiming(at)?.hitWindow.peakTime ?? fallbackSeconds;
+  return Math.round(peak * 1000);
+}
+
+const JAB_PEAK_MS = peakMsForAnimation(AnimationType.JAB, 0.15);
+const AI_SPECIAL_PEAK_MS = peakMsForAnimation(AnimationType.SPINNING_HOOK, 0.25);
+
+function defaultPlayerAttackPeakMs(config: {
+  validPlayers: ReadonlyArray<{ currentStance: TrigramStance; archetype: PlayerArchetype }>;
+}): number {
+  const tech = KoreanTechniquesSystem.getAllAvailableTechniques(
+    config.validPlayers[0].currentStance,
+    config.validPlayers[0].archetype,
+  )[0];
+  const at = (tech?.animationType as AnimationType | undefined) ?? AnimationType.JAB;
+  return peakMsForAnimation(at, 0.15);
+}
 
 describe("useCombatActions", () => {
   let mockConfig: any;
@@ -35,7 +56,7 @@ describe("useCombatActions", () => {
       stamina: 80,
       maxStamina: 100,
       currentStance: TrigramStance.GEON,
-      position: { x: 300, y: 400 },
+      position: { x: -0.35, y: 0 },
       isBlocking: false,
       isStunned: false,
       combatState: "idle" as any,
@@ -55,7 +76,7 @@ describe("useCombatActions", () => {
       stamina: 80,
       maxStamina: 100,
       currentStance: TrigramStance.TAE,
-      position: { x: 700, y: 400 },
+      position: { x: 0.35, y: 0 },
       isBlocking: false,
       isStunned: false,
       combatState: "idle" as any,
@@ -69,8 +90,8 @@ describe("useCombatActions", () => {
     mockConfig = {
       validPlayers: [mockPlayer1, mockPlayer2] as const,
       playerPositions: [
-        { x: 300, y: 400 },
-        { x: 700, y: 400 },
+        { x: -0.35, y: 0 },
+        { x: 0.35, y: 0 },
       ] as const,
       combatState: {
         ...stateResult.current.state,
@@ -156,14 +177,20 @@ describe("useCombatActions", () => {
       expect(config.onPlayerUpdate).not.toHaveBeenCalled();
     });
 
-    it("should add hit effect when attacking", () => {
+    it("should add hit effect when attacking at peakTime", () => {
       const { result } = renderHook(() => useCombatActions(mockConfig));
 
       act(() => {
         result.current.handleAttack();
       });
 
-      expect(mockConfig.addHitEffect).toHaveBeenCalled();
+      expect(mockConfig.addHitEffect).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(defaultPlayerAttackPeakMs(mockConfig));
+      });
+
+      expect(mockConfig.addHitEffect).toHaveBeenCalledTimes(1);
     });
 
     it("should execute with custom technique", () => {
@@ -195,6 +222,11 @@ describe("useCombatActions", () => {
 
       act(() => {
         result.current.handleAttack(mockTechnique);
+      });
+
+      expect(mockConfig.addHitEffect).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(JAB_PEAK_MS);
       });
 
       // Should execute attack with custom technique
@@ -230,6 +262,11 @@ describe("useCombatActions", () => {
 
       act(() => {
         result.current.handleAttack();
+      });
+
+      expect(resolveAttackSpy).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(defaultPlayerAttackPeakMs(mockConfig));
       });
 
       // Should execute attack with stance-based technique (GEON stance)
@@ -450,6 +487,9 @@ describe("useCombatActions", () => {
         act(() => {
           result.current.handleAIAttack();
         });
+        act(() => {
+          vi.advanceTimersByTime(JAB_PEAK_MS);
+        });
 
         // Should add hit effect (HIT or CRITICAL_HIT depending on combat result)
         expect(mockConfig.addHitEffect).toHaveBeenCalled();
@@ -460,6 +500,9 @@ describe("useCombatActions", () => {
 
         act(() => {
           result.current.handleAIAttack();
+        });
+        act(() => {
+          vi.advanceTimersByTime(JAB_PEAK_MS);
         });
 
         // should update both players through combat system
@@ -472,6 +515,9 @@ describe("useCombatActions", () => {
         act(() => {
           result.current.handleAIAttack();
         });
+        act(() => {
+          vi.advanceTimersByTime(JAB_PEAK_MS);
+        });
 
         expect(mockConfig.addCombatMessage).toHaveBeenCalled();
       });
@@ -481,6 +527,9 @@ describe("useCombatActions", () => {
 
         act(() => {
           result.current.handleAIAttack();
+        });
+        act(() => {
+          vi.advanceTimersByTime(JAB_PEAK_MS);
         });
 
         // Verify combat message includes attack reference
@@ -522,6 +571,9 @@ describe("useCombatActions", () => {
         act(() => {
           result.current.handleAIAttack(mockTechnique, undefined);
         });
+        act(() => {
+          vi.advanceTimersByTime(JAB_PEAK_MS);
+        });
 
         // Combat system should be called with the provided technique
         expect(mockConfig.onPlayerUpdate).toHaveBeenCalled();
@@ -561,6 +613,9 @@ describe("useCombatActions", () => {
 
         act(() => {
           result.current.handleAIAttack(mockTechnique, mockVitalPoint);
+        });
+        act(() => {
+          vi.advanceTimersByTime(JAB_PEAK_MS);
         });
 
         // Verify resolveAttack was called with vital point parameter and animation context
@@ -606,7 +661,8 @@ describe("useCombatActions", () => {
         const { result } = renderHook(() => useCombatActions(config));
 
         act(() => {
-          result.current.handleAITechnique();
+          result.current.handleAITechnique()
+          vi.advanceTimersByTime(JAB_PEAK_MS);;
         });
 
         // Should fall back to basic attack (addHitEffect called)
@@ -617,7 +673,8 @@ describe("useCombatActions", () => {
         const { result } = renderHook(() => useCombatActions(mockConfig));
 
         act(() => {
-          result.current.handleAITechnique();
+          result.current.handleAITechnique()
+          vi.advanceTimersByTime(AI_SPECIAL_PEAK_MS);;
         });
 
         // Should add critical hit effect for technique
@@ -628,7 +685,8 @@ describe("useCombatActions", () => {
         const { result } = renderHook(() => useCombatActions(mockConfig));
 
         act(() => {
-          result.current.handleAITechnique();
+          result.current.handleAITechnique()
+          vi.advanceTimersByTime(AI_SPECIAL_PEAK_MS);;
         });
 
         // should update players through combat system
@@ -639,7 +697,8 @@ describe("useCombatActions", () => {
         const { result } = renderHook(() => useCombatActions(mockConfig));
 
         act(() => {
-          result.current.handleAITechnique();
+          result.current.handleAITechnique()
+          vi.advanceTimersByTime(AI_SPECIAL_PEAK_MS);;
         });
 
         // Either updates through combat system or manually deducts resources
@@ -683,7 +742,8 @@ describe("useCombatActions", () => {
         const { result } = renderHook(() => useCombatActions(mockConfig));
 
         act(() => {
-          result.current.handleAITechnique(mockTechnique, mockVitalPoint);
+          result.current.handleAITechnique(mockTechnique, mockVitalPoint)
+          vi.advanceTimersByTime(AI_SPECIAL_PEAK_MS);;
         });
 
         // Verify technique and vital point passed to combat system with animation context
@@ -736,7 +796,8 @@ describe("useCombatActions", () => {
           result.current.handleAITechnique(
             expensiveTechnique,
             "test_vital_point",
-          );
+          )
+          vi.advanceTimersByTime(JAB_PEAK_MS);;
         });
 
         // Should still call combat actions (falls back to basic attack)
@@ -1020,6 +1081,7 @@ describe("useCombatActions", () => {
 
       act(() => {
         result.current.handleAttack();
+        vi.advanceTimersByTime(defaultPlayerAttackPeakMs(mockConfig));
       });
 
       // Verify injury was created for player 2 (enemy)
@@ -1079,6 +1141,7 @@ describe("useCombatActions", () => {
 
       act(() => {
         result.current.handleAttack();
+        vi.advanceTimersByTime(defaultPlayerAttackPeakMs(mockConfig));
       });
 
       // Verify fracture injury was created
@@ -1142,6 +1205,7 @@ describe("useCombatActions", () => {
 
       act(() => {
         result.current.handleAttack(slashingTechnique);
+        vi.advanceTimersByTime(JAB_PEAK_MS);
       });
 
       // Verify cut injury was created
@@ -1204,6 +1268,7 @@ describe("useCombatActions", () => {
 
       act(() => {
         result.current.handleAttack(heavySlashingTechnique);
+        vi.advanceTimersByTime(JAB_PEAK_MS);
       });
 
       // Verify laceration injury was created
@@ -1213,6 +1278,107 @@ describe("useCombatActions", () => {
         }),
         1,
       );
+    });
+  });
+  describe("peak-time single resolution", () => {
+    it("handleAttack resolves damage and hits once at peakTime, not on button press", () => {
+      const resolveSpy = vi.spyOn(mockConfig.combatSystem, "resolveAttack");
+      const applySpy = vi.spyOn(mockConfig.combatSystem, "applyCombatResult");
+      const { result } = renderHook(() => useCombatActions(mockConfig));
+      const peakMs = defaultPlayerAttackPeakMs(mockConfig);
+
+      act(() => {
+        result.current.handleAttack();
+      });
+
+      expect(resolveSpy).not.toHaveBeenCalled();
+      expect(applySpy).not.toHaveBeenCalled();
+      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
+      expect(mockConfig.addHitEffect).not.toHaveBeenCalled();
+
+      const beforePeak = Math.max(0, peakMs - 10);
+      act(() => {
+        vi.advanceTimersByTime(beforePeak);
+      });
+      expect(resolveSpy).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(peakMs - beforePeak);
+      });
+      expect(resolveSpy).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(resolveSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("handleAIAttack resolves once at animation peakTime", () => {
+      const resolveSpy = vi.spyOn(mockConfig.combatSystem, "resolveAttack");
+      const { result } = renderHook(() => useCombatActions(mockConfig));
+
+      act(() => {
+        result.current.handleAIAttack();
+      });
+      expect(resolveSpy).not.toHaveBeenCalled();
+      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(JAB_PEAK_MS);
+      });
+      expect(resolveSpy).toHaveBeenCalledTimes(1);
+      const aiAnimCtx = resolveSpy.mock.calls[0][4] as
+        | { currentTime: number }
+        | undefined;
+      expect(aiAnimCtx?.currentTime).toBeCloseTo(
+        getAnimationHitTiming(AnimationType.JAB)!.hitWindow.peakTime,
+        6,
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(resolveSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("handleAITechnique resolves once at animation peakTime", () => {
+      const resolveSpy = vi.spyOn(mockConfig.combatSystem, "resolveAttack");
+      const { result } = renderHook(() => useCombatActions(mockConfig));
+
+      act(() => {
+        result.current.handleAITechnique();
+      });
+      expect(resolveSpy).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(AI_SPECIAL_PEAK_MS);
+      });
+      expect(resolveSpy).toHaveBeenCalledTimes(1);
+      const aiTechAnimCtx = resolveSpy.mock.calls[0][4] as
+        | { currentTime: number }
+        | undefined;
+      expect(aiTechAnimCtx?.currentTime).toBeCloseTo(
+        getAnimationHitTiming(AnimationType.SPINNING_HOOK)!.hitWindow.peakTime,
+        6,
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(resolveSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it("clears pending peak-time strikes on unmount", () => {
+      const resolveSpy = vi.spyOn(mockConfig.combatSystem, "resolveAttack");
+      const { result, unmount } = renderHook(() => useCombatActions(mockConfig));
+
+      act(() => {
+        result.current.handleAttack();
+        unmount();
+        vi.advanceTimersByTime(2000);
+      });
+
+      expect(resolveSpy).not.toHaveBeenCalled();
     });
   });
 });

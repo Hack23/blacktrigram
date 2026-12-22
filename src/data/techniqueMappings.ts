@@ -15,6 +15,7 @@
 import { TechniqueId } from "../types/techniqueId";
 import { AnimationType } from "../systems/animation/builders/MartialArtsConstants";
 import { AttackAnimationType } from "../types/skeletal";
+import { KOREAN_TECHNIQUE_ANIMATION_MAP } from "../systems/animation/catalogs/KoreanTechniqueAnimationMap";
 
 /**
  * Maps AttackAnimationType (from technique definitions) to AnimationType (for movement physics)
@@ -97,9 +98,10 @@ export const TECHNIQUE_TO_ANIMATION_TYPE: Record<TechniqueId, AnimationType> = {
 /**
  * Get AnimationType for a given technique ID
  *
- * Looks up the AnimationType from the TECHNIQUE_TO_ANIMATION_TYPE mapping.
- * Currently only supports archetype techniques (TechniqueId enum).
- * Returns undefined for unknown techniques or trigram techniques.
+ * Looks up archetype techniques (TechniqueId enum) first from
+ * TECHNIQUE_TO_ANIMATION_TYPE, then Korean trigram/Dark Ops techniques from
+ * KOREAN_TECHNIQUE_ANIMATION_MAP so every Korean technique resolves to its
+ * dedicated canonical AnimationType.
  *
  * @param techniqueId - The technique ID
  * @returns The AnimationType for movement physics, or undefined if not found
@@ -111,10 +113,11 @@ export function getAnimationTypeForTechnique(
   if (!techniqueId) {
     return undefined;
   }
-  
-  // Check if techniqueId is in our mapping
-  // Note: Only archetype techniques (TechniqueId enum) are currently mapped
-  return TECHNIQUE_TO_ANIMATION_TYPE[techniqueId as TechniqueId];
+
+  return (
+    TECHNIQUE_TO_ANIMATION_TYPE[techniqueId as TechniqueId] ??
+    (KOREAN_TECHNIQUE_ANIMATION_MAP[techniqueId] as AnimationType | undefined)
+  );
 }
 
 /**

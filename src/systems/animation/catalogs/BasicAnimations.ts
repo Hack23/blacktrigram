@@ -14,6 +14,11 @@
 import type { SkeletalAnimation } from "@/types/skeletal";
 import { BoneName } from "@/types/skeletal";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
+import {
+  GROUND_FOOT_Y,
+  canonicalPoseToKeyframe,
+  type CanonicalPose,
+} from "../builders/CanonicalPoseIK";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DEFAULT STANCE WIDTH FOR BASIC ANIMATIONS
@@ -236,100 +241,51 @@ export const RUN_ANIMATION: SkeletalAnimation =
  *
  * @korean 걷기애니메이션
  */
-export const WALK_ANIMATION: SkeletalAnimation =
-  MartialArtsAnimationBuilder.create("walk", "걷기")
-    .asMovement(0.8, true)
-    // Frame 0: Right foot contact, left leg trailing (오른발 접지, 왼발 뒤쪽)
-    .at(0.0, "ease-out")
-    .rotate(BoneName.PELVIS, 0.12, 0.08, 0.02)
-    .rotate(BoneName.HIP_L, -0.35, 0, 0)
-    .rotate(BoneName.KNEE_L, -0.15, 0, 0)
-    .rotate(BoneName.FOOT_L, 0.15, 0, 0)
-    .rotate(BoneName.HIP_R, 0.5, 0, 0)
-    .rotate(BoneName.KNEE_R, -0.25, 0, 0)
-    .rotate(BoneName.FOOT_R, -0.35, 0, 0)
-    .rotate(BoneName.SHOULDER_L, 0.4, 0, -0.1)
-    .rotate(BoneName.ELBOW_L, 0, 0, -0.5)
-    .rotate(BoneName.SHOULDER_R, -0.5, 0, 0.1)
-    .rotate(BoneName.ELBOW_R, 0, 0, 0.55)
-    .rotate(BoneName.SPINE_LOWER, 0.04, -0.06, 0)
-    .rotate(BoneName.SPINE_UPPER, 0.02, -0.04, 0)
-    .rotate(BoneName.HEAD, 0, 0.03, 0)
-    .position(BoneName.PELVIS, 0, 0.025, 0)
-    .done<MartialArtsAnimationBuilder>()
-    // Frame 1: Right foot passing through — highest point (오른발 통과 단계)
-    .at(0.2, "linear")
-    .rotate(BoneName.PELVIS, 0.06, 0, 0)
-    .rotate(BoneName.HIP_L, 0.05, 0, 0)
-    .rotate(BoneName.KNEE_L, -0.6, 0, 0)
-    .rotate(BoneName.FOOT_L, 0.1, 0, 0)
-    .rotate(BoneName.HIP_R, 0.1, 0, 0)
-    .rotate(BoneName.KNEE_R, -0.55, 0, 0)
-    .rotate(BoneName.FOOT_R, 0.15, 0, 0)
-    .rotate(BoneName.SHOULDER_L, 0.1, 0, -0.08)
-    .rotate(BoneName.ELBOW_L, 0, 0, -0.35)
-    .rotate(BoneName.SHOULDER_R, -0.15, 0, 0.08)
-    .rotate(BoneName.ELBOW_R, 0, 0, 0.4)
-    .rotate(BoneName.SPINE_LOWER, 0.03, 0, 0)
-    .rotate(BoneName.SPINE_UPPER, 0.02, 0, 0)
-    .rotate(BoneName.HEAD, 0, 0, 0)
-    .position(BoneName.PELVIS, 0, 0.04, 0)
-    .done<MartialArtsAnimationBuilder>()
-    // Frame 2: Left foot contact, right leg trailing (왼발 접지, 오른발 뒤쪽)
-    .at(0.4, "ease-out")
-    .rotate(BoneName.PELVIS, 0.12, -0.08, -0.02)
-    .rotate(BoneName.HIP_R, -0.35, 0, 0)
-    .rotate(BoneName.KNEE_R, -0.15, 0, 0)
-    .rotate(BoneName.FOOT_R, 0.15, 0, 0)
-    .rotate(BoneName.HIP_L, 0.5, 0, 0)
-    .rotate(BoneName.KNEE_L, -0.25, 0, 0)
-    .rotate(BoneName.FOOT_L, -0.35, 0, 0)
-    .rotate(BoneName.SHOULDER_R, 0.4, 0, 0.1)
-    .rotate(BoneName.ELBOW_R, 0, 0, 0.5)
-    .rotate(BoneName.SHOULDER_L, -0.5, 0, -0.1)
-    .rotate(BoneName.ELBOW_L, 0, 0, -0.55)
-    .rotate(BoneName.SPINE_LOWER, 0.04, 0.06, 0)
-    .rotate(BoneName.SPINE_UPPER, 0.02, 0.04, 0)
-    .rotate(BoneName.HEAD, 0, -0.03, 0)
-    .position(BoneName.PELVIS, 0, 0.025, 0)
-    .done<MartialArtsAnimationBuilder>()
-    // Frame 3: Left foot passing through — highest point (왼발 통과 단계)
-    .at(0.6, "linear")
-    .rotate(BoneName.PELVIS, 0.06, 0, 0)
-    .rotate(BoneName.HIP_R, 0.05, 0, 0)
-    .rotate(BoneName.KNEE_R, -0.6, 0, 0)
-    .rotate(BoneName.FOOT_R, 0.1, 0, 0)
-    .rotate(BoneName.HIP_L, 0.1, 0, 0)
-    .rotate(BoneName.KNEE_L, -0.55, 0, 0)
-    .rotate(BoneName.FOOT_L, 0.15, 0, 0)
-    .rotate(BoneName.SHOULDER_R, 0.1, 0, 0.08)
-    .rotate(BoneName.ELBOW_R, 0, 0, 0.35)
-    .rotate(BoneName.SHOULDER_L, -0.15, 0, -0.08)
-    .rotate(BoneName.ELBOW_L, 0, 0, -0.4)
-    .rotate(BoneName.SPINE_LOWER, 0.03, 0, 0)
-    .rotate(BoneName.SPINE_UPPER, 0.02, 0, 0)
-    .rotate(BoneName.HEAD, 0, 0, 0)
-    .position(BoneName.PELVIS, 0, 0.04, 0)
-    .done<MartialArtsAnimationBuilder>()
-    // Frame 4: Loop back to right foot contact (순환)
-    .at(0.8, "ease-out")
-    .rotate(BoneName.PELVIS, 0.12, 0.08, 0.02)
-    .rotate(BoneName.HIP_L, -0.35, 0, 0)
-    .rotate(BoneName.KNEE_L, -0.15, 0, 0)
-    .rotate(BoneName.FOOT_L, 0.15, 0, 0)
-    .rotate(BoneName.HIP_R, 0.5, 0, 0)
-    .rotate(BoneName.KNEE_R, -0.25, 0, 0)
-    .rotate(BoneName.FOOT_R, -0.35, 0, 0)
-    .rotate(BoneName.SHOULDER_L, 0.4, 0, -0.1)
-    .rotate(BoneName.ELBOW_L, 0, 0, -0.5)
-    .rotate(BoneName.SHOULDER_R, -0.5, 0, 0.1)
-    .rotate(BoneName.ELBOW_R, 0, 0, 0.55)
-    .rotate(BoneName.SPINE_LOWER, 0.04, -0.06, 0)
-    .rotate(BoneName.SPINE_UPPER, 0.02, -0.04, 0)
-    .rotate(BoneName.HEAD, 0, 0.03, 0)
-    .position(BoneName.PELVIS, 0, 0.025, 0)
-    .done<MartialArtsAnimationBuilder>()
-    .build();
+export const WALK_ANIMATION: SkeletalAnimation = (() => {
+  // Grounded IK guard walk: full two-step loop (0.8s). Stance feet sit at Y = GROUND_FOOT_Y
+  // while the swinging foot arcs through the air; frame at 0.8s matches frame 0 exactly.
+  const fractions = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+  const keyframes = fractions.map((f) => {
+    const twoPiF = 2 * Math.PI * f;
+    // Left foot stance phase on [0, 0.5], swing phase on (0.5, 1).
+    const leftZ = 0.2 * Math.cos(twoPiF);
+    const rightZ = -leftZ;
+    // Smooth half-sine lift on each foot's swing interval for clean landing.
+    const leftLift =
+      f > 0.5 ? Math.sin(((f - 0.5) / 0.5) * Math.PI) * 0.12 : 0;
+    const rightLift =
+      f < 0.5 ? Math.sin((f / 0.5) * Math.PI) * 0.12 : 0;
+    const bob = -0.035 - 0.015 * Math.cos(4 * Math.PI * f);
+    const handCounter = 0.05 * Math.cos(twoPiF);
+    const pose: CanonicalPose = {
+      pelvisOffset: [0, Number(bob.toFixed(4)), 0],
+      pelvisRot: [0.1, 0.05 * Math.sin(twoPiF), 0.025 * Math.sin(twoPiF)],
+      spineLowerRot: [0.04, -0.03 * Math.sin(twoPiF), 0],
+      spineMiddleRot: [0.03, 0, 0],
+      spineUpperRot: [0.06, -0.05 * Math.sin(twoPiF), 0],
+      headRot: [-0.08, 0.02 * Math.sin(twoPiF), 0],
+      leftHand: [-0.17, 1.4 + handCounter * 0.5, 0.34 - handCounter],
+      rightHand: [0.17, 1.42 - handCounter * 0.5, 0.32 + handCounter],
+      shoulderLRot: [-0.52, 0, -0.06],
+      shoulderRRot: [-0.5, 0, 0.06],
+      leftFoot: [-0.27, GROUND_FOOT_Y + Number(leftLift.toFixed(4)), Number(leftZ.toFixed(4))],
+      rightFoot: [0.27, GROUND_FOOT_Y + Number(rightLift.toFixed(4)), Number(rightZ.toFixed(4))],
+      leftFootYaw: 0.1,
+      rightFootYaw: -0.12,
+      leftHandPose: "fist",
+      rightHandPose: "fist",
+    };
+    return canonicalPoseToKeyframe(f === 1 ? 0.8 : Number((0.8 * f).toFixed(4)), pose, "ease-in-out");
+  });
+  return {
+    name: "walk",
+    koreanName: "걷기",
+    keyframes,
+    duration: 0.8,
+    loop: true,
+    type: "walk",
+  };
+})();
 
 // ═══════════════════════════════════════════════════════════════════════════
 // FALL ANIMATIONS (낙법 애니메이션)

@@ -27,6 +27,7 @@
  */
 
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
+import { ADDITIONAL_HIT_TIMING } from "./AdditionalHitTimings";
 
 /**
  * Hit window timing for a technique animation.
@@ -854,6 +855,9 @@ export const ANIMATION_HIT_TIMING: Partial<
     },
     requiresPreciseTiming: true, // Timing critical for counters
   },
+
+  // Complete remaining combat AnimationType timings (129 entries)
+  ...ADDITIONAL_HIT_TIMING,
 };
 
 /**

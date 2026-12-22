@@ -29,6 +29,11 @@ import { BoneName } from "@/types/skeletal";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
 import { KOREAN_STANCE_BIOMECHANICS } from "../builders/MartialArtsConstants";
 import { TRIGRAM_GUARD_POSES } from "../builders/TrigramGuardApplicator";
+import {
+  GROUND_FOOT_Y,
+  canonicalPoseToKeyframe,
+  type CanonicalPose,
+} from "../builders/CanonicalPoseIK";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // CONSTANTS
@@ -129,6 +134,79 @@ function getWalkArmSwing(
 
 // Widen these poses by rotating the leg chains, not by translating the foot
 // away from the end of the shin by half the full stance width.
+// ═══════════════════════════════════════════════════════════════════════════
+// IK-DRIVEN STANCE WALKS (grounded single half-stride, looped via mirror stitch)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function buildStanceWalkClip(
+  name: string,
+  koreanName: string,
+  duration: number,
+  opts: {
+    basePelvisY: number;
+    pitchX: number;
+    rollBase: number;
+    width: number;
+    stepLength: number;
+    liftHeight: number;
+    ease: "linear" | "ease-in" | "ease-out" | "ease-in-out";
+  },
+): SkeletalAnimation {
+  const fractions = [0, 0.15, 0.3, 0.5, 0.7, 0.85, 1];
+  const keyframes = fractions.map((f) => {
+    // f in [0, 0.5]: left foot planted (z moves +step -> -step), right foot swings
+    // f in [0.5, 1]: right foot planted (z moves +step -> -step), left foot swings
+    const phase = f <= 0.5 ? f / 0.5 : (f - 0.5) / 0.5;
+    const strideAngle = Math.PI * phase;
+    const sStep = opts.stepLength;
+    let lz: number, lFootY: number, rz: number, rFootY: number;
+    if (f <= 0.5) {
+      lz = sStep * Math.cos(strideAngle);
+      lFootY = GROUND_FOOT_Y;
+      rz = -sStep * Math.cos(strideAngle);
+      rFootY = GROUND_FOOT_Y + opts.liftHeight * Math.sin(strideAngle);
+    } else {
+      rz = sStep * Math.cos(strideAngle);
+      rFootY = GROUND_FOOT_Y;
+      lz = -sStep * Math.cos(strideAngle);
+      lFootY = GROUND_FOOT_Y + opts.liftHeight * Math.sin(strideAngle);
+    }
+    // Vertical bob: slightly higher at mid-stance (phase=0.5 of each half)
+    const bob = opts.basePelvisY + 0.018 * Math.sin(2 * strideAngle) ** 2;
+    const w = opts.width;
+    const sway = 0.03 * Math.sin(4 * Math.PI * f);
+    const armBob = 0.045 * Math.cos(2 * Math.PI * f);
+    const pose: CanonicalPose = {
+      pelvisOffset: [0, Number(bob.toFixed(4)), 0],
+      pelvisRot: [opts.pitchX, 0, Number((opts.rollBase + sway).toFixed(4))],
+      spineLowerRot: [0.04, 0, 0],
+      spineMiddleRot: [0.03, 0, 0],
+      spineUpperRot: [0.05, -sway * 1.5, 0],
+      headRot: [-0.06, 0, 0],
+      leftHand: [-0.18, 1.38 + armBob * 0.6, 0.34 - armBob],
+      rightHand: [0.18, 1.4 - armBob * 0.6, 0.32 + armBob],
+      shoulderLRot: [-0.52, 0, -0.06],
+      shoulderRRot: [-0.5, 0, 0.06],
+      leftFoot: [-w, Number(lFootY.toFixed(4)), Number(lz.toFixed(4))],
+      rightFoot: [w, Number(rFootY.toFixed(4)), Number(rz.toFixed(4))],
+      leftFootYaw: 0.1,
+      rightFootYaw: -0.12,
+      leftHandPose: "fist",
+      rightHandPose: "fist",
+    };
+    const time = f === 0 ? 0 : f === 1 ? duration : Number((duration * f).toFixed(5));
+    return canonicalPoseToKeyframe(time, pose, opts.ease);
+  });
+  return {
+    name,
+    koreanName,
+    keyframes,
+    duration,
+    loop: false,
+    type: "movement",
+  };
+}
+
 const GEON_HIP_SPREAD = 0.18;
 
 /**
@@ -140,63 +218,25 @@ const GEON_HIP_SPREAD = 0.18;
  *
  * Maintains high guard throughout the step
  */
-export const GEON_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.GEON, 0, 0); // Guard position maintained
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_geon", "건보법")
-      .asMovement(0.5, false) // Single step, NOT looping
-      // Start: Left foot forward (standard stance laterality)
-      .at(0.0, "ease-out")
-      .rotate(BoneName.PELVIS, 0.1, 0.05, 0)
-      .rotate(BoneName.HIP_L, 0.35, 0, -GEON_HIP_SPREAD) // Left forward
-      .rotate(BoneName.KNEE_L, -0.25, 0, 0)
-      .rotate(BoneName.HIP_R, -0.25, 0, GEON_HIP_SPREAD) // Right back
-      .rotate(BoneName.KNEE_R, -0.15, 0, 0)
-      // Arms maintain guard
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0.05, 0, 0)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      // Mid: Passing phase (feet together, weight shifting)
-      .at(0.25, "linear")
-      .rotate(BoneName.PELVIS, 0, 0, 0)
-      .rotate(BoneName.HIP_L, 0, 0, -GEON_HIP_SPREAD / 2) // Feet passing
-      .rotate(BoneName.KNEE_L, -0.5, 0, 0) // Lift rear foot
-      .rotate(BoneName.HIP_R, 0.2, 0, GEON_HIP_SPREAD / 2) // Stepping forward
-      .rotate(BoneName.KNEE_R, -0.6, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .position(BoneName.PELVIS, 0, 0.03, 0)
-      .done<MartialArtsAnimationBuilder>()
-      // End: Right foot forward (reversed laterality)
-      .at(0.5, "ease-out")
-      .rotate(BoneName.PELVIS, 0.1, -0.05, 0)
-      .rotate(BoneName.HIP_R, 0.35, 0, GEON_HIP_SPREAD) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.25, 0, 0)
-      .rotate(BoneName.HIP_L, -0.25, 0, -GEON_HIP_SPREAD) // Left now back
-      .rotate(BoneName.KNEE_L, -0.15, 0, 0)
-      // Arms maintain guard
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .build()
-  );
-})();
-
 /**
- * Geon Run - 건질주
- * Powerful forward charge with aggressive posture
- * Stance width: 1.35x shoulder width maintained during run
- *
- * Uses GEON_HIGH_GUARD_POSE arm positions with enhanced run swing
+ * Geon Walk - 건보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const GEON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_geon",
+  "건보법",
+  0.5,
+  {
+    basePelvisY: -0.04,
+    pitchX: 0.14,
+    rollBase: 0.0,
+    width: 0.28,
+    stepLength: 0.2,
+    liftHeight: 0.11,
+    ease: "ease-out",
+  },
+);
+
+
 export const GEON_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.GEON, 0, 0);
@@ -260,75 +300,25 @@ export const GEON_RUN_ANIMATION: SkeletalAnimation = (() => {
  *
  * Maintains fluid guard throughout
  */
-export const TAE_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.TAE, 0, 0);
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_tae", "태보법")
-      .asMovement(0.55, false) // Single step, NOT looping
-      // Start: Left foot forward (cat stance)
-      .at(0.0, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.05, 0.08, 0)
-      .rotate(BoneName.HIP_L, 0.2, 0, -0.1) // Left forward
-      .rotate(BoneName.KNEE_L, -0.1, 0, 0)
-      .rotate(BoneName.FOOT_L, 0.2, 0, 0)
-      .rotate(BoneName.HIP_R, -0.15, 0, 0.1) // Right back (weight)
-      .rotate(BoneName.KNEE_R, -0.4, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0, 0.05, 0)
-      .position(BoneName.PELVIS, 0, -0.02, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.TAE_LAKE.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // Mid: Passing phase
-      .at(0.275, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.03, 0, 0)
-      .rotate(BoneName.HIP_L, -0.1, 0, 0)
-      .rotate(BoneName.KNEE_L, -0.35, 0, 0)
-      .rotate(BoneName.HIP_R, 0.15, 0, 0)
-      .rotate(BoneName.KNEE_R, -0.5, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .position(BoneName.PELVIS, 0, 0.01, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.TAE_LAKE.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // End: Right foot forward (reversed laterality)
-      .at(0.55, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.05, -0.08, 0)
-      .rotate(BoneName.HIP_R, 0.2, 0, 0.1) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.1, 0, 0)
-      .rotate(BoneName.FOOT_R, 0.2, 0, 0)
-      .rotate(BoneName.HIP_L, -0.15, 0, -0.1) // Left now back
-      .rotate(BoneName.KNEE_L, -0.4, 0, 0)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SPINE_UPPER, 0, -0.05, 0)
-      .position(BoneName.PELVIS, 0, -0.02, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.TAE_LAKE.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      .build()
-  );
-})();
-
 /**
- * Tae Run - 태질주
- * Flowing, evasive run with quick direction changes
- *
- * Uses TAE_FLUID_GUARD_POSE arm positions with run swing
+ * Tae Walk - 태보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const TAE_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_tae",
+  "태보법",
+  0.54,
+  {
+    basePelvisY: -0.03,
+    pitchX: 0.08,
+    rollBase: 0.03,
+    width: 0.27,
+    stepLength: 0.19,
+    liftHeight: 0.1,
+    ease: "ease-in-out",
+  },
+);
+
+
 export const TAE_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.TAE, 0, 0);
@@ -401,72 +391,25 @@ export const TAE_RUN_ANIMATION: SkeletalAnimation = (() => {
  *
  * Maintains peekaboo guard throughout
  */
-export const LI_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.LI, 0, 0);
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_li", "리보법")
-      .asMovement(0.45, false) // Single step, fast and precise
-      // Start: Left foot forward
-      .at(0.0, "linear")
-      .rotate(BoneName.PELVIS, 0.08, 0.06, 0)
-      .rotate(BoneName.HIP_L, 0.3, 0, 0) // Left forward
-      .rotate(BoneName.KNEE_L, -0.2, 0, 0)
-      .rotate(BoneName.HIP_R, -0.2, 0, 0) // Right back
-      .rotate(BoneName.KNEE_R, -0.15, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0.03, 0, 0)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.LI_FIRE.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // Mid: Passing phase (quick)
-      .at(0.225, "linear")
-      .rotate(BoneName.PELVIS, 0.05, 0, 0)
-      .rotate(BoneName.HIP_L, -0.1, 0, 0)
-      .rotate(BoneName.KNEE_L, -0.12, 0, 0)
-      .rotate(BoneName.HIP_R, 0.1, 0, 0)
-      .rotate(BoneName.KNEE_R, -0.5, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .position(BoneName.PELVIS, 0, 0.03, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.LI_FIRE.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // End: Right foot forward
-      .at(0.45, "linear")
-      .rotate(BoneName.PELVIS, 0.08, -0.06, 0)
-      .rotate(BoneName.HIP_R, 0.3, 0, 0) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.2, 0, 0)
-      .rotate(BoneName.HIP_L, -0.2, 0, 0) // Left now back
-      .rotate(BoneName.KNEE_L, -0.15, 0, 0)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.LI_FIRE.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      .build()
-  );
-})();
-
 /**
- * Li Run - 리질주
- * Explosive sprint with precision footwork
- *
- * Uses LI_FIRE_GUARD_POSE arm positions with run swing
+ * Li Walk - 리보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const LI_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_li",
+  "리보법",
+  0.44,
+  {
+    basePelvisY: -0.02,
+    pitchX: 0.12,
+    rollBase: 0.0,
+    width: 0.26,
+    stepLength: 0.17,
+    liftHeight: 0.12,
+    ease: "ease-out",
+  },
+);
+
+
 export const LI_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.LI, 0, 0);
@@ -535,75 +478,25 @@ export const LI_RUN_ANIMATION: SkeletalAnimation = (() => {
  *
  * Uses JIN_THUNDER_GUARD_POSE arm positions with walk swing
  */
-export const JIN_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.JIN, 0, 0);
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_jin", "진보법")
-      .asMovement(0.5, false) // Single step, coiled energy
-      // Start: Left foot forward
-      .at(0.0, "ease-out")
-      .rotate(BoneName.PELVIS, 0.12, 0.06, 0)
-      .rotate(BoneName.HIP_L, 0.4, 0, 0) // Left forward
-      .rotate(BoneName.KNEE_L, -0.3, 0, 0)
-      .rotate(BoneName.HIP_R, -0.3, 0, 0) // Right back
-      .rotate(BoneName.KNEE_R, -0.2, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0.08, 0, 0)
-      .rotate(BoneName.SPINE_LOWER, 0.05, 0, 0)
-      .position(BoneName.PELVIS, 0, -0.01, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.JIN_THUNDER.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // Mid: Passing phase
-      .at(0.25, "ease-in")
-      .rotate(BoneName.PELVIS, 0.08, 0, 0)
-      .rotate(BoneName.HIP_L, -0.15, 0, 0)
-      .rotate(BoneName.KNEE_L, -0.2, 0, 0)
-      .rotate(BoneName.HIP_R, 0.15, 0, 0)
-      .rotate(BoneName.KNEE_R, -0.6, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .position(BoneName.PELVIS, 0, 0.02, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.JIN_THUNDER.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // End: Right foot forward
-      .at(0.5, "ease-out")
-      .rotate(BoneName.PELVIS, 0.12, -0.06, 0)
-      .rotate(BoneName.HIP_R, 0.4, 0, 0) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.3, 0, 0)
-      .rotate(BoneName.HIP_L, -0.3, 0, 0) // Left now back
-      .rotate(BoneName.KNEE_L, -0.2, 0, 0)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .position(BoneName.PELVIS, 0, -0.01, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.JIN_THUNDER.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      .build()
-  );
-})();
-
 /**
- * Jin Run - 진질주
- * Thunderous charge with explosive power
- *
- * Uses JIN_THUNDER_GUARD_POSE arm positions with run swing
+ * Jin Walk - 진보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const JIN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_jin",
+  "진보법",
+  0.47,
+  {
+    basePelvisY: -0.05,
+    pitchX: 0.15,
+    rollBase: 0.02,
+    width: 0.29,
+    stepLength: 0.22,
+    liftHeight: 0.13,
+    ease: "ease-out",
+  },
+);
+
+
 export const JIN_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.JIN, 0, 0);
@@ -674,75 +567,25 @@ export const JIN_RUN_ANIMATION: SkeletalAnimation = (() => {
  * Start: Left foot forward
  * End: Right foot forward (reversed laterality)
  */
-export const SON_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.SON, 0, 0);
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_son", "손보법")
-      .asMovement(0.55, false) // Single flowing step
-      // Start: Left foot forward
-      .at(0.0, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.06, 0.04, 0)
-      .rotate(BoneName.HIP_L, 0.25, 0, 0) // Left forward
-      .rotate(BoneName.KNEE_L, -0.15, 0, 0)
-      .rotate(BoneName.HIP_R, -0.18, 0, 0) // Right back
-      .rotate(BoneName.KNEE_R, -0.12, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0.02, 0.03, 0)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.SON_WIND.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // Mid: Passing phase
-      .at(0.275, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.04, 0, 0)
-      .rotate(BoneName.HIP_L, -0.08, 0, 0)
-      .rotate(BoneName.KNEE_L, -0.1, 0, 0)
-      .rotate(BoneName.HIP_R, 0.1, 0, 0)
-      .rotate(BoneName.KNEE_R, -0.4, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .position(BoneName.PELVIS, 0, 0.02, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.SON_WIND.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // End: Right foot forward
-      .at(0.55, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.06, -0.04, 0)
-      .rotate(BoneName.HIP_R, 0.25, 0, 0) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.15, 0, 0)
-      .rotate(BoneName.HIP_L, -0.18, 0, 0) // Left now back
-      .rotate(BoneName.KNEE_L, -0.12, 0, 0)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SPINE_UPPER, 0.02, -0.03, 0)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.SON_WIND.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      .build()
-  );
-})();
-
 /**
- * Son Run - 손질주
- * Swift, gliding run like wind rushing
- *
- * Uses SON_WIND_GUARD_POSE arm positions with run swing
+ * Son Walk - 손보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const SON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_son",
+  "손보법",
+  0.56,
+  {
+    basePelvisY: -0.03,
+    pitchX: 0.09,
+    rollBase: 0.04,
+    width: 0.28,
+    stepLength: 0.19,
+    liftHeight: 0.1,
+    ease: "ease-in-out",
+  },
+);
+
+
 export const SON_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.SON, 0, 0);
@@ -813,76 +656,25 @@ export const SON_RUN_ANIMATION: SkeletalAnimation = (() => {
  * Start: Left foot forward
  * End: Right foot forward (reversed laterality)
  */
-export const GAM_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.GAM, 0, 0);
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_gam", "감보법")
-      .asMovement(0.55, false) // Single flowing step
-      // Start: Left foot forward
-      .at(0.0, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.05, 0.06, 0.02)
-      .rotate(BoneName.HIP_L, 0.28, 0, -0.05) // Left forward
-      .rotate(BoneName.KNEE_L, -0.18, 0, 0)
-      .rotate(BoneName.HIP_R, -0.2, 0, 0.05) // Right back
-      .rotate(BoneName.KNEE_R, -0.15, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0, 0.04, 0.02)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GAM_WATER.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // Mid: Passing phase
-      .at(0.275, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.03, 0, 0)
-      .rotate(BoneName.HIP_L, -0.1, 0, 0)
-      .rotate(BoneName.KNEE_L, -0.12, 0, 0)
-      .rotate(BoneName.HIP_R, 0.12, 0, 0)
-      .rotate(BoneName.KNEE_R, -0.45, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0, 0, 0)
-      .position(BoneName.PELVIS, 0, 0.02, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GAM_WATER.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // End: Right foot forward
-      .at(0.55, "ease-in-out")
-      .rotate(BoneName.PELVIS, 0.05, -0.06, -0.02)
-      .rotate(BoneName.HIP_R, 0.28, 0, 0.05) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.18, 0, 0)
-      .rotate(BoneName.HIP_L, -0.2, 0, -0.05) // Left now back
-      .rotate(BoneName.KNEE_L, -0.15, 0, 0)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SPINE_UPPER, 0, -0.04, -0.02)
-      .position(BoneName.PELVIS, 0, 0, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GAM_WATER.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      .build()
-  );
-})();
-
 /**
- * Gam Run - 감질주
- * Fluid run that flows like water around obstacles
- *
- * Uses GAM_WATER_GUARD_POSE arm positions with run swing
+ * Gam Walk - 감보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const GAM_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_gam",
+  "감보법",
+  0.58,
+  {
+    basePelvisY: -0.04,
+    pitchX: 0.08,
+    rollBase: 0.14,
+    width: 0.28,
+    stepLength: 0.17,
+    liftHeight: 0.1,
+    ease: "ease-in-out",
+  },
+);
+
+
 export const GAM_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.GAM, 0, 0);
@@ -953,75 +745,25 @@ export const GAM_RUN_ANIMATION: SkeletalAnimation = (() => {
  * Start: Left foot forward
  * End: Right foot forward (reversed laterality)
  */
-export const GAN_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.GAN, 0, 0);
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_gan", "간보법")
-      .asMovement(0.6, false) // Single grounded step
-      // Start: Left foot forward
-      .at(0.0, "ease-out")
-      .rotate(BoneName.PELVIS, 0.08, 0.04, 0)
-      .rotate(BoneName.HIP_L, 0.3, 0, 0) // Left forward
-      .rotate(BoneName.KNEE_L, -0.28, 0, 0)
-      .rotate(BoneName.HIP_R, -0.22, 0, 0) // Right back
-      .rotate(BoneName.KNEE_R, -0.25, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0.04, 0, 0)
-      .rotate(BoneName.SPINE_LOWER, 0.06, 0, 0)
-      .position(BoneName.PELVIS, 0, -0.03, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GAN_MOUNTAIN.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // Mid: Passing phase (deliberate)
-      .at(0.3, "linear")
-      .rotate(BoneName.PELVIS, 0.06, 0, 0)
-      .rotate(BoneName.HIP_L, -0.05, 0, 0)
-      .rotate(BoneName.KNEE_L, -0.2, 0, 0)
-      .rotate(BoneName.HIP_R, 0.08, 0, 0)
-      .rotate(BoneName.KNEE_R, -0.5, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .position(BoneName.PELVIS, 0, -0.01, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GAN_MOUNTAIN.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // End: Right foot forward
-      .at(0.6, "ease-out")
-      .rotate(BoneName.PELVIS, 0.08, -0.04, 0)
-      .rotate(BoneName.HIP_R, 0.3, 0, 0) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.28, 0, 0)
-      .rotate(BoneName.HIP_L, -0.22, 0, 0) // Left now back
-      .rotate(BoneName.KNEE_L, -0.25, 0, 0)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .position(BoneName.PELVIS, 0, -0.03, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GAN_MOUNTAIN.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      .build()
-  );
-})();
-
 /**
- * Gan Run - 간질주
- * Heavy, unstoppable charge like an avalanche
- *
- * Uses GAN_MOUNTAIN_GUARD_POSE arm positions with run swing
+ * Gan Walk - 간보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const GAN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_gan",
+  "간보법",
+  0.62,
+  {
+    basePelvisY: -0.075,
+    pitchX: 0.06,
+    rollBase: 0.0,
+    width: 0.31,
+    stepLength: 0.17,
+    liftHeight: 0.09,
+    ease: "ease-in-out",
+  },
+);
+
+
 export const GAN_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.GAN, 0, 0);
@@ -1092,75 +834,25 @@ export const GAN_RUN_ANIMATION: SkeletalAnimation = (() => {
  * Start: Left foot forward
  * End: Right foot forward (reversed laterality)
  */
-export const GON_WALK_ANIMATION: SkeletalAnimation = (() => {
-  const arms = getWalkArmSwing(TrigramStance.GON, 0, 0);
-
-  return (
-    MartialArtsAnimationBuilder.create("walk_gon", "곤보법")
-      .asMovement(0.65, false) // Single heavy step
-      // Start: Left foot forward
-      .at(0.0, "ease-out")
-      .rotate(BoneName.PELVIS, 0.1, 0.05, 0)
-      .rotate(BoneName.HIP_L, 0.35, 0, -0.08) // Left forward
-      .rotate(BoneName.KNEE_L, -0.38, 0, 0)
-      .rotate(BoneName.HIP_R, -0.25, 0, 0.08) // Right back
-      .rotate(BoneName.KNEE_R, -0.35, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SPINE_UPPER, 0.06, 0, 0)
-      .rotate(BoneName.SPINE_LOWER, 0.1, 0, 0)
-      .position(BoneName.PELVIS, 0, -0.06, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GON_EARTH.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // Mid: Passing phase (heavy)
-      .at(0.325, "linear")
-      .rotate(BoneName.PELVIS, 0.08, 0, 0)
-      .rotate(BoneName.HIP_L, -0.08, 0, 0)
-      .rotate(BoneName.KNEE_L, -0.28, 0, 0)
-      .rotate(BoneName.HIP_R, 0.1, 0, 0)
-      .rotate(BoneName.KNEE_R, -0.55, 0, 0)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .position(BoneName.PELVIS, 0, -0.04, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GON_EARTH.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      // End: Right foot forward
-      .at(0.65, "ease-out")
-      .rotate(BoneName.PELVIS, 0.1, -0.05, 0)
-      .rotate(BoneName.HIP_R, 0.35, 0, 0.08) // Right now forward
-      .rotate(BoneName.KNEE_R, -0.38, 0, 0)
-      .rotate(BoneName.HIP_L, -0.25, 0, -0.08) // Left now back
-      .rotate(BoneName.KNEE_L, -0.35, 0, 0)
-      .rotate(BoneName.SHOULDER_R, ...arms.rightShoulder)
-      .rotate(BoneName.ELBOW_R, ...arms.rightElbow)
-      .rotate(BoneName.SHOULDER_L, ...arms.leftShoulder)
-      .rotate(BoneName.ELBOW_L, ...arms.leftElbow)
-      .position(BoneName.PELVIS, 0, -0.06, 0)
-      .done<MartialArtsAnimationBuilder>()
-      .withFootWidth(
-        KOREAN_STANCE_BIOMECHANICS.GON_EARTH.stanceWidth,
-        DEFAULT_SHOULDER_WIDTH_CM,
-      )
-      .build()
-  );
-})();
-
 /**
- * Gon Run - 곤질주
- * Powerful, earthshaking run
- *
- * Trained fighters maintain guard pose throughout
+ * Gon Walk - 곤보법 (IK-grounded half stride, loops via laterality stitch)
  */
+export const GON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
+  "walk_gon",
+  "곤보법",
+  0.68,
+  {
+    basePelvisY: -0.095,
+    pitchX: 0.07,
+    rollBase: 0.0,
+    width: 0.31,
+    stepLength: 0.15,
+    liftHeight: 0.08,
+    ease: "ease-in-out",
+  },
+);
+
+
 export const GON_RUN_ANIMATION: SkeletalAnimation = (() => {
   // Trained fighters maintain guard pose - no arm swing
   const arms = getWalkArmSwing(TrigramStance.GON, 0, 0);

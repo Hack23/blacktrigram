@@ -84,6 +84,18 @@ const TECHNIQUE_EXTENSION = {
 } as const;
 
 /**
+ * Average defender body radius (meters) subtracted from center-to-center distance
+ * in CombatSystem.resolveAttack (effectiveReach is measured to the limb surface).
+ */
+const DEFENDER_BODY_RADIUS_METERS = 0.23;
+
+/**
+ * Center-to-center distance (meters) the AI aims to step into when approaching.
+ * All 8 trigram stances have multiple techniques that land at ~1.05m center-to-center.
+ */
+const APPROACH_TARGET_DISTANCE_METERS = 1.0;
+
+/**
  * Distance-based stance preferences for tactical positioning
  *
  * Stances are categorized by optimal combat range based on actual technique
@@ -898,22 +910,29 @@ export class AIDecisionTree {
       decisions.push(this.evaluateFeint(context, personality));
     }
 
-    // 7. Distance-based tactics (archetype-aware ranges)
-    // Increased multiplier from 1.2 to 2.0 to allow attacks at greater distances
-    // Players start at ~1.6m apart, so this ensures AI can attack immediately
-    // Using <= to include exact boundary cases (e.g., Jeongbo at 1.6m = 0.8m * 2.0)
-    if (distance <= optimalRange * 2.0) {
-      // Close to optimal range - use close-range tactics including vital point targeting
+    // 7. Distance-based tactics (physics-first striking ranges)
+    // Base close/mid/far bands on actual punch/kick reach (plus defender body radius)
+    // rather than grid-cell optimalRange multipliers, which put "close range" out to
+    // 1.6m-2.4m where strikes cannot land (creating the mid-range attack dead zone).
+    const punchStrikeRange =
+      this.getArchetypeCloseRange(personality.archetype) +
+      DEFENDER_BODY_RADIUS_METERS; // ~1.2-1.38m center-to-center
+    const maxStrikeRange =
+      this.getArchetypeMaxReach(personality.archetype) +
+      DEFENDER_BODY_RADIUS_METERS; // ~1.45-1.58m center-to-center
+
+    if (distance <= punchStrikeRange) {
+      // Within punch reach of defender's body - use close-range attacks/techniques
       decisions.push(
         this.evaluateCloseRange(context, personality, killModeActive),
       );
-    } else if (distance > optimalRange * 2.5) {
-      // Too far - need to approach
+    } else if (distance > maxStrikeRange) {
+      // Beyond striking reach - close the gap before attacking
       decisions.push(
         this.evaluateApproach(context, personality, killModeActive),
       );
     } else {
-      // Mid-range (>2.0x && <=2.5x optimal range) - good tactical position
+      // Edge of striking range - mix attacks with tactical footwork/approach
       decisions.push(this.evaluateMidRange(context, personality));
     }
 
@@ -1652,6 +1671,7 @@ export class AIDecisionTree {
     const recommendedStance = this.trigramSystem.recommendStance(playerState);
 
     if (
+      recommendedStance !== context.playerStance &&
       this.trigramSystem.canTransitionTo(
         context.playerStance,
         recommendedStance,
@@ -1983,8 +2003,8 @@ export class AIDecisionTree {
     const optimalRange = this.getOptimalRange(personality, context);
     const distance = context.distanceToOpponent;
 
-    // If already at optimal range or closer, lower priority
-    if (distance <= optimalRange * 1.2) {
+    // If already within preferred striking step distance, lower priority
+    if (distance <= APPROACH_TARGET_DISTANCE_METERS * 1.05) {
       return {
         action: AIActionType.WAIT,
         priority: 0,
@@ -2034,7 +2054,6 @@ export class AIDecisionTree {
     }
 
     // Calculate priority based on distance from optimal range
-    // Very far: priority ~6-7, moderate distance: priority ~5
     let basePriority = 4;
 
     // Kill mode: Increase approach priority for closing distance (archetype-dependent)
@@ -2082,7 +2101,9 @@ export class AIDecisionTree {
     return {
       action: AIActionType.APPROACH,
       targetPosition: approachPos,
-      priority: Math.min(9, finalPriority), // Allow higher cap in kill mode
+      // Normal mode: priority 4.5 sits above DEFEND/FEINT (4) and below
+      // STANCE_CHANGE (5) and damage-triggered DEFEND (6).
+      priority: killModeActive ? Math.min(9, finalPriority) : 4.5,
       reason: `Moving closer (distance: ${Math.round(
         distance,
       )}, optimal: ${optimalRange})${killModeReason}`,
@@ -2450,14 +2471,28 @@ export class AIDecisionTree {
    * **Physics-First**: All calculations in METERS.
    */
   private calculateApproachPosition(context: CombatContext): Position {
-    // Offset in meters (0.8m max horizontal, 0.6m max vertical)
-    const offsetX = (Math.random() - 0.5) * 0.8;
-    const offsetY = (Math.random() - 0.5) * 0.6;
+    // Target a position on the player's side of the opponent at striking distance
+    // (~1.05m center-to-center), not a random offset right next to/behind opponent.
+    const dx = context.playerPosition.x - context.opponentPosition.x;
+    const dy = context.playerPosition.y - context.opponentPosition.y;
+    const len = Math.hypot(dx, dy);
+    const ux = len > 1e-4 ? dx / len : 1;
+    const uy = len > 1e-4 ? dy / len : 0;
+
+    const angle = (Math.random() - 0.5) * 0.5; // small lateral angle variation
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const dirX = ux * cosA - uy * sinA;
+    const dirY = ux * sinA + uy * cosA;
 
     return this.clampToArenaBoundsMeters(
       {
-        x: context.opponentPosition.x + offsetX,
-        y: context.opponentPosition.y + offsetY,
+        x:
+          context.opponentPosition.x +
+          dirX * APPROACH_TARGET_DISTANCE_METERS,
+        y:
+          context.opponentPosition.y +
+          dirY * APPROACH_TARGET_DISTANCE_METERS,
       },
       context,
     );
@@ -2469,21 +2504,20 @@ export class AIDecisionTree {
    * **Physics-First**: All calculations in METERS.
    */
   private calculateCirclePosition(context: CombatContext): Position {
-    const angle = Math.atan2(
-      context.opponentPosition.y - context.playerPosition.y,
-      context.opponentPosition.x - context.playerPosition.x,
+    // Orbit around opponent at close striking radius (~1.05-1.25m) starting from
+    // player's current bearing so circling keeps AI in landable range.
+    const baseAngle = Math.atan2(
+      context.playerPosition.y - context.opponentPosition.y,
+      context.playerPosition.x - context.opponentPosition.x,
     );
-    // Circle radius in meters (1.5m base + 0.5m random)
-    const circleRadius = 1.5 + Math.random() * 0.5;
+    const step = (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.25);
+    const angle = baseAngle + step;
+    const circleRadius = 1.05 + Math.random() * 0.2;
 
     return this.clampToArenaBoundsMeters(
       {
-        x:
-          context.opponentPosition.x +
-          Math.cos(angle + Math.PI / 2) * circleRadius,
-        y:
-          context.opponentPosition.y +
-          Math.sin(angle + Math.PI / 2) * circleRadius,
+        x: context.opponentPosition.x + Math.cos(angle) * circleRadius,
+        y: context.opponentPosition.y + Math.sin(angle) * circleRadius,
       },
       context,
     );
