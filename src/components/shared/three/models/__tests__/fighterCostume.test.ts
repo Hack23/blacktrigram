@@ -8,6 +8,16 @@ import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { BoneName } from "../../../../../types/skeletal";
 import { createFighterCostume, getBootSupportHeight, updateFighterCostume } from "../fighterCostume";
+import {
+  CANONICAL_COMBAT_ANIMATIONS,
+  CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+  canonicalIsOneLegged,
+  getCanonicalCombatFamily,
+} from "../../../../../systems/animation/catalogs/StanceAttackAnimations";
+import {
+  prepareSkeletalPose,
+  SkeletalPosePlayback,
+} from "../../../../../systems/animation/core/SkeletalPosePlayback";
 
 function createCostume(archetype: PlayerArchetype, mobile = false) {
   const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(archetype));
@@ -108,6 +118,123 @@ describe("fighter costumes", () => {
       }
     } finally {
       dispose();
+    }
+  });
+});
+
+describe("canonical combat costume FK grounding & elbow mechanics", () => {
+  const archetypes = Object.values(PlayerArchetype);
+
+  it("keeps support boot soles within [-0.03, 0.01]m at guard and peak on all 5 archetypes", () => {
+    const allClips = [
+      ...CANONICAL_COMBAT_ANIMATIONS,
+      ...CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+    ];
+    expect(allClips.length).toBe(280);
+    const instances = archetypes.map((arch) => {
+      const c = createCostume(arch);
+      return {
+        arch,
+        ...c,
+        pb: new SkeletalPosePlayback(c.rig),
+      };
+    });
+    const open = createInitialHandAnimationState(HandPoseType.OPEN);
+    const point = new Vector3();
+
+    try {
+      for (const [name, clip] of allClips) {
+        const family = getCanonicalCombatFamily(name);
+        const oneLegged = canonicalIsOneLegged(family);
+        const prep = prepareSkeletalPose(clip);
+        const pkKf = clip.keyframes[2];
+
+        for (const inst of instances) {
+          const footL = inst.mesh.skeleton.getBoneByName(BoneName.FOOT_L);
+          const footR = inst.mesh.skeleton.getBoneByName(BoneName.FOOT_R);
+          if (!footL || !footR) throw new Error("Missing foot bones");
+
+          // Guard keyframe (t=0): both soles planted.
+          inst.pb.apply(prep, 0);
+          updateFighterCostume(inst.mesh, inst.rig, open, open);
+          inst.mesh.updateMatrixWorld(true);
+          for (const sole of [
+            getBootSupportHeight(footL, point),
+            getBootSupportHeight(footR, point),
+          ]) {
+            expect(
+              sole,
+              `${name} guard ${inst.arch} sole`,
+            ).toBeGreaterThanOrEqual(-0.03);
+            expect(sole, `${name} guard ${inst.arch} sole`).toBeLessThanOrEqual(0.01);
+          }
+
+          // Peak keyframe: support sole stays grounded (airborne kicking foot is free).
+          inst.pb.apply(prep, pkKf.time);
+          updateFighterCostume(inst.mesh, inst.rig, open, open);
+          inst.mesh.updateMatrixWorld(true);
+          const supportSoles = oneLegged
+            ? [getBootSupportHeight(footL, point)]
+            : [
+                getBootSupportHeight(footL, point),
+                getBootSupportHeight(footR, point),
+              ];
+          for (const sole of supportSoles) {
+            expect(
+              sole,
+              `${name} peak ${inst.arch} support sole`,
+            ).toBeGreaterThanOrEqual(-0.03);
+            expect(
+              sole,
+              `${name} peak ${inst.arch} support sole`,
+            ).toBeLessThanOrEqual(0.01);
+          }
+        }
+      }
+    } finally {
+      for (const inst of instances) inst.dispose();
+    }
+  });
+
+  it("strikes elbow clips horizontally forward with elbow_R ahead of hand_R at peak on all 5 archetypes", () => {
+    const elbowClips = [
+      ...[...CANONICAL_COMBAT_ANIMATIONS].filter(([k]) => getCanonicalCombatFamily(k) === "elbow"),
+      ...[...CANONICAL_TECHNIQUE_ID_ANIMATIONS].filter(([k]) => getCanonicalCombatFamily(k) === "elbow"),
+    ];
+    expect(elbowClips.length).toBe(10);
+    const instances = archetypes.map((arch) => {
+      const c = createCostume(arch);
+      return { arch, ...c, pb: new SkeletalPosePlayback(c.rig) };
+    });
+    const open = createInitialHandAnimationState(HandPoseType.OPEN);
+
+    try {
+      for (const [name, clip] of elbowClips) {
+        const prep = prepareSkeletalPose(clip);
+        const pkTime = clip.keyframes[2].time;
+        for (const inst of instances) {
+          inst.pb.apply(prep, pkTime);
+          updateFighterCostume(inst.mesh, inst.rig, open, open);
+          inst.mesh.updateMatrixWorld(true);
+          const pos = (boneName: string) => {
+            const bone = inst.mesh.skeleton.getBoneByName(boneName);
+            if (!bone) throw new Error(`Missing bone ${boneName}`);
+            return new Vector3().setFromMatrixPosition(bone.matrixWorld);
+          };
+          const shoulderR = pos("shoulder_R");
+          const elbowR = pos("elbow_R");
+          const handR = pos("hand_R");
+
+          expect(elbowR.z - handR.z, `${name} ${inst.arch} elbow ahead of hand`).toBeGreaterThan(0.2);
+          expect(elbowR.z, `${name} ${inst.arch} elbow forward`).toBeGreaterThan(0.5);
+          expect(
+            Math.abs(elbowR.y - shoulderR.y),
+            `${name} ${inst.arch} elbow level with shoulder`,
+          ).toBeLessThan(0.05);
+        }
+      }
+    } finally {
+      for (const inst of instances) inst.dispose();
     }
   });
 });

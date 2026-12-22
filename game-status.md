@@ -2,7 +2,8 @@
 
 **🔐 ISMS Alignment:** This document follows [Hack23 Secure Development Policy](https://github.com/Hack23/ISMS-PUBLIC/blob/main/Secure_Development_Policy.md) quality assurance and reporting requirements.
 
-**Analysis Date**: December 18, 2026
+**Analysis Date**: December 18, 2026 (**main baseline**; branch update re-measured December 22, 2026 on PR #2599)
+**Baseline vs Branch convention (Dec 22, 2026)**: Ratings and coverage percentages from the Dec 18 audit — including **Overall `4.5/10`**, **Skeletal Animation `4.5/10`**, **`72.56%` lines / `64.71%` branches**, **`92.3%` animation subsystem coverage**, and **`41.46%` / `40.4%` `CombatScreen3D` coverage** — are **`main` baseline figures**, not new branch measurements. Where PR #2599 changes behavior, measured values from `main` (`94045c7`) and branch (`arena/d03f243c-blacktrigram`) were both re-executed on Dec 22, 2026 and are labeled explicitly. **P0-4 (`counterOpportunity` / limb-exposure counters) remains 🔴 OPEN.**
 **Assessment Scope**: **Full assessment of all parts.** Every section below is verified against the running code base on December 18, 2026 using executed commands (`tsc`, `eslint`, `vitest`, `vitest --coverage`, `vite build`, `npm audit`, GitHub API, import-graph audits) and purpose-built diagnostic probes covering every directory (`components`, `systems`, `hooks`, `audio`, `data`, `types`, `utils`, `test`, `cypress`, config). Every rating is backed by execution; anything not observable in this environment is marked ⛔ Unverified.
 
 **Method note & environment limits**: This assessment executed the test suite, coverage, lint, type-check and production build, and drove real gameplay subsystems (AI decision tree, combat hit resolution, animation registries) through diagnostic probes. **No browser/WebGL was available in the analysis sandbox**, so frame-rate, visual smoothness and end-to-end (Cypress) behaviour were **not observed at runtime** — items that could not be executed are explicitly marked **⛔ Unverified**.
@@ -11,23 +12,25 @@
 
 ## 📋 Quick Reference Dashboard
 
-| Category | Rating | Status | Key Metrics (measured Dec 18, 2026) |
+> **Reading this dashboard**: ratings and coverage cells keep their **Dec 18 `main` baseline** numbers (so historical scores are not rewritten). Cells updated below show both `main` and the **PR #2599 branch** result where the branch changes it.
+
+| Category | Rating | Status | Key Metrics (main baseline Dec 18 unless noted `branch`) |
 |----------|--------|--------|-------------|
 | **Overall Implementation** | **4.5/10** | 🔴 Prototype | 4 P0 gameplay defects confirmed by executing the code |
-| **Combat System (Backend)** | 7/10 | 🟢 Solid logic, tested | `src/systems` 89.7% line coverage; 11,829 unit tests pass |
-| **Hit ↔ Animation Integration** | **2.5/10** | 🔴 Broken | Damage resolves at input time; 26/66 techniques can never land |
-| **CombatScreen3D (UI)** | 4.5/10 | 🟠 Weak integration layer | 2,875 lines, 41.46% line coverage, 18 smoke tests only |
+| **Combat System (Backend)** | 7/10 | 🟢 Solid logic, tested | `src/systems` 89.7% line coverage on `main` (`main` coverage); 11,829 tests on `main` Dec 18 |
+| **Hit ↔ Animation Integration** | **2.5/10 (`main`)** | 🟡 Improved on branch (visual feel ⛔) | `main`: input-time damage, 26/66 KT unlandable (`40/66` landable); **branch**: `resolveAttack` at `hitWindow.peakTime`, 66/66 KT landable, canonical clips peak-aligned |
+| **CombatScreen3D (UI)** | 4.5/10 (`main`) | 🟠 Weak integration layer | `main`: 2,875 lines, 41.46% line coverage (`main` coverage), 18 tests; **branch**: 2,917 lines, plays canonical technique clips via `attackAnimation`, 20 tests (20 pass) |
 | **Control System** | 6/10 | 🟡 Works, doc drift | Implemented: 1-8, Space, Shift, WASD, V, F1, Q/E/R/T/Y/F/G/Z/X/C; documented-but-unimplemented: B, M, CTRL, TAB, R, input-frame data; **F key conflict** |
 | **Vital Points** | 9/10 | 🟢 Verified | 70/70 points (test + data audit confirmed) |
 | **Body Part Health** | 8/10 | 🟢 Wired | 8 parts tracked, HUD components rendered, movement penalties applied |
 | **Enhanced Anatomy** | 7/10 | 🟡 Implemented, unverified perf | Polygon zones in `KoreanAnatomy.ts`, wired via `VitalPointSystem`; <0.01ms claim ⛔ Unverified |
-| **Skeletal Animation** | **4.5/10** | 🔴 Weak content | 370 clips but jab = 4 keyframes/0.55s, no root motion, hit/anim desync |
+| **Skeletal Animation** | **4.5/10 (`main`)** | 🟡 Improved on branch, not complete | `main`: `ALL_ANIMATIONS` 370 clips, 64/207 timed ATs, `getAnimation("jab")` 4kf/0.55s; **branch**: `ALL_ANIMATIONS` 482, 193/207 timed ATs with canonical IK AT clips, 87 tech-ID clips, FK soles grounded; still no root motion, visual playtest ⛔ |
 | **Visual Feedback** | 7.5/10 | 🟢 Wired | DamageNumbers/HitEffects3D/ComboCounter all rendered in CombatScreen3D |
 | **Audio System** | 7.5/10 | 🟢 Mature | 88.1% coverage, 385 audio assets, bone-impact hooks called |
 | **Player Archetypes** | 8/10 | 🟢 Complete data | 5/5 with lore; 2/5 have broken AI range behaviour |
-| **Trigram Stances** | 8/10 | 🟢 Complete data | 8/8 stances; 3/8 stances' default basic attack can never hit (P0-1) |
+| **Trigram Stances** | 8/10 | 🟢 Complete data | 8/8 stances; `main` baseline: 3/8 default basic attacks unlandable (P0-1 on `main`); **branch**: all 66 KT techniques landable (P0-1 hit-timing cause fixed on branch) |
 | **AI System** | **3/10** | 🔴 Partially broken | Simulated JEONGBO AI stalls at 1.50 m whiffing forever; counters never wired |
-| **Test Coverage** | 7/10 | 🟡 Good logic, poor wiring | **72.56% lines / 64.71% branches** measured; combat screen 40.4% |
+| **Test Coverage** | 7/10 | 🟡 Good logic, poor wiring | **72.56% lines / 64.71% branches** (`main` coverage, Dec 18; `--coverage` not re-run on branch); combat screen 40.4% (`main` coverage) |
 | **Performance** | ⛔ Unverified | ⚠️ Bundle over budget | JS 2,681 KB (691 KB gzip) vs 180 KB budget; FPS/memory not observed |
 
 ### Combat Realism Systems Progress
@@ -43,7 +46,7 @@ pie title Combat Realism Systems — Gameplay-Wired Status (14 tracked)
 | System | Wired in game? | Measured status (Dec 2026) | Notes |
 |--------|----------------|----------------------------|-------|
 | 🏥 Body Part Health | ✅ Yes | 100% | 8 parts; HUD in CombatLeft/RightHUD; `movementPenaltySystem` used in `moveAIPlayer` |
-| 🎯 Vital Point Targeting | ✅ Yes | 100% data / 85% wiring | 70/70 verified; AI passes `targetVitalPointId`; 26 techniques bypass it (P0-1) |
+| 🎯 Vital Point Targeting | ✅ Yes | 100% data / 85% wiring | 70/70 verified; AI passes `targetVitalPointId`; `main` had 26/66 KT unlandable (P0-1 on `main`); branch: 66/66 KT landable |
 | 🫀 Enhanced Anatomy | ✅ Yes | 90% | Polygon zones in `KoreanAnatomy.ts` via `VitalPointSystem`; perf claim ⛔ Unverified |
 | ✨ Visual Feedback | ✅ Yes | 90% | DamageNumbers, HitEffects3D, ComboCounter, ActionFeedback all rendered |
 | 😫 Pain Response | ✅ Yes | 95% | `PainResponseSystem` invoked by `CombatSystem`; 87.2% subsystem coverage |
@@ -61,11 +64,11 @@ pie title Combat Realism Systems — Gameplay-Wired Status (14 tracked)
 
 ### Quick Links
 - [Combat Realism Systems Status](#-combat-realism-systems-status) - Detailed breakdown of all 14 tracked systems with wiring evidence
-- [Skeletal Animation System](#-skeletal-animation-system--4510--weak-content) - 370 clips, 28 bones, keyframe-sparsity analysis
+- [Skeletal Animation System](#-skeletal-animation-system--4510--weak-content) - `main` 4.5/10 baseline (370 `ALL_ANIMATIONS` on `main`); branch: 482 `ALL_ANIMATIONS`, canonical IK AT/tech clips, biomechanics & peak-timing measurements
 - [Vital Point System](#2-vital-point-system--910--verified) - Complete 70-point database (verified)
 - [Performance Metrics](#-performance-metrics--benchmarks-q1-2026--dec-2026-refresh) - Bundle measured; FPS/memory unverified
 - [Technical Debt](#-technical-debt--outstanding-work-dec-2026) - 16 TODOs, 10 issues, 1 PR, dead-code audit, P0 defects
-- [Test Coverage](#-testing--quality-metrics) - 72.56% measured coverage by system
+- [Test Coverage](#-testing--quality-metrics) - 72.56% main baseline coverage by system (branch coverage not re-measured)
 - [CombatScreen3D Details](#combatscreen3d--4510--weak-integration-layer) - UI component status
 - [Audio System](#-audio-system--7510-mature-implementation) - 88.1% coverage
 - [Roadmap](#-priority-development-roadmap) - P0/P1/P2 fix plan with timeline
@@ -77,17 +80,28 @@ pie title Combat Realism Systems — Gameplay-Wired Status (14 tracked)
 
 ### Overall Status: **4.5/10** 🔴 Prototype — Not Production-Ready
 
+*(This `4.5/10` overall score and the baseline bullets below are the **`main` baseline** — Dec 18 audit, cross-checked on `main` `94045c7` where noted. See **Branch Status (PR #2599)** summary immediately below for branch-only changes.)*
+
+### Branch Status Summary (PR #2599, `arena/d03f243c-blacktrigram` — measured Dec 22, 2026)
+- **Hit-timing P0-1 cause — fixed on branch**: `ANIMATION_HIT_TIMING` (`getAnimationHitTiming(at)`) covers **193/207** `AnimationType` values on branch vs **64/207** on `main` (`143` untimed on `main`). The 14 untimed branch ATs are non-combat locomotion/guard types (`NON_COMBAT_ANIMATION_TYPES`: `step_forward`, `step_back`, `sidestep`, `pivot`, `duck`, `lean`, `walk`, `idle_stance`, `forward_dash`, `backward_retreat`, `side_step`, `recovery`, `idle`, `stance`) and all 14 stay in `ANIMATION_REGISTRY`/`getAnimationByType`.
+- **Techniques landable — 66/66 on branch vs 40/66 on `main`**: `ktLandable` (`getAnimationHitTiming(t.animationType)` defined and `isWithinHitWindow(at, peakTime)` true) is **66/66** on branch vs **40/66** on `main` (`94045c7`), so **0 of 66** KT techniques fail on missing timing on branch (vs **26/66** on `main`).
+- **Canonical IK clips**: all **193** timed ATs resolve through `ANIMATION_REGISTRY.get(at)` and `getAnimationByType(at)` to their own canonical clip (`name === String(at)`, `loop === false`, 5 keyframes, exact keyframe at `hitWindow.peakTime`, `validateRecoveryPhase` valid). All **87** canonical technique IDs (66 `KOREAN_TECHNIQUE_ANIMATION_MAP` keys + 21 `TECHNIQUE_TO_ANIMATION_TYPE` keys) resolve via `getAnimation(id)` and `getAnimationById(id)` to the **same reference** (`name === id`, `loop === false`, duration `= lastKeyframe.time`, exact keyframe at mapped AT's `peakTime`) and **distinct** from the shared `getAnimationByType` AT clips. (All 82 distinct UI `getTechniquesForStanceAndArchetype` technique IDs fall inside those 87.)
+- **25 overlap strings**: 25 technique IDs have strings equal to 25 timed `AnimationType` values. For those keys `ANIMATION_REGISTRY.get(at)` and `getAnimationByType(at)` return the **AT clip**, while `getAnimation(id)` and `getAnimationById(id)` (and `ALL_ANIMATIONS.get(id)`) return the **technique-ID clip** (`ALL_ANIMATIONS` spreads technique-ID clips last).
+- **Actual gameplay playback (`CombatScreen3D`)**: P1 `Q`/`E` technique hotkeys and Spacebar default attack and AI `attack`/`counter`/`technique`/`combo` play the selected technique's canonical clip (`attackAnimation = clip.name = technique.id`, resolved by `useSkeletalAnimation` via `getAnimation(attackAnimation)` during `attack`/`technique_execute`/`counter` states; `techniqueId` stored in `player1TechniqueId`/`player2TechniqueId`), pass `clip.duration` to `attackDuration`/`transitionToAttack`, and bump `playbackKey` so `useSkeletalAnimation` resets `animTimeRef` and replays. Covered by `CombatScreen3D.test.tsx` (20/20 pass).
+- **Peak-time damage & AI engagement (branch handlers)**: `useCombatActions` schedules a single `resolveAttack` via `scheduleStrikeAtPeak` at `hitWindow.peakTime` for `handleAttack` (`animationType ?? JAB`), `handleAIAttack` (`animationType ?? JAB`), and `handleAITechnique` (`animationType ?? SPINNING_HOOK`); canonical KT clips also have an exact keyframe at that handler peak (verified 66/66 KT and all 82 UI techniques in `AnimationRegistry.test.ts`). AI engagement-dead-zone changes in `useAICombat.ts`/`DecisionTree.ts`/`PhysicalReachCalculator.ts` pass 8-stance engagement simulations (`useAICombat.test.ts`: lands hits, no idle ticks, never stacks onto opponent).
+- **What is STILL open / not claimed done**: **Skeletal Animation is NOT complete** — no root-motion translation is authored (movement still driven by gameplay code), browser visual smoothness/FPS and feel are ⛔ **unverified** (no browser/WebGL run), blocking interception is unchanged (`isBlocked: false` in `CombatSystem.ts`), **coverage (`72.56%`/`64.71%`, `41.46%`) is `main` coverage** (`vitest --coverage` was not re-run on branch), and **P0-4 limb-exposure/counter integration remains 🔴 OPEN**.
+
 **🎯 What execution revealed**: driving the real subsystems (AI decision tree, combat hit resolution, animation registries) surfaced four P0 gameplay defects that break core combat loops — matching the reported experience ("animations extremely bad, AI fighters not working"). Every green number below is real; the defects live in the gameplay layer those numbers do not measure.
 
 **📈 Core Metrics (all measured Dec 18, 2026)**:
 - ✅ **Type-check**: `tsc -b` → 0 errors
 - ✅ **Lint**: `eslint .` → 0 errors, 3 warnings
-- ✅ **Unit tests**: **11,829 passed / 0 failed / 22 skipped** (457 files, 9m21s)
-- ⚠️ **Coverage**: **72.56% lines / 64.71% branches** — repo goal is 75%
+- ✅ **Unit tests (`main` Dec 18 baseline)**: `11,829` passed / `0` failed / `22` skipped (457 files, 9m21s). **Re-measured Dec 22 on the same `main` commit `94045c7` and on branch with `npx vitest run --no-color`** (`main` run in detached worktree `/tmp/bt-main` on `94045c7`): `main` (`94045c7`) = **11,829 passed / 0 failed / 22 skipped** (457 files, exit 0, 551.0s); **branch** = **11,860 passed / 0 failed / 22 skipped** (457 files, exit 0, 559.3s). Branch adds **+31 passing tests** with the **same 457 test files** — every new test lives **inside pre-existing test files only** (zero net added files vs `main`).
+- ⚠️ **Coverage (`main` baseline)**: **72.56% lines / 64.71% branches** are **`main` coverage** measured Dec 18, 2026 — **not branch coverage** (`vitest --coverage` was not re-run on branch) — repo goal is 75%
 - ✅ **Build**: production build succeeds; single **2,681 KB JS chunk (691 KB gzip)** vs 180 KB budget
 - ❌ **`npm ci`**: fails — lockfile out of sync (`Missing: typescript@5.9.3 from lock file`)
 - ✅ **Vital Points**: 70/70 (4 regions, 5 severities) — **verified by executed tests**
-- ✅ **Skeletal system**: 370 registered clips, 28-bone rig, 7 hand poses — **content quality weak** (see animation section)
+- ✅ **Skeletal system (`main` baseline)**: `main` `ALL_ANIMATIONS` = 370 clips, 28-bone rig, 7 hand poses (branch: `ALL_ANIMATIONS` = 482 clips — 193 AT clips + 87 tech-ID clips expanded, non-combat/locomotion and stance clips kept; content improved on branch, still not marked complete — see Skeletal Animation section)
 - 🔴 **Combat Realism**: 10/14 systems wired, 3 partial, **1 dead** (limb-exposure/counters)
 - 🔴 **AI**: works against 3 of 5 archetypes; **stalls out of reach against JEONGBO/HACKER** (simulation evidence)
 - ⛔ **Performance**: 60fps/55fps claims **not verified** (no browser in sandbox)
@@ -95,13 +109,15 @@ pie title Combat Realism Systems — Gameplay-Wired Status (14 tracked)
 - **Open PRs**: 1 (dependency bump, via GitHub API)
 - **Technical Debt**: 16 non-test TODO/FIXME comments; **npm audit: 0 production / 16 dev-only vulnerabilities (1 low, 11 moderate, 4 high)**
 
-**Critical Findings (P0 — confirmed by executing probes):**
-- 🔴 **P0-1 — 26 of 66 techniques (39%) can never land a hit.** `resolveAttack` always passes an animation context; `isWithinHitWindow()` returns `false` when `ANIMATION_HIT_TIMING` has no entry (143 of 207 `AnimationType` enum values lack timing). Measured: `geon_heavenly_fist` = **0% hit rate at 0.6 m**; **default basic attacks for GAM, GAN, GON stances always whiff**; 5 of MUSA's 7 GEON techniques are unlandable.
-- 🔴 **P0-2 — AI engagement dead zone.** The decision tree attacks up to `optimalRange × 2.0` (legacy grid-cell math) while physical reach is 1.10–1.39 m. Real `AIDecisionTree` simulation: JEONGBO AI closed from 4 m → **stuck at 1.50 m with 151 attack attempts, 0 landable, 43 s elapsed, never approaching again**. Hacker additionally has a hard-coded 10 s observation phase. Players spawn 1.2–2.8 m apart — outside reach from frame one.
-- 🔴 **P0-3 — Damage resolves before the animation reaches contact.** Both handlers pass a *synthetic* `peakTime` into `resolveAttack` at input time; the 0.55–0.8 s animation plays afterwards. Hits/knockback/flinch register before the limb extends — the core reason combat visually reads as broken. No hit-stop, no root motion, AI attack cadence (200–350 ms) shorter than clips (restarts mid-blend).
-- 🔴 **P0-4 — Limb-exposure/counter-attack AI integration is dead code.** `buildCombatContext()` never sets `counterOpportunity`; `AICounterAttackIntegration.ts` has 0 runtime importers; `LimbExposureSystem` only reachable through dead paths; `LimbExposureIndicator3D`/`GrapplingIndicator3D` never rendered. Its 132 tests exercise code the game never runs.
+**Critical Findings (P0 — `main` baseline on left, branch status inline where changed):**
+- 🔴 **P0-1 (`main` baseline) — 26 of 66 KT techniques (~39%) can never land a hit on `main`.** On `main` (`94045c7`), `ktLandable` = **40/66** (so 26 of 66 fail): those 26 KT techniques point to `animationType` values without an `ANIMATION_HIT_TIMING` entry (`getAnimationHitTiming` undefined → `isWithinHitWindow()` returns `false`), and **143 of 207** `AnimationType` values lack timing on `main` (`64` timed on `main`). *(Dec 18 probe on an earlier commit also measured `geon_heavenly_fist` 0% at 0.6 m and GAM/GAN/GON default basics whiffing on that Dec 18 `main`.)*
+  - ✅ **P0-1 hit-timing table fixed on branch (PR #2599)**: **193/207** ATs timed (`129` timed ATs added since `main`'s `64`), **66/66** KT techniques' `animationType` entries are defined and `isWithinHitWindow(at, peakTime)` is true for all 66 (`ktLandable` **66/66**), and canonical clips have a keyframe at exact `peakTime` (asserted in `AnimationRegistry.test.ts` and `fighterCostume.test.ts`).
+- ✅/🟠 **P0-2 & P0-3 branch note**: on branch (`2272039` handlers/hooks preserved and tested here), `useCombatActions` resolves damage on a timer at `hitWindow.peakTime` (not at button press; tested with fake timers in `useCombatActions.test.ts`, 53 tests) and AI dead-zone engagement closes and lands hits in `useAICombat.test.ts` (41 tests) — both measured on branch below their `main` descriptions.
+- 🔴 **P0-2 (`main` baseline — dead zone fixed on branch per tests; browser playtest ⛔) — AI engagement dead zone on `main`.** The decision tree attacks up to `optimalRange × 2.0` (legacy grid-cell math) while physical reach is 1.10–1.39 m. Real `AIDecisionTree` simulation: JEONGBO AI closed from 4 m → **stuck at 1.50 m with 151 attack attempts, 0 landable, 43 s elapsed, never approaching again**. Hacker additionally has a hard-coded 10 s observation phase. Players spawn 1.2–2.8 m apart — outside reach from frame one.
+- 🔴 **P0-3 (`main` baseline — scheduled-at-peak on branch handlers; visual feel ⛔) — Damage resolves before the animation reaches contact on `main`.** Both handlers pass a *synthetic* `peakTime` into `resolveAttack` at input time; the 0.55–0.8 s animation plays afterwards. Hits/knockback/flinch register before the limb extends — the core reason combat visually reads as broken. No hit-stop, no root motion, AI attack cadence (200–350 ms) shorter than clips (restarts mid-blend).
+- 🔴 **P0-4 — Limb-exposure/counter-attack AI integration is dead code.** `buildCombatContext()` never sets `counterOpportunity`; `AICounterAttackIntegration.ts` has 0 runtime importers; `LimbExposureSystem` only reachable through dead paths; `LimbExposureIndicator3D`/`GrapplingIndicator3D` never rendered. Its 132 tests exercise code the game never runs. **🔴 P0-4 remains OPEN on PR #2599 branch too (verified Dec 22: `buildCombatContext` still never sets `counterOpportunity`, limb-exposure indicators still unwired — deliberately untouched by this canonical animation work).**
 
-**✅ Genuine strengths (verified):** all quality gates green (tsc/eslint/11,829 tests/build); `src/systems` logic at 89.7% line coverage; complete and authentic data layer (70 vital points, 8 stances, 5 archetypes, 66 techniques, Korean terminology throughout); mature audio system; EndScreen fully implemented (8 test files, 103 tests); visual feedback components present and rendered.
+**✅ Genuine strengths (verified):** `main` baseline: all quality gates green (tsc/eslint/11,829 tests/build on Dec 18 `main`); `src/systems` logic at 89.7% line coverage on `main` (Dec 18 `main` coverage); complete and authentic data layer (70 vital points, 8 stances, 5 archetypes, 66 techniques, Korean terminology throughout); mature audio system; EndScreen fully implemented (8 test files, 103 tests); visual feedback components present and rendered.
 
 ### Vital Point System Expansion (100% Complete)
 - ✅ **70/70 vital points** — **verified**: `KOREAN_VITAL_POINTS.length === 70` asserted by `KoreanVitalPoints.test.ts`; 70 `severity` entries in `VitalPointsData.ts`
@@ -110,7 +126,7 @@ pie title Combat Realism Systems — Gameplay-Wired Status (14 tracked)
 - ✅ **7 categories** and **14 TCM meridians** mapped; **127 medical references** cited — asserted by test suite
 - ✅ Visual overlay controls with filtering — `VitalPointOverlayControlsHtml` rendered in Combat + Training screens
 - ✅ Documentation in `docs/vital-points/` — present
-- ⚠️ Caveat: 26 techniques have no hit timing (P0-1), so a large share of the 70-point targeting surface is unreachable in live combat
+- ⚠️ Caveat: `main` baseline: 26 of 66 KT techniques lacked timing (P0-1 on `main`); **branch**: all 66 KT techniques have timing and landable peak windows
 
 ### CombatScreen3D Refactoring (4.5/10)
 - ✅ **Body Part Health Display** — rendered via `CombatLeftHUD`/`CombatRightHUD` (`BodyPartHealthDisplay.tsx`)
@@ -152,15 +168,17 @@ Black Trigram's **combat realism systems** distinguish it from traditional fight
 
 **🔴 Why combat reads as broken — the hit pipeline as executed:**
 
+**Diagram below = `main` baseline flow (Dec 18). On branch PR #2599, handlers schedule `resolveAttack` at `hitWindow.peakTime` and 193/207 ATs (incl. all 66 KT types) have timing; P0-4 limb-exposure path is unaffected.**
+
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#e74c3c', 'primaryTextColor':'#fff', 'primaryBorderColor':'#c0392b', 'lineColor':'#e74c3c'}}}%%
 flowchart LR
     A["🎯 Input<br/>Space / AI decision"] --> B["⚔️ resolveAttack()<br/>synthetic peakTime"]
     B --> C["💥 Damage applied<br/>at input time"]
-    B --> D{"🎯 isWithinHitWindow?<br/>ANIMATION_HIT_TIMING"}
-    D -->|"✅ entry exists"| E["Hit can land"]
-    D -->|"❌ missing (143/207 types)"| F["🔴 Always whiff<br/>26/66 techniques"]
-    C --> G["🎬 Animation plays<br/>0.55–0.8 s AFTER damage"]
+    B --> D{"🎯 isWithinHitWindow?<br/>main baseline timing"}
+    D -->|"✅ entry exists (64/207 on main)"| E["Hit can land"]
+    D -->|"❌ missing on main (143/207)"| F["🔴 Always whiff on main<br/>26/66 KT on main"]
+    C --> G["🎬 Animation plays after damage<br/>(on main; branch: peak-timed)"]
     G --> H["😡 Hit reaction precedes<br/>the visual strike (P0-3)"]
     style F fill:#c0392b,color:#fff
     style H fill:#c0392b,color:#fff
@@ -208,7 +226,7 @@ flowchart LR
   - `VitalPointOverlayControlsHtml` - Filtering UI
 - **Features**: 70 points / 4 regions / 5 severities / 7 categories; real-time filtering; 14 meridians; 127 references
 - **Wiring**: `CombatSystem` uses `VitalPointSystem` (593 lines) for `processVitalPointHit` when `targetVitalPointId` is supplied; AI supplies it via `selectOptimalVitalPoint`
-- **⚠️ Caveat (P0-1)**: 26 techniques lack hit timing and can never reach the vital-point path at all
+- **⚠️ Caveat (P0-1 on `main` baseline)**: on `main` 26 of 66 KT techniques lack hit timing on their `animationType` and cannot reach a landing window; **on branch PR #2599 this is fixed for timing (`ktLandable` 66/66)**
 - **Test Coverage**: `KoreanVitalPoints.test.ts` asserts 70/70 uniqueness/severity/category distributions
 - **Related Issue**: Vital point expansion project
 
@@ -355,7 +373,7 @@ Full fix plan with owners/timing: [Priority Development Roadmap](#-priority-deve
 | Eight Stances (☰☱☲☳☴☵☶☷) | Lines 207-272 | ✅ All 8 Implemented | 100% | ✅ Complete |
 | Stance Transitions | Impl in TrigramSystem | ✅ Fully Functional | 95% | ✅ Complete |
 | Stance Matchups | TrigramCalculator | ✅ Used in `resolveAttack` (stanceEffectiveness) | 90% | ✅ Complete |
-| Base Techniques | 1 per stance | ✅ 6-7 per stance (51 + 15 Dark Ops = 66) — but 26 unlandable (P0-1) | 60% | 🔴 Critical |
+| Base Techniques | 1 per stance | ✅ 6-7 per stance (51 + 15 Dark Ops = 66) — main baseline: 26 of 66 unlandable; branch: 66/66 landable | 60% | 🔴 Critical |
 | **Vital Point System** |
 | Total Vital Points | 70 points required | ✅ 70 Implemented & test-verified | 100% | ✅ Complete |
 | Head/Neck Points | ~15 points | ✅ 12 Implemented | 80% | ✅ Complete |
@@ -373,7 +391,7 @@ Full fix plan with owners/timing: [Priority Development Roadmap](#-priority-deve
 | Body Response | Lines 292-298 | ⚠️ Hit reactions exist but **desynced from damage** (P0-3) | 40% | 🔴 Critical |
 | **Training Modes** |
 | Anatomical Study | Lines 317-323 | ⚠️ Vital point practice present (markers + overlay in training) | 60% | 🟡 High |
-| Martial Techniques | Lines 324-330 | ⚠️ Technique execution works; 26/66 techniques unlandable | 55% | 🔴 Critical |
+| Martial Techniques | Lines 324-330 | ⚠️ Technique execution works; main: 26/66 KT unlandable; branch: 66/66 landable (P0-1 timing fixed on branch) | 55% | 🔴 Critical |
 | Combat Training | Lines 331-337 | ⚠️ Single dummy mode (`TrainingDummy3D`) | 45% | 🟡 High |
 | Mental Cultivation | Lines 338-344 | ❌ Not Implemented | 0% | 🟠 Medium |
 | **Game Screens** |
@@ -410,7 +428,7 @@ Full fix plan with owners/timing: [Priority Development Roadmap](#-priority-deve
 - `src/components/screens/combat/hooks/useCombatActions.ts` (1,340 lines) — player/AI action handlers
 
 **What's Missing / Broken (Dec 2026 findings):**
-- 🔴 **Hit window table incomplete** — 143/207 `AnimationType` values lack timing; 26/66 techniques (incl. 3 stances' basic attacks) can never hit (P0-1)
+- 🟡 **Hit window table (`main` baseline incomplete)** — on `main` **143/207** `AnimationType` values lack timing and 26/66 KT lack a landable window (`40/66` landable); **on branch** 193/207 ATs are timed (`14` non-combat types untimed) and **66/66 KT** are landable (P0-1 timing gap closed on branch)
 - 🔴 **Damage decoupled from animation** — resolved at input time with synthetic `peakTime` (P0-3)
 - 🔴 **Blocking does not intercept damage** — `isBlocked` is hardcoded `false` in every `resolveAttack` return; `handleDefend` only toggles a flag + message for 1 s
 - ⚠️ Dead code with latent bug: `handleTechniqueExecute` (unused) contains pixel-era `distance < 150` check that is always true in metres
@@ -478,13 +496,13 @@ Files:
 - ✅ Advanced vulnerability calculations (meridian flow, time-of-day, stance) via `ENHANCED_ANATOMICAL_ZONES`
 
 **What's Missing:**
-- 🔴 **Reachability gap (P0-1)**: 26/66 techniques have no hit window → the targeting system can never be reached through those techniques (incl. GAM/GAN/GON basic attacks)
+- 🔴/🟢 **Reachability gap (P0-1 on `main`)**: on `main`, 26/66 KT techniques have no hit window for their `animationType` (`40/66` landable); on branch PR #2599 all **66/66** KT techniques' `animationType` has timing and is landable at peak (0% point-blank whiff rate caused by missing timing eliminated on branch; positional reach still applies)
 - ⚠️ Difficulty-based vital point availability — not implemented
 - ⚠️ Visual anatomical diagrams (SVG/PNG) — not present
 - ⚠️ In-game encyclopedia mode — not present
 
 **Priority Actions:**
-1. 🔴 Fix hit-timing table (P0-1) — otherwise 70-point depth is unreachable for ~39% of techniques
+1. 🟢 On branch PR #2599: hit-timing table expanded to 193/207 ATs and 66/66 KT landable (P0-1 timing item done on branch; action item remaining relevant to `main` until PR merges)
 2. 🟢 Difficulty-based filtering for training mode
 3. 🟢 SVG anatomical diagrams; in-game encyclopedia
 
@@ -516,7 +534,7 @@ Files:
 **Techniques Implemented (measured Dec 2026):**
 | Stance | Count | Examples | Hit-timing status |
 |--------|-------|----------|-------------------|
-| Geon | 7 | Heaven Strike (천둥벽력), + `geon_heavenly_fist` etc. | ⚠️ 5/7 unlandable (P0-1) |
+| Geon | 7 | Heaven Strike (천둥벽력), + `geon_heavenly_fist` etc. | main baseline: 5/7 unlandable; branch: 7/7 GEON KT landable |
 | Tae | 7 | Flowing Strikes (유수연타) | ⚠️ 1/7 unlandable |
 | Li | 6 | Flame Spear (화염지창) | ✅ all landable |
 | Jin | 6 | Lightning Flash (벽력일섬) | ⚠️ 2/6 unlandable |
@@ -525,7 +543,7 @@ Files:
 | Gan | 6 | Rock Defense (반석방어) | 🔴 **basic attack unlandable** (no timing) + defensive technique listed first |
 | Gon | 6 | Earth Embrace (대지포옹) | 🔴 **basic attack unlandable** (no timing) |
 | Dark Ops (Amsalja) | 15 | nerve/choke/lock techniques | ⚠️ several unlandable |
-| **Total** | **66** | | **26 (39%) can never hit** |
+| **Total** | **66** | | **main baseline: 26 (39%) cannot hit on main; branch: 0 missing-timing fails (66/66 landable)** |
 
 **What's Missing:**
 - 🔴 P0-1 hit-timing coverage (see above)
@@ -554,7 +572,7 @@ All 5 archetypes from game-design.md fully implemented with complete data (**ver
 - **Techniques**: 관절기법 (Joint Techniques), 급소타격 (Vital Point Strikes), 제압술 (Submission)
 - **Bonuses**: Damage resistance +20%, Joint techniques +50%, Military discipline +30%
 - **AI**: `AGGRESSIVE_STRIKER` personality (optimalRange 0.4 m) — **closes and fights correctly** (probe: approach 97% at 1.0 m, attacks at 0.8 m)
-- **Status**: Fully implemented; ⚠️ 5/7 GEON techniques unlandable (P0-1)
+- **Status**: Fully implemented; `main` baseline had 5/7 GEON techniques unlandable (P0-1 on `main`); on branch all 66 KT techniques (incl. all 7 GEON) are landable
 
 #### 2. 암살자 (Amsalja) - Shadow Assassin ✅
 - **Philosophy**: Efficiency through invisibility, one perfect strike
@@ -654,7 +672,7 @@ All 5 archetypes from game-design.md fully implemented with complete data (**ver
 - 🔴 AI dead zone — JEONGBO/HACKER opponents stall out of reach (P0-2)
 - 🔴 Damage resolves before animation contact (P0-3)
 - 🔴 Limb-exposure/counter integration never populated (P0-4)
-- 🔴 26/66 techniques whiff always (P0-1)
+- 🔴 On `main` baseline: 26/66 KT techniques can never land due to missing timing (P0-1 on `main`); **on branch**: 66/66 KT landable at `peakTime` (P0-1 timing cause fixed)
 - ⚠️ Two keydown listeners both process stance keys 1–8; **F key conflict** (technique slot 5 vs laterality switch)
 - ⚠️ God-component: 2,875 lines owning rounds, AI, animation, input, HUD, camera, audio, difficulty
 
@@ -664,7 +682,7 @@ All 5 archetypes from game-design.md fully implemented with complete data (**ver
 - No automated test drives a full round, an AI engagement, or a hit/animation sequence
 
 **Priority Actions:**
-1. 🔴 Fix P0-1…P0-4 (see roadmap)
+1. 🟡 On branch: P0-1 hit-timing fixed (`66/66` KT landable) and P0-2/P0-3 handler tests green; **P0-4 still 🔴 OPEN** (see roadmap)
 2. 🔴 Add behavioural integration tests (simulated round: AI closes, hits land, health drops)
 3. 🟡 Extract round controller / AI wiring / animation controller from the god component
 4. 🟡 Resolve key conflicts (F, duplicate 1–8 handlers); align CONTROLS.md with reality
@@ -769,9 +787,11 @@ All 5 archetypes from game-design.md fully implemented with complete data (**ver
 
 ## 🦴 Skeletal Animation System – **4.5/10** 🔴 Weak Content
 
+> **Score label (Dec 22, 2026)**: `4.5/10` is the **`main` baseline** rating (Dec 18 audit, kept as the `main` score so history and TOC anchor stay consistent). On PR #2599 branch, skeletal *content and timing* are substantially reworked with canonical IK clips — **Skeletal Animation is NOT claimed complete** (see the **Branch Update (PR #2599) — Canonical IK Combat & Technique Clips (Dec 22, 2026)** subsection below).
+
 ### Executive Summary
 
-The **Black Trigram Skeletal Animation System** provides a complete engine layer — a 28-bone rig, 370 registered clips, state machine, hand poses, IK, hit-timing hooks — with strong unit coverage (**92.3% lines** in `src/systems/animation/`). The system rates **4.5/10 overall**: the *engine* is sound (~7/10) but the *content* is sparse and the *gameplay integration* is broken (P0-1/P0-3) — asset counts alone do not make animation feel right.
+The **Black Trigram Skeletal Animation System** provides a complete engine layer — a 28-bone rig, 370 skeletal clips in `ALL_ANIMATIONS` on `main` (`482` on branch), state machine, hand poses, IK, hit-timing hooks — with strong unit coverage (**92.3% lines** in `src/systems/animation/` on `main` (`main` coverage)). `main` baseline rated it **4.5/10** (branch adds canonical IK content & timing — not re-scored as complete): the *engine* is sound (~7/10) but the *content* is sparse and the *gameplay integration* is broken (P0-1/P0-3) — asset counts alone do not make animation feel right.
 
 **Verified Dec 18, 2026 (measured):**
 - ✅ **Full 28-bone hierarchy** — `SkeletalPlayer3D.tsx` + `useSkeletalAnimation.ts` (verified)
@@ -785,15 +805,67 @@ The **Black Trigram Skeletal Animation System** provides a complete engine layer
 - ✅ Documentation: `src/systems/animation/README.md` describes the full architecture
 
 **What's Weak / Broken (measured):**
-- 🔴 **Hit-window table incomplete (P0-1)**: `Partial<Record<AnimationType, HitWindow>>` — **143/207 enum values lack entries**; `isWithinHitWindow` returns `false` → **26/66 techniques (incl. 3 stances' basic attacks) always whiff**
-- 🔴 **Damage fires before animation contact (P0-3)**: handlers pass synthetic `peakTime` at input time; knockback/flinch precede the visual hit
-- 🔴 **AI cadence 200–350 ms vs clips 0.55–0.8 s** → attack animations restart mid-blend
+- ✅/🔴 **Hit-window table status** (`main` baseline 🔴, **branch** ✅ for combat): on `main` `ANIMATION_HIT_TIMING` lacks **143/207** AT values (`64` timed) and 26/66 KT techniques' `animationType` has no timing (`40/66` KT landable); **on branch** `ANIMATION_HIT_TIMING` has **193/207** entries (only the 14 `NON_COMBAT_ANIMATION_TYPES` untimed) and **66/66** KT techniques are landable at `peakTime`
+- 🔴/🟢 **Damage timing (P0-3 on `main`; scheduled at peak on branch handlers)**: on `main` damage fired at input time with synthetic `peakTime`; on branch `useCombatActions` handlers (`handleAttack`, `handleAIAttack`, `handleAITechnique`) schedule `resolveAttack` once at `hitWindow.peakTime` and `CombatScreen3D` transitions to the matching canonical clip whose peak keyframe is at that time (unit-tested on branch; browser visual confirmation ⛔ not run)
+- ⚠️ **AI cadence vs clips** (`main` issue; mitigated on branch timing hooks, full cadence tuning ⛔ unverified visually) — original `main` finding: AI cadence 200–350 ms vs clips 0.55–0.8 s caused mid-blend restarts; on branch clips use per-technique `clip.duration` and `playbackKey` restarts, but browser visual smoothness remains ⛔ unverified
 - ⚠️ **Sparse keyframes**: measured in builder catalog — jab **4 keyframes/0.55 s**, walk **5 keyframes/0.8 s**, stance idle **7 keyframes/2.4 s played at 0.5× speed** (4.8 s effective). Motion between authored Euler poses is engine-interpolated, not authored.
-- ⚠️ **No root motion**: characters stay in place (translation handled by gameplay code) — charges/retreats read as sliding
-- ⚠️ **Hand-authored Euler pose data** for most actions; 33-builder base catalog vs 370 registered IDs (many IDs map to synthesized/placeholder clips — exact fallback behaviour ⛔ partially traced)
+- ⚠️ **No root motion**: characters stay in place (translation handled by gameplay code) — charges/retreats read as sliding — **still true on branch** (no root-motion translation authored on branch canonical clips either)
+- ⚠️ **Pose data** (`main` vs branch) — `main` baseline: hand-authored Euler poses, 33-builder base catalog vs 370 `ALL_ANIMATIONS` IDs; **branch**: 193 timed AT clips + 87 technique-ID clips generated by canonical IK pose solver in `SkeletonRig.ts`/`StanceAttackAnimations.ts` (still procedurally posed keyframes rather than mocap, and many non-combat legacy clips unchanged)
 - ⚠️ `AnimationHitTiming.ts` file itself has **no dedicated test file** (coverage 89.7% via indirect imports)
 
-### Animation Implementation Files (measured)
+### Branch Update (PR #2599) — Canonical IK Combat & Technique Clips (Dec 22, 2026)
+
+Everything in this subsection was measured on **Dec 22, 2026** by executing scripts (`tsx`) and unit tests (`vitest`) against `main` (`94045c7`, in a detached worktree) and branch `arena/d03f243c-blacktrigram`.
+
+#### Measured `main` vs branch comparison
+
+| Metric | `main` (`94045c7` baseline) | Branch (`arena/d03f243c-blacktrigram`, PR #2599) |
+|--------|------------------------------|-----------------------------------------------|
+| `AnimationType` enum values | 207 | 207 |
+| Timed ATs (`getAnimationHitTiming(at)` defined) | **64/207** (**143** lack timing on `main`) | **193/207** (the 14 untimed are `NON_COMBAT_ANIMATION_TYPES` — step/dash/walk/duck/lean/pivot/recovery/idle/stance locomotion-guard types — all 14 still present in `ANIMATION_REGISTRY` and `getAnimationByType`) |
+| `ktLandable` (`getAnimationHitTiming(t.animationType)` defined and `isWithinHitWindow(at, peakTime)` true for all 66 `KoreanTechniquesSystem` techniques) | **40/66** (`26/66` KT lack timing on `animationType`) | **66/66** (`0/66` missing timing; every KT clip also has an exact keyframe at that peak time) |
+| `ALL_ANIMATIONS.size` (skeletal clip map, not audio IDs) | 370 | **482** |
+| `ANIMATION_REGISTRY.size` | 182 | **207** (all 207 `AnimationType` keys present) |
+| `ANIMATION_ID_REGISTRY.size` | 60 | **99** |
+| `getAnimationByType(at)` canonical properties (`name === String(at)`, `loop === false`, `duration === lastKf.time`, exact keyframe at `peakTime`, `validateRecoveryPhase` valid) for all 193 timed ATs | Not canonical on `main` (e.g. `getAnimationByType(JAB)` on `main` has 9 keyframes / 0.75 s, and `getAnimation("jab")` on `main` is a separate 4 kf / 0.55 s clip) | **193/193 pass all six checks** on branch; `getAnimation("jab")` also resolves the canonical 5-keyframe JAB (`0.35` s) |
+| Own-name technique lookup `getAnimation(t.id)?.name === t.id` for the 66 KT IDs | 62/66 | **66/66** (`getAnimation(t.id) === getAnimationById(t.id)`) |
+| Canonical technique-ID clips (`CANONICAL_TECHNIQUE_IDS` = 87 IDs: 66 KT map keys + 21 `TECHNIQUE_TO_ANIMATION_TYPE` keys) | Set not exported on `main` | **87/87** have `getAnimation(id) === getAnimationById(id)`, `name === id`, `loop === false`, `duration === lastKf.time`, exact kf at mapped AT `peakTime`, valid `validateRecoveryPhase`, and **distinct** clip reference from `getAnimationByType` |
+| Canonical AT clips exported in `CANONICAL_COMBAT_ANIMATIONS` | Not exported on `main` | **193** clips (all 193 timed ATs) |
+| `AnimationHitTiming.ts` size | 970 lines | 1,747 lines (timing table expanded to 193 AT entries) |
+| `SkeletonRig.ts` size | 1,260 lines | 1,737 lines (two-bone IK helpers + canonical pose/keyframe builder added in existing file) |
+
+**25 overlap strings — which lookup returns which clip:**
+- 25 technique IDs have string values identical to 25 timed `AnimationType` values.
+- `ANIMATION_REGISTRY.get(at)` and `getAnimationByType(at)` return the **AT clip** (`.name === String(at)`, peak at that AT's `hitWindow.peakTime`).
+- `getAnimation(id)` and `getAnimationById(id)` return the **technique-ID clip** (`.name === id`, peak at `getAnimationTypeForTechnique(id)`'s `hitWindow.peakTime`). This is also why `getAnimation("jab")` (`"jab"` is not one of the overlap tech IDs) returns canonical JAB, whereas the 4 overlap IDs whose AT peak differs from their mapped AT peak (`geon_heaven_strike`, `gon_ankle_pick`, `gon_body_lock_takedown`, `gon_ssireum_throw`) intentionally have different peaks on `getAnimationByType(at)` vs `getAnimation(id)`.
+
+#### How canonical clips are built and why peaks align with damage
+- `StanceAttackAnimations.ts` (existing file extended, bottom canonical block) exports `CANONICAL_COMBAT_ANIMATIONS` (193 AT clips) and `CANONICAL_TECHNIQUE_ID_ANIMATIONS` (87 technique-ID clips). Clips are non-looping and use **5 keyframes** at strictly increasing times: `0` (guard), `windup`, exact `peakTime` (`hitWindow.peakTime` of the governing AT), `recoverMid`, and `duration` (neutral recovery). `validateRecoveryPhase` passes for all 193 AT clips and all 87 technique-ID clips (`recoveryDuration` 150–250 ms window, last keyframe neutral rotations, no foot `bonePositions`).
+- Named recovery pins preserved and asserted: `CROSS` recovery ≈ **220 ms**, `ELBOW_STRIKE` ≈ **160 ms**, `KNEE_STRIKE` ≈ **190 ms**, `JAB` **200 ms** (`160 < jab < cross` ordering holds), alongside all existing pins in `AnimationRegistry.integration.test.ts` (29/29 pass).
+- Peak alignment with handlers: on branch `useCombatActions` calls `scheduleStrikeAtPeak(peakTime, ...)` using `hitWindow.peakTime` of `animationType` for `handleAttack`/`handleAIAttack` (default `JAB`) and `handleAITechnique` (`animationType ?? SPINNING_HOOK`). `CombatScreen3D`'s `getCombatAttackVisual` resolves `CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id)` whose peak keyframe matches that handler peak (`66/66` KT techniques match `k.animationType ?? JAB` peak, and all `82` distinct UI techniques match `convertTechniqueToKorean`'s `mappedAnimationType` peak).
+
+#### Biomechanics verified with real costume FK (not just Euler checks)
+Tested in `src/components/shared/three/models/__tests__/fighterCostume.test.ts` (5/5 tests pass) using `createScaledHumanoidRig` + `createFighterCostume` + `SkeletalPosePlayback` (`prepareSkeletalPose` + `apply`) + `updateFighterCostume` + `getBootSupportHeight` across **all 5 `PlayerArchetype` values** (`musa`, `amsalja`, `hacker`, `jeongbo_yowon`, `jojik_pokryeokbae`), with `dispose()` in `finally`:
+- **Support boot soles** (`[-0.03, 0.01]` m range) verified on **all 280 canonical clips (193 AT + 87 tech)**: at guard (`t = 0`) both soles are inside the band on all 5 archetypes, and at the peak keyframe support soles (`foot_L` for one-legged kick/knee families — support is left leg in `canonicalIsOneLegged` families, kicking foot is right — both soles otherwise) stay in `[-0.03, 0.01]` m on all 5 archetypes. (Runtime `SkeletalPlayer3D` ground correction is lift-only `max(0, -sole)`, so positive float matters — and measured positive float stays ≤ 0.01 m.)
+- **Elbow strikes (10 canonical elbow-family clips)** at peak on all 5 archetypes: `elbow_R` is horizontal (level with `shoulder_R` within `0.05` m; measured max `|elbow_R.y − shoulder_R.y|` ≈ `0.028` m), strikes forward along `+Z` (`elbow_R.z > 0.5` m, measured min `≈ 0.65` m), and `elbow_R` is **ahead of `hand_R`** (`elbow_R.z − hand_R.z > 0.2` m; measured min `≈ 0.386` m).
+- **Keyframe biomechanics pins** in `AnimationRegistry.test.ts` (93/93 pass): non-linear kicks (name contains `kick`/`chagi`, excluding the 7 explicit linear kick keys) max `|pelvis.y| >= 0.5` (26/26 clips in `ALL_ANIMATIONS` checked); 4 roundhouse keys (`roundhouse_kick`, `geon_roundhouse`, `spinning_heel_kick`, `spinning_back_kick`) pivot with `|FOOT_L.rotation.y| >= 1.0`; all 19 kick types keep guard (`shoulder` `|x| > 0.2` & `elbow` `|z| > 0.5`); punch guard `slice(1, -1)` `shoulder_L.x < -0.3 || shoulder_R.x < -0.3` holds on 55/55 punch-family timed ATs (and `>50%` of punch/jab/cross/strike named `ALL_ANIMATIONS` keys).
+
+#### Gameplay wiring (`CombatScreen3D` → `Player3DWithTransitions` → `SkeletalPlayer3D` → `useSkeletalAnimation`)
+- `CombatScreen3D` calls `getCombatAttackVisual` which uses `CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id)` first (`animationName = clip.name`, `duration = clip.duration`).
+- P1 hotkey techniques (`Q`/`E` via `useTechniqueSelection` `onTechniqueExecute` → `handleAttack`) and Spacebar basic attack (`handleAttackWithFeedback`) set `player1AttackAnimation`, `player1TechniqueId` (technique ID in `techniqueId` state), `player1PlaybackKey` (+1), `player1AttackDuration` (via `getAttackPresentation` → `getAnimation(id).duration === clip.duration` for all 87 IDs), and call `player1Animation.transitionToAttack(clip.duration)`.
+- AI `attack`/`counter` and `technique`/`combo` (when special costs are affordable; JAB fallback when `specialRuns` is false or `selectedTechnique` undefined) set `player2AttackAnimation`, `player2TechniqueId`, `player2AttackDuration = visual.duration`, bump `player2PlaybackKey`, and call `player2Animation.transitionToAttack(visual.duration)`.
+- `Player3DWithTransitions` passes `attackAnimation` and `playbackKey` (via `...playerProps`) into `SkeletalPlayer3D` → `useSkeletalAnimation`, which for `attack`/`technique_execute`/`counter` selects `getAnimation(attackAnimation)` (the canonical technique-ID clip) and rebuilds its playback `session` (resetting `animTimeRef.current = 0`) whenever `clip`/`name`/`playbackKey` changes — so changing `playbackKey` restarts even the same clip.
+- Verified in `CombatScreen3D.test.tsx` (20/20 pass — 18 pre-existing tests unchanged and still green, plus 2 new tests driving real keydown events for P1 `Q`/`E`/Spacebar and captured AI `onExecuteAction` for `attack`/`counter`/`technique`/`combo`).
+
+#### What is still limited on branch (not claimed complete)
+- **Skeletal Animation overall is still not a "complete" 10/10 system.** Canonical clips are procedural two-bone IK + authored pelvis/torso keys sampled at 5 keyframes — smoother IK reach and consistent peak timing, but **visual art quality and feel are not visually verified** (no browser/WebGL playtest in this environment — **⛔ Unverified**).
+- **No root motion**: `bonePositions` on canonical keyframes only translate `PELVIS` (and canonical clips do not author world root travel on `FOOT_L`/`FOOT_R` — `bonePositions` never pin feet positions). Character forward travel is still handled by gameplay movement code (`useCombatAttackMovement` etc.).
+- **14 non-combat `AnimationType`s stay untimed on purpose** (`walk`, `idle`, `stance`, steps, duck, lean, pivot, recovery); they remain in `ANIMATION_REGISTRY` and `getAnimationByType` (locomotion/idle clips preserved; `walk_geon` still `=== GEON_WALK_ANIMATION`, `stance_geon.loop === true`).
+- **Coverage numbers `92.3%` (animation), `72.56%`/`64.71%` (overall), `41.46%` (`CombatScreen3D.tsx`) are `main` baseline coverage from Dec 18** — `vitest --coverage` was **not** re-run on branch.
+- **Blocking interception (`isBlocked: false` in `CombatSystem.ts`) is unchanged**, hit-stop is not added, and **P0-4 limb-exposure/counter integration remains 🔴 OPEN** (`counterOpportunity` never set in `buildCombatContext`).
+- **Tests were folded into pre-existing test files only** (zero net added files vs `main`): `AnimationRegistry.test.ts`, `fighterCostume.test.ts`, `CombatScreen3D.test.tsx`, `useCombatActions.test.ts` (folded `costs` tests, 53 total tests pass), `useAICombat.test.ts` (folded `engagement` tests, 41 total tests pass). The 4 standalone source files added in `2272039` were removed and their content lives in existing catalog/core/data files.
+
+### Animation Implementation Files (measured on `main` baseline unless noted)
 ```
 src/systems/animation/           — 84 non-test files (177 with tests)
 ├── README.md                    — architecture docs
@@ -836,14 +908,14 @@ graph TB
     style LegR fill:#f39c12,color:#fff
 ```
 
-### Current Animation State (measured)
+### Current Animation State (measured `main` baseline table — branch cells added inline in Technique/Hit Timing/Coverage rows)
 
 | Feature | Engine (verified) | Content/Integration (measured) | Rating |
 |---------|-----------------------------|-------------------------------|--------|
 | Bone Hierarchy | 28 bones full body ✓ | Rig complete, pose data hand-authored | 🟢 7/10 |
 | Stance Transitions | state machine with crossfade ✓ | Idle poses 7kf/4.8 s effective; transitions OK | 🟢 6/10 |
-| Technique Animations | builders + registry ✓ | Jab 4kf/0.55s; many types fall back; hit windows missing for 143 types | 🔴 3/10 |
-| Hit Timing | `isWithinHitWindow` ✓ | **26/66 techniques can never land; damage desynced (P0-1/3)** | 🔴 2/10 |
+| Technique Animations | builders + registry ✓ | `main` baseline: jab 4kf/0.55s (`getAnimation("jab")`), hit windows missing for 143 types. **Branch**: 193 canonical 5kf AT clips + 87 tech-ID clips all with kf at `peakTime` | `main` 3/10 |
+| Hit Timing | `isWithinHitWindow` ✓ | `main` baseline: 26/66 KT unlandable, damage at input time. **Branch**: 66/66 KT landable, `resolveAttack` scheduled at `peakTime` in handlers | `main` 2/10 |
 | Walk/Run | builder ✓ (5kf/0.8s) | No root motion — sliding | 🟡 4/10 |
 | Defend/Block | builders ✓ | Blocking doesn't intercept damage (hardcoded `isBlocked=false`) | 🔴 3/10 |
 | Combo Chaining | crossfade engine ✓ | AI cadence restarts clips mid-blend | 🟡 4/10 |
@@ -853,7 +925,7 @@ graph TB
 | Hand Poses | 7 presets ✓ | Applied on action completion | 🟢 7/10 |
 | IK | foot IK, look-at present in rig | Effectiveness ⛔ not measured | 🟡 5/10 |
 | Crossfade | 90 ms blend ✓ | Works; defeated by mid-blend restarts | 🟢 6/10 |
-| Test Coverage | **92.3% lines** in animation system | Builder unit tests strong (MartialArtsAnimationBuilder 99.55%) | 🟢 8/10 |
+| Test Coverage (`main` baseline) | **92.3% lines** on `main` (not re-run with `--coverage` on branch) | Builder unit tests strong on `main` (`main` coverage); branch full `vitest run` green (see Testing section) | `main` 8/10 |
 | **Overall** | **Engine ~7/10** | **Content+integration ~3/10** | **4.5/10** |
 
 ### Hand Pose System (7 Poses)
@@ -888,7 +960,7 @@ graph TB
 ### Integration & Performance
 
 - **Wired into**: CombatScreen3D (via `SkeletalPlayer3D`), TrainingScreen3D (shared rig), `AnimationUpdater`
-- **Clip selection**: `useSkeletalAnimation` picks clips from 370 registered IDs with fallbacks (grapple/ground chains included)
+- **Clip selection**: `useSkeletalAnimation` picks clips via `getAnimation(name)` (backed by `ALL_ANIMATIONS` + `ANIMATION_ID_REGISTRY` — `370` entries in `ALL_ANIMATIONS` on `main` vs `482` on branch, with the 87 canonical tech IDs resolving to their own clips on branch) with fallbacks (grapple/ground chains included)
 - ⛔ **Performance claims NOT re-measured** (no browser): 60fps with 40+ characters, 95% GPU utilization
 - ⚠️ Clip sparsity + mid-blend AI restarts dominate perceived quality more than raw performance
 
@@ -898,11 +970,11 @@ graph TB
 - ✅ Hit-reaction variety (flinch/knockback/knockdown/fall + consciousness-linked falls)
 - ✅ Ground recovery system with 3 get-up options (quick/roll/defensive — keyed in `useKeyboardControls`)
 - ✅ Hand pose system (7 presets) applied correctly
-- ✅ 92.3% line coverage — the best-tested major subsystem
+- ✅ `92.3%` line coverage on `main` (Dec 18 `main` coverage — best-tested major subsystem on `main`; branch coverage % not re-measured, branch `vitest` 0 failures verified)
 
 ### What Needs Improvement
-1. 🔴 **Hit-window coverage for all 66 techniques + all common AnimationTypes** with a CI completeness test (P0-1)
-2. 🔴 **Move damage resolution to animation hit frames**; add hit-stop (P0-3)
+1. ✅ **On branch**: hit-window coverage added for all 66 KT techniques (`66/66` landable) and all combat ATs (`193/207` timed; 14 non-combat locomotion ATs intentionally untimed) with tests in `AnimationRegistry.test.ts` (do this on `main` by merging PR #2599)
+2. 🟢 **On branch handlers**: damage resolves on `setTimeout` at `hitWindow.peakTime` (`scheduleStrikeAtPeak`) — still needed beyond branch: verify browser sync visually (`⛔`) and decide on hit-stop; blocking interception still `isBlocked: false`
 3. 🔴 **Lengthen/repair clip content**: more keyframes per action, match AI cadence to clip length
 4. 🟡 Add root motion for charges/retreats; enrich walk (5kf is too sparse)
 5. 🟡 Fix blocking so it intercepts damage (currently cosmetic)
@@ -910,7 +982,7 @@ graph TB
 
 ### Performance Notes
 - ⛔ **60fps with 40+ characters / 95% GPU utilization** claims **not re-measured** (no browser in sandbox)
-- ⚠️ Clip count grew (33 builders → 370 registered IDs); lazy registries mitigate load — startup effect ⛔ unverified
+- ⚠️ Clip count grew (33 builders → 370 `ALL_ANIMATIONS` IDs on `main` (`482` on branch)); lazy registries mitigate load — startup effect ⛔ unverified
 - ✅ `AnimationQuality` adaptive system exists to scale with FPS
 
 ---
@@ -967,15 +1039,17 @@ src/audio/ (10 files)
 
 ## 🧪 Testing & Quality Metrics
 
-**Re-measured Dec 18, 2026 — executed, not estimated.**
+> **Coverage label (important)**: Every coverage percentage in this section (**`72.56%` lines / `64.71%` branches** overall, **`92.3%`** animation, **`40.4%`/`41.46%`** `CombatScreen3D`, subsystem percentages, etc.) is **`main` coverage** measured on Dec 18, 2026 — **not branch coverage**. `vitest run --coverage` was **not** re-run on PR #2599 branch for this update. Unit-test counts below are labeled by commit (`main` Dec 18 baseline vs `main` `94045c7` / branch measured Dec 22).
+
+**Baseline table below: measured Dec 18, 2026 on `main` (executed, not estimated — its `11,829` / `22` counts are reproduced verbatim by our Dec 22 `main` `94045c7` re-run).** Branch `npx vitest run --no-color` on Dec 22 (`arena/d03f243c-blacktrigram`) executed **457 test files: 457 passed, 11,860 tests passed, 0 failed, 22 skipped** (exit 0). `main` at `94045c7` re-run on Dec 22 with the equivalent command (`vitest run --no-color`) also gave **457 files passed (457), 11,829 passed, 22 skipped, 0 failed** (exit 0) — so branch is strictly additive on tests (`+31` passing, `+0` failing, `+0` files).
 
 ### Quality Gates (all executed)
 | Gate | Command | Result | Threshold |
 |------|---------|--------|-----------|
 | **TypeScript** | `tsc -b` | ✅ **0 errors** (exit 0) | 0 errors |
 | **ESLint** | `eslint .` | ✅ **0 errors, 3 warnings** | 0 errors, 5 warnings |
-| **Unit Tests** | `vitest run` | ✅ **11,829 passed / 0 failed / 22 skipped** (457 files, 9m21s) | ✅ |
-| **Coverage** | `vitest run --coverage` | ⚠️ **72.56% lines / 64.71% branches** | ❌ Below 75% goal |
+| **Unit Tests** | `vitest run` | `main` Dec 18 baseline: 11,829 passed / 0 failed / 22 skipped (457 files). **Dec 22 measured `main` (`94045c7`): 457 files passed, 11,829 passed / 0 failed / 22 skipped**; **Dec 22 branch: 457 files passed, 11,860 passed / 0 failed / 22 skipped (+31 vs `main`)** | ✅ both green |
+| **Coverage** | `vitest run --coverage` | ⚠️ **72.56% lines / 64.71% branches (`main` coverage — branch not re-measured)** | ❌ Below 75% goal |
 | **Build** | `npm run build` | ✅ succeeds (tsc 5.44s + vite 1.68s) | ✅ |
 | **npm ci** | `npm ci` | ❌ **FAILS** (lockfile missing typescript@5.9.3) | Should pass |
 | **npm audit** | `npm audit --audit-level=high` | ⚠️ 0 production / **16 dev-only** vulns (1 low, 11 moderate, 4 high) | Prod clean ✓ |
@@ -985,16 +1059,16 @@ src/audio/ (10 files)
 
 *Note: the `npm ci` failure is environment-relevant — CI machines that rely on it will fail.*
 
-### Test Statistics (measured)
+### Test Statistics (measured on `main` Dec 18 unless noted branch)
 - **Test files**: 457 (in `src/**`), **458** incl. root `src/types.test.ts`
-- **Total assertions**: 11,829 passing test cases; 22 skipped (audio/e2e-dependent)
+- **Total test cases**: Dec 18 `main` baseline 11,829 passing / 22 skipped — **Dec 22 `main` (`94045c7`)**: 11,829 passing / 22 skipped (457 files) — **Dec 22 branch**: 11,860 passing / 22 skipped (457 files). **Where the +31 tests live** (all in pre-existing files): `AnimationRegistry.test.ts` `85 → 93` (+8), `fighterCostume.test.ts` `3 → 5` (+2), `CombatScreen3D.test.tsx` `18 → 20` (+2), `useCombatActions.test.ts` `main` `44 → 53` (+9: the 4 peak-timing tests `2272039` added to this existing file plus the 5 folded `costs` tests), and `useAICombat.test.ts` `main` `31 → 41` (+10 folded `engagement` tests). **Fold conservation**: on `2272039`, `useCombatActions.test.ts` had 48 tests + separate `useCombatActions.costs.test.ts` had 5 tests = 53, and folded file passes with 53; `useAICombat.test.ts` had 31 + `useAICombat.engagement.test.ts` (8 `it.each` stance cases + 2 cases = 10 runtime tests) = 41, and folded file passes with 41. All standalone test files added by `2272039` and scratch files were removed.
 
-### Overall Test Coverage: **72.56% lines / 64.71% branches** ⚠️ (Measured December 2026)
+### Overall Test Coverage (`main` baseline): **72.56% lines / 64.71% branches** ⚠️ (`main` coverage measured Dec 18, 2026 — branch coverage not re-run)
 ### System-Specific Coverage
 
 | System | Line Coverage | Branch Coverage | Assessment |
 |--------|--------------|-----------------|------------|
-| **Total (all src)** | **72.56%** | **64.71%** | ⚠️ Below 75% goal |
+| **`main` Total (all src — `main` baseline)** | **72.56%** (`main`) | **64.71%** (`main`) | ⚠️ Below 75% goal (`main` coverage) |
 | `src/systems/**` | **89.7%** | 81.1% | ✅ **Strong** |
 | `src/systems/animation/` | **92.3%** | 84.5% | ✅ **Strong** |
 | `src/systems/ai/` | 85.5% | 75.3% | ✅ **Strong** |
@@ -1024,7 +1098,7 @@ src/audio/ (10 files)
 ```mermaid
 %%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#27ae60', 'secondaryColor':'#f39c12', 'tertiaryColor':'#e74c3c'}}}%%
 graph LR
-    A["📊 Overall Coverage<br/>72.56% lines / 64.71% branches"] --> B["🟢 Excellent ≥85%"]
+    A["📊 Overall Coverage on main<br/>72.56% main lines / 64.71% main branches"] --> B["🟢 Excellent ≥85%"]
     A --> C["🟡 Good 60–85%"]
     A --> D["🔴 Needs Work <60%"]
     B --> B1["Types 97.1%"]
@@ -1042,7 +1116,7 @@ graph LR
     style D fill:#e74c3c,color:#fff
 ```
 
-**Committed vs fresh coverage**: `docs/coverage/coverage-summary.json` (72.93% lines / 65.02% branches) ≈ fresh run (72.56% / 64.71%) — **repo coverage reports are current** ✓.
+**Committed vs fresh coverage (`main` Dec 18)**: `docs/coverage/coverage-summary.json` (72.93% lines / 65.02% branches) ≈ fresh `main` run (72.56% / 64.71%) on Dec 18 `main` — historical note on `main`; branch percentages **not** recomputed here.
 
 ### Test Quality Indicators
 
@@ -1392,7 +1466,7 @@ src/
 - ✅ **TypeScript**: 0 errors (`tsc -b`)
 - ✅ **ESLint**: 0 errors, 3 warnings
 - ✅ **Vitest**: 11,829 passing / 0 failing / 22 skipped
-- ⚠️ **Coverage**: 72.56% (goal 75%) — screens 40–88%
+- ⚠️ **Coverage (`main` baseline)**: 72.56% (`main` coverage, goal 75%) — screens 40–88% (`main` coverage; branch coverage not re-run)
 - ⚠️ **Large files**: 8 files >1,400 lines; CombatScreen3D 2,875 (growing)
 
 ---
@@ -1416,7 +1490,7 @@ gantt
     title P0 Fix Plan (Dec 2026 assessment)
     dateFormat YYYY-MM-DD
     section P0 Gameplay
-    P0-1 Hit-timing completeness (66 techniques) :crit, a1, 2026-12-19, 3d
+    P0-1 Hit-timing done on branch PR #2599 (was main gap) :crit, a1, 2026-12-19, 3d
     P0-2 AI range/engagement rework (DecisionTree+personalities) :crit, a2, 2026-12-19, 4d
     P0-3 Damage-on-animation-hit + hit-stop :crit, a3, 2026-12-22, 4d
     P0-4 Wire-or-delete limb exposure/counters :crit, a4, 2026-12-26, 2d
@@ -1427,7 +1501,7 @@ gantt
 
 ### 🔴 Critical Path (v1.0 Blockers)
 
-1. 🔴 **P0-1**: Fill `ANIMATION_HIT_TIMING` for all 66 techniques + common AnimationTypes; add completeness gate test — unblocks 39% of techniques incl. 3 stances' basic attacks
+1. ✅ **P0-1 timing coverage — done on branch PR #2599** (was 🔴 on `main`): `ANIMATION_HIT_TIMING` now covers all 66 KT techniques (`66/66` landable) and 193/207 ATs (all combat ATs; 14 non-combat locomotion types untimed), with completeness pins in `AnimationRegistry.test.ts`. Merging this PR delivers it to `main`.
 2. 🔴 **P0-2**: Express DecisionTree ranges in metres; remove/shorten Hacker 10 s observation; force approach when `gap > reach` — unblocks JEONGBO/HACKER opponents
 3. 🔴 **P0-3**: Resolve damage on animation hit-frames; add hit-stop; align AI cooldowns (200–350 ms) with clip lengths (0.55–0.8 s)
 4. 🔴 **P0-4**: Set `counterOpportunity` in `buildCombatContext` or remove dead integration; render or delete indicators
@@ -1497,10 +1571,10 @@ gantt
 - ⚠️ **Injury-Based Movement** — AI path verified, player path partial (70%)
 - ⚠️ **Combat Readiness HUD** — wired, polish remaining (80%)
 - ⚠️ **AI System** — 3/5 archetypes engage; 2/5 stall out of reach (60%)
-- ⚠️ **Hit↔Animation Integration** — desynced; 39% techniques unlandable (~40%)
-- ⚠️ **Skeletal Animation Content** — engine solid, content sparse (~45%)
+- 🟡 **Hit↔Animation Integration** (`main` baseline was desynced with 39% of KT unlandable): on branch handlers schedule `resolveAttack` at `peakTime` and `66/66` KT are landable (`0%` missing-timing whiffs) — browser visual feel ⛔ unverified
+- 🟡 **Skeletal Animation Content** (`main` estimate ~45%, `main` Skeletal score 4.5/10) — on branch 193 canonical IK AT clips + 87 technique-ID clips with FK-verified soles on all 5 archetypes; root motion & visual playtest still absent
 - ⚠️ **Grappling System** — logic resolves, indicator never rendered (60%)
-- ⚠️ **Test Coverage** — 72.56% overall; combat screen 40.4%
+- ⚠️ **Test Coverage (`main` baseline)** — 72.56% overall on `main` (`main` coverage); combat screen 40.4% (`main` coverage)
 - ⚠️ **Training Screen** — dummy + vital practice; no progression (55.9% coverage)
 
 ### Minimally Implemented (1-40%) 🔴
@@ -1575,7 +1649,7 @@ gantt
 1. 🔴 **CombatScreen3D Decomposition** (2,875 lines → 500 lines max per module)
    - Extract round controller, AI wiring, animation controller, input pipeline
    - Current: 2,875 lines; target: <1,200 lines; **regression vs stated 800-line goal**
-2. 🔴 **Fix P0-1: complete hit-timing table** (26/66 techniques)
+2. ✅ **P0-1 hit-timing table completed on branch** (66/66 KT landable on branch vs `40/66` on `main`; `main` had `26` missing-timing fails)
 3. 🔴 **Fix P0-2: AI ranges in metres** (DecisionTree legacy cell math)
 4. 🔴 **Fix P0-3: damage ↔ animation sync**
 5. 🔴 **Remove/wire dead code**: AICounterAttackIntegration, SlowMotionController, LimbExposure*, GrapplingIndicator, TrainingCombatSystem, handleTechniqueExecute
@@ -1607,7 +1681,7 @@ Structural loop (menu → combat → end → rematch) works and all automated ga
 
 ### Critical Blockers (from executed probes)
 1. 🔴 **AI Opponents Stall (P0-2)** - 2/5 archetype opponents (JEONGBO, HACKER) **never engage**: simulated JEONGBO closed 4 m → stuck at 1.50 m, **151 attacks, 0 landable, 43 s elapsed**. HACKER adds a 10 s observation phase + 2.4 m attack range vs 1.2 m reach. **Directly matches the reported "AI fighters not working."**
-2. 🔴 **Melee Attacks Whiff (P0-1)** - **26/66 techniques (39%) always miss**, incl. default basic attacks for GAM/GAN/GON stances (measured 0% hit rate at 0.6 m point-blank). MUSA's GEON stance: 5/7 techniques unlandable.
+- `main` finding (P0-1 on `main`, not branch count): on `main` `40/66` KT techniques land by timing and `26/66` (~39%) lacked timing on their `animationType` (Dec 18 point-blank probes saw GAM/GAN/GON basics whiff on that `main` build). **On branch PR #2599: `66/66` KT are landable (`ktLandable = 66/66`), and canonical clips have a keyframe at the exact peak time used for resolution.**
 3. 🔴 **Hit Timing Broken (P0-3)** - Damage/knockback/flinch resolve **before the attack animation reaches the target** (synthetic `peakTime` at input time). This is the mechanical cause of **"animations extremely bad"**: hit reactions play, then the punch lands.
 4. 🔴 **Blocking Cosmetic** - `isBlocked` hardcoded `false`; Shift defend never intercepts damage.
 5. 🔴 **AI Can't Counter** - `counterOpportunity` never populated; limb-exposure/counter system is dead code.
@@ -1800,7 +1874,7 @@ src/hooks/
 ## 🎯 Recommended Next Steps (Prioritized)
 
 ### Immediate (This Week):
-1. 🔴 **Fix hit timing table** (P0-1) — highest leverage: unbreaks 39% of techniques + 3 stances' basic attacks
+1. ✅ **Hit timing table fixed on branch PR #2599** (P0-1 timing cause fixed on branch: 66/66 KT landable vs `40/66` on `main`; action only remains on `main` until PR merges)
    - Add missing `ANIMATION_HIT_TIMING` entries; add completeness test
 2. 🔴 **Fix AI engagement ranges** (P0-2) — express in metres; force approach when `gap > reach`; cut Hacker's 10 s observation
 3. 🔴 **Repair `npm ci` lockfile** — CI reproducibility
@@ -1832,15 +1906,15 @@ src/hooks/
 
 ### Current vs. Target:
 
-| Metric | Current (measured Dec 2026) | Target | Gap | Status |
+| Metric | Current (`main` baseline unless branch noted) | Target | Gap | Status |
 |--------|----------------------------|--------|-----|--------|
 | **Vital Points** | 70 | 70 | ✅ Complete | 100% |
 | **Body Part Health** | 8 parts | 8 parts | ✅ Complete | 100% |
 | **Combat Realism Systems** | 10/14 wired | 14/14 | 4 (3 partial + 1 dead) | 71% |
-| **Techniques (landable)** | 40/66 | 66/66 | −26 (P0-1) | 61% |
+| **Techniques (landable)** | **66/66 on branch** (`main` baseline: 40/66) | 66/66 | ✅ 0 on branch (26 missing-timing fails on `main`) | **100% on branch** (61% on `main`) |
 | **Screens Complete** | 6/6 | 6/6 | ✅ Complete | 100% |
-| **Test Coverage** | 72.56% | 75% | −2.44% | 97% of goal |
-| **Combat Screen Coverage** | 41.46% | 75% | −33.5% | 55% of goal |
+| **Test Coverage** | 72.56% (`main` coverage) | 75% | −2.44% | 97% of goal |
+| **Combat Screen Coverage** | 41.46% (`main` coverage) | 75% | −33.5% | 55% of goal |
 | **Combat Mechanics** | 85% | 100% | −15% (hit sync, blocking) | 85% |
 | **Visual Polish** | 70% | 90% | −20% (timing, content) | 78% |
 | **AI Sophistication** | 40% | 80% | −40% (range/observation bugs) | 50% |
@@ -2052,9 +2126,11 @@ Black Trigram's **unique selling points** differentiate it from traditional figh
 **Executive Summary:**
 Black Trigram's code base is **engineeringly sound but mechanically broken at the hit layer**. The quality gates genuinely hold — `tsc` 0 errors, ESLint 0 errors, **11,829 unit tests passing**, production build succeeding, `src/systems` at 89.7% coverage, zero production vulnerabilities, authentic cultural data throughout (70 vital points, 8 stances, 66 techniques, Korean terminology).
 
+*(Dec 22 note: this Conclusion's overall `4.5/10` and its `main` findings describe `main` — coverage figures `72.56%`/`64.71%` and `41.46%` are `main` coverage, `11,829` was the Dec 18 `main` test count. On PR #2599 branch the P0-1 hit-timing gap is closed — `66/66` KT landable, `193/207` ATs timed, canonical IK AT and technique-ID clips are wired into `CombatScreen3D` — P0-2/P0-3 handlers are improved and unit-tested, **P0-4 limb-exposure/counter integration remains 🔴 OPEN**, and Skeletal Animation is improved on branch but **not marked complete** because root motion is still absent and browser visual playtests remain ⛔ unverified.)*
+
 But the January assessment **never executed gameplay**, and execution reveals four P0 defects that match the reported experience exactly:
 
-1. 🔴 **26 of 66 techniques (39%) can never land a hit** — 143/207 animation types lack hit windows; GAM/GAN/GON basic attacks whiff at point-blank (measured 0% @ 0.6 m)
+1. **(`main` baseline P0-1 — fixed for timing on branch)** On `main` (`94045c7`) **26 of 66 KT (~39%) lack a hit window on their `animationType`** (`40/66` landable) and **143/207** `AnimationType`s lack hit timing (`64` timed). **On branch PR #2599:** 193/207 ATs timed (`14` non-combat locomotion types untimed), **66/66 KT landable**, canonical clips peak-aligned, and handlers resolve at `peakTime` (dec 18 point-blank GAM/GAN/GON 0% whiffs were a `main` measurement)
 2. 🔴 **AI fighters don't fight** — JEONGBO stalls at 1.50 m forever (simulated: 151 attacks, 0 landable, 43 s); HACKER waits 10 s then attacks from 2.4 m (unreachable); players spawn out of reach
 3. 🔴 **Damage fires before the animation** — synthetic `peakTime` at input time; hit reactions precede contact — **the mechanical cause of "animations extremely bad"**
 4. 🔴 **The "100% complete" limb-exposure/counter system is dead code** — `counterOpportunity` never set, integration has 0 importers, indicator never rendered
@@ -2070,7 +2146,7 @@ Plus: blocking is hardcoded off (`isBlocked=false`), the god component grew to 2
 - ✅ **EndScreen**: complete with 103 tests; visual feedback components all rendered
 
 ### Critical Issues (P0)
-1. Hit-timing table incomplete → 39% of techniques dead (P0-1)
+1. `main` baseline only: hit-timing table incomplete on `main` → 26/66 KT unlandable there (P0-1 on `main`; **fixed on branch** at `66/66` landable)
 2. AI range/observation defects → 2/5 opponents never engage (P0-2)
 3. Damage/animation desync → combat feels broken (P0-3)
 4. Dead counter-attack integration + cosmetic blocking (P0-4)

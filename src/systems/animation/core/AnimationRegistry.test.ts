@@ -29,6 +29,26 @@ import {
   hasAnimationId,
 } from "./AnimationRegistry";
 import { DEFAULT_TECHNIQUE_DURATION_SECONDS } from "./types";
+import { getAnimationHitTiming, isWithinHitWindow } from "./AnimationHitTiming";
+import { validateRecoveryPhase } from "./RecoveryPhaseEnhancer";
+import {
+  CANONICAL_COMBAT_ANIMATIONS,
+  CANONICAL_TECHNIQUE_IDS,
+  CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+  getCanonicalCombatFamily,
+  NON_COMBAT_ANIMATION_TYPES,
+} from "../catalogs/StanceAttackAnimations";
+import { GEON_WALK_ANIMATION } from "../catalogs/StanceLocomotionAnimations";
+import {
+  ATTACK_ANIMATION_TO_MOVEMENT_TYPE,
+  getAnimationTypeForTechnique,
+  KOREAN_TECHNIQUE_ANIMATION_MAP,
+  TECHNIQUE_TO_ANIMATION_TYPE,
+} from "@/data/techniqueMappings";
+import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
+import { getTechniquesForStanceAndArchetype } from "@/data/techniques";
+import { PlayerArchetype, TrigramStance } from "@/types/common";
+import { BoneName } from "@/types/skeletal";
 
 describe("AnimationRegistry", () => {
   // ═══════════════════════════════════════════════════════════════════════════
@@ -686,5 +706,249 @@ describe("AnimationRegistry", () => {
       expect(() => getAnimationForTechnique(longName)).not.toThrow();
       expect(getAnimationForTechnique(longName)).toBe("jab"); // Fallback
     });
+  });
+});
+
+describe("Canonical IK combat & technique animations", () => {
+  const timedTypes = (Object.values(AnimationType) as AnimationType[]).filter(
+    (at) => getAnimationHitTiming(at) !== undefined,
+  );
+  const linearKicks = new Set([
+    "front_kick",
+    "jumping_kick",
+    "geon_frontal_kick",
+    "geon_axe_kick",
+    "jin_jumping_front_kick",
+    "movement_kick_feint",
+    "jin_shocking_low_kick",
+  ]);
+
+  it("defines 193 timed AnimationType entries and 14 intact untimed movement/locomotion types", () => {
+    expect(timedTypes).toHaveLength(193);
+    expect(NON_COMBAT_ANIMATION_TYPES.size).toBe(14);
+    expect(ANIMATION_REGISTRY.size).toBe(Object.values(AnimationType).length);
+
+    for (const at of timedTypes) {
+      const fromMap = ANIMATION_REGISTRY.get(at);
+      const byType = getAnimationByType(at);
+      expect(fromMap, `ANIMATION_REGISTRY.get(${String(at)})`).toBeDefined();
+      expect(byType, `getAnimationByType(${String(at)})`).toBe(byType);
+      const pk = getAnimationHitTiming(at)!.hitWindow.peakTime;
+      for (const clip of [fromMap, byType]) {
+        expect(clip).toBeDefined();
+        expect(clip!.name).toBe(String(at));
+        expect(clip!.loop).toBe(false);
+        expect(clip!.duration).toBe(clip!.keyframes.at(-1)!.time);
+        expect(clip!.keyframes.some((kf) => kf.time === pk)).toBe(true);
+        for (let i = 1; i < clip!.keyframes.length; i++) {
+          expect(clip!.keyframes[i].time).toBeGreaterThan(clip!.keyframes[i - 1].time);
+        }
+      }
+      expect(validateRecoveryPhase(byType!).isValid).toBe(true);
+    }
+
+    for (const at of NON_COMBAT_ANIMATION_TYPES) {
+      expect(getAnimationHitTiming(at as AnimationType)).toBeUndefined();
+      expect(ANIMATION_REGISTRY.get(at as AnimationType)).toBeDefined();
+      expect(getAnimationByType(at as AnimationType)).toBeDefined();
+    }
+  });
+
+  it("preserves canonical recovery timings (elbow 160ms < jab 200ms < cross 220ms, knee 190ms)", () => {
+    const rec = (at: AnimationType) =>
+      validateRecoveryPhase(getAnimationByType(at)!).recoveryDuration;
+    expect(rec(AnimationType.CROSS)).toBeCloseTo(220, 5);
+    expect(rec(AnimationType.ELBOW_STRIKE)).toBeCloseTo(160, 5);
+    expect(rec(AnimationType.KNEE_STRIKE)).toBeCloseTo(190, 5);
+    expect(rec(AnimationType.JAB)).toBeGreaterThan(160);
+    expect(rec(AnimationType.JAB)).toBeLessThan(220);
+    expect(rec(AnimationType.ELBOW_STRIKE)).toBeLessThan(rec(AnimationType.JAB));
+    expect(rec(AnimationType.JAB)).toBeLessThan(rec(AnimationType.CROSS));
+  });
+
+  it("maps all 87 technique IDs to their own canonical clips via getAnimation and getAnimationById", () => {
+    const ktIds = Object.keys(KOREAN_TECHNIQUE_ANIMATION_MAP);
+    const archIds = Object.keys(TECHNIQUE_TO_ANIMATION_TYPE);
+    const allIds = [...new Set([...ktIds, ...archIds])];
+    expect(ktIds).toHaveLength(66);
+    expect(archIds).toHaveLength(21);
+    expect(allIds).toHaveLength(87);
+    expect(CANONICAL_TECHNIQUE_IDS).toHaveLength(87);
+    expect(new Set(CANONICAL_TECHNIQUE_IDS).size).toBe(87);
+
+    for (const id of allIds) {
+      const clip = getAnimation(id);
+      const byId = getAnimationById(id);
+      expect(clip, `getAnimation(${id})`).toBeDefined();
+      expect(byId, `getAnimationById(${id})`).toBe(clip);
+      expect(clip!.name).toBe(id);
+      expect(clip!.loop).toBe(false);
+      expect(clip!.duration).toBe(clip!.keyframes.at(-1)!.time);
+
+      const mappedType = getAnimationTypeForTechnique(id)!;
+      const pk = getAnimationHitTiming(mappedType)!.hitWindow.peakTime;
+      expect(clip!.keyframes.some((kf) => kf.time === pk)).toBe(true);
+      expect(validateRecoveryPhase(clip!).isValid).toBe(true);
+
+      // Technique clip is distinct from the AnimationType clip it maps to.
+      expect(clip).not.toBe(getAnimationByType(mappedType));
+      expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id)).toBe(clip);
+      expect(CANONICAL_COMBAT_ANIMATIONS.get(mappedType as string)).not.toBe(clip);
+    }
+  });
+
+  it("aligns canonical technique clip peaks with handleAttack and handleAIAttack hit peaks", () => {
+    // KoreanTechniquesSystem path (AI handleAIAttack / handleAITechnique, plus handleAttack() default)
+    const allKt = KoreanTechniquesSystem.getAllTechniques();
+    expect(allKt).toHaveLength(66);
+    for (const kt of allKt) {
+      const at = kt.animationType ?? AnimationType.JAB;
+      const pk = getAnimationHitTiming(at)!.hitWindow.peakTime;
+      const clip = getAnimation(kt.id)!;
+      expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(kt.id)).toBe(true);
+      expect(clip.keyframes.some((kf) => kf.time === pk)).toBe(true);
+      expect(isWithinHitWindow(at, pk)).toBe(true);
+    }
+
+    // UI Technique path (convertTechniqueToKorean mappedAnimationType inside handleAttack)
+    const uiIds = new Set<string>();
+    for (const archetype of Object.values(PlayerArchetype)) {
+      for (const stance of Object.values(TrigramStance)) {
+        for (const t of getTechniquesForStanceAndArchetype(stance, archetype)) {
+          uiIds.add(t.id);
+        }
+      }
+    }
+    expect(uiIds.size).toBeGreaterThanOrEqual(80);
+    for (const id of uiIds) {
+      const sample = Object.values(TrigramStance)
+        .flatMap((s) =>
+          Object.values(PlayerArchetype).flatMap((a) =>
+            getTechniquesForStanceAndArchetype(s, a).filter((t) => t.id === id),
+          ),
+        )[0] as { animation?: { type?: string }; animationType?: AnimationType };
+      const animMove = sample.animation?.type
+        ? (ATTACK_ANIMATION_TO_MOVEMENT_TYPE as Record<string, AnimationType>)[sample.animation.type]
+        : undefined;
+      const handlerAt =
+        sample.animationType ??
+        KoreanTechniquesSystem.getTechniqueById(id)?.animationType ??
+        getAnimationTypeForTechnique(id) ??
+        animMove ??
+        AnimationType.JAB;
+      const pk = getAnimationHitTiming(handlerAt)?.hitWindow.peakTime ?? 0.15;
+      const clip = getAnimation(id)!;
+      expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(id)).toBe(true);
+      expect(clip.name).toBe(id);
+      expect(clip.keyframes.some((kf) => kf.time === pk)).toBe(true);
+      expect(getAnimationById(id)).toBe(clip);
+    }
+  });
+
+  it("preserves key named-lookup pins for locomotion, stance, and signature techniques", () => {
+    expect(getAnimation("walk_geon")).toBe(GEON_WALK_ANIMATION);
+    for (const id of [
+      "gon_ankle_pick",
+      "gon_earth_embrace",
+      "gon_ground_pound",
+      "gon_leg_sweep",
+      "gon_ssireum_throw",
+    ]) {
+      expect(getAnimationById(id)?.name).toBe(id);
+      expect(getAnimation(id)?.name).toBe(id);
+    }
+    expect(getAnimation("gam_flowing_block")?.name).toBe("gam_flowing_block");
+    expect(getAnimation("musa_dragon_fist")).toBeDefined();
+    expect(getAnimation("stance_geon")?.loop).toBe(true);
+  });
+
+  it("rotates hips on rotational kicks and keeps linear kicks in a small linear group", () => {
+    let rotationalCount = 0;
+    for (const [name, clip] of ALL_ANIMATIONS) {
+      if (!(name.includes("kick") || name.includes("chagi"))) continue;
+      if (linearKicks.has(name)) continue;
+      rotationalCount++;
+      const maxHipY = Math.max(
+        ...clip.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.PELVIS)?.y ?? 0)),
+      );
+      expect(maxHipY, `kick hip rotation ${name}`).toBeGreaterThanOrEqual(0.5);
+    }
+    expect(rotationalCount).toBeGreaterThanOrEqual(20);
+  });
+
+  it("pivots on the front foot for roundhouse kicks and holds hand guard on all 19 kick types", () => {
+    for (const key of [
+      "roundhouse_kick",
+      "geon_roundhouse",
+      "spinning_heel_kick",
+      "spinning_back_kick",
+    ]) {
+      const clip = ALL_ANIMATIONS.get(key);
+      expect(clip, `roundhouse clip ${key}`).toBeDefined();
+      const maxPivot = Math.max(
+        ...clip!.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.FOOT_L)?.y ?? 0)),
+      );
+      expect(maxPivot, `FOOT_L pivot ${key}`).toBeGreaterThanOrEqual(1.0);
+    }
+
+    const kick19 = [
+      "front_kick", "roundhouse_kick", "side_kick", "axe_kick", "back_kick",
+      "tornado_kick", "jumping_kick", "sweep", "low_kick", "crescent_kick",
+      "push_kick", "spinning_heel_kick", "spinning_hook", "flying_kick",
+      "jumping_roundhouse", "question_mark_kick", "hook_kick", "double_kick",
+      "spinning_back_kick",
+    ];
+    for (const name of kick19) {
+      const clip = ALL_ANIMATIONS.get(name);
+      expect(clip, `kick clip ${name}`).toBeDefined();
+      const guarded = clip!.keyframes.some((kf) => {
+        const sl = kf.boneRotations.get("shoulder_L");
+        const el = kf.boneRotations.get("elbow_L");
+        const sr = kf.boneRotations.get("shoulder_R");
+        const er = kf.boneRotations.get("elbow_R");
+        return (
+          (!!sl && !!el && Math.abs(sl.x) > 0.2 && Math.abs(el.z) > 0.5) ||
+          (!!sr && !!er && Math.abs(sr.x) > 0.2 && Math.abs(er.z) > 0.5)
+        );
+      });
+      expect(guarded, `guard during ${name}`).toBe(true);
+    }
+  });
+
+  it("keeps non-striking shoulder guard during punches and strike clips", () => {
+    let punchNamed = 0;
+    let guarded = 0;
+    for (const [name, clip] of ALL_ANIMATIONS) {
+      if (!(name.includes("punch") || name.includes("jab") || name.includes("cross") || name.includes("strike"))) {
+        continue;
+      }
+      if (clip.keyframes.length < 2) continue;
+      punchNamed++;
+      if (
+        clip.keyframes.slice(1, -1).some(
+          (kf) =>
+            (kf.boneRotations.get("shoulder_L")?.x ?? 0) < -0.3 ||
+            (kf.boneRotations.get("shoulder_R")?.x ?? 0) < -0.3,
+        )
+      ) {
+        guarded++;
+      }
+    }
+    expect(punchNamed).toBeGreaterThanOrEqual(50);
+    expect(guarded / punchNamed).toBeGreaterThan(0.5);
+
+    const punchATs = timedTypes.filter((at) => getCanonicalCombatFamily(String(at)) === "punch");
+    expect(punchATs.length).toBeGreaterThan(0);
+    for (const at of punchATs) {
+      const clip = getAnimationByType(at)!;
+      expect(
+        clip.keyframes.slice(1, -1).some(
+          (kf) =>
+            (kf.boneRotations.get("shoulder_L")?.x ?? 0) < -0.3 ||
+            (kf.boneRotations.get("shoulder_R")?.x ?? 0) < -0.3,
+        ),
+        `punch guard ${String(at)}`,
+      ).toBe(true);
+    }
   });
 });

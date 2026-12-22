@@ -3,12 +3,22 @@
  * Tests the Three.js-based combat screen with 3D characters and effects
  */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerState } from "../../../systems";
 import { PlayerArchetype, TrigramStance } from "../../../types/common";
 import { createPlayerFromArchetype } from "../../../utils/playerUtils";
 import { CombatScreen3D } from "./CombatScreen3D";
+import type { KoreanTechnique } from "../../../systems/vitalpoint/types";
+import { getTechniquesForStanceAndArchetype } from "../../../data/techniques";
+import { KoreanTechniquesSystem } from "../../../systems/trigram/KoreanTechniques";
+import { getAnimationTypeForTechnique } from "../../../data/techniqueMappings";
+import {
+  CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+} from "../../../systems/animation/catalogs/StanceAttackAnimations";
+import { getAnimation } from "../../../systems/animation/core/AnimationRegistry";
+import { getAnimationHitTiming } from "../../../systems/animation/core/AnimationHitTiming";
+import { AnimationType as AnimationTypeEnum } from "../../../systems/animation/builders/MartialArtsConstants";
 
 // Cleanup after each test to prevent memory leaks and state pollution
 afterEach(() => {
@@ -306,6 +316,78 @@ vi.mock("../../../utils/threeObjectPool", () => {
     },
   };
 });
+
+const gameplaySpies = vi.hoisted(() => {
+  const wrappedTransitions = new WeakMap<
+    (durationSeconds: number) => boolean,
+    (durationSeconds: number) => boolean
+  >();
+  return {
+    moveArgs: [] as Array<Record<string, unknown>>,
+    aiConfigs: [] as Array<Record<string, unknown>>,
+    transitionCalls: [] as Array<{ playerIndex: number; duration: number }>,
+    wrapTransition: (
+      playerIndex: number,
+      orig: (durationSeconds: number) => boolean,
+      record: (e: { playerIndex: number; duration: number }) => void,
+    ): ((durationSeconds: number) => boolean) => {
+      let w = wrappedTransitions.get(orig);
+      if (!w) {
+        w = (durationSeconds: number) => {
+          record({ playerIndex, duration: durationSeconds });
+          return orig(durationSeconds);
+        };
+        wrappedTransitions.set(orig, w);
+      }
+      return w;
+    },
+  };
+});
+
+vi.mock("./hooks/useAICombat", () => ({
+  useAICombat: (cfg: Record<string, unknown>) => {
+    gameplaySpies.aiConfigs.push(cfg);
+    return { updateDifficultyTarget: vi.fn() };
+  },
+}));
+
+vi.mock("./hooks/useCombatAttackMovement", () => ({
+  useCombatAttackMovement: (args: Record<string, unknown>) => {
+    gameplaySpies.moveArgs.push(args);
+    return {
+      player1Position: args.player1BasePosition,
+      player2Position: args.player2BasePosition,
+    };
+  },
+}));
+
+vi.mock("../../../hooks/usePlayerAnimation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../hooks/usePlayerAnimation")>();
+  return {
+    usePlayerAnimation: (opts: { events?: Record<string, unknown> }) => {
+      const r = actual.usePlayerAnimation(opts as never);
+      const playerIndex = opts.events && "onFrame" in opts.events ? 1 : 0;
+      const wrapped = gameplaySpies.wrapTransition(
+        playerIndex,
+        r.transitionToAttack,
+        (e) => gameplaySpies.transitionCalls.push(e),
+      );
+      return { ...r, transitionToAttack: wrapped };
+    },
+  };
+});
+
+vi.mock("../../shared/three/models/Player3DWithTransitions", () => ({
+  Player3DWithTransitions: (props: Record<string, unknown>) => (
+    <div
+      data-testid="canonical-player-3d"
+      data-player-id={String(props.playerId ?? "")}
+      data-attack-animation={String(props.attackAnimation ?? "")}
+      data-playback-key={String(props.playbackKey ?? "")}
+      data-current-animation={String(props.currentAnimation ?? "")}
+    />
+  ),
+}));
 
 describe("CombatScreen3D", () => {
   let mockPlayers: PlayerState[];
@@ -688,4 +770,210 @@ describe("CombatScreen3D", () => {
     button.click();
     expect(mockCallback).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("CombatScreen3D canonical technique playback", () => {
+  let mockPlayers: PlayerState[];
+  let onPlayerUpdate: (i: number, u: Partial<PlayerState>) => void;
+  let onReturnToMenu: () => void;
+  let onGameEnd: (winner: number) => void;
+
+  const mountScreen = () =>
+    render(
+      <CombatScreen3D
+        players={mockPlayers}
+        onPlayerUpdate={onPlayerUpdate}
+        currentRound={1}
+        timeRemaining={120}
+        isPaused={false}
+        onReturnToMenu={onReturnToMenu}
+        onGameEnd={onGameEnd}
+      />,
+    );
+
+  const fighterEl = (playerId: string): HTMLElement => {
+    const nodes = screen.getAllByTestId("canonical-player-3d");
+    const match = nodes.find((n) => n.getAttribute("data-player-id") === playerId);
+    expect(match, `Player3D for ${playerId}`).toBeDefined();
+    return match!;
+  };
+
+  const pressKey = (key: string) => {
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    });
+  };
+
+  const advance = (ms: number) => {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
+
+  beforeEach(() => {
+    gameplaySpies.moveArgs.length = 0;
+    gameplaySpies.aiConfigs.length = 0;
+    gameplaySpies.transitionCalls.length = 0;
+    mockPlayers = [
+      createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+      createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1),
+    ];
+    onPlayerUpdate = vi.fn();
+    onReturnToMenu = vi.fn();
+    onGameEnd = vi.fn();
+  });
+
+  it("plays canonical technique clips for P1 Q/E hotkeys and Spacebar attack with clip duration and playbackKey restarts", () => {
+    vi.useFakeTimers();
+    const { unmount } = mountScreen();
+    const p1 = mockPlayers[0];
+    const stance = p1.currentStance;
+    const arch = p1.archetype;
+    const avail = getTechniquesForStanceAndArchetype(stance, arch);
+    const tech0 = avail[0];
+    const tech1 = avail[1];
+    expect(tech0).toBeDefined();
+    expect(tech1).toBeDefined();
+
+    try {
+      advance(50);
+
+      // Q executes avail[0] and uses its canonical clip id/name + duration.
+      pressKey("q");
+      const clip0 = getAnimation(tech0.id)!;
+      expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(tech0.id)).toBe(true);
+      expect(clip0.name).toBe(tech0.id);
+      const elAfterQ = fighterEl(p1.id);
+      expect(elAfterQ.getAttribute("data-attack-animation")).toBe(tech0.id);
+      expect(elAfterQ.getAttribute("data-current-animation")).toBe("attack");
+      const pkAfterQ = Number(elAfterQ.getAttribute("data-playback-key"));
+
+      const lastMoveQ = gameplaySpies.moveArgs.at(-1)!;
+      expect(lastMoveQ.player1AnimationDuration).toBe(clip0.duration);
+      expect(lastMoveQ.player1AnimationType).toBe(getAnimationTypeForTechnique(tech0.id));
+      const tQ = gameplaySpies.transitionCalls.filter((c) => c.playerIndex === 0).at(-1)!;
+      expect(tQ.duration).toBe(clip0.duration);
+
+      // Wait past handler isExecutingTechnique window (max(500ms, peak+100ms)), then repeat Q:
+      // same clip restarts via incremented playbackKey.
+      advance(3_000);
+      pressKey("q");
+      const elRepeatQ = fighterEl(p1.id);
+      expect(elRepeatQ.getAttribute("data-attack-animation")).toBe(tech0.id);
+      expect(Number(elRepeatQ.getAttribute("data-playback-key"))).toBeGreaterThan(pkAfterQ);
+      const pkAfterRepeatQ = Number(elRepeatQ.getAttribute("data-playback-key"));
+
+      // E executes a different technique clip.
+      advance(3_000);
+      pressKey("e");
+      const clip1 = getAnimation(tech1.id)!;
+      expect(tech1.id).not.toBe(tech0.id);
+      const elAfterE = fighterEl(p1.id);
+      expect(elAfterE.getAttribute("data-attack-animation")).toBe(tech1.id);
+      expect(Number(elAfterE.getAttribute("data-playback-key"))).toBeGreaterThan(pkAfterRepeatQ);
+      expect(gameplaySpies.moveArgs.at(-1)!.player1AnimationDuration).toBe(clip1.duration);
+      expect(
+        gameplaySpies.transitionCalls.filter((c) => c.playerIndex === 0).at(-1)!.duration,
+      ).toBe(clip1.duration);
+
+      // Spacebar default attack plays the default KoreanTechnique's own canonical clip.
+      advance(3_000);
+      const defaultKt = KoreanTechniquesSystem.getAllAvailableTechniques(
+        stance,
+        arch,
+      )[0] as KoreanTechnique | undefined;
+      expect(defaultKt).toBeDefined();
+      pressKey(" ");
+      const defClip = getAnimation(defaultKt!.id)!;
+      const elAfterSpace = fighterEl(p1.id);
+      expect(elAfterSpace.getAttribute("data-attack-animation")).toBe(defaultKt!.id);
+      expect(gameplaySpies.moveArgs.at(-1)!.player1AnimationDuration).toBe(defClip.duration);
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  }, 20_000);
+
+  it("plays canonical technique clips for AI attack, counter, technique, and combo actions", async () => {
+    const { unmount } = mountScreen();
+    const p2 = mockPlayers[1];
+
+    try {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50));
+      });
+      expect(gameplaySpies.aiConfigs.length).toBeGreaterThan(0);
+
+      const ktPool = KoreanTechniquesSystem.getAllTechniques().filter((k) =>
+        CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(k.id),
+      );
+      expect(ktPool.length).toBe(66);
+
+      const aiCall = (action: string, tech: KoreanTechnique) => {
+        const latestCfg = gameplaySpies.aiConfigs.at(-1)!;
+        const onExec = latestCfg.onExecuteAction as (
+          a: string,
+          pos?: unknown,
+          t?: KoreanTechnique,
+        ) => void;
+        act(() => {
+          onExec(action, undefined, tech);
+        });
+      };
+
+      const prevKeyOf = () =>
+        Number(fighterEl(p2.id).getAttribute("data-playback-key"));
+
+      let lastPk = prevKeyOf();
+      for (const [action, idx] of [
+        ["attack", 0],
+        ["counter", 3],
+        ["technique", 7],
+        ["combo", 12],
+      ] as const) {
+        const tech = ktPool[idx];
+        const clip = getAnimation(tech.id)!;
+        const handlerAt = tech.animationType ?? AnimationTypeEnum.JAB;
+        const handlerPk = getAnimationHitTiming(handlerAt)!.hitWindow.peakTime;
+        expect(clip.name).toBe(tech.id);
+        expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(tech.id)).toBe(clip);
+
+        aiCall(action, tech);
+
+        const el = fighterEl(p2.id);
+        const curPk = Number(el.getAttribute("data-playback-key"));
+        expect(el.getAttribute("data-attack-animation")).toBe(tech.id);
+        expect(curPk).toBeGreaterThan(lastPk);
+        lastPk = curPk;
+
+        // Duration fed into transitionToAttack and movement duration state.
+        const lastMove = gameplaySpies.moveArgs.at(-1)!;
+        expect(lastMove.player2AnimationDuration).toBe(clip.duration);
+        expect(lastMove.player2AnimationType).toBe(getAnimationTypeForTechnique(tech.id));
+        const tCall = gameplaySpies.transitionCalls
+          .filter((c) => c.playerIndex === 1)
+          .at(-1);
+        expect(tCall).toBeDefined();
+        expect(tCall!.duration).toBe(clip.duration);
+        expect(clip.duration).toBe(clip.keyframes.at(-1)!.time);
+
+        // Canonical tech clip hits at the exact peak time handleAIAttack uses.
+        expect(clip.keyframes.some((kf) => kf.time === handlerPk)).toBe(true);
+      }
+
+      // Fallback AI attack without a technique falls back to canonical JAB clip.
+      const latestCfg = gameplaySpies.aiConfigs.at(-1)!;
+      act(() => {
+        (latestCfg.onExecuteAction as (a: string) => void)("attack");
+      });
+      expect(fighterEl(p2.id).getAttribute("data-attack-animation")).toBe("jab");
+      expect(gameplaySpies.moveArgs.at(-1)!.player2AnimationDuration).toBe(
+        getAnimation("jab")!.duration,
+      );
+    } finally {
+      unmount();
+    }
+  }, 20_000);
 });

@@ -143,7 +143,7 @@ import { STANCE_LOCOMOTION_ANIMATIONS } from "../catalogs/StanceLocomotionAnimat
 import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
-} from "../catalogs/CanonicalCombatClips";
+} from "../catalogs/StanceAttackAnimations";
 
 // Trigram-specific stance and technique animation maps
 import { GAM_STANCE_ANIMATIONS } from "../catalogs/GamStanceAnimations";
@@ -505,13 +505,11 @@ export const ANIMATION_REGISTRY: ReadonlyMap<AnimationType, SkeletalAnimation> =
       [AnimationType.SWEEP_DEFENSE, SWEEP_DEFENSE_ANIMATION],
     ]);
 
-    // Add the remaining combat AnimationTypes without replacing ANY of the
-    // original 182 registry entries (enhanced versions stay in place).
+    // Every timed combat AnimationType resolves to its dedicated canonical IK
+    // clip (peak keyframe at hitWindow.peakTime, non-looping, .name === type).
+    // The 14 untimed locomotion/idle/stance types keep their entries above.
     for (const [key, clip] of CANONICAL_COMBAT_ANIMATIONS) {
-      const type = key as AnimationType;
-      if (!registry.has(type)) {
-        registry.set(type, clip);
-      }
+      registry.set(key as AnimationType, clip);
     }
     return registry;
   })();
@@ -563,10 +561,11 @@ export const ALL_ANIMATIONS: ReadonlyMap<string, SkeletalAnimation> = new Map([
   ["backward_retreat", BACKWARD_RETREAT_ANIMATION],
   ["side_step", SIDE_STEP_ANIMATION],
 
-  // Canonical IK combat clips keyed by AnimationType (193 entries, spread last
-  // so canonical names resolve to their dedicated clips) and 66 Korean
-  // technique IDs resolving to their dedicated canonical clips. None of these
-  // keys collide with "walk", stance idles, walks/runs, or movement clips.
+  // Canonical IK combat clips keyed by AnimationType (193 combat types) and
+  // dedicated canonical IK clips for all 87 technique IDs (66 Korean technique
+  // IDs + 21 archetype TechniqueIds), each with .name === its key and peaking at
+  // getAnimationTypeForTechnique's hitWindow.peakTime. None of these keys are
+  // "walk", stance idles ("stance_*"), stance walks/runs, or movement keys.
   ...CANONICAL_COMBAT_ANIMATIONS,
   ...CANONICAL_TECHNIQUE_ID_ANIMATIONS,
 ]);
@@ -648,9 +647,8 @@ export const ANIMATION_ID_REGISTRY: ReadonlyMap<string, SkeletalAnimation> =
       ["tae_wrist_lock", WRIST_LOCK_ANIMATION],
     ]);
 
-    // Keep technique IDs (all 66 Korean technique IDs, including the 5 Gon
-    // animation IDs) aligned with getAnimation(id): same dedicated clip object
-    // whose .name matches the technique ID.
+    // Keep all 87 technique IDs aligned with getAnimation(id): same dedicated
+    // canonical IK clip object whose .name matches the technique ID.
     for (const [id, clip] of CANONICAL_TECHNIQUE_ID_ANIMATIONS) {
       registry.set(id, clip);
     }

@@ -18,7 +18,7 @@ import {
   GROUND_FOOT_Y,
   canonicalPoseToKeyframe,
   type CanonicalPose,
-} from "../builders/CanonicalPoseIK";
+} from "../builders/SkeletonRig";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DEFAULT STANCE WIDTH FOR BASIC ANIMATIONS
