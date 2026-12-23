@@ -1,6 +1,6 @@
 {
   "name": "blacktrigram",
-  "version": "0.7.153",
+  "version": "0.7.155",
   "description": "Black Trigram (흑괘) - Korean Martial Arts Combat Simulator. Reusable game systems, combat mechanics, animation framework, and Korean martial arts data built with React, Three.js, and TypeScript.",
   "type": "module",
   "main": "./lib/index.js",
@@ -142,7 +142,7 @@
     "test:e2e:webgl:ci": "mkdir -p cypress/results && start-server-and-test dev http://localhost:5173 'cypress run --headless --browser chrome --spec \"cypress/e2e/webgl-verification.cy.ts\"'",
     "compress": "gzip -k dist/assets/*.js && gzip -k dist/assets/*.css",
     "find:unused": "npm run knip",
-    "test:licenses": "license-compliance --direct --allow 'MIT;ISC;0BSD;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Unlicense;CC0-1.0'",
+    "test:licenses": "license-compliance --direct --allow 'MIT;ISC;0BSD;BSD-2-Clause;BSD-3-Clause;Apache-2.0;Unlicense;CC0-1.0;Zlib'",
     "validate:mcp": "bash scripts/validate-mcp-config.sh",
     "validate:mermaid": "node scripts/validate-mermaid.mjs",
     "docs": "typedoc --options typedoc.json",
@@ -241,8 +241,8 @@
     "typedoc-plugin-markdown": "4.14.1",
     "typedoc-plugin-mermaid": "1.12.0",
     "typedoc-plugin-missing-exports": "4.1.4",
-    "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-7": "npm:typescript@7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.3",
+    "typescript-7": "npm:typescript@7.1.2",
     "typescript-eslint": "8.77.0",
     "vite": "8.4.5",
     "vite-bundle-analyzer": "1.3.9",
@@ -253,22 +253,28 @@
     "eslint-plugin-react-hooks": {
       "eslint": "$eslint"
     },
-    "glob": "13.0.6",
-    "js-yaml": "5.2.2",
+    "glob": {
+      ".": "14.0.9",
+      "minimatch": "11.0.22"
+    },
+    "js-yaml": "5.6.1",
     "three": "0.188.0",
     "@types/three": "0.188.0",
-    "joi": "17.13.4",
+    "joi": "17.13.9",
     "diff": "8.0.3",
-    "serialize-javascript": "7.0.6",
-    "qs": "6.15.3",
+    "serialize-javascript": "7.1.6",
+    "qs": "6.17.2",
     "uuid": "11.1.1",
-    "brace-expansion": "5.0.8",
+    "brace-expansion": "5.1.6",
+    "typedoc": {
+      "minimatch": "10.2.5"
+    },
     "license-compliance": {
-      "joi": "17.13.4"
+      "joi": "17.13.9"
     }
   },
   "allowScripts": {
     "esbuild@0.28.1": true,
-    "cypress@15.19.0": true
+    "cypress@16.7.0": true
   }
 }
