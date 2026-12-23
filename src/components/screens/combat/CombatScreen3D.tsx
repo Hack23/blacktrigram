@@ -7,12 +7,6 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import {
-  Bloom,
-  EffectComposer,
-  Noise,
-  Vignette,
-} from "@react-three/postprocessing";
 import React, {
   useCallback,
   useEffect,
@@ -76,6 +70,7 @@ import {
 import {
   FONT_FAMILY,
   getPerformanceSettings,
+  getPerformanceTier,
   KOREAN_COLORS,
   ROUND_ANNOUNCEMENT_TIMINGS,
 } from "@/types/constants";
@@ -97,6 +92,7 @@ import { DamageNumbers } from "../../shared/three/effects/DamageNumbers";
 import HitEffects3D from "../../shared/three/effects/HitEffects3D";
 import { VitalPointMarkers3D } from "../../shared/three/effects/VitalPointMarkers3D";
 import { StanceChangeIndicator } from "../../shared/three/indicators/StanceChangeIndicator";
+import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessing";
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { BreathingIndicator } from "../../shared/three/ui/BreathingIndicator";
 import { ComboCounter } from "../../shared/three/ui/ComboCounter";
@@ -2115,10 +2111,10 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
           {/* Combat Arena 3D Environment - uses physics-based world dimensions */}
           <CombatArena3D
-            lighting="cyberpunk"
-            scale={arenaBounds.scale}
             worldWidthMeters={arenaBounds.worldWidthMeters}
             worldDepthMeters={arenaBounds.worldDepthMeters}
+            performanceTier={getPerformanceTier(width, isMobile)}
+            activeStance={validPlayers[0].currentStance}
           />
 
           {/* Animation updater - updates both player animations at 60fps */}
@@ -2159,6 +2155,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             playbackKey={player1PlaybackKey}
             laterality={combatState.playerLaterality[0]}
             moveDirection={player1Footwork.moveDirection}
+            injuries={player1Injuries}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
@@ -2184,6 +2181,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             playbackKey={player2PlaybackKey}
             laterality={combatState.playerLaterality[1]}
             moveDirection={player2Footwork.moveDirection}
+            injuries={player2Injuries}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
@@ -2267,7 +2265,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             showFractures={true}
           />
 
-          {/* Player 2 Injuries */}
+          {/* Player 2 fractures */}
           <TraumaOverlay3D
             playerId="enemy"
             health={validPlayers[1].health}
@@ -2438,19 +2436,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         </AdaptiveQualityWrapper>
 
         {/* Post-processing Effects - desktop high tier only for Android WebGL stability */}
-        {renderConfig.postProcessing && (
-          <EffectComposer multisampling={4}>
-            <Bloom
-              luminanceThreshold={0.9}
-              luminanceSmoothing={0.9}
-              mipmapBlur
-              intensity={0.8}
-              radius={0.4}
-            />
-            <Noise opacity={0.03} />
-            <Vignette eskil={false} offset={0.1} darkness={0.3} />
-          </EffectComposer>
-        )}
+        {renderConfig.postProcessing && <ArenaPostProcessing />}
       </Canvas>
 
       {/* Html UI Overlays (positioned absolutely over Canvas) */}

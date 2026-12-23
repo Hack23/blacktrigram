@@ -28,6 +28,13 @@ vi.mock("@react-three/fiber", () => ({
   useFrame: vi.fn(),
   useThree: () => ({ gl: {}, scene: {}, camera: {} }),
 }));
+// The arena has its own scene test; here only the props it receives matter.
+vi.mock("../../shared/three/scene/CombatArena3D", () => ({
+  CombatArena3D: (props: Record<string, unknown>) => (
+    <output data-testid="combat-arena">{JSON.stringify(props)}</output>
+  ),
+}));
+
 vi.mock("@react-three/drei", () => ({
   Html: () => null,
   OrbitControls: () => null,

@@ -14,6 +14,7 @@ import type { AnimationState, BodyFacing } from "../systems/animation/core/types
 import type { MoveDirection } from "../systems/movement/StepMotion";
 import type { PlayerArchetype, TrigramStance } from "./common";
 import type { FacialDamageState, FacialExpression } from "./facial";
+import type { Injury } from "./injury";
 
 /**
  * Balance state representing player stability in combat.
@@ -136,6 +137,8 @@ export interface Player3DUnifiedProps {
   readonly bodyFacing?: BodyFacing;
   /** Callback to update body facing state @korean 몸향하기업데이트콜백 */
   readonly onBodyFacingUpdate?: (bodyFacing: BodyFacing) => void;
+  /** Injuries painted onto the fighter @korean 부상 */
+  readonly injuries?: readonly Injury[];
 }
 
 /**

@@ -44,6 +44,13 @@ vi.mock("@react-three/fiber", () => ({
   }),
 }));
 
+// The arena has its own scene test; here only the props it receives matter.
+vi.mock("../../shared/three/scene/CombatArena3D", () => ({
+  CombatArena3D: (props: Record<string, unknown>) => (
+    <output data-testid="combat-arena">{JSON.stringify(props)}</output>
+  ),
+}));
+
 // Mock @react-three/drei
 vi.mock("@react-three/drei", () => ({
   Html: ({ children }: { children: React.ReactNode }) => (
@@ -77,8 +84,12 @@ vi.mock("../../../utils/deviceDetection", () => ({
 // The costume geometry is tested with real Three.js in fighterCostume.test.ts.
 vi.mock("../../shared/three/models/fighterCostume", () => ({
   createFighterCostume: () => null,
+  disposeFighterCostume: vi.fn(),
   getBootSupportHeight: vi.fn(),
   updateFighterCostume: vi.fn(),
+}));
+vi.mock("../../shared/three/models/useFighterAppearance", () => ({
+  useFighterAppearance: vi.fn(),
 }));
 
 // Mock Three.js
@@ -363,6 +374,25 @@ describe("TrainingScreen3D", () => {
       );
 
       expect(container).toBeTruthy();
+    });
+
+    it("uses the shared arena as a training dojang", () => {
+      render(
+        <TrainingScreen3D
+          onPlayerUpdate={mockOnPlayerUpdate}
+          onReturnToMenu={mockOnReturnToMenu}
+          width={1300}
+          height={800}
+        />,
+      );
+
+      expect(JSON.parse(screen.getByTestId("combat-arena").textContent ?? "")).toEqual({
+        worldWidthMeters: 10,
+        worldDepthMeters: 7.5,
+        performanceTier: "high",
+        discipline: "training",
+        activeStance: "geon",
+      });
     });
 
     it("should render Three.js canvas", () => {

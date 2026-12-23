@@ -28,12 +28,6 @@ import { AccelerationUpdater } from "../../../systems/movement/helpers/Accelerat
 import {
   isRunningSpeed,
 } from "../../../systems/movement/helpers/accelerationUtils";
-import {
-  Bloom,
-  EffectComposer,
-  Noise,
-  Vignette,
-} from "@react-three/postprocessing";
 import React, {
   useCallback,
   useEffect,
@@ -71,7 +65,7 @@ import {
   PlayerArchetype,
   Position,
 } from "../../../types";
-import { getPerformanceSettings } from "../../../types/constants";
+import { getPerformanceSettings, getPerformanceTier } from "../../../types/constants";
 import { getMobileControlsBottom } from "../../../types/constants/layout";
 import { Z_INDEX } from "../../../types/LayoutTypes";
 import { DEFAULT_BODY_RADIUS_METERS } from "../../../types/physicsConstants";
@@ -99,6 +93,7 @@ import {
 } from "../../shared/three";
 import { getArchetypePhysicalAttributes } from "../../../data/archetypePhysicalAttributes";
 import { StanceChangeIndicator } from "../../shared/three/indicators/StanceChangeIndicator";
+import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessing";
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { VitalPointOverlayControlsPure } from "../../shared/ui/VitalPointOverlayControlsPure";
 import AnatomyOverlay3D, {
@@ -717,11 +712,11 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
 
         {/* Combat Arena 3D Environment - uses physics-based world dimensions */}
         <CombatArena3D
-          lighting="cyberpunk"
-          scale={trainingAreaBounds.scale}
           worldWidthMeters={trainingAreaBounds.worldWidthMeters}
           worldDepthMeters={trainingAreaBounds.worldDepthMeters}
-          enableParticles={false}
+          performanceTier={getPerformanceTier(width, isMobile)}
+          discipline="training"
+          activeStance={currentStance}
         />
 
         {/* Animation updater - 60fps updates */}
@@ -841,19 +836,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
         {/* See MobileControlsPure component rendered after HUDs */}
 
         {/* Post-processing Effects - desktop high tier only for Android WebGL stability */}
-        {performanceSettings.postProcessing && (
-          <EffectComposer multisampling={4}>
-            <Bloom
-              luminanceThreshold={0.9}
-              luminanceSmoothing={0.9}
-              mipmapBlur
-              intensity={0.8}
-              radius={0.4}
-            />
-            <Noise opacity={0.03} />
-            <Vignette eskil={false} offset={0.1} darkness={0.3} />
-          </EffectComposer>
-        )}
+        {performanceSettings.postProcessing && <ArenaPostProcessing />}
       </Canvas>
 
       {/* Html UI Overlays (positioned absolutely over Canvas) - matches CombatScreen pattern */}

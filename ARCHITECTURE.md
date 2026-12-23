@@ -410,9 +410,11 @@ graph TD
 
 ### 📐 Rendering Pipeline
 
-The [combat camera](src/components/screens/combat/helpers/CombatFighterCamera.tsx) frames both fighters from gameplay positions, while the [arena](src/components/shared/three/scene/CombatArena3D.tsx) provides a neutral key light and a cyan rim. Reduced-motion mode uses a fixed arena view.
+The [combat camera](src/components/screens/combat/helpers/CombatFighterCamera.tsx) frames both fighters from gameplay positions, while the [arena](src/components/shared/three/scene/CombatArena3D.tsx) provides a warm key light with cyan and red rims. Reduced-motion mode uses a fixed arena view.
 
-[SkeletalPlayer3D](src/components/shared/three/models/SkeletalPlayer3D.tsx) builds a [procedural costume](src/components/shared/three/models/fighterCostume.ts) for each of the five Korean cyberpunk archetypes, including Musa's (무사) Hanbok-inspired collar. One vertex-colored skinned mesh per fighter batches the clothing and details, with lower tessellation on mobile and no additional asset downloads. The 28-bone gameplay pose drives the mesh; the eight finger joints and boot height correction are render-only. The previous bone geometry remains available in skeleton debug mode.
+The arena is a [rooftop dojang](src/components/shared/three/scene/rooftop/RooftopDojang3D.tsx) (옥상 지하도장): an underground fight club on a Seoul skyscraper, shared by Combat and Training. [Placement](src/components/shared/three/scene/rooftop/rooftopLayout.ts) is plain data in meters derived from the physical fight area, so the drawn boundary is the real one. Static parts are merged, repeated parts are instanced, and rain runs on the GPU. The wet floor mirrors the skyline and signs analytically instead of rendering the scene twice. The eight trigrams on the floor follow the Earlier Heaven order, and the trigram of the player's current stance lights up. [Device tiers](src/components/shared/three/scene/rooftop/arenaQuality.ts) set the visual budget; reduced motion stops rain, traffic, and flicker.
+
+[SkeletalPlayer3D](src/components/shared/three/models/SkeletalPlayer3D.tsx) builds a [procedural costume](src/components/shared/three/models/fighterCostume.ts) for each of the five Korean cyberpunk archetypes, including Musa's (무사) Hanbok-inspired collar. One skinned mesh per fighter batches the clothing and details, with lower tessellation on mobile; a [sculpted head](src/components/shared/three/models/fighterHead.ts) on the same skeleton carries the photographic face of the character on the selection screen. All fighters share one [fabric atlas](src/components/shared/three/models/fighterAtlas.ts) (cloth, technical fabric, leather, armor, skin) that vertex colors tint. [useFighterAppearance](src/components/shared/three/models/useFighterAppearance.ts) streams these images through [useStreamedTexture](src/hooks/useStreamedTexture.ts), which the arena also uses and which shares one GPU texture between users; plain colors show until an image arrives, and mobile skips the relief maps. The same hook [paints injuries](src/components/shared/three/models/fighterInjuries.ts) into the vertex colors, so they follow the pose without extra draw calls. The 28-bone gameplay pose drives the mesh; the eight finger joints and boot height correction are render-only. The previous bone geometry remains available in skeleton debug mode.
 
 [Training](src/components/screens/training/TrainingScreen3D.tsx) shares the Combat camera, arena, costume renderer, and clamped animation updater. [Practice actions](src/components/screens/training/hooks/useTrainingActions.ts) resolve one authored clip and snapshot its timing and reach per accepted attempt. The game animation clock scores the attempt once; the optional target overlay is for inspection and does not score clicks.
 
@@ -460,10 +462,10 @@ src/components/combat/
 │   ├── KiEnergyParticles3D.tsx        # Ki energy particle system
 │   ├── HitEffects3D.tsx               # Impact effects and sparks
 │   └── BloodSplatter3D.tsx            # Realistic blood effects
-├── arena/
-│   ├── CombatArena3D.tsx              # Complete 3D combat scene
-│   ├── DojangFloor3D.tsx              # Traditional dojang floor
-│   └── KoreanLighting3D.tsx           # Korean-themed lighting setup
+├── scene/
+│   ├── CombatArena3D.tsx              # Lights and arena, combat and training
+│   ├── ArenaPostProcessing.tsx        # Bloom, grain and vignette (desktop)
+│   └── rooftop/                       # Rooftop dojang layout, geometry, materials
 └── ui/
     ├── CombatHUDOverlayHtml.tsx       # Html UI over 3D scene
     ├── PlayerNameplate3D.tsx          # Player info in 3D space
