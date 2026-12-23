@@ -18,6 +18,7 @@ import type {
   TechniqueHandPose,
 } from "@/types/hand-animation";
 import { HandPoseType } from "@/types/hand-animation";
+import { getAnimation } from "../core/AnimationRegistry";
 
 /**
  * Standard finger curl values for common poses
@@ -363,8 +364,27 @@ export const TECHNIQUE_HAND_POSES: Record<string, TechniqueHandPose> = {
   },
 };
 
+/** Peak keyframe index of canonical clips (guard → windup → PEAK → recover → neutral). */
+const PEAK_KEYFRAME_INDEX = 2;
+
+/** Map an authored keyframe `handPose` string to a HandPoseType, if valid. */
+function toHandPoseType(value: string | undefined): HandPoseType | undefined {
+  if (!value) return undefined;
+  return (Object.values(HandPoseType) as string[]).includes(value)
+    ? (value as HandPoseType)
+    : undefined;
+}
+
 /**
  * Get hand pose configuration for a technique
+ *
+ * Resolution order:
+ *  1. The explicit `TECHNIQUE_HAND_POSES` table (generic names like `jab`).
+ *  2. The attack clip's peak keyframe — canonical clips author the execution
+ *     hand shape there (fist for punches/kicks, grappling for locks/throws/
+ *     clinch knees, palm-heel/spear-hand for pressure strikes) — so technique
+ *     attacks on Combat/Training screens don't all render open hands.
+ *  3. Default open pose.
  *
  * @param techniqueName - Technique identifier
  * @returns Hand pose configuration for both hands, or default open pose
@@ -373,14 +393,25 @@ export const TECHNIQUE_HAND_POSES: Record<string, TechniqueHandPose> = {
 export const getTechniqueHandPose = (
   techniqueName: string
 ): TechniqueHandPose => {
-  return (
-    TECHNIQUE_HAND_POSES[techniqueName] ?? {
+  const explicit = TECHNIQUE_HAND_POSES[techniqueName];
+  if (explicit) return explicit;
+  const peak = getAnimation(techniqueName)?.keyframes[PEAK_KEYFRAME_INDEX];
+  const leftHandPose = toHandPoseType(peak?.leftHandPose);
+  const rightHandPose = toHandPoseType(peak?.rightHandPose);
+  if (leftHandPose || rightHandPose) {
+    return {
       techniqueName,
-      leftHandPose: HandPoseType.OPEN,
-      rightHandPose: HandPoseType.OPEN,
-      transitionDuration: 0.3,
-    }
-  );
+      leftHandPose: leftHandPose ?? HandPoseType.OPEN,
+      rightHandPose: rightHandPose ?? HandPoseType.OPEN,
+      transitionDuration: 0.15,
+    };
+  }
+  return {
+    techniqueName,
+    leftHandPose: HandPoseType.OPEN,
+    rightHandPose: HandPoseType.OPEN,
+    transitionDuration: 0.3,
+  };
 };
 
 /**

@@ -259,14 +259,6 @@ export interface TechniqueAnimationConfig {
    */
   readonly type: AttackAnimationType;
 
-  /**
-   * Speed modifier (0.8-1.2)
-   * - Light techniques: 1.2x speed
-   * - Normal techniques: 1.0x speed
-   * - Heavy techniques: 0.8x speed
-   * @korean 속도배율
-   */
-  readonly speedModifier: number;
 }
 
 /**

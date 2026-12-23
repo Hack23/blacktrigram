@@ -58,16 +58,13 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1540,
     critChance: 0.15,
     critMultiplier: 1.8,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "strike", // Type: shared category
     animationId: "li_flame_spear", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.SPEAR_HAND_STRIKE,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.3,
   },
   {
     id: "li_temple_strike",
@@ -99,16 +96,13 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.22,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "elbow_strike", // Type: shared category
     animationId: "li_temple_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.TEMPLE_ELBOW,
-    animationSpeed: 0.75,
     category: "special",
     range: "short",
-    speed: 1.1,
   },
   {
     id: "li_nerve_strike",
@@ -140,16 +134,13 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.25,
     critMultiplier: 2.2,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "strike", // Type: shared category
     animationId: "li_nerve_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.NERVE_STRIKE,
-    animationSpeed: 0.75,
     category: "special",
     range: "short",
-    speed: 1.2,
   },
   {
     id: "li_sidekick",
@@ -181,16 +172,13 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1470,
     critChance: 0.18,
     critMultiplier: 1.9,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "li_sidekick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.SIDE_KICK,
-    animationSpeed: 0.75,
     category: "medium",
     range: "medium",
-    speed: 1.0,
   },
   {
     id: "li_pressure_point",
@@ -222,16 +210,13 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1190,
     critChance: 0.28,
     critMultiplier: 2.3,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "strike", // Type: shared category
     animationId: "li_pressure_point", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.PRESSURE_POINT_STRIKE,
-    animationSpeed: 0.75,
     category: "special",
     range: "short",
-    speed: 1.0,
   },
   {
     id: "li_solar_plexus_strike",
@@ -263,15 +248,12 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1372,
     critChance: 0.2,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "strike", // Type: shared category
     animationId: "li_solar_plexus_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.SOLAR_PLEXUS_STRIKE,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.1,
   },
 ];

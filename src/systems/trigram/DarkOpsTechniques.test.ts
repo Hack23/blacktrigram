@@ -7,8 +7,6 @@ import { PlayerArchetype, TrigramStance } from "../../types/common";
 import { KoreanTechniquesSystem } from "./KoreanTechniques";
 import {
   DARK_OPS_ARCHETYPE_BONUSES,
-  DARK_OPS_NIGHT_BONUS,
-  DARK_OPS_SPECIAL_EFFECTS,
   DARK_OPS_TECHNIQUES,
   DARK_OPS_UNITS,
 } from "./KoreanTechniques";
@@ -136,70 +134,6 @@ describe("Dark Ops Techniques", () => {
 
     it("should penalize 무사 (Musa) for dishonorable techniques", () => {
       expect(DARK_OPS_ARCHETYPE_BONUSES.musa).toBeLessThan(1.0);
-    });
-  });
-
-  describe("DARK_OPS_NIGHT_BONUS", () => {
-    it("should have night, day, and twilight bonus configurations", () => {
-      expect(DARK_OPS_NIGHT_BONUS.night).toBe(1.25); // +25%
-      expect(DARK_OPS_NIGHT_BONUS.day).toBe(1.0); // Normal
-      expect(DARK_OPS_NIGHT_BONUS.twilight).toBe(1.15); // +15%
-    });
-
-    it("should have night bonus greater than day", () => {
-      expect(DARK_OPS_NIGHT_BONUS.night).toBeGreaterThan(
-        DARK_OPS_NIGHT_BONUS.day
-      );
-    });
-
-    it("should have twilight bonus between day and night", () => {
-      expect(DARK_OPS_NIGHT_BONUS.twilight).toBeGreaterThan(
-        DARK_OPS_NIGHT_BONUS.day
-      );
-      expect(DARK_OPS_NIGHT_BONUS.twilight).toBeLessThan(
-        DARK_OPS_NIGHT_BONUS.night
-      );
-    });
-  });
-
-  describe("DARK_OPS_SPECIAL_EFFECTS", () => {
-    it("should define silent attack special effect", () => {
-      expect(DARK_OPS_SPECIAL_EFFECTS.silent).toBeDefined();
-      expect(DARK_OPS_SPECIAL_EFFECTS.silent.noAlert).toBe(true);
-    });
-
-    it("should define paralysis special effect with duration", () => {
-      expect(DARK_OPS_SPECIAL_EFFECTS.paralysis).toBeDefined();
-      expect(DARK_OPS_SPECIAL_EFFECTS.paralysis.duration).toBe(3000);
-    });
-
-    it("should define unconsciousness special effect with duration", () => {
-      expect(DARK_OPS_SPECIAL_EFFECTS.unconsciousness).toBeDefined();
-      expect(DARK_OPS_SPECIAL_EFFECTS.unconsciousness.duration).toBe(5000);
-    });
-
-    it("should define breathing difficulty with stamina regen penalty", () => {
-      expect(DARK_OPS_SPECIAL_EFFECTS.breathingDifficulty).toBeDefined();
-      expect(
-        DARK_OPS_SPECIAL_EFFECTS.breathingDifficulty.staminaRegenPenalty
-      ).toBe(-0.75);
-    });
-
-    it("should define disorientation with accuracy penalty", () => {
-      expect(DARK_OPS_SPECIAL_EFFECTS.disorientation).toBeDefined();
-      expect(
-        DARK_OPS_SPECIAL_EFFECTS.disorientation.accuracyPenalty
-      ).toBe(-0.5);
-    });
-
-    it("should have all effects with Korean-English bilingual naming", () => {
-      const effects = Object.values(DARK_OPS_SPECIAL_EFFECTS);
-      effects.forEach((effect) => {
-        expect(effect.korean).toBeTruthy();
-        expect(effect.english).toBeTruthy();
-        expect(effect.description.korean).toBeTruthy();
-        expect(effect.description.english).toBeTruthy();
-      });
     });
   });
 

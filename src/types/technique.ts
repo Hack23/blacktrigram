@@ -139,8 +139,7 @@ export interface Technique {
    * @example
    * ```typescript
    * animation: {
-   *   type: AttackAnimationType.KICK_ROUNDHOUSE,
-   *   speedModifier: 1.1 // Slightly faster for precision
+   *   type: AttackAnimationType.KICK_ROUNDHOUSE
    * }
    * ```
    */

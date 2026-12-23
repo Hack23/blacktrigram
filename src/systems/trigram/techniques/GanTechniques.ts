@@ -81,7 +81,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 700,
     critChance: 0.02,
     critMultiplier: 1.0,
-    effects: [],
     // Combo metadata - Solid defensive base
     comboWindow: 250,
     comboPriority: 1, // Starter - establishes defensive position
@@ -92,10 +91,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Solid blocking stance
     animationType: AnimationType.GAN_ROCK_DEFENSE_BLOCK,
-    animationSpeed: 0.75,
     category: "light",
     range: "short",
-    speed: 1.2,
     // Defensive mechanics for immovable defense
     blockWindow: 300, // 300ms block timing window
     perfectBlockWindow: 80, // 80ms perfect block window
@@ -135,7 +132,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 630,
     critChance: 0.04,
     critMultiplier: 1.1,
-    effects: [],
     // Combo metadata - Rooted defense stance
     comboWindow: 250,
     comboPriority: 1, // Starter - immovable foundation
@@ -146,10 +142,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Rooted defensive stance
     animationType: AnimationType.GAN_IMMOVABLE_STANCE,
-    animationSpeed: 0.75,
     category: "light",
     range: "short",
-    speed: 1.0,
     // Defensive mechanics for maximum stability
     blockWindow: 350, // 350ms block timing window (longer for stance)
     perfectBlockWindow: 100, // 100ms perfect block window
@@ -187,7 +181,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 909,
     critChance: 0.06,
     critMultiplier: 1.2,
-    effects: [],
     // Combo metadata - Powerful blocking technique
     comboWindow: 250,
     comboPriority: 1, // Starter - wall defense
@@ -198,10 +191,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Powerful blocking motion (matches TechniqueAnimationMapping)
     animationType: AnimationType.IRON_BLOCK,
-    animationSpeed: 0.65,
     category: "light",
     range: "medium",
-    speed: 0.85,
     // Defensive mechanics for powerful block
     blockWindow: 280, // 280ms block timing window
     perfectBlockWindow: 70, // 70ms perfect block window (tight)
@@ -241,7 +232,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.26,
     critMultiplier: 2.2,
-    effects: [],
     // Combo metadata - Devastating counter strike
     comboWindow: 250,
     comboPriority: 3, // Finisher - powerful counter blow
@@ -252,10 +242,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Powerful counter attack
     animationType: AnimationType.GAN_COUNTER_STRIKE,
-    animationSpeed: 0.75,
     category: "special",
     range: "medium",
-    speed: 1.0,
     // Defensive mechanics for counter timing
     blockWindow: 200, // 200ms block window (tight for counter)
     perfectBlockWindow: 60, // 60ms perfect block window (very tight)
@@ -293,7 +281,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.18,
     critMultiplier: 1.8,
-    effects: [],
     // Combo metadata - Control reversal technique
     comboWindow: 250,
     comboPriority: 2, // Mid-chain - defensive reversal
@@ -304,10 +291,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Reversal motion
     animationType: AnimationType.GAN_REVERSAL_TECHNIQUE,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 0.9,
     // Defensive mechanics for reversal
     blockWindow: 250, // 250ms block window for reversal setup
     perfectBlockWindow: 75, // 75ms perfect reversal window
@@ -347,7 +332,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1540,
     critChance: 0.14,
     critMultiplier: 1.6,
-    effects: [],
     // Combo metadata - Immobilizing lock
     comboWindow: 250,
     comboPriority: 2, // Mid-chain - position control
@@ -358,10 +342,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Standing control position
     animationType: AnimationType.GAN_MOUNTAIN_STANCE_LOCK,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 0.9,
     // Defensive mechanics for grapple control
     blockWindow: 220, // 220ms block window during grapple setup
     perfectBlockWindow: 65, // 65ms perfect grapple window

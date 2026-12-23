@@ -66,17 +66,14 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 840,
     critChance: 0.06,
     critMultiplier: 1.2,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "punch", // Type: shared category
     animationId: "son_whirlwind_barrage", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     // Animation: Continuous striking pattern
     animationType: AnimationType.RAPID_BARRAGE,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.5,
     // Son (Wind) combo flow properties - 선풍연쇄 (Whirlwind Chain)
     comboWindow: 200, // 200ms timing window for next technique
     comboPriority: 1, // Starter technique - opens combo chains
@@ -114,17 +111,14 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1190,
     critChance: 0.12,
     critMultiplier: 1.4,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "son_sweeping_low_kick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     // Animation: Low sweeping kick
     animationType: AnimationType.SON_SWEEPING_LOW_KICK,
-    animationSpeed: 0.75,
     category: "medium",
     range: "medium",
-    speed: 1.1,
     // Son (Wind) combo flow properties
     comboWindow: 200,
     comboPriority: 2, // Mid-chain technique - bridges combos
@@ -160,17 +154,14 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.16,
     critMultiplier: 1.6,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "footwork", // Type: shared category
     animationId: "son_rapid_footwork", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     // Animation: Rapid footwork sequence
     animationType: AnimationType.SON_RAPID_FOOTWORK,
-    animationSpeed: 0.75,
     category: "medium",
     range: "medium",
-    speed: 1.2,
     // Son (Wind) combo flow properties
     comboWindow: 200,
     comboPriority: 2, // Mid-chain technique - bridges combos
@@ -208,17 +199,14 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 979,
     critChance: 0.22,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "punch", // Type: shared category
     animationId: "son_rhythmic_strikes", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     // Animation: Rhythmic hand combination
     animationType: AnimationType.SON_RHYTHMIC_STRIKES,
-    animationSpeed: 0.75,
     category: "special",
     range: "short",
-    speed: 1.2,
     // Son (Wind) combo flow properties
     comboWindow: 200,
     comboPriority: 3, // Finisher technique - ends combos
@@ -254,17 +242,14 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1050,
     critChance: 0.1,
     critMultiplier: 1.3,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "strike", // Type: shared category
     animationId: "son_flowing_push", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     // Animation: Flowing push movement
     animationType: AnimationType.SON_FLOWING_PUSH,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.0,
     // Son (Wind) combo flow properties
     comboWindow: 200,
     comboPriority: 1, // Starter technique - opens combo chains
@@ -302,17 +287,14 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1190,
     critChance: 0.14,
     critMultiplier: 1.5,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "elbow_strike", // Type: shared category
     animationId: "son_spinning_elbow", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     // Animation: Spinning elbow attack
     animationType: AnimationType.ELBOW_STRIKE,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.1,
     // Son (Wind) combo flow properties
     comboWindow: 200,
     comboPriority: 3, // Finisher technique - ends combos

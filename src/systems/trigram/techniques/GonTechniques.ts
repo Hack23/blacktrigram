@@ -74,7 +74,6 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     recoveryTime: 1819,
     critChance: 0.08,
     critMultiplier: 1.4,
-    effects: [],
     // Combo metadata - Clinch control setup
     comboWindow: 230,
     comboPriority: 1, // Starter - establishes grappling position
@@ -85,10 +84,8 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Clinch grapple position
     animationType: AnimationType.GON_EARTH_EMBRACE,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 0.9,
 
     // ============= GON ENHANCEMENTS (Korean Martial Arts Expert Analysis) =============
     // 앞무릎치기 (Ap-mureup-chigi) - Front Knee Push clinch control
@@ -131,7 +128,6 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.12,
     critMultiplier: 1.5,
-    effects: [],
     // Combo metadata - Sweeping takedown
     comboWindow: 230,
     comboPriority: 2, // Mid-chain - destabilizing sweep
@@ -142,10 +138,8 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Reaping leg sweep
     animationType: AnimationType.GON_LEG_SWEEP,
-    animationSpeed: 0.75,
     category: "medium",
     range: "medium",
-    speed: 1.0,
 
     // ============= GON ENHANCEMENTS =============
     // 안다리걸기 (An-dari-geolgi) - Inner Leg Reap
@@ -187,7 +181,6 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.14,
     critMultiplier: 1.6,
-    effects: [],
     // Combo metadata - Low level grappling
     comboWindow: 230,
     comboPriority: 1, // Starter - ankle control setup
@@ -198,10 +191,8 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Low shooting motion
     animationType: AnimationType.GRAPPLE,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.1,
 
     // ============= GON ENHANCEMENTS =============
     // 발목당기기 (Balmok Danggigi) - Ankle Pull
@@ -245,7 +236,6 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     recoveryTime: 1750,
     critChance: 0.24,
     critMultiplier: 2.1,
-    effects: [],
     // Combo metadata - Traditional wrestling throw
     comboWindow: 230,
     comboPriority: 3, // Finisher - ssireum slam
@@ -256,10 +246,8 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Traditional belt throw
     animationType: AnimationType.THROW,
-    animationSpeed: 0.7,
     category: "special",
     range: "short",
-    speed: 0.9,
 
     // ============= GON ENHANCEMENTS =============
     // 샅바 메치기 (Satba Mechigi) - UNESCO Heritage Belt Throw
@@ -303,7 +291,6 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     recoveryTime: 1959,
     critChance: 0.2,
     critMultiplier: 2.0,
-    effects: [],
     // Combo metadata - Crushing throw finisher
     comboWindow: 230,
     comboPriority: 3, // Finisher - devastating slam
@@ -314,10 +301,8 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Slam throw
     animationType: AnimationType.SLAM, // Fixed: was wrongly set to GON_BODY_LOCK_TAKEDOWN
-    animationSpeed: 0.75,
     category: "heavy",
     range: "short",
-    speed: 1.0,
 
     // ============= GON ENHANCEMENTS =============
     // 들어올려 메치기 (Deureo-ollyeo Mechigi) - Lift and Slam
@@ -362,7 +347,6 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     recoveryTime: 1610,
     critChance: 0.16,
     critMultiplier: 1.7,
-    effects: [],
     // Combo metadata - Body lock control
     comboWindow: 230,
     comboPriority: 2, // Mid-chain - torso control
@@ -373,10 +357,8 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Body lock clinch
     animationType: AnimationType.GRAPPLE, // Fixed: was wrongly set to GON_ANKLE_PICK
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 0.9,
 
     // ============= GON ENHANCEMENTS =============
     // 허리 감싸기 (Heori Gamssagi) - Waist Wrap / Bear Hug
@@ -419,7 +401,6 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     recoveryTime: 1889,
     critChance: 0.18,
     critMultiplier: 1.9,
-    effects: [],
     // Combo metadata - Self-sacrificing throw
     comboWindow: 230,
     comboPriority: 3, // Finisher - high-risk high-reward throw
@@ -430,10 +411,8 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Sacrifice throw motion
     animationType: AnimationType.GON_SACRIFICE_THROW,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.0,
 
     // ============= GON ENHANCEMENTS =============
     // 몸 바치기 (Mom Bachigi) - Body Sacrifice Throw

@@ -88,10 +88,8 @@ function createTestTechnique(
     recoveryTime: 1200,
     critChance: 0.12,
     critMultiplier: 1.6,
-    effects: [],
     category: "heavy",
     range: "medium",
-    speed: 1.0,
     ...overrides,
   };
 }

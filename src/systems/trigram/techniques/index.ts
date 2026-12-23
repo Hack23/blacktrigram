@@ -68,8 +68,6 @@ import { TAE_TECHNIQUES } from "./TaeTechniques";
 
 export {
   DARK_OPS_ARCHETYPE_BONUSES,
-  DARK_OPS_NIGHT_BONUS,
-  DARK_OPS_SPECIAL_EFFECTS,
   DARK_OPS_TECHNIQUE_COUNT,
   DARK_OPS_TECHNIQUES,
   DARK_OPS_UNITS,
@@ -77,24 +75,6 @@ export {
   getDarkOpsTechniqueById,
   getDarkOpsTechniquesByUnit,
 } from "./DarkOpsTechniques";
-
-// =====================================================
-// CONFIGURATION IMPORTS
-// =====================================================
-
-export {
-  ARCHETYPE_TECHNIQUE_BONUSES,
-  calculateDamageEffectiveness,
-  DAMAGE_TYPE_EFFECTIVENESS,
-  getTrigramKey,
-  getTrigramProperties,
-  KOREAN_TECHNIQUE_CATEGORIES,
-  TECHNIQUE_DIFFICULTY_LEVELS,
-  TECHNIQUE_MODIFIERS,
-  TECHNIQUE_NAMING,
-  TECHNIQUE_PROPERTIES,
-  TRIGRAM_TECHNIQUE_PROPERTIES,
-} from "./TechniqueConfig";
 
 // =====================================================
 // COMPOSED TRIGRAM TECHNIQUES

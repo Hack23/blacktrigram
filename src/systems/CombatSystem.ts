@@ -1,21 +1,12 @@
 import * as THREE from "three";
 import { getArchetypePhysicalAttributes } from "../data/archetypePhysicalAttributes";
-import { getTechniqueById } from "../data/techniques";
 import { BodyRegion, CombatAttackType, CombatState, DamageType, GrappleTarget } from "../types";
 import { VitalPointCategory, VitalPointSeverity } from "../types/common";
 import { BASE_STAMINA_REGEN_RATE } from "../types/physicsConstants";
-import { Technique } from "../types/technique";
 import { calculateDistance3D } from "../utils/math";
 import { calculateBodyRadius } from "../utils/skeletonScaling";
 import type { DefensiveAnimationType } from "./animation";
-import {
-  AnimationType,
-  calculateSpeedModifierForDamage,
-  determineAnimationTypeForTechnique,
-  getAdjustedAnimationDuration,
-  getAnimationNameForType,
-  isWithinHitWindow,
-} from "./animation";
+import { AnimationType, isWithinHitWindow } from "./animation";
 import { applyDamageToBodyParts } from "./bodypart/BodyPartDamageIntegration";
 import { playerInjuryManager } from "./bodypart";
 import {
@@ -411,7 +402,6 @@ export class CombatSystem implements CombatSystemInterface {
         success: grappleResult.grappleSuccess,
         isCritical: false,
         isBlocked: false,
-        animation: this.getAnimationInfoForTechnique(technique),
       };
     }
 
@@ -441,8 +431,6 @@ export class CombatSystem implements CombatSystemInterface {
     const critRoll = Math.random();
     const isCritical = critRoll <= (technique.critChance ?? 0.1);
 
-    const animationInfo = this.getAnimationInfoForTechnique(technique);
-
     // Calculate knockback physics (밀침 물리)
     const knockbackInfo = this.calculateKnockback(
       attacker,
@@ -464,75 +452,8 @@ export class CombatSystem implements CombatSystemInterface {
       isCritical: vitalPointResult?.hit ?? false,
       isBlocked: false,
       targetedVitalPointId, // Pass through the targeted vital point ID
-      animation: animationInfo, // Add animation information
       knockback: knockbackInfo, // Add knockback information
     };
-  }
-
-  /**
-   * Get animation information for a technique
-   *
-   * Determines the skeletal animation to play, duration, and speed modifier
-   * based on technique configuration or automatic determination.
-   *
-   * @param technique - Korean technique to execute
-   * @returns Animation information or undefined
-   *
-   * @private
-   * @korean 기술애니메이션정보가져오기
-   */
-  private getAnimationInfoForTechnique(
-    technique: KoreanTechnique,
-  ): CombatResult["animation"] {
-    // Check if technique has explicit animation config (from Technique interface)
-    // KoreanTechnique may not have animation field, so check the technique data
-    const techniqueData = this.getTechniqueData(technique);
-
-    let animationType;
-    let speedModifier;
-
-    if (techniqueData?.animation) {
-      animationType = techniqueData.animation.type;
-      speedModifier = techniqueData.animation.speedModifier;
-    } else {
-      const techniqueName =
-        technique.name?.english || technique.englishName || "";
-      const techniqueId = technique.id || "";
-      const damageType = technique.damageType || "";
-
-      animationType = determineAnimationTypeForTechnique(
-        techniqueName,
-        techniqueId,
-        damageType,
-      );
-
-      speedModifier = calculateSpeedModifierForDamage(technique.damage || 15);
-    }
-
-    const animationName = getAnimationNameForType(animationType);
-    const duration = getAdjustedAnimationDuration(animationName, speedModifier);
-    const techniqueDisplayName =
-      technique.name?.korean || technique.koreanName || technique.id;
-
-    return {
-      animationName,
-      duration,
-      speedModifier,
-      techniqueDisplayName,
-    };
-  }
-
-  /**
-   * Get Technique data if this KoreanTechnique has an associated Technique definition
-   *
-   * @param technique - Korean technique
-   * @returns Technique data or null
-   *
-   * @private
-   * @korean 기술데이터가져오기
-   */
-  private getTechniqueData(technique: KoreanTechnique): Technique | null {
-    return getTechniqueById(technique.id) ?? null;
   }
 
   /**
@@ -1541,7 +1462,7 @@ export class CombatSystem implements CombatSystemInterface {
       baseDamage + modifierDamage - defenseReduction,
     );
 
-    const effectsApplied = [...technique.effects, ...hitResult.effects];
+    const effectsApplied = [...hitResult.effects];
 
     return {
       baseDamage,

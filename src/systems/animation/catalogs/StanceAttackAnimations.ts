@@ -2757,8 +2757,29 @@ const CANONICAL_LINEAR_KICK_KEYS: ReadonlySet<string> = new Set([
   "jin_shocking_low_kick",
 ]);
 
-/** Classify an AnimationType or technique ID into a biomechanical family. */
-export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
+/** Result of name-based family classification: the family plus whether a keyword matched. */
+interface FamilyClassification {
+  readonly family: CanonicalCombatFamily;
+  /** False only when nothing matched and the generic punch default was used. */
+  readonly matched: boolean;
+}
+
+/**
+ * Punch subtypes that count as an explicit match (they are deliberate strikes,
+ * not the fall-through default).
+ */
+const PUNCH_SUBTYPE_PATTERN =
+  /(hook|cross|uppercut|rising|hammer|overhand|axe_fist)/;
+
+/**
+ * Name-only classification of an AnimationType or technique ID into a
+ * biomechanical family.
+ *
+ * `matched === false` means the name carried no keyword and the generic punch
+ * default applies — {@link getCanonicalCombatFamily} may then defer to the
+ * technique's declared combat AnimationType.
+ */
+function classifyCanonicalFamily(name: string): FamilyClassification {
   const n = name.toLowerCase();
   if (
     n.includes("elbow_lock") ||
@@ -2767,30 +2788,37 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("jaw_dislocation") ||
     n.includes("dislocation")
   ) {
-    return "grapple";
+    return { family: "grapple", matched: true };
+  }
+  // Reversal strikes are counters, not blocks: check before the block keywords.
+  if (n.includes("counter_strike")) {
+    return { family: "punch", matched: true };
   }
   if (
     n.includes("block") ||
     n.includes("defense") ||
     n.includes("fortress") ||
     n.includes("immovable") ||
+    n.includes("takedown_counter") || // documented "Takedown defense" (gon)
     n === "iron_defense" ||
     n === "gan_immovable_stance" ||
     n === "musa_iron_defense"
   ) {
-    return "block";
+    return { family: "block", matched: true };
   }
   if (n.includes("parry") || n.includes("deflect")) {
-    return "parry";
+    return { family: "parry", matched: true };
   }
   if (
     n.includes("sweep") ||
     n.includes("reap") ||
     n.includes("achilles") ||
     n.includes("kneecap") ||
-    n.includes("low_kick")
+    n.includes("low_kick") ||
+    n.includes("femoral") || // femoral nerve strike is a low kick (darkops)
+    n.includes("sciatic") // sciatic nerve strike attacks the leg
   ) {
-    return "low_kick";
+    return { family: "low_kick", matched: true };
   }
   if (
     n.includes("kick") ||
@@ -2798,23 +2826,23 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("roundhouse") ||
     n.includes("sidekick") ||
     n.includes("stomp") ||
-    n === "son_rapid_footwork"
+    n.includes("spinning_hook") || // AI generic special: a spinning hook KICK (leg reach)
+    n.includes("rapid_footwork") // Taekyon footwork chain (son_rapid_footwork + type key)
   ) {
-    return "kick";
+    return { family: "kick", matched: true };
   }
   if (n.includes("knee")) {
-    return "knee";
+    return { family: "knee", matched: true };
   }
   if (n.includes("elbow")) {
-    return "elbow";
+    return { family: "elbow", matched: true };
   }
   if (
     n.includes("throw") ||
     n.includes("slam") ||
-    n.includes("takedown") ||
-    n === "mountain_breaker"
+    n.includes("takedown")
   ) {
-    return "throw";
+    return { family: "throw", matched: true };
   }
   if (
     n.includes("lock") ||
@@ -2826,9 +2854,11 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("finger_break") ||
     n.includes("wrist_twist") ||
     n.includes("hold") ||
-    n.includes("ankle_pick")
+    n.includes("ankle_pick") ||
+    n.includes("carotid") || // carotid CHOKE, not a pressure strike (darkops_silent_carotid)
+    n.includes("cervical") // cervical twist neck crank
   ) {
-    return "grapple";
+    return { family: "grapple", matched: true };
   }
   if (
     n.includes("pressure") ||
@@ -2842,12 +2872,40 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("larynx") ||
     n.includes("occipital") ||
     n.includes("phoenix") ||
-    n.includes("carotid") ||
     n.includes("palm") ||
+    n.includes("push") || // palm-heel push (son_flowing_push, FLOWING_PUSH)
     n.includes("spear_hand") ||
+    n.includes("spear") || // spear-hand thrust (li_flame_spear)
+    n.includes("brachial") || // brachial plexus nerve strike
+    n.includes("ear") || // cupped-palm ear strike
     n.includes("finger_strike")
   ) {
-    return "pressure";
+    return { family: "pressure", matched: true };
+  }
+  if (PUNCH_SUBTYPE_PATTERN.test(n)) {
+    return { family: "punch", matched: true };
+  }
+  return { family: "punch", matched: false };
+}
+
+/**
+ * Classify an AnimationType or technique ID into a biomechanical family.
+ *
+ * Resolution order:
+ *  1. Name keywords (e.g. "roundhouse" → kick, "wrist_lock" → grapple).
+ *  2. When the name carries no keyword, the technique's declared combat
+ *     `AnimationType` (via `getAnimationTypeForTechnique`) — so technique IDs
+ *     like `li_temple_strike` (TEMPLE_ELBOW) or `gon_ground_pound` (SLAM)
+ *     render their declared technique instead of the generic punch.
+ *  3. Generic punch default.
+ */
+export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
+  const direct = classifyCanonicalFamily(name);
+  if (direct.matched) return direct.family;
+  const mappedType = getAnimationTypeForTechnique(name);
+  if (mappedType) {
+    const byType = classifyCanonicalFamily(String(mappedType));
+    if (byType.matched) return byType.family;
   }
   return "punch";
 }
@@ -2883,6 +2941,103 @@ function canonicalGuardPose(guardVariantY = 0): CanonicalPose {
   };
 }
 
+/**
+ * Trigram stance posture flavor (괘식 자세 차이): per-stance center-of-gravity
+ * deltas applied to every pose keyframe of a technique clip so the eight
+ * trigrams read differently at a glance — Geon rises, Gan roots, Jin springs,
+ * Gam yields, Gon presses into the ground.
+ *
+ * Pelvis position deltas in meters (constant through the clip). Feet are
+ * IK-solved to absolute world targets, so these never move the soles, and
+ * shoulder guard rotations are untouched — both are pinned by combat tests.
+ */
+export const TRIGRAM_STANCE_PELVIS_OFFSET: Readonly<
+  Record<string, readonly [number, number, number]>
+> = {
+  geon: [0, 0.012, 0.01], // ☰ heaven — tall, lifted intent
+  tae: [0, -0.008, -0.006], // ☱ lake — relaxed settle
+  li: [0, 0, 0.014], // ☲ fire — forward intent
+  jin: [0, 0.008, 0.016], // ☳ thunder — spring-loaded
+  son: [0.008, -0.004, 0], // ☴ wind — drifting lateral flow
+  gam: [0, -0.014, -0.004], // ☵ water — yielding drop
+  gan: [0, -0.02, -0.01], // ☶ mountain — rooted mass
+  gon: [0, -0.026, 0.004], // ☷ earth — ground pressure
+};
+
+const TRIGRAM_STANCE_PREFIX = /^(geon|tae|li|jin|son|gam|gan|gon)[_-]/;
+
+function applyTrigramStanceFlavor(
+  pose: CanonicalPose,
+  name: string,
+): CanonicalPose {
+  const match = TRIGRAM_STANCE_PREFIX.exec(name.toLowerCase());
+  if (!match) return pose;
+  const delta = TRIGRAM_STANCE_PELVIS_OFFSET[match[1]];
+  if (!delta) return pose;
+  const [dx, dy, dz] = pose.pelvisOffset ?? [0, -0.03, 0];
+  return { ...pose, pelvisOffset: [dx + delta[0], dy + delta[1], dz + delta[2]] };
+}
+
+/**
+ * Gaze spotting (시선 고정): the head does not rigidly inherit torso yaw.
+ * During windup the gaze stays near guard (small counter-coil), at peak it
+ * whips toward the target past the turned hips, and on retract it settles
+ * back. Only poses with meaningful hip yaw (≥0.15 rad) are adjusted, so
+ * square-hip techniques keep the plain guard head exactly as before.
+ */
+function applyCanonicalSpotting(
+  pose: CanonicalPose,
+  phase: "windup" | "peak" | "retract",
+): CanonicalPose {
+  const yaw = pose.pelvisRot?.[1];
+  if (yaw === undefined || Math.abs(yaw) < 0.15) return pose;
+  const head = pose.headRot ?? [-0.06, 0.12, 0];
+  const factor = phase === "peak" ? 0.45 : phase === "windup" ? 0.15 : 0.2;
+  return {
+    ...pose,
+    headRot: [head[0], head[1] - yaw * factor, head[2]] as Vec3Tuple,
+  };
+}
+
+/** Pelvis height delta per phase for aerial kicks (crouch → flight → landing). */
+const AERIAL_PELVIS_Y: Readonly<Record<"windup" | "peak" | "retract", number>> =
+  {
+    windup: -0.06,
+    peak: 0.15,
+    retract: 0.03,
+  };
+
+/**
+ * Aerial kick airtime (도약): jumping, flying, and tornado kicks load with a
+ * crouch, leave the floor at the peak (pelvis rises ~15 cm and the support
+ * leg tucks to 0.20 m), and descend on the retract before the neutral frame
+ * lands. Foot targets stay absolute — leg IK tracks them — so only these
+ * clips' boot soles ever leave the ground (the costume sole contract exempts
+ * them at the peak and requires genuine airborne clearance there).
+ */
+function applyJumpAirtime(
+  pose: CanonicalPose,
+  phase: "windup" | "peak" | "retract",
+): CanonicalPose {
+  const [x, y, z] = pose.pelvisOffset ?? [0, -0.03, 0];
+  const lf = pose.leftFoot ?? [-0.2, KICK_SUPPORT_FOOT_Y, 0.04];
+  const supportY =
+    phase === "peak" ? 0.2 : phase === "retract" ? 0.07 : lf[1];
+  const leftFoot: Vec3Tuple = [lf[0], supportY, lf[2]];
+  return {
+    ...pose,
+    pelvisOffset: [x, y + AERIAL_PELVIS_Y[phase], z],
+    leftFoot,
+  };
+}
+
+/** Whether a technique key runs the aerial (jump/fly/tornado) kick treatment. */
+function isAerialKickKey(family: CanonicalCombatFamily, name: string): boolean {
+  if (family !== "kick" && family !== "low_kick") return false;
+  const k = name.toLowerCase();
+  return k.includes("jumping") || k.includes("flying") || k.includes("tornado");
+}
+
 function canonicalPhaseBlend<T>(
   phase: "windup" | "peak" | "retract",
   windup: T,
@@ -2916,7 +3071,11 @@ function canonicalFamilyPose(
         pelvisOffset:
           phase === "windup" ? [0, -0.05, -0.02] : [0, -0.1, 0.03],
         pelvisRot:
-          phase === "windup" ? [0.04, 0.25, 0] : [0.06, -0.95, 0],
+          phase === "windup"
+            ? [0.04, 0.25, 0]
+            : phase === "peak"
+              ? [0.06, -0.95, 0]
+              : [0.05, -0.45, 0],
         spineUpperRot: [0.12, -0.06, 0],
         leftFoot: [-0.22, KICK_SUPPORT_FOOT_Y, -0.02],
         rightFoot: canonicalPhaseBlend(
@@ -2925,7 +3084,7 @@ function canonicalFamilyPose(
           [-0.06, 0.16, 0.86],
           [0.04, 0.2, 0.5],
         ),
-        leftFootYaw: phase === "windup" ? 0.2 : 1.2,
+        leftFootYaw: phase === "windup" ? 0.2 : phase === "peak" ? 1.2 : 0.7,
         rightHand: [0.22, 1.2, 0.36],
         leftHand: [-0.24, 1.2, 0.4],
       };
@@ -2937,7 +3096,11 @@ function canonicalFamilyPose(
         pelvisOffset:
           phase === "windup" ? [0, -0.04, -0.03] : [0, -0.05, 0.02],
         pelvisRot:
-          phase === "windup" ? [0.04, 0.2, 0] : [0.04, -0.65, 0],
+          phase === "windup"
+            ? [0.04, 0.2, 0]
+            : phase === "peak"
+              ? [0.04, -0.65, 0]
+              : [0.04, -0.32, 0],
         leftFoot: supportFoot(0.04),
         rightFoot: canonicalPhaseBlend(
           phase,
@@ -2945,7 +3108,7 @@ function canonicalFamilyPose(
           [-0.02, 0.26, 0.8],
           [0.06, 0.3, 0.32],
         ),
-        leftFootYaw: phase === "windup" ? 0.1 : 0.9,
+        leftFootYaw: phase === "windup" ? 0.1 : phase === "peak" ? 0.9 : 0.5,
         rightHand: [0.28, 1.26, 0.32],
         leftHand: [-0.2, 1.38, 0.36],
       };
@@ -2980,22 +3143,42 @@ function canonicalFamilyPose(
       k.includes("heel") ||
       k.includes("crescent") ||
       k.includes("hook_kick") ||
+      k.includes("spinning_hook") || // AI generic special: spinning hook KICK, not a hook punch
       k.includes("tornado")
     ) {
-      const hipYaw = k.includes("tornado") ? -1.15 : -0.8;
+      // Tornado kick (회오리차기): a jumping spin — deep pre-coil, near-83°
+      // hip whip at the peak, full support-foot pivot, chambered leg across
+      // the body. Grounded roundhouse variants keep the moderate values.
+      const isTornado = k.includes("tornado");
+      const hipYaw = isTornado ? -1.4 : -0.8;
       return {
         ...base,
         pelvisOffset: phase === "peak" ? [0, -0.03, 0.02] : [0, -0.03, -0.01],
         pelvisRot:
-          phase === "windup" ? [0.04, 0.28, 0] : [-0.08, hipYaw, 0],
+          phase === "windup"
+            ? [0.04, isTornado ? 0.55 : 0.28, 0]
+            : phase === "peak"
+              ? [-0.08, hipYaw, 0]
+              : [-0.05, hipYaw * 0.45, 0],
         leftFoot: supportFoot(0.04),
         rightFoot: canonicalPhaseBlend(
           phase,
-          [0.1, 0.62, 0.38],
-          [-0.05, k.includes("tornado") ? 1.08 : 1.12, 1.1],
+          isTornado ? [0.12, 0.5, 0.3] : [0.1, 0.62, 0.38],
+          isTornado ? [-0.16, 1.16, 0.98] : [-0.05, 1.12, 1.1],
           [0.08, 0.7, 0.42],
         ),
-        leftFootYaw: phase === "windup" ? 0.3 : 1.2,
+        leftFootYaw:
+          phase === "windup"
+            ? isTornado
+              ? 0.5
+              : 0.3
+            : phase === "peak"
+              ? isTornado
+                ? 1.55
+                : 1.2
+              : isTornado
+                ? 0.9
+                : 0.7,
         rightHand: [0.26, 1.26, 0.32],
         leftHand: [-0.24, 1.38, 0.4],
       };
@@ -3010,7 +3193,9 @@ function canonicalFamilyPose(
         pelvisRot:
           phase === "windup"
             ? [0.06, 0.35, 0]
-            : [-0.12, isBack ? -1.15 : -0.95, -0.06],
+            : phase === "peak"
+              ? [-0.12, isBack ? -1.15 : -0.95, -0.06]
+              : [-0.07, (isBack ? -1.15 : -0.95) * 0.5, -0.03],
         leftFoot: supportFoot(0.04),
         rightFoot: canonicalPhaseBlend(
           phase,
@@ -3018,7 +3203,7 @@ function canonicalFamilyPose(
           [0.08, k.includes("back") ? 0.96 : 0.98, 1.08],
           [0.1, 0.55, 0.3],
         ),
-        leftFootYaw: phase === "windup" ? 0.3 : 1.2,
+        leftFootYaw: phase === "windup" ? 0.3 : phase === "peak" ? 1.2 : 0.7,
         rightHand: [0.28, 1.32, 0.32],
         leftHand: [-0.22, 1.36, 0.38],
       };
@@ -3034,7 +3219,13 @@ function canonicalFamilyPose(
       pelvisRot:
         phase === "windup"
           ? [0.04, requireHipTurn ? 0.3 : -0.06, 0]
-          : [-0.08, requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12, 0],
+          : phase === "peak"
+            ? [-0.08, requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12, 0]
+            : [
+                -0.05,
+                (requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12) * 0.5,
+                0,
+              ],
       leftFoot: supportFoot(0.04),
       rightFoot: canonicalPhaseBlend(
         phase,
@@ -3056,7 +3247,11 @@ function canonicalFamilyPose(
       pelvisOffset:
         phase === "windup" ? [0, -0.05, -0.03] : [0, -0.04, 0.06],
       pelvisRot:
-        phase === "windup" ? [0.04, 0.3, 0] : [0.04, -0.28, 0],
+        phase === "windup"
+          ? [0.04, 0.3, 0]
+          : phase === "peak"
+            ? [0.04, -0.28, 0]
+            : [0.04, -0.1, 0],
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.08],
       rightFoot: canonicalPhaseBlend(
         phase,
@@ -3085,7 +3280,9 @@ function canonicalFamilyPose(
       pelvisRot:
         phase === "windup"
           ? [0.06, 0.34, 0]
-          : [0.08, phase === "peak" ? pelvisYawPeak : -0.55, 0],
+          : phase === "peak"
+            ? [0.08, pelvisYawPeak, 0]
+            : [0.07, pelvisYawPeak * 0.6, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.32, 1.48, 0.22],
@@ -3093,7 +3290,11 @@ function canonicalFamilyPose(
         [0.26, 1.46, 0.34],
       ),
       rightElbowPole:
-        phase === "windup" ? [0.5, -0.3, 0.4] : [0.6, 0.1, 1.0],
+        phase === "windup"
+          ? [0.5, -0.3, 0.4]
+          : phase === "peak"
+            ? [0.6, 0.1, 1.0]
+            : [0.55, -0.1, 0.7],
       leftHand: [-0.16, 1.42, 0.34],
       shoulderLRot: [-0.5, 0, -0.05],
       shoulderRRot: [-0.5, 0, 0.15],
@@ -3176,7 +3377,11 @@ function canonicalFamilyPose(
       pelvisOffset:
         phase === "windup" ? [0, -0.04, -0.02] : [0, -0.05, 0.12],
       pelvisRot:
-        phase === "windup" ? [0.06, 0.3, 0] : [0.08, -0.14, 0],
+        phase === "windup"
+          ? [0.06, 0.3, 0]
+          : phase === "peak"
+            ? [0.08, -0.14, 0]
+            : [0.07, 0, 0],
       leftHand: canonicalPhaseBlend(
         phase,
         [-0.22, 1.42, 0.32],
@@ -3215,7 +3420,9 @@ function canonicalFamilyPose(
       pelvisRot:
         phase === "windup"
           ? [0.08, -0.36, 0]
-          : [isLow ? 0.1 : 0.08, isParry ? -0.2 : -0.15, 0],
+          : phase === "peak"
+            ? [isLow ? 0.1 : 0.08, isParry ? -0.2 : -0.15, 0]
+            : [0.08, -0.08, 0],
       leftHand: canonicalPhaseBlend(
         phase,
         [-0.14, 1.36, 0.28],
@@ -3234,14 +3441,20 @@ function canonicalFamilyPose(
   }
 
   if (family === "pressure") {
-    const isPalm = k.includes("palm") && !k.includes("spear");
+    const isPalm =
+      (k.includes("palm") || k.includes("ear") || k.includes("push")) &&
+      !k.includes("spear");
     const handPose = isPalm ? "palm_heel" : "spear_hand";
     return {
       ...base,
       pelvisOffset:
         phase === "windup" ? [0, -0.04, -0.03] : [0, -0.04, 0.07],
       pelvisRot:
-        phase === "windup" ? [0.06, 0.34, 0] : [0.08, -0.3, 0],
+        phase === "windup"
+          ? [0.06, 0.34, 0]
+          : phase === "peak"
+            ? [0.08, -0.3, 0]
+            : [0.07, -0.1, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.24, 1.4, 0.22],
@@ -3250,7 +3463,11 @@ function canonicalFamilyPose(
       ),
       rightHandPose: handPose,
       rightElbowPole:
-        phase === "windup" ? [0.5, -0.8, -0.3] : [0.35, -0.85, 0.12],
+        phase === "windup"
+          ? [0.5, -0.8, -0.3]
+          : phase === "peak"
+            ? [0.35, -0.85, 0.12]
+            : [0.42, -0.85, 0],
       leftHand: [-0.16, 1.42, 0.32],
     };
   }
@@ -3259,15 +3476,79 @@ function canonicalFamilyPose(
   const isCross = k.includes("cross");
   const isHook = k.includes("hook");
   const isUpper = k.includes("uppercut") || k.includes("rising");
+  const isBackfist = k.includes("backfist");
+  const isOverhand = k.includes("overhand");
   const isHammer =
-    k.includes("hammer") || k.includes("overhand") || k.includes("axe_fist");
+    k.includes("hammer") ||
+    k.includes("axe_fist") ||
+    // 파산격: Musa's "Mountain Breaker" is a crushing descending blow (PUNCH_HIGH),
+    // not a throw — render it as an overhand/hammer smash.
+    k.includes("mountain_breaker");
+
+  if (isBackfist) {
+    // 뒤주먹 (backfist): the fist whips across in a horizontal arc with the
+    // elbow flaring high-out — the back of the hand lands at temple height.
+    return {
+      ...base,
+      pelvisOffset: phase === "peak" ? [0, -0.03, 0.03] : [0, -0.03, -0.01],
+      pelvisRot:
+        phase === "windup"
+          ? [0.05, 0.45, 0]
+          : phase === "peak"
+            ? [0.07, -0.38, 0]
+            : [0.06, -0.1, 0],
+      rightHand: canonicalPhaseBlend(
+        phase,
+        [0.3, 1.5, 0.26],
+        [0.5, 1.52, 0.78],
+        [0.3, 1.46, 0.4],
+      ),
+      rightElbowPole: [0.75, 0.35, 0.3],
+      leftHand: [-0.16, 1.42, 0.32],
+    };
+  }
+
+  if (isOverhand) {
+    // 오버핸드: cocked high over the guard, then driven down-forward at a
+    // diagonal with the elbow above the wrist — the classic overhand right.
+    return {
+      ...base,
+      pelvisOffset: phase === "peak" ? [0, -0.05, 0.06] : [0, -0.04, 0],
+      pelvisRot:
+        phase === "windup"
+          ? [0.04, 0.36, 0]
+          : phase === "peak"
+            ? [0.12, -0.26, 0]
+            : [0.08, -0.06, 0],
+      spineUpperRot:
+        phase === "windup"
+          ? [-0.1, -0.05, 0]
+          : phase === "peak"
+            ? [0.16, -0.1, 0]
+            : [0.04, -0.07, 0],
+      rightHand: canonicalPhaseBlend(
+        phase,
+        [0.28, 1.72, 0.34],
+        [0.16, 1.4, 0.86],
+        [0.2, 1.5, 0.44],
+      ),
+      rightElbowPole: [0.55, -0.5, 0.75],
+      leftHand: [-0.14, 1.42, 0.32],
+      leftFoot: [-0.22, PLANTED_FOOT_Y - 0.006, -0.16],
+      rightFoot: [0.21, PLANTED_FOOT_Y - 0.006, 0.22],
+    };
+  }
 
   if (isHook) {
     return {
       ...base,
       pelvisOffset: phase === "peak" ? [0, -0.04, 0.05] : [0, -0.04, -0.02],
       pelvisRot:
-        phase === "windup" ? [0.06, -0.55, 0] : [0.08, 0.24, 0],
+        phase === "windup"
+          ? [0.06, -0.55, 0]
+          : phase === "peak"
+            ? [0.08, 0.24, 0]
+            : [0.07, 0, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.28, 1.4, 0.28],
@@ -3275,7 +3556,11 @@ function canonicalFamilyPose(
         [0.2, 1.44, 0.44],
       ),
       rightElbowPole:
-        phase === "windup" ? [0.85, -0.3, -0.1] : [0.85, -0.25, 0.45],
+        phase === "windup"
+          ? [0.85, -0.3, -0.1]
+          : phase === "peak"
+            ? [0.85, -0.25, 0.45]
+            : [0.7, -0.27, 0.22],
       leftHand: [-0.14, 1.42, 0.32],
     };
   }
@@ -3286,7 +3571,11 @@ function canonicalFamilyPose(
       pelvisOffset:
         phase === "windup" ? [0, -0.08, 0] : [0, -0.06, 0.05],
       pelvisRot:
-        phase === "windup" ? [0.1, 0.35, 0] : [0.04, -0.24, 0],
+        phase === "windup"
+          ? [0.1, 0.35, 0]
+          : phase === "peak"
+            ? [0.04, -0.24, 0]
+            : [0.06, -0.06, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.24, 1.14, 0.34],
@@ -3306,9 +3595,17 @@ function canonicalFamilyPose(
       ...base,
       pelvisOffset: phase === "peak" ? [0, -0.05, 0.05] : [0, -0.04, 0],
       pelvisRot:
-        phase === "windup" ? [0.04, 0.3, 0] : [0.1, -0.22, 0],
+        phase === "windup"
+          ? [0.04, 0.3, 0]
+          : phase === "peak"
+            ? [0.1, -0.22, 0]
+            : [0.07, -0.04, 0],
       spineUpperRot:
-        phase === "windup" ? [-0.08, -0.04, 0] : [0.14, -0.08, 0],
+        phase === "windup"
+          ? [-0.08, -0.04, 0]
+          : phase === "peak"
+            ? [0.14, -0.08, 0]
+            : [0.03, -0.06, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.24, 1.62, 0.32],
@@ -3327,7 +3624,11 @@ function canonicalFamilyPose(
       ...base,
       pelvisOffset: phase === "windup" ? [0, -0.03, -0.02] : [0, -0.03, 0.06],
       pelvisRot:
-        phase === "windup" ? [0.08, -0.52, 0] : [0.1, 0.36, 0],
+        phase === "windup"
+          ? [0.08, -0.52, 0]
+          : phase === "peak"
+            ? [0.1, 0.36, 0]
+            : [0.09, 0.06, 0],
       leftHand: canonicalPhaseBlend(
         phase,
         [-0.22, 1.38, 0.22],
@@ -3346,7 +3647,11 @@ function canonicalFamilyPose(
     ...base,
     pelvisOffset: phase === "peak" ? [0, -0.03, 0.04] : [0, -0.03, 0],
     pelvisRot:
-      phase === "windup" ? [0.08, -0.2, 0] : [0.06, -0.32, 0],
+      phase === "windup"
+        ? [0.08, -0.2, 0]
+        : phase === "peak"
+          ? [0.06, -0.32, 0]
+          : [0.06, -0.08, 0],
     rightHand: canonicalPhaseBlend(
       phase,
       [0.2, 1.4, 0.3],
@@ -3401,6 +3706,163 @@ function canonicalDurationAfterPeak(
   return dur;
 }
 
+/**
+ * Per-technique strike signatures (정수 구분): peak-pose deltas that give every
+ * punch and elbow its own master-level mechanic — rising heaven fist, compact
+ * counter snap, wide flurry rotation, dropping vital-line elbow, spinning
+ * elbow, and so on. Applied only at the peak keyframe (the impact moment) so
+ * anticipation/recovery stay shared while the strike itself is unique.
+ *
+ * NOTE: entries for trigram-prefixed techniques must NOT carry `p` (pelvis
+ * offset) — their pelvis is owned by TRIGRAM_STANCE_PELVIS_OFFSET and the
+ * flavor-pair tests pin it exactly.
+ */
+interface CanonicalStrikeSignature {
+  /** Striking-hand delta at peak (right hand unless `side: "left"`). */
+  readonly h?: Vec3Tuple;
+  /** Striking elbow-pole delta at peak. */
+  readonly e?: Vec3Tuple;
+  /** Pelvis offset delta at peak (forbidden on trigram-prefixed names). */
+  readonly p?: Vec3Tuple;
+  /** Upper-spine yaw delta at peak (torso commitment). */
+  readonly sy?: number;
+  /** Pelvis yaw delta at peak (hip drive direction). */
+  readonly ry?: number;
+  /** Which hand strikes (crosses land left). */
+  readonly side?: "left";
+}
+
+export const CANONICAL_STRIKE_SIGNATURES: Readonly<
+  Record<string, CanonicalStrikeSignature>
+> = {
+  // ── Electrical / explosive long thrusts (extreme reach, squared shoulders)
+  lightning_strike: { h: [0, 0.05, 0.15], p: [0, 0, 0.04], sy: -0.1 },
+  lightning_straight: { h: [0.05, 0, 0.12], p: [0.01, 0, 0.03], sy: -0.06, ry: 0.08 },
+  thunder_strike: { h: [0, -0.05, 0.17], p: [0, 0, 0.05], sy: -0.14, ry: -0.1 },
+  electric_shock: { h: [0.06, 0.03, 0.1], p: [0.02, 0, 0.02], sy: -0.08 },
+  cyber_overdrive: { h: [0.05, 0.07, 0.12], p: [0.02, 0.01, 0.04], sy: -0.12, ry: 0.1 },
+  system_crash: { h: [0.03, -0.07, 0.15], p: [0, -0.01, 0.06], sy: -0.16 },
+  musa_thunder_strike: { h: [-0.04, 0.06, 0.16], p: [0, 0.01, 0.05], sy: -0.11, ry: -0.06 },
+  hacker_electric_shock: { h: [0.08, 0.02, 0.08], p: [0.02, 0, 0.02], sy: -0.05, ry: 0.14 },
+  hacker_cyber_overdrive: { h: [0.07, 0.09, 0.12], p: [0.03, 0.01, 0.03], sy: -0.13, ry: 0.18 },
+
+  // ── Heaven-rising fists (천권: the fist climbs from the coil to the chin)
+  heaven_strike: { h: [-0.02, 0.15, -0.05], e: [0, -0.15, 0], p: [0, 0.01, 0.01], sy: 0.06 },
+  geon_heavenly_fist: { h: [0, 0.19, -0.01], e: [0, -0.19, 0], sy: 0.1 },
+  geon_heaven_strike: { h: [-0.05, 0.13, -0.07], e: [0, -0.13, 0], sy: 0.03 },
+  thunderous_uppercut: { h: [0.03, 0.13, -0.03], e: [0, -0.14, 0], p: [0, 0.02, 0.02], sy: 0.12 },
+
+  // ── Counters (역격: weight settles back, short snapping return)
+  counter_attack: { h: [-0.03, 0.02, -0.15], p: [0, 0, -0.04], ry: 0.14 },
+  counter_strike: { h: [0.03, 0, -0.13], p: [0.01, 0, -0.03], ry: 0.1 },
+  shocking_counter: { h: [0, 0.07, -0.11], e: [0, -0.08, 0], p: [0, 0.01, -0.02], ry: 0.16 },
+  redirection_counter: { h: [-0.06, -0.03, -0.12], e: [0.05, 0.04, 0], p: [-0.02, 0, -0.03], ry: 0.2 },
+  whirlpool_counter: { h: [-0.08, -0.05, -0.09], e: [0.07, 0.06, 0], p: [-0.02, -0.01, -0.02], ry: 0.24 },
+  fortress_counter_strike: { h: [0.05, -0.02, -0.16], p: [0.02, 0, -0.05], ry: 0.08 },
+  water_counter: { h: [-0.05, -0.07, -0.1], e: [0.06, 0.07, 0], p: [-0.02, -0.01, -0.04], ry: 0.18 },
+  rock_counter: { h: [0.06, 0.03, -0.14], p: [0.02, 0, -0.04], ry: 0.06 },
+  counter_intelligence: { h: [0.02, 0.06, -0.17], e: [0, -0.05, 0], p: [0, 0.01, -0.05], ry: 0.12 },
+  jeongbo_counter_intelligence: { h: [0.04, 0.08, -0.19], e: [0, -0.06, 0], p: [0.01, 0.01, -0.06], ry: 0.15 },
+  gan_counter_strike: { h: [-0.02, 0.05, -0.12], e: [0, -0.06, 0], sy: 0.09, ry: 0.07 },
+  gan_reversal_technique: { h: [-0.07, 0.08, -0.08], e: [0.04, -0.07, 0], sy: 0.14, ry: 0.11 },
+  geon_counter: { h: [0.07, 0.01, -0.15], sy: 0.04, ry: 0.05 },
+
+  // ── Precision targets (급소: narrow high line or dropped vital line)
+  temple_strike: { h: [0.02, 0.12, 0.05], e: [0, -0.1, 0], p: [0, 0.01, 0.01], sy: -0.04 },
+  intelligence_strike: { h: [0.01, 0.14, 0.03], e: [0, -0.12, 0], p: [0, 0.01, 0.02], sy: -0.07 },
+  deadly_precision: { h: [-0.01, 0.16, 0.01], e: [0, -0.14, 0], p: [0, 0.02, 0], sy: -0.03 },
+  shadow_strike: { h: [0.06, 0.1, 0.09], e: [0, -0.09, 0], p: [0.02, 0.01, 0.02], sy: -0.09, ry: -0.14 },
+  silent_death: { h: [-0.04, 0.13, -0.03], e: [0, -0.11, 0], p: [-0.01, 0.01, -0.01], sy: -0.02 },
+  tactical_strike: { h: [0.05, 0.09, 0.07], e: [0, -0.07, 0], p: [0.02, 0, 0.02], sy: -0.11 },
+  data_strike: { h: [0.08, 0.08, 0.02], e: [0, -0.06, 0], p: [0.02, 0.01, 0.01], sy: -0.06, ry: 0.12 },
+  psychological_warfare: { h: [0, 0.11, -0.04], e: [0, -0.09, 0], p: [0, 0.01, -0.02], sy: 0.05 },
+  darkops_temple_strike: { h: [0.03, 0.17, 0.04], e: [0, -0.15, 0], p: [0, 0.02, 0.01], sy: -0.05 },
+  darkops_kidney_strike: { h: [0.07, -0.11, 0.04], e: [0, 0.1, 0], p: [0.02, -0.01, 0.02], sy: -0.13 },
+  darkops_spinal_strike: { h: [0.05, -0.14, 0.06], e: [0, 0.13, 0], p: [0.01, -0.02, 0.03], sy: -0.15 },
+
+  // ── Flurries (연타: wide rotational commitment through the hips)
+  rapid_barrage: { h: [0.11, 0.02, 0.05], p: [0.02, 0, 0.02], sy: 0.3 },
+  rhythmic_strikes: { h: [-0.09, 0.04, 0.04], p: [-0.02, 0, 0.02], sy: -0.28 },
+  son_rhythmic_strikes: { h: [0.1, -0.03, 0.06], sy: 0.34 },
+  son_whirlwind_barrage: { h: [0.07, 0.06, 0.09], e: [-0.05, -0.05, 0], sy: 0.47 },
+  ruthless_assault: { h: [0.13, 0.05, 0.09], p: [0.03, 0.01, 0.04], sy: 0.38 },
+  street_brawl: { h: [-0.12, -0.04, 0.07], p: [-0.03, -0.01, 0.03], sy: -0.36 },
+  jojik_street_brawl: { h: [-0.14, -0.06, 0.09], p: [-0.04, -0.01, 0.04], sy: -0.42 },
+  jojik_ruthless_assault: { h: [0.15, 0.07, 0.11], p: [0.04, 0.01, 0.05], sy: 0.44 },
+  improvised_weapon: { h: [0.09, 0.11, 0.03], e: [0, -0.08, 0], p: [0.01, 0.01, 0.01], sy: 0.26 },
+  jojik_improvised_weapon: { h: [0.11, 0.13, 0.05], e: [0, -0.1, 0], p: [0.02, 0.01, 0.02], sy: 0.32 },
+
+  // ── Flow / reach (유격: arcing, extended lines)
+  flowing_river_strike: { h: [0.15, 0.03, 0.03], e: [-0.08, 0.05, 0], p: [0.03, 0, 0.01], sy: -0.18 },
+  dragon_fist: { h: [0.11, 0.15, 0.11], e: [-0.06, -0.12, 0], p: [0.02, 0.01, 0.03], sy: 0.16 },
+  musa_dragon_fist: { h: [0.13, 0.17, 0.13], e: [-0.07, -0.14, 0], p: [0.03, 0.01, 0.04], sy: 0.2 },
+  stone_wall_thrust: { h: [-0.07, -0.02, 0.1], p: [-0.02, 0, 0.05], sy: -0.02 },
+  flowing_cross: { side: "left", h: [0.17, 0.05, 0.05], e: [-0.06, 0.06, 0], p: [0.03, 0, 0.03], sy: 0.24 },
+
+  // ── Hammer / overhand power (hammer_fist is the branch baseline)
+  shocking_hammer_fist: { h: [0.06, 0.07, 0.04], p: [0.02, 0.01, 0.03], sy: -0.1 },
+  avalanche_hammer: { h: [0.12, -0.05, 0.11], p: [0.04, -0.01, 0.05], sy: -0.18 },
+  mountain_breaker: { h: [-0.05, -0.09, 0.15], p: [-0.02, -0.02, 0.06], sy: -0.24 },
+  musa_mountain_breaker: { h: [-0.07, -0.12, 0.18], p: [-0.03, -0.02, 0.07], sy: -0.3 },
+
+  // ── Elbows (elbow_strike horizontal strike is the branch baseline)
+  spinning_elbow: { h: [-0.1, 0, -0.05], e: [-0.05, -0.03, 0.22], p: [0, 0, 0.02], sy: 0.45, ry: 0.15 },
+  temple_elbow: { h: [0.04, 0.14, 0], e: [0, -0.14, 0.05], p: [0, 0.01, 0.01], sy: -0.05 },
+  spinning_back_elbow: { h: [0.13, 0, 0], e: [0.1, -0.07, 0.05], p: [0, 0, 0.02], sy: -0.45, ry: -0.12 },
+  spinal_elbow: { h: [0.03, -0.13, 0], e: [0, -0.06, 0.06], p: [0, -0.01, 0.03], sy: -0.14 },
+  brachial_elbow: { h: [0.05, 0.07, 0], e: [0, -0.05, 0.05], p: [0.01, 0, 0.01], sy: 0.08 },
+  crushing_elbow: { h: [0.04, 0, 0.02], e: [0, -0.04, 0.08], p: [0.02, 0, 0.05], sy: -0.08, ry: 0.1 },
+  geon_elbow_smash: { h: [0.02, -0.15, 0], e: [0, -0.07, 0.07], sy: -0.18, ry: 0.06 },
+  li_temple_strike: { h: [0.05, 0.12, 0], e: [-0.03, -0.21, 0.06], sy: 0.12, ry: -0.05 },
+  son_spinning_elbow: { h: [-0.13, 0.02, -0.04], e: [-0.04, -0.04, 0.44], sy: 0.42, ry: 0.2 },
+};
+
+/** Add two pose-space deltas (undefined base = no-op). */
+function addDelta(
+  base: Vec3Tuple | undefined,
+  delta: Vec3Tuple | undefined,
+): Vec3Tuple | undefined {
+  if (!delta) return base;
+  const b = base ?? [0, 0, 0];
+  return [b[0] + delta[0], b[1] + delta[1], b[2] + delta[2]];
+}
+
+/**
+ * Apply the per-technique strike signature at the peak keyframe only.
+ * Guard, windup, and retract stay on the shared family branch so timing and
+ * anticipation read consistently while the impact pose is one of a kind.
+ */
+function applyStrikeSignature(
+  pose: CanonicalPose,
+  family: CanonicalCombatFamily,
+  name: string,
+  phase: "windup" | "peak" | "retract",
+): CanonicalPose {
+  if (phase !== "peak") return pose;
+  if (family !== "punch" && family !== "elbow") return pose;
+  const sig = CANONICAL_STRIKE_SIGNATURES[name];
+  if (!sig) return pose;
+  const left = sig.side === "left";
+  const spine = pose.spineUpperRot ?? [0.06, 0.08, 0];
+  const pelvisRot = pose.pelvisRot ?? [0.08, 0.22, 0];
+  return {
+    ...pose,
+    rightHand: left ? pose.rightHand : (addDelta(pose.rightHand, sig.h) as Vec3Tuple),
+    rightElbowPole: left
+      ? pose.rightElbowPole
+      : addDelta(pose.rightElbowPole, sig.e),
+    leftHand: left ? (addDelta(pose.leftHand, sig.h) as Vec3Tuple) : pose.leftHand,
+    leftElbowPole: left ? addDelta(pose.leftElbowPole, sig.e) : pose.leftElbowPole,
+    pelvisOffset: addDelta(pose.pelvisOffset, sig.p) as Vec3Tuple,
+    pelvisRot: sig.ry
+      ? [pelvisRot[0], pelvisRot[1] + sig.ry, pelvisRot[2]]
+      : pose.pelvisRot,
+    spineUpperRot: sig.sy
+      ? [spine[0], spine[1] + sig.sy, spine[2]]
+      : pose.spineUpperRot,
+  };
+}
+
 function buildCanonicalClipFromStyle(
   name: string,
   animationTypeForTiming: AnimationType,
@@ -3439,24 +3901,23 @@ function buildCanonicalClipFromStyle(
     (peakTime + (duration - peakTime) * 0.45).toFixed(4),
   );
 
-  const guardPose = canonicalGuardPose(((name.charCodeAt(0) % 11) - 5) * 0.014);
+  const guardPose = applyTrigramStanceFlavor(
+    canonicalGuardPose(((name.charCodeAt(0) % 11) - 5) * 0.014),
+    name,
+  );
+  const aerial = isAerialKickKey(family, name);
+  const phasePose = (phase: "windup" | "peak" | "retract"): CanonicalPose => {
+    let pose = canonicalFamilyPose(family, styleKey, phase, requireHipTurn);
+    if (aerial) pose = applyJumpAirtime(pose, phase);
+    pose = applyStrikeSignature(pose, family, name, phase);
+    pose = applyCanonicalSpotting(pose, phase);
+    return applyTrigramStanceFlavor(pose, name);
+  };
   const keyframes = [
     canonicalPoseToKeyframe(0, guardPose, "ease-out"),
-    canonicalPoseToKeyframe(
-      windup,
-      canonicalFamilyPose(family, styleKey, "windup", requireHipTurn),
-      "ease-out",
-    ),
-    canonicalPoseToKeyframe(
-      peakTime,
-      canonicalFamilyPose(family, styleKey, "peak", requireHipTurn),
-      "ease-out",
-    ),
-    canonicalPoseToKeyframe(
-      recoverMid,
-      canonicalFamilyPose(family, styleKey, "retract", requireHipTurn),
-      "ease-in-out",
-    ),
+    canonicalPoseToKeyframe(windup, phasePose("windup"), "ease-out"),
+    canonicalPoseToKeyframe(peakTime, phasePose("peak"), "ease-out"),
+    canonicalPoseToKeyframe(recoverMid, phasePose("retract"), "ease-in-out"),
     canonicalNeutralKeyframe(duration),
   ];
 

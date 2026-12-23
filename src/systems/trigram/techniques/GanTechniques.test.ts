@@ -247,7 +247,6 @@ describe("GanTechniques", () => {
         expect(technique.animationCategory).toBeDefined();
         expect(technique.animationId).toBeDefined();
         expect(technique.animationType).toBeDefined();
-        expect(technique.animationSpeed).toBeDefined();
       });
     });
 
@@ -272,7 +271,6 @@ describe("GanTechniques", () => {
       GAN_TECHNIQUES.forEach((technique) => {
         expect(technique.category).toBeDefined();
         expect(technique.range).toBeDefined();
-        expect(technique.speed).toBeDefined();
       });
     });
 

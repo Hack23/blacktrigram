@@ -286,17 +286,6 @@ describe("techniques.ts Data Layer", () => {
       });
     });
 
-    it("all techniques should have valid animation speed modifiers", () => {
-      ALL_TECHNIQUE_SETS.forEach(({ techniques }) => {
-        techniques.forEach((t) => {
-          if (t.animation && t.animation.speedModifier !== undefined) {
-            expect(t.animation.speedModifier).toBeGreaterThan(0);
-            expect(t.animation.speedModifier).toBeLessThanOrEqual(2);
-          }
-        });
-      });
-    });
-
     it("all techniques should have valid critical chance ranges", () => {
       ALL_TECHNIQUE_SETS.forEach(({ techniques }) => {
         techniques.forEach((t) => {

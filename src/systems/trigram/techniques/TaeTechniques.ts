@@ -58,16 +58,13 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.08,
     critMultiplier: 1.3,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "punch", // Type: shared category
     animationId: "tae_flowing_strikes", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.FLOWING_CROSS,
-    animationSpeed: 0.75,
     category: "medium",
     range: "medium",
-    speed: 1.2,
   },
   {
     id: "tae_wrist_lock",
@@ -99,16 +96,13 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.12,
     critMultiplier: 1.5,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "joint_lock", // Type: shared category
     animationId: "tae_wrist_lock", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.TAE_WRIST_LOCK,
-    animationSpeed: 0.65,
     category: "light",
     range: "short",
-    speed: 0.85,
   },
   {
     id: "tae_small_circle",
@@ -140,16 +134,13 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1540,
     critChance: 0.22,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "joint_lock", // Type: shared category
     animationId: "tae_small_circle", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.SMALL_CIRCLE_LOCK,
-    animationSpeed: 0.65,
     category: "special",
     range: "short",
-    speed: 0.85,
   },
   {
     id: "tae_finger_lock",
@@ -181,16 +172,13 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.1,
     critMultiplier: 1.4,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "joint_lock", // Type: shared category
     animationId: "tae_finger_lock", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.FINGER_LOCK,
-    animationSpeed: 0.7,
     category: "light",
     range: "short",
-    speed: 0.9,
   },
   {
     id: "tae_elbow_lock",
@@ -222,16 +210,13 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1610,
     critChance: 0.16,
     critMultiplier: 1.7,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "joint_lock", // Type: shared category
     animationId: "tae_elbow_lock", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.ELBOW_LOCK,
-    animationSpeed: 0.65,
     category: "medium",
     range: "short",
-    speed: 0.8,
   },
   {
     id: "tae_shoulder_lock",
@@ -263,16 +248,13 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.18,
     critMultiplier: 1.8,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "joint_lock", // Type: shared category
     animationId: "tae_shoulder_lock", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.SHOULDER_MANIPULATION,
-    animationSpeed: 0.65,
     category: "medium",
     range: "short",
-    speed: 0.8,
   },
   {
     id: "tae_arm_bar",
@@ -304,15 +286,12 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1819,
     critChance: 0.2,
     critMultiplier: 1.9,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "joint_lock", // Type: shared category
     animationId: "tae_arm_bar", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.ARM_BAR,
-    animationSpeed: 0.65,
     category: "medium",
     range: "short",
-    speed: 0.75,
   },
 ];

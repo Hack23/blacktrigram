@@ -57,66 +57,6 @@ describe("Geon (Heaven) Technique Timing Validation", () => {
   });
 
   describe("Animation Speed Requirements", () => {
-    it("should have animation speeds in the 0.65-0.75x range for visibility", () => {
-      const MIN_ANIMATION_SPEED = 0.65;
-      const MAX_ANIMATION_SPEED = 0.75;
-
-      GEON_TECHNIQUES.forEach((tech) => {
-        expect(
-          tech.animationSpeed,
-          `${tech.id} animation speed should be between ${MIN_ANIMATION_SPEED}-${MAX_ANIMATION_SPEED}x`
-        ).toBeGreaterThanOrEqual(MIN_ANIMATION_SPEED);
-        expect(
-          tech.animationSpeed,
-          `${tech.id} animation speed should be between ${MIN_ANIMATION_SPEED}-${MAX_ANIMATION_SPEED}x`
-        ).toBeLessThanOrEqual(MAX_ANIMATION_SPEED);
-      });
-    });
-
-    it("should have specific animation speeds for each Geon technique", () => {
-      const expectedSpeeds: Record<string, number> = {
-        geon_heaven_strike: 0.7,
-        geon_heavenly_fist: 0.75,
-        geon_frontal_kick: 0.7,
-        geon_roundhouse_kick: 0.7,
-        geon_axe_kick: 0.65,
-        geon_palm_strike: 0.7,
-        geon_elbow_smash: 0.75,
-      };
-
-      GEON_TECHNIQUES.forEach((tech) => {
-        const expected = expectedSpeeds[tech.id];
-        expect(
-          expected,
-          `Missing animation speed data for technique: ${tech.id}. All techniques must be validated.`
-        ).toBeDefined();
-        expect(
-          tech.animationSpeed,
-          `${tech.id} should have animation speed of ${expected}x`
-        ).toBe(expected);
-      });
-    });
-  });
-
-  describe("Recovery Time Requirements", () => {
-    it("should have recovery times proportional to execution times", () => {
-      // Recovery time should generally be 1.1-1.7x the execution time
-      const MIN_RATIO = 1.1;
-      const MAX_RATIO = 1.7;
-
-      GEON_TECHNIQUES.forEach((tech) => {
-        const ratio = tech.recoveryTime / tech.executionTime;
-        expect(
-          ratio,
-          `${tech.id} recovery ratio (${ratio.toFixed(2)}) should be between ${MIN_RATIO}-${MAX_RATIO}x execution time`
-        ).toBeGreaterThanOrEqual(MIN_RATIO);
-        expect(
-          ratio,
-          `${tech.id} recovery ratio (${ratio.toFixed(2)}) should be between ${MIN_RATIO}-${MAX_RATIO}x execution time`
-        ).toBeLessThanOrEqual(MAX_RATIO);
-      });
-    });
-
     it("should have specific recovery times for each Geon technique", () => {
       const expectedRecovery: Record<string, number> = {
         geon_heaven_strike: 1680,
@@ -191,12 +131,6 @@ describe("Geon (Heaven) Technique Timing Validation", () => {
           tech.executionTime,
           `${tech.id} execution time should allow form visualization`
         ).toBeGreaterThanOrEqual(750);
-
-        // Animation speed should be slow enough to see details (<0.8x)
-        expect(
-          tech.animationSpeed,
-          `${tech.id} animation speed should allow detail visualization`
-        ).toBeLessThanOrEqual(0.8);
       });
     });
   });
