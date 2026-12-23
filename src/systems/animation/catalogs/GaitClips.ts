@@ -1,0 +1,101 @@
+/**
+ * Looping walk and run cycles placed by leg IK.
+ *
+ * @module systems/animation/catalogs/GaitClips
+ * @category Animation
+ * @korean 보행주기클립
+ */
+
+import type { SkeletalAnimation } from "@/types/skeletal";
+import {
+  MOVE_DIRECTION_VECTORS,
+  type MoveDirection,
+} from "../../movement/StepMotion";
+import {
+  DEFAULT_GUARD_POSE,
+  GROUND_FOOT_Y,
+  canonicalPoseToKeyframe,
+} from "../builders/SkeletonRig";
+
+/** Shape of a full two-stride cycle. @korean 보행특성 */
+export interface Gait {
+  /** Seconds per full cycle (both legs). */
+  readonly duration: number;
+  /** Forward lean of the pelvis in radians. */
+  readonly pitch: number;
+  /** Foot travel each side of the body in meters. */
+  readonly stride: number;
+  /** Peak height of the swinging foot in meters. */
+  readonly lift: number;
+  /** Half distance between the feet in meters. */
+  readonly width: number;
+  /** Pelvis height offset in meters. */
+  readonly pelvisY: number;
+}
+
+const SAMPLES = 12;
+/** Sideways travel is shorter so the feet never cross. */
+const LATERAL_STRIDE_SCALE = 0.4;
+
+/**
+ * Foot offset along the travel direction at a phase of the cycle.
+ * First half: planted and passing under the body. Second half: swinging.
+ */
+function footAt(phase: number, gait: Gait): { along: number; up: number } {
+  const p = phase % 1;
+  if (p < 0.5) return { along: gait.stride * (1 - 4 * p), up: 0 };
+  const swing = (p - 0.5) * 2;
+  return {
+    along: -gait.stride * Math.cos(Math.PI * swing),
+    up: gait.lift * Math.sin(Math.PI * swing),
+  };
+}
+
+/**
+ * Build a cycle travelling in `direction` while the body faces forward.
+ *
+ * @korean 보행주기클립생성
+ */
+export function buildGaitClip(
+  name: string,
+  koreanName: string,
+  gait: Gait,
+  direction: MoveDirection = "forward",
+): SkeletalAnimation {
+  const vector = MOVE_DIRECTION_VECTORS[direction];
+  const keyframes = Array.from({ length: SAMPLES + 1 }, (_, index) => {
+    const phase = index / SAMPLES;
+    const left = footAt(phase, gait);
+    const right = footAt(phase + 0.5, gait);
+    const place = (side: -1 | 1, foot: typeof left): [number, number, number] => [
+      side * gait.width + vector.x * foot.along * LATERAL_STRIDE_SCALE,
+      GROUND_FOOT_Y + foot.up,
+      vector.z * foot.along,
+    ];
+    const swing = Math.cos(2 * Math.PI * phase);
+    return canonicalPoseToKeyframe(
+      gait.duration * phase,
+      {
+        ...DEFAULT_GUARD_POSE,
+        // Leaning into the travel direction; backpedalling stays upright.
+        pelvisOffset: [0, gait.pelvisY + 0.018 * Math.abs(Math.sin(2 * Math.PI * phase)), 0],
+        pelvisRot: [
+          gait.pitch * (0.35 + 0.65 * Math.max(0, vector.z)),
+          0.07 * swing * vector.z,
+          -0.05 * vector.x,
+        ],
+        leftFoot: place(-1, left),
+        rightFoot: place(1, right),
+      },
+      "linear",
+    );
+  });
+  return {
+    name,
+    koreanName,
+    keyframes,
+    duration: gait.duration,
+    loop: true,
+    type: "movement",
+  };
+}

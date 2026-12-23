@@ -28,6 +28,8 @@ import type { SkeletalAnimation, StanceGuardPose } from "@/types/skeletal";
 import { BoneName } from "@/types/skeletal";
 import type { KeyframeConfig } from "../builders/KeyframeConfig";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
+import { solveLegRotations } from "../builders/SkeletonRig";
+import { getGuardFootPlacement } from "./GuardFootPlacement";
 import {
   GAM_WATER_GUARD_POSE,
   GAN_MOUNTAIN_GUARD_POSE,
@@ -211,21 +213,13 @@ function armAim(side: -1 | 1, x: number, y: number, z: number): readonly [number
 }
 
 function applyGuardLegs(kf: KeyframeConfig, pose: StanceGuardPose, kneeBounce: number): void {
-  // The bind legs extend down -Y. Build the offset with hip angles, not
-  // ankle translations: moving the foot joint alone disconnects the boot.
-  const width = Math.max(0, pose.stanceWidth - 0.30) * 0.65;
-  const stride = Math.min(0.27, (pose.stanceDepth ?? 0) * 0.36);
-  const bend = 0.20 + Math.min(0.36, Math.abs(pose.pelvisHeight ?? 0) * 2) + kneeBounce;
-  const leftPitch = stride - bend * 0.5;
-  const rightPitch = -stride - bend * 0.5;
-  kf.rotate(BoneName.HIP_L, leftPitch, 0, -width)
-    .rotate(BoneName.HIP_R, rightPitch, 0, width)
-    .rotate(BoneName.KNEE_L, bend, 0, 0)
-    .rotate(BoneName.KNEE_R, bend, 0, 0)
-    .rotate(BoneName.FOOT_L, -(leftPitch + bend), pose.leftLeg.ankle.y, width)
-    .rotate(BoneName.FOOT_R, -(rightPitch + bend), pose.rightLeg.ankle.y, -width)
-    .rotate(BoneName.PELVIS, 0, pose.pelvis.y * 0.45, 0)
-    .position(BoneName.PELVIS, 0, Math.max(-0.09, (pose.pelvisHeight ?? 0) * 0.5), 0);
+  // Breathing sinks the pelvis over planted feet; the solver bends the knees.
+  const placement = getGuardFootPlacement(pose, kneeBounce * 0.12);
+  for (const [bone, rotation] of solveLegRotations(placement)) {
+    kf.rotate(bone, rotation.x, rotation.y, rotation.z);
+  }
+  kf.rotate(BoneName.PELVIS, ...placement.pelvisRot)
+    .position(BoneName.PELVIS, ...placement.pelvisOffset);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

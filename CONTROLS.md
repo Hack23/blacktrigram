@@ -49,8 +49,8 @@ This document is the **single source of truth** for all game controls in Black T
 | **Attack Button** | Bottom-Right (200px from bottom) | 공격 버튼 | Gold ⚡ button (80x80px) |
 | **Block Button** | Bottom-Right (200px from bottom) | 방어 버튼 | Blue 🛡️ button (70x70px) |
 | **Stance Wheel** | Right-Center | 자세 선택 | Circular 8-trigram selector (200px) |
-| **Swipe Right →** | Anywhere | 전진 | Advance toward opponent |
-| **Swipe Left ←** | Anywhere | 후퇴 | Retreat from opponent |
+| **Swipe Right →** | Anywhere | 우측면보법 | 30cm step to the right |
+| **Swipe Left ←** | Anywhere | 좌측면보법 | 30cm step to the left |
 | **Swipe Up ↑** | Anywhere | 상단 공격 | High attack execution |
 | **Swipe Down ↓** | Anywhere | 하단 공격 | Low attack execution |
 | **Two-Finger Tap** | Anywhere | 급소 모드 | Toggle vital point targeting mode |
@@ -275,34 +275,41 @@ Both feet move together without weight transfer.
 - ⚖️ **Stable base**: Both feet move together
 - 🎯 **Good for spacing**: Quick in/out without commitment
 
-##### Pivot Rotations (축족회전 - Chukjok Hoejeon) ⏳ PENDING CONTROLS
-90° rotation on planted foot for angle changes.
+##### Pivot Rotations (축족회전 - Chukjok Hoejeon) ✅ IMPLEMENTED
+Short turn around the opponent for a new angle. The guard keeps facing them.
 
-| **Input** | **Pattern** | **Korean** | **Rotation** | **Duration** |
+| **Input** | **Pattern** | **Korean** | **Distance** | **Duration** |
 |-----------|-------------|------------|--------------|--------------|
-| _Future Enhancement_ | Pivot Left | 축족회전 좌 | 90° counter-clockwise | 250ms (15 frames) |
-| _Future Enhancement_ | Pivot Right | 축족회전 우 | 90° clockwise | 250ms (15 frames) |
+| `Shift+Ctrl+A` | Pivot Left | 축족회전 좌 | 20cm around | 250ms (15 frames) |
+| `Shift+Ctrl+D` | Pivot Right | 축족회전 우 | 20cm around | 250ms (15 frames) |
 
 **Pivot Properties:**
-- 🔄 **Fast direction change**: 90° rotation in 250ms
-- 🎯 **Planted foot stays**: One foot is pivot point
-- ⚡ **Non-interruptible**: Committed rotation (Priority 5)
-- 🥋 **Tactical repositioning**: Change facing without retreating
-- ⚠️ **Status**: Skeletal animations complete, keyboard controls pending
+- ⚡ **Non-interruptible**: Committed movement (Priority 5)
+- 🥋 **Tactical repositioning**: Change angle without retreating
 
-##### Shuffle Step (섞음보 - Seokkeumbo) ⏳ PENDING CONTROLS
+##### Shuffle Step (섞음보 - Seokkeumbo) ✅ IMPLEMENTED
 Quick 15cm micro-adjustment for fine positioning.
 
 | **Input** | **Pattern** | **Korean** | **Distance** | **Duration** |
 |-----------|-------------|------------|--------------|--------------|
-| _Future Enhancement_ | Shuffle | 섞음보 | 15cm omnidirectional | 100ms (6 frames) |
+| `Shift+Ctrl+W` | Shuffle In | 섞음보 | 15cm toward opponent | 100ms (6 frames) |
+| `Shift+Ctrl+S` | Shuffle Out | 섞음보 후 | 15cm away from opponent | 100ms (6 frames) |
 
 **Shuffle Properties:**
 - ⚡ **Fastest footwork**: Only 100ms (6 frames)
-- 🎯 **Micro-adjustment**: Half the distance of other steps (15cm)
 - 🔄 **Fully interruptible**: Can cancel anytime (Priority 3)
-- 🏃 **Fine-tuning**: Perfect for precise positioning
-- ⚠️ **Status**: Skeletal animations complete, keyboard controls pending
+
+##### Side Slides (미끄럼보 - Alt+WASD) ✅ IMPLEMENTED
+`Alt+WASD` slides 30cm in all four directions relative to the opponent. Use
+`Alt+W` instead of `Ctrl+W` in browsers that reserve `Ctrl+W` for closing the tab.
+
+##### Shared Rules
+
+- **Stance and guard**: Every step starts and ends in the current trigram guard and lead side
+- **Directions**: `Shift` steps follow the screen like walking; `Ctrl`, `Alt` and `Shift+Ctrl` are relative to the opponent
+- **Stamina**: 5 tactical, circular and pivot; 4 slide; 2 shuffle. Without enough stamina the step is refused
+- **Arrow keys** work like WASD with every modifier
+- **Touch**: Swipe left or right for a side step
 
 ##### Footwork Pattern Comparison
 
@@ -310,16 +317,18 @@ Quick 15cm micro-adjustment for fine positioning.
 |---------|--------|--------|----------|----------|----------|---------------|----------|
 | **Tactical Step** | 전술보법 | 18 | 300ms | 30cm | 5 | ❌ | Standard repositioning |
 | **Circular** | 원형보 | 18 | 300ms | 30cm | 5 | ❌ | Lateral while maintaining guard |
-| **Pivot** | 축족회전 | 15 | 250ms | 90° | 5 | ❌ | Fast angle changes ⚠️ _Controls pending_ |
+| **Pivot** | 축족회전 | 15 | 250ms | 20cm | 5 | ❌ | Fast angle changes |
 | **Slide** | 미끄럼보 | 12 | 200ms | 30cm | 4 | ✅ | Quick in/out spacing |
-| **Shuffle** | 섞음보 | 6 | 100ms | 15cm | 3 | ✅ | Micro-adjustments ⚠️ _Controls pending_ |
+| **Shuffle** | 섞음보 | 6 | 100ms | 15cm | 3 | ✅ | Micro-adjustments |
 
 **Movement Control Philosophy:**
 - **Regular WASD**: Continuous movement, no commitment
 - **Shift+WASD**: Tactical steps with commitment (30cm)
 - **Ctrl+A/D**: Circular footwork (lateral movement)
 - **Ctrl+W/S**: Slide footwork (quick spacing)
-- **Note**: Pivot and Shuffle controls TBD (animations ready, awaiting keybinding)
+- **Shift+Ctrl+A/D**: Pivot around the opponent
+- **Shift+Ctrl+W/S**: Shuffle in and out
+- **Alt+WASD**: Slide in any direction
 
 ---
 
@@ -430,8 +439,8 @@ Black Trigram provides comprehensive touch controls optimized for mobile devices
 - **Haptic**: Light vibration (10ms) on selection
 
 #### Gesture Controls (제스처 조작)
-- **Swipe Right** (→): Advance/forward dash
-- **Swipe Left** (←): Retreat/backward dash
+- **Swipe Right** (→): Step right (30cm, 5 stamina)
+- **Swipe Left** (←): Step left (30cm, 5 stamina)
 - **Swipe Up** (↑): High attack/jump attack
 - **Swipe Down** (↓): Low attack/sweep
 - **Two-Finger Tap**: Toggle vital point overlay

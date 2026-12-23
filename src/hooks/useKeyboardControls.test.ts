@@ -149,9 +149,7 @@ describe("useKeyboardControls", () => {
       expect(playSFX).toHaveBeenCalledWith("menu_error");
     });
 
-    it("should throttle rapid stance changes", () => {
-      vi.useFakeTimers();
-
+    it("should pass on every stance key pressed in quick succession", () => {
       renderHook(() =>
         useKeyboardControls({
           ...defaultProps,
@@ -161,34 +159,12 @@ describe("useKeyboardControls", () => {
         }),
       );
 
-      // First stance change
       act(() => {
-        const event1 = new KeyboardEvent("keydown", { key: "2" });
-        window.dispatchEvent(event1);
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "2" }));
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "3" }));
       });
 
-      // Immediate second stance change (should be throttled)
-      act(() => {
-        const event2 = new KeyboardEvent("keydown", { key: "3" });
-        window.dispatchEvent(event2);
-      });
-
-      expect(onStanceChange).toHaveBeenCalledTimes(1);
-
-      // Wait for throttle period (133ms)
-      act(() => {
-        vi.advanceTimersByTime(150);
-      });
-
-      // Third stance change (should work)
-      act(() => {
-        const event3 = new KeyboardEvent("keydown", { key: "4" });
-        window.dispatchEvent(event3);
-      });
-
-      expect(onStanceChange).toHaveBeenCalledTimes(2);
-
-      vi.useRealTimers();
+      expect(onStanceChange.mock.calls).toEqual([[1], [2]]);
     });
   });
 

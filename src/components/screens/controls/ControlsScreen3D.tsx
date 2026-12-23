@@ -1162,8 +1162,8 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                     }}
                   >
                     <strong>축족회전 (Chukjok Hoejeon) | Pivot</strong>:
-                    Shift+Ctrl+A (left) / Shift+Ctrl+D (right) • 90° rotation on
-                    planted foot • 250ms
+                    Shift+Ctrl+A (left) / Shift+Ctrl+D (right) • 20cm turn around
+                    the opponent, guard facing them • 250ms
                   </p>
                   <p
                     style={{
@@ -1173,7 +1173,7 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                     }}
                   >
                     <strong>섞음보 (Seokkeumbo) | Shuffle</strong>: Shift+Ctrl+W
-                    or Shift+Ctrl+S • 15cm micro-adjustment • 100ms
+                    (in) / Shift+Ctrl+S (out) • 15cm micro-adjustment • 100ms
                   </p>
                 </div>
               </div>

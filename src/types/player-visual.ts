@@ -11,6 +11,7 @@
  */
 
 import type { AnimationState, BodyFacing } from "../systems/animation/core/types";
+import type { MoveDirection } from "../systems/movement/StepMotion";
 import type { PlayerArchetype, TrigramStance } from "./common";
 import type { FacialDamageState, FacialExpression } from "./facial";
 
@@ -100,6 +101,8 @@ export interface Player3DUnifiedProps {
   readonly playbackKey?: string | number;
   /** Optional time sampled from a shared game animation clock. */
   readonly clipTimeSeconds?: number;
+  /** Travel relative to the fighter while walking, running or stepping. @korean 이동방향 */
+  readonly moveDirection?: MoveDirection;
   /** Whether rendering for mobile device @korean 모바일여부 */
   readonly isMobile: boolean;
   /** Player display name (Korean and English) @korean 이름 */

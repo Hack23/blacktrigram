@@ -461,4 +461,38 @@ describe("useSkeletalAnimation", () => {
       }
     });
   });
+
+  describe("refitting an action to another guard", () => {
+    it("keeps the clock and completes once", () => {
+      const onAnimationComplete = vi.fn();
+      const { result, rerender } = renderHook(
+        (props: Pick<UseSkeletalAnimationOptions, "stance" | "playbackKey">) =>
+          useSkeletalAnimation({
+            currentAnimation: "attack",
+            attackAnimation: "jab",
+            onAnimationComplete,
+            ...props,
+          }),
+        { initialProps: { stance: TrigramStance.GEON, playbackKey: 1 } },
+      );
+      const play = (frames: number): void => {
+        for (let i = 0; i < frames; i++) {
+          act(() => result.current.updateRigAnimation(testRig, 1 / 60));
+        }
+      };
+      play(10);
+      const elapsed = result.current.animTimeRef.current;
+      rerender({ stance: TrigramStance.GAM, playbackKey: 1 });
+      expect(result.current.animTimeRef.current).toBe(elapsed);
+      play(120);
+      rerender({ stance: TrigramStance.LI, playbackKey: 1 });
+      play(120);
+      expect(onAnimationComplete).toHaveBeenCalledTimes(1);
+
+      rerender({ stance: TrigramStance.LI, playbackKey: 2 });
+      expect(result.current.animTimeRef.current).toBe(0);
+      play(120);
+      expect(onAnimationComplete).toHaveBeenCalledTimes(2);
+    });
+  });
 });

@@ -32,6 +32,7 @@ import {
 } from "./AnimationPriority";
 import {
   getStanceTransition,
+  isPostureState,
   isTransitionAllowed,
   type StanceTransition,
 } from "./AnimationTransitions";
@@ -44,7 +45,12 @@ import type {
   FallType,
   MutableAnimationConfig,
 } from "./types";
-import { AnimationState, FALL_TO_GROUND_MAP, STEP_PRIORITY } from "./types";
+import {
+  AnimationState,
+  FALL_TO_GROUND_MAP,
+  isFallState,
+  STEP_PRIORITY,
+} from "./types";
 
 /**
  * Default animation configurations based on game-design.md
@@ -714,6 +720,30 @@ export const DEFAULT_ANIMATION_CONFIGS: Map<AnimationState, AnimationConfig> =
   ]);
 
 /**
+ * What a fighter does between actions.
+ *
+ * @korean 기본자세
+ */
+export interface BasePosture {
+  /** Stance whose guard is held while standing. */
+  readonly stance?: TrigramStance;
+  /** Locomotion held by the player; resumes after an action completes. */
+  readonly locomotion?: AnimationState.WALK | AnimationState.RUN;
+}
+
+/** Frames in which a second direction key still counts as the same step. */
+const STEP_REDIRECT_FRAMES = 6;
+
+/** Ground state reached by a fall, or undefined when the state is not a fall. */
+function getGroundStateForFall(
+  state: AnimationState,
+): AnimationState | undefined {
+  if (!isFallState(state)) return undefined;
+  const fallType = state.replace("fall_", "") as FallType;
+  return `ground_${FALL_TO_GROUND_MAP[fallType]}` as AnimationState;
+}
+
+/**
  * Player Animation State Machine
  *
  * Manages animation state, transitions, and timing with frame-accurate updates.
@@ -793,6 +823,7 @@ export class PlayerAnimationStateMachine {
   private frameIndex = 0;
   private timeAccumulator = 0;
   private previousState: AnimationState | null = null;
+  private basePosture: BasePosture = {};
   private justStarted = false;
   private justCompleted = false;
 
@@ -953,8 +984,9 @@ export class PlayerAnimationStateMachine {
     this.timeAccumulator += deltaTime;
     const frameDuration = 1 / currentAnim.fps;
 
-    // Check if we should advance to next frame
-    if (this.timeAccumulator >= frameDuration) {
+    // Advance every elapsed frame so slow renderers keep real-time timing.
+    // Entering another state clears the accumulator and ends the loop.
+    while (this.timeAccumulator >= frameDuration) {
       const previousFrame = this.frameIndex;
       this.frameIndex++;
       this.timeAccumulator -= frameDuration;
@@ -970,118 +1002,7 @@ export class PlayerAnimationStateMachine {
           // Loop back to start
           this.frameIndex = 0;
         } else {
-          // Animation completed
-          this.justCompleted = true;
-          if (this.events?.onAnimationComplete) {
-            this.events.onAnimationComplete(this.currentState);
-          }
-
-          // Auto-transition logic
-          // Fall animations transition to ground states using the mapping
-          if (this.currentState.startsWith("fall_")) {
-            const fallType = this.currentState.replace("fall_", "");
-
-            // Validate that fallType is a valid FallType before using in map
-            if (
-              fallType === "forward" ||
-              fallType === "backward" ||
-              fallType === "side_left" ||
-              fallType === "side_right"
-            ) {
-              const groundState = FALL_TO_GROUND_MAP[fallType as FallType];
-              const groundAnimKey = `ground_${groundState}`;
-
-              // Validate that the constructed ground animation state actually exists
-              if (
-                DEFAULT_ANIMATION_CONFIGS.has(groundAnimKey as AnimationState)
-              ) {
-                const groundAnimState = groundAnimKey as AnimationState;
-
-                this.previousState = this.currentState;
-                this.currentState = groundAnimState;
-                this.frameIndex = 0;
-                this.timeAccumulator = 0;
-                this.justStarted = true;
-
-                if (this.events?.onAnimationStart) {
-                  this.events.onAnimationStart(groundAnimState);
-                }
-              } else {
-                // Fallback: if mapping is invalid, safely transition to idle
-                // instead of entering an undefined animation state.
-                console.warn(
-                  "[AnimationStateMachine] Invalid ground animation mapping for fall type:",
-                  fallType,
-                  "->",
-                  groundAnimKey,
-                );
-                this.previousState = this.currentState;
-                this.currentState = AnimationState.IDLE;
-                this.frameIndex = 0;
-                this.timeAccumulator = 0;
-                this.justStarted = true;
-
-                if (this.events?.onAnimationStart) {
-                  this.events.onAnimationStart(AnimationState.IDLE);
-                }
-              }
-            } else {
-              // Invalid fall type - fallback to idle
-              console.warn(
-                "[AnimationStateMachine] Invalid fall animation state:",
-                this.currentState,
-              );
-              this.previousState = this.currentState;
-              this.currentState = AnimationState.IDLE;
-              this.frameIndex = 0;
-              this.timeAccumulator = 0;
-              this.justStarted = true;
-
-              if (this.events?.onAnimationStart) {
-                this.events.onAnimationStart(AnimationState.IDLE);
-              }
-            }
-          }
-          // Recovery animations transition to idle when complete
-          else if (this.currentState.startsWith("recovery_")) {
-            this.previousState = this.currentState;
-            this.currentState = AnimationState.IDLE;
-            this.frameIndex = 0;
-            this.timeAccumulator = 0;
-            this.justStarted = true;
-
-            if (this.events?.onAnimationStart) {
-              this.events.onAnimationStart(AnimationState.IDLE);
-            }
-          }
-          // Non-fall, non-recovery, non-looping animations transition to idle
-          else if (
-            this.currentState !== AnimationState.IDLE &&
-            this.currentState !== AnimationState.KO &&
-            !this.currentState.startsWith("ground_")
-          ) {
-            // Clear stance transition data if completing stance_change
-            if (this.currentState === AnimationState.STANCE_CHANGE) {
-              this.clearStanceTransition();
-            }
-
-            // Transition to idle first
-            this.previousState = this.currentState;
-            this.currentState = AnimationState.IDLE;
-            this.frameIndex = 0;
-            this.timeAccumulator = 0;
-            this.justStarted = true;
-
-            if (this.events?.onAnimationStart) {
-              this.events.onAnimationStart(AnimationState.IDLE);
-            }
-
-            // Then try to process next queued animation (from idle state)
-            this.processNextQueuedAnimation();
-          } else {
-            // Stay on last frame (for ko and ground states)
-            this.frameIndex = currentAnim.frames - 1;
-          }
+          this.completeCurrentAnimation(currentAnim);
         }
       }
     }
@@ -1119,30 +1040,8 @@ export class PlayerAnimationStateMachine {
    * @korean 상태전환
    */
   transitionTo(newState: AnimationState): boolean {
-    // Don't transition to same state
-    if (this.currentState === newState) {
-      return false;
-    }
-
-    // Check if transition is allowed by rules
-    if (!isTransitionAllowed(this.currentState, newState)) {
-      return false;
-    }
-
+    if (!this.canTransitionTo(newState)) return false;
     const currentAnim = this.animations.get(this.currentState);
-    const newAnim = this.animations.get(newState);
-
-    if (!newAnim) {
-      return false;
-    }
-
-    // Check priority system
-    if (
-      currentAnim &&
-      !canInterrupt(this.currentState, newState, currentAnim.interruptible)
-    ) {
-      return false;
-    }
 
     // Emit interrupt event if current animation wasn't completed
     if (this.frameIndex < (currentAnim?.frames ?? 0) - 1) {
@@ -1151,24 +1050,126 @@ export class PlayerAnimationStateMachine {
       }
     }
 
-    // Clear stance transition data if interrupting stance_change
+    this.justCompleted = false;
+    this.enterState(newState);
+    return true;
+  }
+
+  /** Whether rules and priority allow entering a state right now. @korean 전환가능여부 */
+  canTransitionTo(newState: AnimationState): boolean {
+    if (
+      this.currentState === newState ||
+      !this.animations.has(newState) ||
+      !isTransitionAllowed(this.currentState, newState)
+    ) {
+      return false;
+    }
+    const config = this.animations.get(this.currentState);
+    return (
+      !config ||
+      canInterrupt(this.currentState, newState, config.interruptible)
+    );
+  }
+
+  /**
+   * Turn a step that has only just begun into another one.
+   *
+   * Two keys of a diagonal never land on the same frame, so the first arrives
+   * as a cardinal step. Steps are committed, but not before both keys are down.
+   *
+   * @returns Whether the step was redirected
+   * @korean 보법방향수정
+   */
+  redirectStep(newState: AnimationState): boolean {
+    const current = this.currentState;
+    const extendsCurrent =
+      current !== newState &&
+      current.startsWith("step_") &&
+      newState.startsWith("step_") &&
+      (newState.startsWith(`${current}_`) ||
+        newState.endsWith(current.replace("step", "")));
+    if (!extendsCurrent || this.frameIndex > STEP_REDIRECT_FRAMES) return false;
+    this.enterState(newState);
+    return true;
+  }
+
+  /**
+   * Finish a non-looping animation and settle into the follow-up state.
+   *
+   * The completion callback may start its own follow-up; that choice is kept.
+   * Otherwise falls lead to the ground, held states (KO, ground) stay on their
+   * last frame, and everything else returns to the base posture.
+   *
+   * @korean 애니메이션완료처리
+   */
+  private completeCurrentAnimation(config: AnimationConfig): void {
+    const completed = this.currentState;
+    this.justCompleted = true;
+    this.events?.onAnimationComplete?.(completed);
+    if (this.currentState !== completed || this.frameIndex === 0) return;
+
+    if (
+      completed === AnimationState.IDLE ||
+      completed === AnimationState.KO ||
+      completed.startsWith("ground_")
+    ) {
+      this.frameIndex = config.frames - 1;
+      return;
+    }
+
+    const groundState = getGroundStateForFall(completed);
+    if (groundState) {
+      this.enterState(groundState);
+      return;
+    }
+
+    this.enterState(this.getBaseState());
+    if (!completed.startsWith("recovery_")) this.processNextQueuedAnimation();
+  }
+
+  /** Enter a state without consulting rules or priority. @korean 상태진입 */
+  private enterState(state: AnimationState): void {
     if (this.currentState === AnimationState.STANCE_CHANGE) {
       this.clearStanceTransition();
     }
-
-    // Execute transition
     this.previousState = this.currentState;
-    this.currentState = newState;
+    this.currentState = state;
     this.frameIndex = 0;
     this.timeAccumulator = 0;
     this.justStarted = true;
-    this.justCompleted = false;
+    this.events?.onAnimationStart?.(state);
+  }
 
-    // Emit start event
-    if (this.events?.onAnimationStart) {
-      this.events.onAnimationStart(newState);
+  /**
+   * State the fighter rests in between actions: held locomotion first, then
+   * the guard of the owned stance, then plain idle when no stance is owned.
+   *
+   * @korean 기본자세상태
+   */
+  getBaseState(): AnimationState {
+    if (this.basePosture.locomotion) return this.basePosture.locomotion;
+    const { stance } = this.basePosture;
+    return stance
+      ? PlayerAnimationStateMachine.GUARD_STATE_MAP[stance]
+      : AnimationState.IDLE;
+  }
+
+  /**
+   * Declare the fighter's stance and held locomotion.
+   *
+   * Applied immediately when the fighter is resting or moving, and used as the
+   * settle target when a running action completes.
+   *
+   * @returns Whether the current state changed
+   * @korean 기본자세설정
+   */
+  setBasePosture(posture: BasePosture): boolean {
+    this.basePosture = posture;
+    const target = this.getBaseState();
+    if (!isPostureState(this.currentState) || this.currentState === target) {
+      return false;
     }
-
+    this.enterState(target);
     return true;
   }
 
@@ -1193,6 +1194,8 @@ export class PlayerAnimationStateMachine {
    */
   transitionToAttack(durationSeconds: number): boolean {
     const attackConfig = this.animations.get(AnimationState.ATTACK);
+    // A refused attack must not change the timing of the one being played.
+    if (!this.canTransitionTo(AnimationState.ATTACK)) return false;
     if (attackConfig) {
       const fps = attackConfig.fps || 60;
       attackConfig.frames = Math.max(1, Math.round(durationSeconds * fps));
@@ -1247,7 +1250,8 @@ export class PlayerAnimationStateMachine {
    * @korean 초기화
    */
   reset(): void {
-    this.currentState = AnimationState.IDLE;
+    this.clearStanceTransition();
+    this.currentState = this.getBaseState();
     this.frameIndex = 0;
     this.timeAccumulator = 0;
     this.previousState = null;

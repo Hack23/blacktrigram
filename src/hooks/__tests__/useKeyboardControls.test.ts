@@ -134,7 +134,7 @@ describe("useKeyboardControls - Modifier Key Handling", () => {
         document.dispatchEvent(event);
       });
 
-      expect(mockOnAction).toHaveBeenCalledWith("footwork_shuffle");
+      expect(mockOnAction).toHaveBeenCalledWith("footwork_shuffle_back");
       expect(mockOnAction).toHaveBeenCalledTimes(1);
       expect(result.current.queuedInputs[0].action).toContain("Shuffle");
       // Clean up event listeners
@@ -498,6 +498,41 @@ describe("useKeyboardControls - Hints Toggle", () => {
     // Hints should be hidden again
     expect(result.current.showHints).toBe(false);
     // Clean up event listeners
+    unmount();
+  });
+});
+
+describe("useKeyboardControls - steps with arrow keys", () => {
+  const press = (key: string, init: KeyboardEventInit = {}): void =>
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key, ...init }));
+    });
+
+  it.each([
+    [["ArrowUp"], { shiftKey: true }, "step_forward"],
+    [["ArrowDown", "ArrowLeft"], { shiftKey: true }, "step_back_left"],
+    [["w", "ArrowRight"], { shiftKey: true }, "step_forward_right"],
+    [["ArrowLeft"], { ctrlKey: true }, "footwork_circular_left"],
+    [["ArrowUp"], { altKey: true }, "footwork_slide_forward"],
+    [["ArrowUp"], {}, "move_up"],
+  ])("%j with %o means %s", (keys, modifiers, action) => {
+    const onAction = vi.fn();
+    const { unmount } = renderHook(() =>
+      useKeyboardControls({ onAction, onStanceChange: vi.fn() }),
+    );
+    keys.forEach((key) => press(key, modifiers));
+    expect(onAction).toHaveBeenLastCalledWith(action);
+    unmount();
+  });
+
+  it("does not repeat a step while its key is held", () => {
+    const onAction = vi.fn();
+    const { unmount } = renderHook(() =>
+      useKeyboardControls({ onAction, onStanceChange: vi.fn() }),
+    );
+    press("w", { shiftKey: true });
+    press("w", { shiftKey: true, repeat: true });
+    expect(onAction).toHaveBeenCalledTimes(1);
     unmount();
   });
 });

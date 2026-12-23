@@ -152,6 +152,7 @@ export const SkeletalPlayer3D: React.FC<
   bodyFacing,
   onBodyFacingUpdate,
   laterality, // Stance laterality (left/right foot forward)
+  moveDirection,
 }) => {
   const effectiveLaterality = laterality ?? "right";
   const physicalAttributes = useMemo(
@@ -193,6 +194,7 @@ export const SkeletalPlayer3D: React.FC<
     isBlocking,
     stance,
     laterality: effectiveLaterality, // Pass laterality for animation mirroring
+    moveDirection,
     onAnimationComplete,
   });
 
