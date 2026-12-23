@@ -39,6 +39,9 @@ public/assets/visual/bg/rooftop
 public/assets/visual/bg/rooftop/rooftop_bulkhead_wall.webp
 public/assets/visual/bg/rooftop/rooftop_floor_tile.webp
 public/assets/visual/bg/rooftop/seoul_skyline_panorama.webp
+public/assets/visual/fighters
+public/assets/visual/fighters/head_{musa,amsalja,hacker,jeongbo_yowon,jojik_pokryeokbae}.webp
+public/assets/visual/fighters/materials_{color,normal,orm}.webp
 public/assets/visual/logo
 public/assets/visual/logo/black-trigram-256.png
 public/assets/visual/logo/black-trigram.png
@@ -78,6 +81,20 @@ public/assets/visual/logo/black-trigram.png
 | `rooftop_bulkhead_wall.webp` | 1024 x 1024 | Stairwell wall |
 
 Keep each file below the 200 KB image budget. Everything else in the arena (gate, roof tiles, lanterns, trigrams, neon signs, rain) is generated in code, and a flat color is shown until an image has loaded.
+
+### Fighters (Combat and Training)
+
+- **Folder:** `assets/visual/fighters/`
+- **Used by:** `src/components/shared/three/models/useFighterAppearance.ts`
+
+| File | Size | Use |
+| --- | --- | --- |
+| `head_<archetype>.webp` | 768 x 768 | Skin wrapped around the head, made from front and side views of the character in the selection portrait. The nose is at the horizontal center. Height covers -0.15 m to +0.118 m from the head joint; the angle follows `headAngle` in `fighterHead.ts`. |
+| `materials_color.webp` | 960 x 768 | Five neutral-gray columns shared by all fighters: cloth, technical fabric, leather, armor, skin. Tinted by vertex colors, repeats vertically every 0.9 m. |
+| `materials_normal.webp` | 960 x 768 | Normal map of the same columns (OpenGL, green up) |
+| `materials_orm.webp` | 960 x 768 | Red occlusion, green roughness, blue metalness |
+
+To add a fabric, append a column and its name to `FIGHTER_WEAVES`. Average brightness of the color columns should stay near 80%.
 
 ### 1.2 Dojang / Training Hall Background
 

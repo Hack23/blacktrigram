@@ -9,7 +9,7 @@
  * @module components/shared/three/models
  */
 
-/** Column order in `public/assets/visual/fighters/materials_*.webp`. */
+/** Column order in the `materials_color`, `_normal` and `_orm` images. */
 export const FIGHTER_WEAVES = ["cloth", "tech", "leather", "armor", "skin"] as const;
 export type FighterWeave = (typeof FIGHTER_WEAVES)[number];
 
