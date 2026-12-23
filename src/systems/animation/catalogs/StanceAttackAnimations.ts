@@ -2941,6 +2941,64 @@ function canonicalGuardPose(guardVariantY = 0): CanonicalPose {
   };
 }
 
+/**
+ * Trigram stance posture flavor (괘식 자세 차이): per-stance center-of-gravity
+ * deltas applied to every pose keyframe of a technique clip so the eight
+ * trigrams read differently at a glance — Geon rises, Gan roots, Jin springs,
+ * Gam yields, Gon presses into the ground.
+ *
+ * Pelvis position deltas in meters (constant through the clip). Feet are
+ * IK-solved to absolute world targets, so these never move the soles, and
+ * shoulder guard rotations are untouched — both are pinned by combat tests.
+ */
+export const TRIGRAM_STANCE_PELVIS_OFFSET: Readonly<
+  Record<string, readonly [number, number, number]>
+> = {
+  geon: [0, 0.012, 0.01], // ☰ heaven — tall, lifted intent
+  tae: [0, -0.008, -0.006], // ☱ lake — relaxed settle
+  li: [0, 0, 0.014], // ☲ fire — forward intent
+  jin: [0, 0.008, 0.016], // ☳ thunder — spring-loaded
+  son: [0.008, -0.004, 0], // ☴ wind — drifting lateral flow
+  gam: [0, -0.014, -0.004], // ☵ water — yielding drop
+  gan: [0, -0.02, -0.01], // ☶ mountain — rooted mass
+  gon: [0, -0.026, 0.004], // ☷ earth — ground pressure
+};
+
+const TRIGRAM_STANCE_PREFIX = /^(geon|tae|li|jin|son|gam|gan|gon)[_-]/;
+
+function applyTrigramStanceFlavor(
+  pose: CanonicalPose,
+  name: string,
+): CanonicalPose {
+  const match = TRIGRAM_STANCE_PREFIX.exec(name.toLowerCase());
+  if (!match) return pose;
+  const delta = TRIGRAM_STANCE_PELVIS_OFFSET[match[1]];
+  if (!delta) return pose;
+  const [dx, dy, dz] = pose.pelvisOffset ?? [0, -0.03, 0];
+  return { ...pose, pelvisOffset: [dx + delta[0], dy + delta[1], dz + delta[2]] };
+}
+
+/**
+ * Gaze spotting (시선 고정): the head does not rigidly inherit torso yaw.
+ * During windup the gaze stays near guard (small counter-coil), at peak it
+ * whips toward the target past the turned hips, and on retract it settles
+ * back. Only poses with meaningful hip yaw (≥0.15 rad) are adjusted, so
+ * square-hip techniques keep the plain guard head exactly as before.
+ */
+function applyCanonicalSpotting(
+  pose: CanonicalPose,
+  phase: "windup" | "peak" | "retract",
+): CanonicalPose {
+  const yaw = pose.pelvisRot?.[1];
+  if (yaw === undefined || Math.abs(yaw) < 0.15) return pose;
+  const head = pose.headRot ?? [-0.06, 0.12, 0];
+  const factor = phase === "peak" ? 0.45 : phase === "windup" ? 0.15 : 0.2;
+  return {
+    ...pose,
+    headRot: [head[0], head[1] - yaw * factor, head[2]] as Vec3Tuple,
+  };
+}
+
 function canonicalPhaseBlend<T>(
   phase: "windup" | "peak" | "retract",
   windup: T,
@@ -2974,7 +3032,11 @@ function canonicalFamilyPose(
         pelvisOffset:
           phase === "windup" ? [0, -0.05, -0.02] : [0, -0.1, 0.03],
         pelvisRot:
-          phase === "windup" ? [0.04, 0.25, 0] : [0.06, -0.95, 0],
+          phase === "windup"
+            ? [0.04, 0.25, 0]
+            : phase === "peak"
+              ? [0.06, -0.95, 0]
+              : [0.05, -0.45, 0],
         spineUpperRot: [0.12, -0.06, 0],
         leftFoot: [-0.22, KICK_SUPPORT_FOOT_Y, -0.02],
         rightFoot: canonicalPhaseBlend(
@@ -2983,7 +3045,7 @@ function canonicalFamilyPose(
           [-0.06, 0.16, 0.86],
           [0.04, 0.2, 0.5],
         ),
-        leftFootYaw: phase === "windup" ? 0.2 : 1.2,
+        leftFootYaw: phase === "windup" ? 0.2 : phase === "peak" ? 1.2 : 0.7,
         rightHand: [0.22, 1.2, 0.36],
         leftHand: [-0.24, 1.2, 0.4],
       };
@@ -2995,7 +3057,11 @@ function canonicalFamilyPose(
         pelvisOffset:
           phase === "windup" ? [0, -0.04, -0.03] : [0, -0.05, 0.02],
         pelvisRot:
-          phase === "windup" ? [0.04, 0.2, 0] : [0.04, -0.65, 0],
+          phase === "windup"
+            ? [0.04, 0.2, 0]
+            : phase === "peak"
+              ? [0.04, -0.65, 0]
+              : [0.04, -0.32, 0],
         leftFoot: supportFoot(0.04),
         rightFoot: canonicalPhaseBlend(
           phase,
@@ -3003,7 +3069,7 @@ function canonicalFamilyPose(
           [-0.02, 0.26, 0.8],
           [0.06, 0.3, 0.32],
         ),
-        leftFootYaw: phase === "windup" ? 0.1 : 0.9,
+        leftFootYaw: phase === "windup" ? 0.1 : phase === "peak" ? 0.9 : 0.5,
         rightHand: [0.28, 1.26, 0.32],
         leftHand: [-0.2, 1.38, 0.36],
       };
@@ -3046,7 +3112,11 @@ function canonicalFamilyPose(
         ...base,
         pelvisOffset: phase === "peak" ? [0, -0.03, 0.02] : [0, -0.03, -0.01],
         pelvisRot:
-          phase === "windup" ? [0.04, 0.28, 0] : [-0.08, hipYaw, 0],
+          phase === "windup"
+            ? [0.04, 0.28, 0]
+            : phase === "peak"
+              ? [-0.08, hipYaw, 0]
+              : [-0.05, hipYaw * 0.5, 0],
         leftFoot: supportFoot(0.04),
         rightFoot: canonicalPhaseBlend(
           phase,
@@ -3054,7 +3124,8 @@ function canonicalFamilyPose(
           [-0.05, k.includes("tornado") ? 1.08 : 1.12, 1.1],
           [0.08, 0.7, 0.42],
         ),
-        leftFootYaw: phase === "windup" ? 0.3 : 1.2,
+        leftFootYaw:
+          phase === "windup" ? 0.3 : phase === "peak" ? 1.2 : 0.7,
         rightHand: [0.26, 1.26, 0.32],
         leftHand: [-0.24, 1.38, 0.4],
       };
@@ -3069,7 +3140,9 @@ function canonicalFamilyPose(
         pelvisRot:
           phase === "windup"
             ? [0.06, 0.35, 0]
-            : [-0.12, isBack ? -1.15 : -0.95, -0.06],
+            : phase === "peak"
+              ? [-0.12, isBack ? -1.15 : -0.95, -0.06]
+              : [-0.07, (isBack ? -1.15 : -0.95) * 0.5, -0.03],
         leftFoot: supportFoot(0.04),
         rightFoot: canonicalPhaseBlend(
           phase,
@@ -3077,7 +3150,7 @@ function canonicalFamilyPose(
           [0.08, k.includes("back") ? 0.96 : 0.98, 1.08],
           [0.1, 0.55, 0.3],
         ),
-        leftFootYaw: phase === "windup" ? 0.3 : 1.2,
+        leftFootYaw: phase === "windup" ? 0.3 : phase === "peak" ? 1.2 : 0.7,
         rightHand: [0.28, 1.32, 0.32],
         leftHand: [-0.22, 1.36, 0.38],
       };
@@ -3093,7 +3166,13 @@ function canonicalFamilyPose(
       pelvisRot:
         phase === "windup"
           ? [0.04, requireHipTurn ? 0.3 : -0.06, 0]
-          : [-0.08, requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12, 0],
+          : phase === "peak"
+            ? [-0.08, requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12, 0]
+            : [
+                -0.05,
+                (requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12) * 0.5,
+                0,
+              ],
       leftFoot: supportFoot(0.04),
       rightFoot: canonicalPhaseBlend(
         phase,
@@ -3115,7 +3194,11 @@ function canonicalFamilyPose(
       pelvisOffset:
         phase === "windup" ? [0, -0.05, -0.03] : [0, -0.04, 0.06],
       pelvisRot:
-        phase === "windup" ? [0.04, 0.3, 0] : [0.04, -0.28, 0],
+        phase === "windup"
+          ? [0.04, 0.3, 0]
+          : phase === "peak"
+            ? [0.04, -0.28, 0]
+            : [0.04, -0.1, 0],
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.08],
       rightFoot: canonicalPhaseBlend(
         phase,
@@ -3144,7 +3227,9 @@ function canonicalFamilyPose(
       pelvisRot:
         phase === "windup"
           ? [0.06, 0.34, 0]
-          : [0.08, phase === "peak" ? pelvisYawPeak : -0.55, 0],
+          : phase === "peak"
+            ? [0.08, pelvisYawPeak, 0]
+            : [0.07, pelvisYawPeak * 0.6, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.32, 1.48, 0.22],
@@ -3152,7 +3237,11 @@ function canonicalFamilyPose(
         [0.26, 1.46, 0.34],
       ),
       rightElbowPole:
-        phase === "windup" ? [0.5, -0.3, 0.4] : [0.6, 0.1, 1.0],
+        phase === "windup"
+          ? [0.5, -0.3, 0.4]
+          : phase === "peak"
+            ? [0.6, 0.1, 1.0]
+            : [0.55, -0.1, 0.7],
       leftHand: [-0.16, 1.42, 0.34],
       shoulderLRot: [-0.5, 0, -0.05],
       shoulderRRot: [-0.5, 0, 0.15],
@@ -3235,7 +3324,11 @@ function canonicalFamilyPose(
       pelvisOffset:
         phase === "windup" ? [0, -0.04, -0.02] : [0, -0.05, 0.12],
       pelvisRot:
-        phase === "windup" ? [0.06, 0.3, 0] : [0.08, -0.14, 0],
+        phase === "windup"
+          ? [0.06, 0.3, 0]
+          : phase === "peak"
+            ? [0.08, -0.14, 0]
+            : [0.07, 0, 0],
       leftHand: canonicalPhaseBlend(
         phase,
         [-0.22, 1.42, 0.32],
@@ -3274,7 +3367,9 @@ function canonicalFamilyPose(
       pelvisRot:
         phase === "windup"
           ? [0.08, -0.36, 0]
-          : [isLow ? 0.1 : 0.08, isParry ? -0.2 : -0.15, 0],
+          : phase === "peak"
+            ? [isLow ? 0.1 : 0.08, isParry ? -0.2 : -0.15, 0]
+            : [0.08, -0.08, 0],
       leftHand: canonicalPhaseBlend(
         phase,
         [-0.14, 1.36, 0.28],
@@ -3302,7 +3397,11 @@ function canonicalFamilyPose(
       pelvisOffset:
         phase === "windup" ? [0, -0.04, -0.03] : [0, -0.04, 0.07],
       pelvisRot:
-        phase === "windup" ? [0.06, 0.34, 0] : [0.08, -0.3, 0],
+        phase === "windup"
+          ? [0.06, 0.34, 0]
+          : phase === "peak"
+            ? [0.08, -0.3, 0]
+            : [0.07, -0.1, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.24, 1.4, 0.22],
@@ -3311,7 +3410,11 @@ function canonicalFamilyPose(
       ),
       rightHandPose: handPose,
       rightElbowPole:
-        phase === "windup" ? [0.5, -0.8, -0.3] : [0.35, -0.85, 0.12],
+        phase === "windup"
+          ? [0.5, -0.8, -0.3]
+          : phase === "peak"
+            ? [0.35, -0.85, 0.12]
+            : [0.42, -0.85, 0],
       leftHand: [-0.16, 1.42, 0.32],
     };
   }
@@ -3333,7 +3436,11 @@ function canonicalFamilyPose(
       ...base,
       pelvisOffset: phase === "peak" ? [0, -0.04, 0.05] : [0, -0.04, -0.02],
       pelvisRot:
-        phase === "windup" ? [0.06, -0.55, 0] : [0.08, 0.24, 0],
+        phase === "windup"
+          ? [0.06, -0.55, 0]
+          : phase === "peak"
+            ? [0.08, 0.24, 0]
+            : [0.07, 0, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.28, 1.4, 0.28],
@@ -3341,7 +3448,11 @@ function canonicalFamilyPose(
         [0.2, 1.44, 0.44],
       ),
       rightElbowPole:
-        phase === "windup" ? [0.85, -0.3, -0.1] : [0.85, -0.25, 0.45],
+        phase === "windup"
+          ? [0.85, -0.3, -0.1]
+          : phase === "peak"
+            ? [0.85, -0.25, 0.45]
+            : [0.7, -0.27, 0.22],
       leftHand: [-0.14, 1.42, 0.32],
     };
   }
@@ -3352,7 +3463,11 @@ function canonicalFamilyPose(
       pelvisOffset:
         phase === "windup" ? [0, -0.08, 0] : [0, -0.06, 0.05],
       pelvisRot:
-        phase === "windup" ? [0.1, 0.35, 0] : [0.04, -0.24, 0],
+        phase === "windup"
+          ? [0.1, 0.35, 0]
+          : phase === "peak"
+            ? [0.04, -0.24, 0]
+            : [0.06, -0.06, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.24, 1.14, 0.34],
@@ -3372,9 +3487,17 @@ function canonicalFamilyPose(
       ...base,
       pelvisOffset: phase === "peak" ? [0, -0.05, 0.05] : [0, -0.04, 0],
       pelvisRot:
-        phase === "windup" ? [0.04, 0.3, 0] : [0.1, -0.22, 0],
+        phase === "windup"
+          ? [0.04, 0.3, 0]
+          : phase === "peak"
+            ? [0.1, -0.22, 0]
+            : [0.07, -0.04, 0],
       spineUpperRot:
-        phase === "windup" ? [-0.08, -0.04, 0] : [0.14, -0.08, 0],
+        phase === "windup"
+          ? [-0.08, -0.04, 0]
+          : phase === "peak"
+            ? [0.14, -0.08, 0]
+            : [0.03, -0.06, 0],
       rightHand: canonicalPhaseBlend(
         phase,
         [0.24, 1.62, 0.32],
@@ -3393,7 +3516,11 @@ function canonicalFamilyPose(
       ...base,
       pelvisOffset: phase === "windup" ? [0, -0.03, -0.02] : [0, -0.03, 0.06],
       pelvisRot:
-        phase === "windup" ? [0.08, -0.52, 0] : [0.1, 0.36, 0],
+        phase === "windup"
+          ? [0.08, -0.52, 0]
+          : phase === "peak"
+            ? [0.1, 0.36, 0]
+            : [0.09, 0.06, 0],
       leftHand: canonicalPhaseBlend(
         phase,
         [-0.22, 1.38, 0.22],
@@ -3412,7 +3539,11 @@ function canonicalFamilyPose(
     ...base,
     pelvisOffset: phase === "peak" ? [0, -0.03, 0.04] : [0, -0.03, 0],
     pelvisRot:
-      phase === "windup" ? [0.08, -0.2, 0] : [0.06, -0.32, 0],
+      phase === "windup"
+        ? [0.08, -0.2, 0]
+        : phase === "peak"
+          ? [0.06, -0.32, 0]
+          : [0.06, -0.08, 0],
     rightHand: canonicalPhaseBlend(
       phase,
       [0.2, 1.4, 0.3],
@@ -3505,24 +3636,23 @@ function buildCanonicalClipFromStyle(
     (peakTime + (duration - peakTime) * 0.45).toFixed(4),
   );
 
-  const guardPose = canonicalGuardPose(((name.charCodeAt(0) % 11) - 5) * 0.014);
+  const guardPose = applyTrigramStanceFlavor(
+    canonicalGuardPose(((name.charCodeAt(0) % 11) - 5) * 0.014),
+    name,
+  );
+  const phasePose = (phase: "windup" | "peak" | "retract"): CanonicalPose =>
+    applyTrigramStanceFlavor(
+      applyCanonicalSpotting(
+        canonicalFamilyPose(family, styleKey, phase, requireHipTurn),
+        phase,
+      ),
+      name,
+    );
   const keyframes = [
     canonicalPoseToKeyframe(0, guardPose, "ease-out"),
-    canonicalPoseToKeyframe(
-      windup,
-      canonicalFamilyPose(family, styleKey, "windup", requireHipTurn),
-      "ease-out",
-    ),
-    canonicalPoseToKeyframe(
-      peakTime,
-      canonicalFamilyPose(family, styleKey, "peak", requireHipTurn),
-      "ease-out",
-    ),
-    canonicalPoseToKeyframe(
-      recoverMid,
-      canonicalFamilyPose(family, styleKey, "retract", requireHipTurn),
-      "ease-in-out",
-    ),
+    canonicalPoseToKeyframe(windup, phasePose("windup"), "ease-out"),
+    canonicalPoseToKeyframe(peakTime, phasePose("peak"), "ease-out"),
+    canonicalPoseToKeyframe(recoverMid, phasePose("retract"), "ease-in-out"),
     canonicalNeutralKeyframe(duration),
   ];
 

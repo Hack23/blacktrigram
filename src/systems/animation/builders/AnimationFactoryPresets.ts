@@ -4,6 +4,14 @@
  * Reusable factory functions to reduce code duplication across animation files.
  * Provides preset configurations for common animation patterns.
  *
+ * STATUS (round-3 builder audit): no in-repo production or test consumer uses
+ * these factories — the live pipelines are `MartialArtsAnimationBuilder`
+ * (legacy catalogs: combos, movement, defense, stance locomotion) and
+ * `StanceAttackAnimations.buildCanonicalClipFromStyle` (all combat/technique
+ * clips). The exports are retained because they are part of the published
+ * `@/systems/animation` barrel API (tsconfig.lib dts surface); removing them
+ * is a breaking library change, not an internal cleanup.
+ *
  * 애니메이션 팩토리 프리셋 - 코드 중복 감소를 위한 재사용 가능한 팩토리 함수
  *
  * @module systems/animation/builders/AnimationFactoryPresets
