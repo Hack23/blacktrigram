@@ -55,6 +55,13 @@ vi.mock("@react-three/fiber", () => ({
   }),
 }));
 
+// The arena has its own scene test; here only the props it receives matter.
+vi.mock("../../shared/three/scene/CombatArena3D", () => ({
+  CombatArena3D: (props: Record<string, unknown>) => (
+    <output data-testid="combat-arena">{JSON.stringify(props)}</output>
+  ),
+}));
+
 // Mock @react-three/drei
 vi.mock("@react-three/drei", () => ({
   Html: ({ children }: { children: React.ReactNode }) => (
@@ -285,6 +292,29 @@ describe("CombatScreen3D", () => {
 
     expect(container).toBeTruthy();
     expect(screen.queryByTestId("effect-composer")).not.toBeInTheDocument();
+  });
+
+  it("shows the arena in its physical size with the player's stance", () => {
+    render(
+      <CombatScreen3D
+        players={[{ ...mockPlayers[0], currentStance: TrigramStance.GAM }, mockPlayers[1]]}
+        onPlayerUpdate={mockOnPlayerUpdate}
+        currentRound={1}
+        timeRemaining={120}
+        isPaused={false}
+        onReturnToMenu={mockOnReturnToMenu}
+        onGameEnd={mockOnGameEnd}
+        width={1300}
+        height={800}
+      />,
+    );
+
+    expect(JSON.parse(screen.getByTestId("combat-arena").textContent ?? "")).toEqual({
+      worldWidthMeters: 10,
+      worldDepthMeters: 7.5,
+      performanceTier: "high",
+      activeStance: TrigramStance.GAM,
+    });
   });
 
   it("should render Three.js canvas", () => {

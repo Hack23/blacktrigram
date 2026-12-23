@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { getCombatFraming, type WorldPoint } from "./combatCameraFraming";
+import { FRAMING_HEIGHT, getCameraPosition, getCombatFraming, type WorldPoint } from "./combatCameraFraming";
 
 describe("combat fighter framing", () => {
   it.each([[16 / 9, 42], [9 / 16, 54]])(
@@ -8,10 +8,10 @@ describe("combat fighter framing", () => {
     (aspect, fov) => {
       const first: WorldPoint = [-3.6, 0, 0.4];
       const second: WorldPoint = [3.1, 0, 2.4];
-      const { x, z, distance } = getCombatFraming(first, second, aspect, fov);
+      const framing = getCombatFraming(first, second, aspect, fov);
       const camera = new PerspectiveCamera(fov, aspect, 0.1, 100);
-      camera.position.set(x, 1.05 + distance * 0.39, z + distance);
-      camera.lookAt(x, 1.05, z);
+      camera.position.set(...getCameraPosition(framing));
+      camera.lookAt(framing.x, FRAMING_HEIGHT, framing.z);
       camera.updateMatrixWorld();
       for (const fighter of [first, second]) {
         for (const y of [0, 1.95]) {
@@ -22,6 +22,18 @@ describe("combat fighter framing", () => {
       }
     },
   );
+
+  it("shows the skyline horizon above the fighters' heads", () => {
+    const framing = getCombatFraming([-1, 0, 0], [1, 0, 0], 16 / 9, 42);
+    const camera = new PerspectiveCamera(42, 16 / 9, 0.1, 200);
+    camera.position.set(...getCameraPosition(framing));
+    camera.lookAt(framing.x, FRAMING_HEIGHT, framing.z);
+    camera.updateMatrixWorld();
+    const horizon = new Vector3(framing.x, camera.position.y, framing.z - 100).project(camera);
+    // The top HUD covers roughly the last 0.18 of the vertical range.
+    expect(horizon.y).toBeLessThan(0.7);
+    expect(horizon.y).toBeGreaterThan(new Vector3(1, 1.8, 0).project(camera).y);
+  });
 
   it("limits close-up magnification when fighters overlap", () => {
     const { distance } = getCombatFraming([2, 0, 2], [2, 0, 2], 16 / 9, 42);

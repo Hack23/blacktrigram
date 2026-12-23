@@ -1,0 +1,119 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { createRainGeometry, createRainMaterial, RAIN_HEIGHT } from "./rain";
+import {
+  createGiwaRoofGeometry,
+  createLanternGeometry,
+  createRingsGeometry,
+  createSkylineGeometry,
+  createStructureGeometry,
+  createTaegeukGeometry,
+  SKYLINE,
+} from "./rooftopGeometry";
+import { createRooftopLayout } from "./rooftopLayout";
+import { createWetFloorMaterial } from "./wetFloorMaterial";
+
+const getBounds = (geometry: THREE.BufferGeometry): THREE.Box3 => {
+  geometry.computeBoundingBox();
+  if (!geometry.boundingBox) throw new Error("Missing bounds");
+  return geometry.boundingBox;
+};
+const hasFiniteValues = (geometry: THREE.BufferGeometry): boolean =>
+  Object.values(geometry.attributes).every(({ array }) => Array.from(array).every(Number.isFinite));
+
+describe("rooftop geometry", () => {
+  it("bakes position, rotation and color of every part into one mesh", () => {
+    const geometry = createStructureGeometry([
+      { shape: "box", size: [2, 1, 1], position: [5, 0, 0], rotation: [0, 0, Math.PI / 2], color: 0xff0000 },
+      { shape: "cylinder", size: [0.5, 2, 0.5], position: [-5, 1, 0], color: 0x0000ff },
+    ]);
+    const bounds = getBounds(geometry);
+    expect(bounds.max.x).toBeCloseTo(5.5);
+    expect(bounds.min.x).toBeCloseTo(-5.5, 1);
+    expect(bounds.max.y).toBeCloseTo(2);
+    const color = geometry.getAttribute("color");
+    expect([color.getX(0), color.getY(0), color.getZ(0)]).toEqual([1, 0, 0]);
+    expect(color.getZ(color.count - 1)).toBe(1);
+  });
+
+  it.each([
+    ["roof", () => createGiwaRoofGeometry(6.5, 1.5)],
+    ["taegeuk", () => createTaegeukGeometry(1, 0xff0000, 0x0000ff)],
+    ["rings", () => createRingsGeometry([1, 2], 0.05)],
+    ["lantern", createLanternGeometry],
+    ["skyline", createSkylineGeometry],
+    ["rain", () => createRainGeometry(50, 26)],
+  ])("creates a valid %s", (_, create) => {
+    const geometry = create();
+    expect(geometry.getAttribute("position").count).toBeGreaterThan(0);
+    expect(hasFiniteValues(geometry)).toBe(true);
+  });
+
+  it("lays floor inlays flat, facing up", () => {
+    for (const geometry of [createTaegeukGeometry(1, 0xff0000, 0x0000ff), createRingsGeometry([1], 0.05)]) {
+      const { min, max } = getBounds(geometry);
+      expect(max.y - min.y).toBeCloseTo(0);
+      expect(max.x).toBeGreaterThan(0.95);
+      expect(geometry.getAttribute("normal").getY(0)).toBeCloseTo(1);
+    }
+  });
+
+  it("maps the image horizon to eye height", () => {
+    const geometry = createSkylineGeometry();
+    const [position, uv] = [geometry.getAttribute("position"), geometry.getAttribute("uv")];
+    const horizon = Array.from({ length: uv.count }, (_, index) => index)
+      .filter((index) => Math.abs(uv.getY(index) - SKYLINE.horizon) < 1e-6);
+    expect(horizon.length).toBeGreaterThan(0);
+    for (const index of horizon) expect(position.getY(index)).toBeCloseTo(SKYLINE.eyeHeight);
+  });
+
+  it("spreads the rain over the whole volume", () => {
+    const { min, max } = getBounds(createRainGeometry(300, 20));
+    expect(min.x).toBeLessThan(-9);
+    expect(max.x).toBeGreaterThan(9);
+    expect(min.y).toBeGreaterThanOrEqual(0);
+    expect(max.y).toBeLessThanOrEqual(RAIN_HEIGHT);
+    expect(createRainMaterial().depthWrite).toBe(false);
+  });
+});
+
+describe("wet floor", () => {
+  const { signs } = createRooftopLayout(10, 7.5);
+  const compile = (material: THREE.MeshStandardMaterial) => {
+    const shader = {
+      uniforms: {} as Record<string, THREE.IUniform>,
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    material.onBeforeCompile(shader as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+    return shader;
+  };
+
+  // Fails if a three.js update renames the shader chunks the floor hooks into.
+  it("injects its code into the standard shader", () => {
+    const { material } = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: true });
+    const shader = compile(material);
+    expect(shader.vertexShader).toContain("vFloorWorld = ");
+    expect(shader.fragmentShader).toContain("floorEdge");
+    expect(shader.fragmentShader).toContain("totalEmissiveRadiance += floorReflection()");
+    expect(material.defines?.SIGN_COUNT).toBe(signs.length);
+    expect(shader.uniforms.uArena.value.toArray()).toEqual([5, 3.75]);
+  });
+
+  it("skips reflections on weak GPUs", () => {
+    const { material } = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false });
+    expect(material.defines).not.toHaveProperty("WET_REFLECTIONS");
+  });
+
+  it("swaps the fallback color for the textures when they arrive", () => {
+    const { material, setTextures } = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: true });
+    const { uniforms } = compile(material);
+    const [tile, skyline] = [new THREE.Texture(), new THREE.Texture()];
+    expect(uniforms.uSkylineReady.value).toBe(0);
+    setTextures(tile, skyline);
+    expect(material.map).toBe(tile);
+    expect(material.color.getHex()).toBe(0xffffff);
+    expect(uniforms.uSkyline.value).toBe(skyline);
+    expect(uniforms.uSkylineReady.value).toBe(1);
+  });
+});

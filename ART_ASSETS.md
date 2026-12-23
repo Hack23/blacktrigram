@@ -35,6 +35,10 @@ public/assets/visual/bg/dojang/dojang_floor_tex.png
 public/assets/visual/bg/dojang/dojang_wall_tex.png
 public/assets/visual/bg/intro
 public/assets/visual/bg/intro/intro_bg_loop.png
+public/assets/visual/bg/rooftop
+public/assets/visual/bg/rooftop/rooftop_bulkhead_wall.webp
+public/assets/visual/bg/rooftop/rooftop_floor_tile.webp
+public/assets/visual/bg/rooftop/seoul_skyline_panorama.webp
 public/assets/visual/logo
 public/assets/visual/logo/black-trigram-256.png
 public/assets/visual/logo/black-trigram.png
@@ -61,6 +65,19 @@ public/assets/visual/logo/black-trigram.png
   - **File Format:** PNG (alpha)
   - **Folder:** `assets/visual/overlays/`
   - **Usage:** Placed above `intro_bg_loop` to darken corners.
+
+### Rooftop Dojang (Combat and Training arena)
+
+- **Folder:** `assets/visual/bg/rooftop/`
+- **Used by:** `src/components/shared/three/scene/rooftop/RooftopDojang3D.tsx`
+
+| File | Size | Use |
+| --- | --- | --- |
+| `seoul_skyline_panorama.webp` | 1568 x 672 | Curved city backdrop, also mirrored by the wet floor. The horizon must stay at 45% from the top (`SKYLINE.horizon`). |
+| `rooftop_floor_tile.webp` | 1024 x 1024 | Wet floor; one image covers 4 x 4 m |
+| `rooftop_bulkhead_wall.webp` | 1024 x 1024 | Stairwell wall |
+
+Keep each file below the 200 KB image budget. Everything else in the arena (gate, roof tiles, lanterns, trigrams, neon signs, rain) is generated in code, and a flat color is shown until an image has loaded.
 
 ### 1.2 Dojang / Training Hall Background
 

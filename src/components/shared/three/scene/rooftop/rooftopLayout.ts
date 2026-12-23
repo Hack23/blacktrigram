@@ -1,0 +1,340 @@
+/**
+ * Layout of the rooftop dojang (옥상 지하도장): an underground fight club on top
+ * of a Seoul skyscraper.
+ *
+ * Everything static is described as plain data in meters, relative to the
+ * physical fight area. The renderer merges the parts into a few draw calls and
+ * tests can check placement without a GPU.
+ *
+ * @module components/shared/three/scene/rooftop
+ * @korean 옥상도장배치
+ */
+
+import { KOREAN_COLORS } from "../../../../../types/constants/colors";
+
+export type Vec3 = readonly [number, number, number];
+
+/** A primitive that is baked into one of the merged arena meshes. */
+export interface StructurePart {
+  readonly shape: "box" | "cylinder";
+  /** Box: width, height, depth. Cylinder: top radius, height, bottom radius */
+  readonly size: Vec3;
+  readonly position: Vec3;
+  readonly rotation?: Vec3;
+  readonly color: number;
+}
+
+export interface SignSpec {
+  readonly id: "dojang" | "underground" | "vital-strike" | "discipline";
+  readonly text: string;
+  readonly color: number;
+  /** Center of the sign face, which always looks toward +z */
+  readonly position: Vec3;
+  readonly width: number;
+  readonly height: number;
+  readonly vertical?: boolean;
+  /** Slightly unstable tube, like a sign that was never repaired */
+  readonly flicker?: boolean;
+}
+
+/** What the dojang is used for right now; shown on the billboard. */
+export type ArenaDiscipline = "combat" | "training";
+
+export interface RooftopLayout {
+  readonly deck: { readonly width: number; readonly depth: number; readonly centerZ: number };
+  readonly bulkhead: { readonly size: Vec3; readonly position: Vec3 };
+  readonly gateRoof: { readonly width: number; readonly depth: number; readonly position: Vec3 };
+  readonly solids: readonly StructurePart[];
+  /** Unlit parts bright enough to bloom */
+  readonly neon: readonly StructurePart[];
+  readonly lanterns: readonly Vec3[];
+  readonly signs: readonly SignSpec[];
+  /** Radius of the eight-trigram ring */
+  readonly trigramRadius: number;
+}
+
+const PALETTE = {
+  LACQUER_RED: 0x7d1420,
+  DANCHEONG_GREEN: 0x14564f,
+  CONCRETE: 0x262d31,
+  CONCRETE_DARK: 0x171c1f,
+  STEEL: 0x2c343a,
+  RUBBER: 0x15181a,
+  WOOD: 0x5b3a22,
+  LEATHER: 0x3a1416,
+} as const;
+
+/** Clear walkway between the fight boundary and the first structure. */
+const BACK_MARGIN = 2.4;
+const SIDE_MARGIN = 9;
+/** The camera stands on the deck, so it must reach far behind the fighters. */
+const FRONT_MARGIN = 26;
+const PARAPET_HEIGHT = 0.8;
+const GATE_WIDTH = 4.8;
+const GATE_HEIGHT = 2.75;
+export const GATE_EAVE_LIFT = 0.34;
+export const GATE_ROOF_RISE = 0.62;
+
+/** Height of the upturned eave (처마) at a normalized position along the roof. */
+export function getEaveLift(u: number): number {
+  return GATE_EAVE_LIFT * Math.abs(u) ** 3;
+}
+
+/** Thin boxes that follow a polyline in a plane of constant z. */
+export function createPolylineParts(
+  points: readonly Vec3[],
+  thickness: number,
+  color: number,
+): readonly StructurePart[] {
+  return points.slice(1).map((end, index) => {
+    const start = points[index];
+    const [dx, dy] = [end[0] - start[0], end[1] - start[1]];
+    return {
+      shape: "box",
+      size: [Math.hypot(dx, dy) + thickness, thickness, thickness],
+      position: [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2, start[2]],
+      rotation: [0, 0, Math.atan2(dy, dx)],
+      color,
+    };
+  });
+}
+
+/** Points on a cable that sags between two anchors. */
+export function createCablePoints(
+  from: Vec3,
+  to: Vec3,
+  sag: number,
+  segments: number,
+): readonly Vec3[] {
+  return Array.from({ length: segments + 1 }, (_, index) => {
+    const t = index / segments;
+    return [
+      from[0] + (to[0] - from[0]) * t,
+      from[1] + (to[1] - from[1]) * t - sag * 4 * t * (1 - t),
+      from[2] + (to[2] - from[2]) * t,
+    ];
+  });
+}
+
+/** Outline of the physical fight area, so its edge is readable in play. */
+function createBoundary(width: number, depth: number): readonly StructurePart[] {
+  const line = 0.05;
+  const y = 0.004; // below the fighters' contact shadows
+  const edge = (size: Vec3, position: Vec3, color: number): StructurePart => ({
+    shape: "box", size, position, color,
+  });
+  return [
+    edge([width, 0.006, line], [0, y, -depth / 2], KOREAN_COLORS.KOREAN_RED),
+    edge([width, 0.006, line], [0, y, depth / 2], KOREAN_COLORS.KOREAN_RED),
+    edge([line, 0.006, depth], [-width / 2, y, 0], KOREAN_COLORS.PRIMARY_CYAN),
+    edge([line, 0.006, depth], [width / 2, y, 0], KOREAN_COLORS.PRIMARY_CYAN),
+  ];
+}
+
+function createCornerPosts(width: number, depth: number): {
+  readonly solids: readonly StructurePart[];
+  readonly neon: readonly StructurePart[];
+} {
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x, z] as const));
+  const at = (x: number, z: number, y: number): Vec3 => [
+    x * (width / 2 + 0.25), y, z * (depth / 2 + 0.25),
+  ];
+  return {
+    solids: corners.map(([x, z]) => ({
+      shape: "cylinder", size: [0.07, 0.42, 0.11], position: at(x, z, 0.21), color: PALETTE.LACQUER_RED,
+    })),
+    neon: corners.map(([x, z]) => ({
+      shape: "cylinder", size: [0.075, 0.04, 0.075], position: at(x, z, 0.44), color: KOREAN_COLORS.ACCENT_GOLD,
+    })),
+  };
+}
+
+function createGate(z: number, roofWidth: number, roofDepth: number): {
+  readonly solids: readonly StructurePart[];
+  readonly neon: readonly StructurePart[];
+} {
+  const pillarX = GATE_WIDTH / 2;
+  const pillars = [-pillarX, pillarX].flatMap((x): StructurePart[] => [
+    { shape: "cylinder", size: [0.15, GATE_HEIGHT, 0.17], position: [x, GATE_HEIGHT / 2, z], color: PALETTE.LACQUER_RED },
+    { shape: "cylinder", size: [0.24, 0.3, 0.3], position: [x, 0.15, z], color: PALETTE.CONCRETE },
+    { shape: "box", size: [0.62, 0.16, 0.5], position: [x, GATE_HEIGHT - 0.06, z], color: PALETTE.DANCHEONG_GREEN },
+  ]);
+  const beams: StructurePart[] = [
+    { shape: "box", size: [GATE_WIDTH + 0.7, 0.18, 0.2], position: [0, GATE_HEIGHT - 0.72, z], color: PALETTE.LACQUER_RED },
+    { shape: "box", size: [GATE_WIDTH + 1, 0.2, 0.26], position: [0, GATE_HEIGHT + 0.08, z], color: PALETTE.DANCHEONG_GREEN },
+    { shape: "box", size: [roofWidth * 0.94, 0.07, roofDepth * 0.8], position: [0, GATE_HEIGHT + 0.2, z], color: PALETTE.LACQUER_RED },
+  ];
+  // Rafter ends give the shaded underside of the roof its hanok rhythm.
+  const rafters = Array.from({ length: 21 }, (_, index): StructurePart => ({
+    shape: "box",
+    size: [0.07, 0.07, 0.34],
+    position: [((index - 10) / 10) * roofWidth * 0.45, GATE_HEIGHT + 0.2, z + roofDepth * 0.42],
+    color: index % 2 === 0 ? PALETTE.DANCHEONG_GREEN : PALETTE.LACQUER_RED,
+  }));
+  const eave = Array.from({ length: 17 }, (_, index): Vec3 => {
+    const u = index / 8 - 1;
+    return [(u * roofWidth) / 2, GATE_HEIGHT + 0.27 + getEaveLift(u), z + roofDepth / 2 + 0.02];
+  });
+  const neon: StructurePart[] = [
+    ...createPolylineParts(eave, 0.028, KOREAN_COLORS.PRIMARY_CYAN),
+    ...[-pillarX, pillarX].map((x): StructurePart => ({
+      shape: "box", size: [0.035, GATE_HEIGHT - 1.15, 0.03], position: [x, GATE_HEIGHT / 2 - 0.2, z + 0.17], color: KOREAN_COLORS.KOREAN_RED,
+    })),
+  ];
+  return { solids: [...pillars, ...beams, ...rafters], neon };
+}
+
+/** Low roof wall with a light strip; no front wall, the camera stands there. */
+function createParapet(deckWidth: number, backZ: number): {
+  readonly solids: readonly StructurePart[];
+  readonly neon: readonly StructurePart[];
+} {
+  const sideDepth = 18;
+  const sideX = deckWidth / 2;
+  const wall = (size: Vec3, position: Vec3, color: number): StructurePart => ({ shape: "box", size, position, color });
+  return {
+    solids: [
+      wall([deckWidth, PARAPET_HEIGHT, 0.3], [0, PARAPET_HEIGHT / 2, backZ], PALETTE.CONCRETE_DARK),
+      wall([deckWidth, 0.08, 0.42], [0, PARAPET_HEIGHT + 0.04, backZ], PALETTE.CONCRETE),
+      ...[-sideX, sideX].map((x) =>
+        wall([0.3, PARAPET_HEIGHT, sideDepth], [x, PARAPET_HEIGHT / 2, backZ + sideDepth / 2], PALETTE.CONCRETE_DARK)),
+      // Buttresses break up the long back wall.
+      ...Array.from({ length: 9 }, (_, index) =>
+        wall([0.22, PARAPET_HEIGHT, 0.2], [((index - 4) / 4) * (sideX - 0.5), PARAPET_HEIGHT / 2, backZ + 0.24], PALETTE.CONCRETE)),
+    ],
+    neon: [
+      wall([deckWidth, 0.03, 0.03], [0, PARAPET_HEIGHT - 0.06, backZ + 0.17], KOREAN_COLORS.PRIMARY_CYAN),
+    ],
+  };
+}
+
+/** Billboard below the lantern cable, so nothing hangs in front of its text. */
+const BOARD = { width: 1.96, height: 1.02, y: 1.98 } as const;
+const VITAL_SIGN = { width: 0.52, height: 1.5, y: 2.5 } as const;
+
+/**
+ * Sign column beside the gate. Its place does not depend on the arena size,
+ * because the camera frames the fighters equally close in every arena.
+ */
+const VITAL_SIGN_X = GATE_WIDTH / 2 + 0.5;
+const BOARD_X = VITAL_SIGN_X + (VITAL_SIGN.width + BOARD.width) / 2 + 0.08;
+
+/** Training gear and roof machinery that frame the fight without entering it. */
+function createProps(halfWidth: number, z: number): readonly StructurePart[] {
+  const bagX = -halfWidth + 1.05;
+  const dummyX = VITAL_SIGN_X;
+  const tankX = Math.max(halfWidth + 2.4, BOARD_X + BOARD.width / 2 + 1.1);
+  const post = (x: number, height: number, partZ = z): StructurePart => ({
+    shape: "cylinder", size: [0.045, height, 0.045], position: [x, height / 2, partZ], color: PALETTE.STEEL,
+  });
+  return [
+    // Heavy bag on a steel frame
+    post(bagX - 0.62, 2.35), post(bagX + 0.62, 2.35),
+    { shape: "box", size: [1.34, 0.08, 0.08], position: [bagX, 2.35, z], color: PALETTE.STEEL },
+    { shape: "cylinder", size: [0.012, 0.42, 0.012], position: [bagX, 2.12, z], color: PALETTE.STEEL },
+    { shape: "cylinder", size: [0.18, 1.12, 0.19], position: [bagX, 1.36, z], color: PALETTE.LEATHER },
+    { shape: "cylinder", size: [0.196, 0.07, 0.196], position: [bagX, 1.62, z], color: PALETTE.RUBBER },
+    // Wooden dummy (목인장)
+    { shape: "cylinder", size: [0.12, 1.62, 0.13], position: [dummyX, 0.86, z], color: PALETTE.WOOD },
+    { shape: "box", size: [0.7, 0.1, 0.7], position: [dummyX, 0.05, z], color: PALETTE.STEEL },
+    ...[[1.36, 0.42], [1.22, -0.42], [0.92, 0]].map(([y, yaw]): StructurePart => ({
+      shape: "cylinder", size: [0.025, 0.5, 0.04], position: [dummyX + yaw * 0.45, y, z + 0.28], rotation: [Math.PI / 2, 0, -yaw], color: PALETTE.WOOD,
+    })),
+    // Billboard mast
+    post(BOARD_X - 0.75, BOARD.y, z - 0.75), post(BOARD_X + 0.75, BOARD.y, z - 0.75),
+    { shape: "box", size: [BOARD.width, BOARD.height, 0.12], position: [BOARD_X, BOARD.y, z - 0.7], color: PALETTE.RUBBER },
+    // Water tank and air handling units
+    { shape: "cylinder", size: [0.95, 1.9, 0.95], position: [tankX, 1.75, z - 0.4], color: PALETTE.STEEL },
+    { shape: "cylinder", size: [0.1, 0.5, 1.02], position: [tankX, 2.95, z - 0.4], color: PALETTE.CONCRETE },
+    ...[-0.6, 0.6].map((x) => post(tankX + x, 0.9, z - 0.2)),
+    { shape: "box", size: [1.9, 1.05, 1.1], position: [tankX + 2.4, 0.53, z], color: PALETTE.CONCRETE },
+    { shape: "box", size: [1.5, 0.06, 0.02], position: [tankX + 2.4, 0.75, z + 0.56], color: PALETTE.RUBBER },
+    { shape: "box", size: [1.5, 0.06, 0.02], position: [tankX + 2.4, 0.55, z + 0.56], color: PALETTE.RUBBER },
+  ];
+}
+
+const DISCIPLINE_SIGN: Readonly<Record<ArenaDiscipline, string>> = {
+  combat: "전투",
+  training: "수련",
+};
+
+/**
+ * Describe the complete rooftop for a fight area.
+ *
+ * @param worldWidth - Physical arena width in meters
+ * @param worldDepth - Physical arena depth in meters
+ */
+export function createRooftopLayout(
+  worldWidth: number,
+  worldDepth: number,
+  discipline: ArenaDiscipline = "combat",
+): RooftopLayout {
+  const halfWidth = worldWidth / 2;
+  const backZ = -(worldDepth / 2 + BACK_MARGIN);
+  const deckWidth = worldWidth + SIDE_MARGIN * 2;
+  const deckDepth = worldDepth + BACK_MARGIN + FRONT_MARGIN;
+  const gateZ = backZ + 0.7;
+  const propsZ = backZ + 1.1;
+  const roofWidth = GATE_WIDTH + 1.7;
+  const roofDepth = 1.5;
+
+  const bulkheadSize: Vec3 = [5.4, 3.7, 2.2];
+  const bulkheadPosition: Vec3 = [-(halfWidth + 2.6), bulkheadSize[1] / 2, backZ - 0.2];
+  const bulkheadFront = bulkheadPosition[2] + bulkheadSize[2] / 2;
+  const doorX = bulkheadPosition[0] + 1.75;
+
+  const boundary = createBoundary(worldWidth, worldDepth);
+  const posts = createCornerPosts(worldWidth, worldDepth);
+  const gate = createGate(gateZ, roofWidth, roofDepth);
+  const parapet = createParapet(deckWidth, backZ);
+
+  const eaveX = roofWidth / 2;
+  const eaveY = GATE_HEIGHT + 0.25 + GATE_EAVE_LIFT;
+  const cables = [
+    createCablePoints([-eaveX, eaveY, gateZ], [bulkheadPosition[0] + 2.7, 3.35, gateZ], 0.34, 10),
+    createCablePoints([eaveX, eaveY, gateZ], [halfWidth + 1.6, 3.2, gateZ], 0.34, 10),
+  ];
+
+  return {
+    deck: {
+      width: deckWidth,
+      depth: deckDepth,
+      centerZ: backZ + deckDepth / 2,
+    },
+    bulkhead: { size: bulkheadSize, position: bulkheadPosition },
+    gateRoof: {
+      width: roofWidth,
+      depth: roofDepth,
+      position: [0, GATE_HEIGHT + 0.24, gateZ],
+    },
+    solids: [
+      ...posts.solids,
+      ...gate.solids,
+      ...parapet.solids,
+      ...createProps(halfWidth, propsZ),
+      ...cables.flatMap((cable) => createPolylineParts(cable, 0.014, PALETTE.RUBBER)),
+      // Stairwell door down to the underground club
+      { shape: "box", size: [1.1, 2.1, 0.08], position: [doorX, 1.05, bulkheadFront + 0.03], color: PALETTE.STEEL },
+      { shape: "box", size: [bulkheadSize[0] + 0.3, 0.14, bulkheadSize[2] + 0.4], position: [bulkheadPosition[0], bulkheadSize[1] + 0.05, bulkheadPosition[2]], color: PALETTE.CONCRETE },
+    ],
+    neon: [
+      ...boundary,
+      ...posts.neon,
+      ...gate.neon,
+      ...parapet.neon,
+      { shape: "box", size: [1.18, 0.035, 0.03], position: [doorX, 2.16, bulkheadFront + 0.06], color: KOREAN_COLORS.ACCENT_GOLD },
+    ],
+    // Every second cable point carries a silk lantern; the anchors stay free.
+    lanterns: cables.flatMap((cable) =>
+      cable
+        .filter((_, index) => index % 2 === 1)
+        .map(([x, y, z]): Vec3 => [x, y - 0.24, z])),
+    signs: [
+      { id: "dojang", text: "흑괘", color: KOREAN_COLORS.ACCENT_GOLD, position: [0, GATE_HEIGHT - 0.32, gateZ + 0.16], width: 1.5, height: 0.6 },
+      { id: "underground", text: "지하도장", color: KOREAN_COLORS.PRIMARY_RED, position: [doorX - 0.45, 2.75, bulkheadFront + 0.08], width: 2.5, height: 0.72, flicker: true },
+      { id: "vital-strike", text: "급소격", color: KOREAN_COLORS.PRIMARY_RED, position: [VITAL_SIGN_X, VITAL_SIGN.y, propsZ - 0.75], width: VITAL_SIGN.width, height: VITAL_SIGN.height, vertical: true },
+      { id: "discipline", text: DISCIPLINE_SIGN[discipline], color: KOREAN_COLORS.PRIMARY_CYAN, position: [BOARD_X, BOARD.y, propsZ - 0.62], width: BOARD.width - 0.12, height: BOARD.height - 0.12 },
+    ],
+    trigramRadius: Math.min(worldWidth, worldDepth) * 0.36,
+  };
+}

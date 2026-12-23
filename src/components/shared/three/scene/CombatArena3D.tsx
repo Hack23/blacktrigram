@@ -1,198 +1,88 @@
 /**
- * CombatArena3D - Three.js 3D arena environment
+ * CombatArena3D - fight environment shared by the combat and training screens.
  *
- * Renders the 3D combat arena with Korean dojang aesthetic
- * Includes floor, lighting, and atmospheric effects
+ * Lights the fighters and places them in the rooftop dojang: an underground
+ * fight club on top of a futuristic Seoul skyscraper. All dimensions are
+ * physical meters, so the drawn boundary is the real edge of the fight area.
  *
- * Enhanced features:
- * - Neutral key and cyan rim lights for readable fighter silhouettes
- * - Low-gloss dojang floor and a fixed grid
- * - Capped shadow-map resolution when the host enables shadows
- * - Korean signage with emissive neon glow (전투, 흑괘, 급소격)
- * - Optional atmospheric particles (rain/mist)
+ * @korean 전투경기장3D
  */
 
-import React, { useEffect, useMemo } from "react";
-import * as THREE from "three";
-import { KOREAN_COLORS } from "../../../../types/constants";
+import React from "react";
+import { usePrefersReducedMotion } from "../../../../hooks/usePrefersReducedMotion";
+import type { TrigramStance } from "../../../../types/common";
+import { KOREAN_COLORS } from "../../../../types/constants/colors";
+import type { PerformanceTier } from "../../../../types/constants/performance";
 import AtmosphericParticles3D from "./AtmosphericParticles3D";
-import KoreanSignage3D from "./KoreanSignage3D";
+import { ARENA_QUALITY } from "./rooftop/arenaQuality";
+import { RooftopDojang3D } from "./rooftop/RooftopDojang3D";
+import type { ArenaDiscipline } from "./rooftop/rooftopLayout";
 
-/**
- * Props for the CombatArena3D component.
- * Configures the lighting and atmosphere of the 3D arena.
- */
 export interface CombatArena3DProps {
   /** Lighting theme affecting ambiance and colors. Defaults to "cyberpunk" */
   readonly lighting?: "cyberpunk" | "traditional" | "neutral";
-  /** Scale factor for arena size (1.0 = desktop, <1.0 = mobile). Defaults to 1.0 */
-  readonly scale?: number;
   /** Physical arena width in meters. Defaults to 10m (desktop standard) */
   readonly worldWidthMeters?: number;
-  /** Physical arena depth in meters. Defaults to worldWidthMeters for square arena */
+  /** Physical arena depth in meters. Defaults to worldWidthMeters */
   readonly worldDepthMeters?: number;
-  /** Enable atmospheric particles (rain/mist). Defaults to true on desktop, false on mobile */
-  readonly enableParticles?: boolean;
+  /** Device tier that selects the visual budget. Defaults to "high" */
+  readonly performanceTier?: PerformanceTier;
+  /** Current use of the dojang, shown on the billboard. Defaults to "combat" */
+  readonly discipline?: ArenaDiscipline;
+  /** Player stance whose floor trigram lights up */
+  readonly activeStance?: TrigramStance;
 }
 
-const FLOOR_SCALE_FACTOR = 1.5;
+/** Key, fill and two rims: cyan from the city, red from the neon signs. */
+const CyberpunkLighting: React.FC = () => (
+  <>
+    <hemisphereLight args={[0xcfe6ee, KOREAN_COLORS.UI_STEEL_GRAY_DARK, 1.45]} />
+    <directionalLight name="key-light" position={[-4, 6, 6]} intensity={2.3} color={0xfff4e2} />
+    <directionalLight name="city-rim" position={[4, 4, -5]} intensity={2} color={KOREAN_COLORS.PRIMARY_CYAN} />
+    <directionalLight name="neon-rim" position={[-6, 3, -4]} intensity={1.5} color={KOREAN_COLORS.PRIMARY_RED} />
+  </>
+);
 
-const SHADOW_MAP_SIZE_MOBILE: [number, number] = [1024, 1024]; // Upgraded from 512x512
-const SHADOW_MAP_SIZE_DESKTOP: [number, number] = [2048, 2048]; // Upgraded from 1024x1024
+const LIGHTING: Readonly<Record<NonNullable<CombatArena3DProps["lighting"]>, React.ReactElement>> = {
+  cyberpunk: <CyberpunkLighting />,
+  traditional: (
+    <>
+      <ambientLight intensity={0.6} color={0xffffee} />
+      <directionalLight position={[5, 10, 5]} intensity={0.8} />
+    </>
+  ),
+  neutral: (
+    <>
+      <ambientLight intensity={0.5} />
+      <directionalLight position={[10, 10, 5]} intensity={1} />
+    </>
+  ),
+};
 
-/**
- * CombatArena3D Component
- * Creates a Korean-themed 3D arena environment with cyberpunk aesthetic
- */
 export const CombatArena3D: React.FC<CombatArena3DProps> = ({
   lighting = "cyberpunk",
-  scale = 1.0,
-  worldWidthMeters = 10, // Default desktop standard
-  worldDepthMeters,
-  enableParticles = scale >= 1.0, // Enable particles on desktop by default
+  worldWidthMeters = 10,
+  worldDepthMeters = worldWidthMeters,
+  performanceTier = "high",
+  discipline,
+  activeStance,
 }) => {
-  const effectiveDepth = worldDepthMeters ?? worldWidthMeters;
-  const floorWidth = worldWidthMeters * FLOOR_SCALE_FACTOR;
-  const floorDepth = effectiveDepth * FLOOR_SCALE_FACTOR;
-  const gridSize = worldWidthMeters * FLOOR_SCALE_FACTOR;
-  const markerDistance = worldWidthMeters * 0.8;
-  const markerDepth = effectiveDepth * 0.4;
-
-  const floorMaterial = useMemo(
-    () => new THREE.MeshStandardMaterial({
-      color: KOREAN_COLORS.UI_BACKGROUND_LIGHT,
-      roughness: 0.72,
-      metalness: 0.12,
-    }),
-    [],
-  );
-
-  useEffect(() => {
-    return () => {
-      floorMaterial.dispose();
-    };
-  }, [floorMaterial]);
+  const reducedMotion = usePrefersReducedMotion();
+  const quality = ARENA_QUALITY[performanceTier];
 
   return (
-    <group>
-      {/* Lighting based on theme */}
-      {lighting === "cyberpunk" && (
-        <>
-          <hemisphereLight args={[KOREAN_COLORS.TEXT_PRIMARY, KOREAN_COLORS.UI_STEEL_GRAY_DARK, 1.65]} />
-
-          {/* Primary directional light (moonlight) with upgraded shadows */}
-          <directionalLight
-            position={[-5, 6, 4]}
-            intensity={2.25}
-            color={KOREAN_COLORS.TEXT_PRIMARY}
-            castShadow
-            shadow-mapSize={
-              scale < 1.0 ? SHADOW_MAP_SIZE_MOBILE : SHADOW_MAP_SIZE_DESKTOP
-            }
-            shadow-camera-far={50}
-            shadow-camera-left={-20}
-            shadow-camera-right={20}
-            shadow-camera-top={20}
-            shadow-camera-bottom={-20}
-            shadow-bias={-0.0001}
-          />
-
-          <directionalLight
-            position={[2, 4, -5]}
-            intensity={1.65}
-            color={KOREAN_COLORS.PRIMARY_CYAN}
-          />
-        </>
-      )}
-
-      {lighting === "traditional" && (
-        <>
-          <ambientLight intensity={0.6} color={0xffffee} />
-          <directionalLight
-            position={[5, 10, 5]}
-            intensity={0.8}
-            castShadow
-            shadow-mapSize={[2048, 2048]}
-          />
-        </>
-      )}
-
-      {lighting === "neutral" && (
-        <>
-          <ambientLight intensity={0.5} />
-          <directionalLight position={[10, 10, 5]} intensity={1} castShadow />
-        </>
-      )}
-
-      {/* Arena floor - dojang mat with reflective wet concrete aesthetic */}
-      {/* Floor dimensions use pre-calculated floorWidth/floorDepth which already include FLOOR_SCALE_FACTOR */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[floorWidth, floorDepth]} />
-        {lighting === "cyberpunk" ? (
-          <primitive object={floorMaterial} attach="material" />
-        ) : (
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.UI_BACKGROUND_MEDIUM}
-            roughness={0.7}
-            metalness={0.1}
-            clearcoat={0}
-            clearcoatRoughness={0.2}
-          />
-        )}
-      </mesh>
-
-      {/* Cyberpunk grid overlay (scale-aware) */}
-      <gridHelper
-        args={[
-          gridSize,
-          20,
-          KOREAN_COLORS.TRIGRAM_GON_PRIMARY,
-          KOREAN_COLORS.UI_BACKGROUND_MEDIUM,
-        ]}
-        position={[0, 0.01, 0]}
+    <group name="combat-arena">
+      {LIGHTING[lighting]}
+      <RooftopDojang3D
+        worldWidth={worldWidthMeters}
+        worldDepth={worldDepthMeters}
+        quality={quality}
+        discipline={discipline}
+        activeStance={activeStance}
+        reducedMotion={reducedMotion}
       />
-
-      {/* Korean traditional boundary markers (scale-aware) */}
-      {[
-        [-markerDistance, 0, -markerDepth],
-        [-markerDistance, 0, markerDepth],
-        [markerDistance, 0, -markerDepth],
-        [markerDistance, 0, markerDepth],
-      ].map((pos, i) => (
-        <mesh key={i} position={pos as [number, number, number]} castShadow>
-          <cylinderGeometry args={[0.1 * scale, 0.15 * scale, 0.8, 8]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_GOLD}
-            emissive={KOREAN_COLORS.ACCENT_GOLD}
-            emissiveIntensity={0.5}
-            metalness={0.8}
-            roughness={0.2}
-            clearcoat={1.0}
-          />
-        </mesh>
-      ))}
-
-      {/* Center marker - Yin Yang inspired (scale-aware) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-        <ringGeometry args={[0.8 * scale, 1.0 * scale, 32]} />
-        <meshBasicMaterial
-          color={KOREAN_COLORS.ACCENT_GOLD}
-          transparent
-          opacity={0.23}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Korean Signage with neon glow */}
-      {lighting === "cyberpunk" && <KoreanSignage3D scale={scale} />}
-
-      {/* Atmospheric Particles (rain/mist) */}
-      {lighting === "cyberpunk" && enableParticles && (
-        <AtmosphericParticles3D
-          count={scale >= 1.0 ? 500 : 250}
-          scale={scale}
-          speed={2}
-        />
+      {quality.rainDrops > 0 && !reducedMotion && (
+        <AtmosphericParticles3D count={quality.rainDrops} />
       )}
     </group>
   );

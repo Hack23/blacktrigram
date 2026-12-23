@@ -19,6 +19,7 @@ export * from "./useMatchCountdown";
 export * from "./useMuscleActivation";
 export * from "./usePauseMenu";
 export * from "./usePlayerAnimation";
+export * from "./usePrefersReducedMotion";
 export * from "./useResponsiveLayout";
 export * from "./useRoundTransition";
 export * from "./useSkeletalAnimation";
