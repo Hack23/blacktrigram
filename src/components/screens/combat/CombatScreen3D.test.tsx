@@ -755,20 +755,21 @@ describe("CombatScreen3D canonical technique playback", () => {
     }
   }, 20_000);
 
-  it("plays canonical technique clips for AI attack, counter, technique, and combo actions", async () => {
+  it("plays canonical technique clips for AI attack, counter, technique, and combo actions", () => {
+    vi.useFakeTimers();
     const { unmount } = mountScreen();
     const p2 = mockPlayers[1];
 
     try {
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 50));
-      });
+      advance(50);
       expect(gameplaySpies.aiConfigs.length).toBeGreaterThan(0);
 
-      const ktPool = KoreanTechniquesSystem.getAllTechniques().filter((k) =>
+      const allCanonical = KoreanTechniquesSystem.getAllTechniques().filter((k) =>
         CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(k.id),
       );
-      expect(ktPool.length).toBe(66);
+      expect(allCanonical.length).toBe(66);
+      const ktPool = allCanonical.filter((k) => k.stance === p2.currentStance);
+      expect(ktPool.length).toBeGreaterThanOrEqual(4);
 
       const aiCall = (action: string, tech: KoreanTechnique) => {
         const latestCfg = gameplaySpies.aiConfigs.at(-1)!;
@@ -776,9 +777,9 @@ describe("CombatScreen3D canonical technique playback", () => {
           a: string,
           pos?: unknown,
           t?: KoreanTechnique,
-        ) => void;
+        ) => boolean;
         act(() => {
-          onExec(action, undefined, tech);
+          expect(onExec(action, undefined, tech)).toBe(true);
         });
       };
 
@@ -788,9 +789,9 @@ describe("CombatScreen3D canonical technique playback", () => {
       let lastPk = prevKeyOf();
       for (const [action, idx] of [
         ["attack", 0],
-        ["counter", 3],
-        ["technique", 7],
-        ["combo", 12],
+        ["counter", 1],
+        ["technique", 2],
+        ["combo", 3],
       ] as const) {
         const tech = ktPool[idx];
         const clip = getAnimation(tech.id)!;
@@ -799,6 +800,7 @@ describe("CombatScreen3D canonical technique playback", () => {
         expect(clip.name).toBe(tech.id);
         expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(tech.id)).toBe(clip);
 
+        advance(1_000);
         renderFrames(2);
         aiCall(action, tech);
 
@@ -824,10 +826,11 @@ describe("CombatScreen3D canonical technique playback", () => {
       }
 
       // Fallback AI attack without a technique falls back to canonical JAB clip.
+      advance(1_000);
       renderFrames(2);
       const latestCfg = gameplaySpies.aiConfigs.at(-1)!;
       act(() => {
-        (latestCfg.onExecuteAction as (a: string) => void)("attack");
+        expect((latestCfg.onExecuteAction as (a: string) => boolean)("attack")).toBe(true);
       });
       expect(fighterEl(p2.id).getAttribute("data-attack-animation")).toBe("jab");
       expect(gameplaySpies.moveArgs.at(-1)!.player2AnimationDuration).toBe(
@@ -835,6 +838,7 @@ describe("CombatScreen3D canonical technique playback", () => {
       );
     } finally {
       unmount();
+      vi.useRealTimers();
     }
   }, 20_000);
 });

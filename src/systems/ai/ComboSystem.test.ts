@@ -6,7 +6,7 @@ import { PlayerState } from "@/systems/player";
 import { asMutable } from "@/test/test-utils";
 import { PlayerArchetype, TrigramStance } from "@/types";
 import { CombatState } from "@/types/common";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_PERSONALITIES } from "./AIPersonality";
 import { AIComboSystem } from "./ComboSystem";
 
@@ -40,7 +40,7 @@ describe("AIComboSystem", () => {
       momentum: 0,
       currentStance: TrigramStance.GEON,
       combatState: "idle" as CombatState,
-      position: { x: 100, y: 100 },
+      position: { x: 0, y: 0 },
       isBlocking: false,
       isStunned: false,
       isCountering: false,
@@ -61,7 +61,7 @@ describe("AIComboSystem", () => {
     mockOpponent = {
       ...mockPlayer,
       id: "opponent",
-      position: { x: 200, y: 100 },
+      position: { x: 1, y: 0 },
     };
   });
 
@@ -108,6 +108,7 @@ describe("AIComboSystem", () => {
         combos.forEach((combo) => {
           expect(combo.minDistance).toBeGreaterThan(0);
           expect(combo.maxDistance).toBeGreaterThan(combo.minDistance);
+          expect(combo.maxDistance).toBeLessThan(2);
         });
       });
     });
@@ -237,6 +238,43 @@ describe("AIComboSystem", () => {
           expect(technique).toHaveProperty("id");
           expect(technique).toHaveProperty("stance");
         }
+      }
+    });
+  });
+
+  describe("meter-scale progression", () => {
+    it("starts in melee range, peeks without consuming, and stops outside continuation range", () => {
+      const random = vi.spyOn(Math, "random").mockReturnValue(0);
+      try {
+        const personality = AI_PERSONALITIES.AGGRESSIVE_STRIKER;
+        asMutable(mockPlayer).ki = 100;
+        asMutable(mockPlayer).stamina = 100;
+        asMutable(mockOpponent).position = { x: 1, y: 0 };
+        expect(comboSystem.startCombo(mockPlayer, mockOpponent, personality)).toBe(true);
+        expect(comboSystem.shouldContinueCombo(mockPlayer, mockOpponent, personality)).toBe(true);
+        const first = comboSystem.peekNextComboTechnique();
+        expect(first).not.toBeNull();
+        expect(comboSystem.peekNextComboTechnique()).toBe(first);
+        expect(comboSystem.getComboInfo().progress).toBe(0);
+        expect(comboSystem.getNextComboTechnique()).toBe(first);
+        expect(comboSystem.getComboInfo().progress).toBe(1);
+        expect(comboSystem.peekNextComboTechnique()).not.toBe(first);
+        asMutable(mockOpponent).position = { x: 1.25, y: 0 };
+        expect(comboSystem.shouldContinueCombo(mockPlayer, mockOpponent, personality)).toBe(false);
+      } finally {
+        random.mockRestore();
+      }
+    });
+
+    it("does not start a combo at 100 game meters", () => {
+      const random = vi.spyOn(Math, "random").mockReturnValue(0);
+      try {
+        asMutable(mockPlayer).ki = 100;
+        asMutable(mockPlayer).stamina = 100;
+        asMutable(mockOpponent).position = { x: 100, y: 0 };
+        expect(comboSystem.startCombo(mockPlayer, mockOpponent, AI_PERSONALITIES.AGGRESSIVE_STRIKER)).toBe(false);
+      } finally {
+        random.mockRestore();
       }
     });
   });

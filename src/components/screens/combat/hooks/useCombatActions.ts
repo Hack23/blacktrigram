@@ -38,7 +38,7 @@
  */
 
 import { PlayerState } from "@/systems";
-import { ATTACK_ANIMATION_TO_MOVEMENT_TYPE, getAnimationTypeForTechnique } from "@/data/techniqueMappings";
+import { convertTechniqueToKorean } from "@/data/techniqueCombatAdapter";
 import {
   AnimationType,
   getAnimationHitTiming,
@@ -54,12 +54,11 @@ import type { CombatResult } from "@/systems/combat/types";
 import { CombatSystem } from "@/systems/CombatSystem";
 import { HitEffectType } from "@/systems/effects";
 import { KnockbackPhysics } from "@/systems/physics";
-import { physicalReachCalculator } from "@/systems/physics/PhysicalReachCalculator";
 import { StanceManager } from "@/systems/trigram";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { getVitalPointById } from "@/systems/vitalpoint/KoreanVitalPoints";
 import { KoreanTechnique } from "@/systems/vitalpoint/types";
-import { Position, Technique, TrigramStance, BodyRegion } from "@/types";
+import { Position, Technique, TrigramStance, BodyRegion, CombatState } from "@/types";
 import { Injury, InjuryType } from "@/types/injury";
 import { useCallback, useEffect, useRef } from "react";
 import { AttackIntensity } from "./useCombatAudio";
@@ -329,96 +328,13 @@ export interface UseCombatActionsReturn {
   readonly handleAIAttack: (
     technique?: KoreanTechnique,
     targetVitalPoint?: string,
-  ) => void;
-  readonly handleAIDefend: () => void;
+  ) => boolean;
+  readonly handleAIDefend: () => boolean;
   readonly handleAITechnique: (
     technique?: KoreanTechnique,
     targetVitalPoint?: string,
-  ) => void;
-  readonly moveAIPlayer: (targetPos: Position) => void;
-}
-
-/**
- * Helper function to convert Technique to KoreanTechnique format
- * @param technique - The technique to convert
- * @param stance - Current player stance
- * @returns KoreanTechnique compatible with CombatSystem
- */
-function convertTechniqueToKorean(
-  technique: Technique,
-  stance: TrigramStance,
-): KoreanTechnique {
-  const koreanMatch = KoreanTechniquesSystem.getTechniqueById(technique.id);
-  const explicitAnimationType = (
-    technique as Technique & { readonly animationType?: AnimationType }
-  ).animationType;
-  const mappedAnimationType: AnimationType | undefined =
-    explicitAnimationType ??
-    koreanMatch?.animationType ??
-    getAnimationTypeForTechnique(technique.id) ??
-    (technique.animation?.type
-      ? ATTACK_ANIMATION_TO_MOVEMENT_TYPE[technique.animation.type]
-      : undefined);
-  const techniqueType = mappedAnimationType
-    ? physicalReachCalculator.getTechniqueTypeFromAnimation(mappedAnimationType)
-    : "punch";
-  const isLegTechnique = techniqueType === "kick" || techniqueType === "knee";
-
-  const techExtras = technique as unknown as {
-    reachConfig?: KoreanTechnique["reachConfig"];
-    stance?: TrigramStance;
-  };
-  const existingReachConfig = techExtras.reachConfig;
-  const rawDamage = technique.damage as number | { min: number; max: number };
-  const damageValue =
-    typeof rawDamage === "number"
-      ? rawDamage
-      : (rawDamage.min + rawDamage.max) / 2;
-
-  return {
-    id: technique.id,
-    name: {
-      korean: technique.name.korean,
-      english: technique.name.english,
-      romanized: technique.name.romanized ?? "",
-    },
-    koreanName: technique.name.korean,
-    englishName: technique.name.english,
-    romanized: technique.name.romanized ?? "",
-    description: {
-      korean: technique.description.korean,
-      english: technique.description.english,
-    },
-    stance:
-      koreanMatch?.stance ??
-      techExtras.stance ??
-      technique.requiredStance ??
-      stance,
-    type: koreanMatch?.type ?? "attack",
-    damageType: technique.damageType,
-    damage: damageValue,
-    kiCost: technique.kiCost,
-    staminaCost: technique.staminaCost,
-    accuracy: koreanMatch?.accuracy ?? 0.85,
-    reachConfig:
-      koreanMatch?.reachConfig ??
-      (existingReachConfig &&
-      typeof existingReachConfig.baseExtension === "number" &&
-      existingReachConfig.techniqueType
-        ? existingReachConfig
-        : {
-            bodyPart: isLegTechnique ? "leg" : "arm",
-            techniqueType,
-            baseExtension: 0.9,
-          }),
-    executionTime:
-      technique.animationDuration ?? koreanMatch?.executionTime ?? 400,
-    recoveryTime: 300,
-    critChance: technique.criticalChance ?? 0.1,
-    critMultiplier: 1.5,
-    effects: [],
-    ...(mappedAnimationType ? { animationType: mappedAnimationType } : {}),
-  };
+  ) => boolean;
+  readonly moveAIPlayer: (targetPos: Position) => boolean;
 }
 
 /**
@@ -444,6 +360,8 @@ export function useCombatActions(
 
   const player1KnockbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const player2KnockbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aiStrikePendingRef = useRef(false);
+  const aiDefendTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const screenShakeTimeoutsRef = useRef<Set<ReturnType<typeof setTimeout>>>(
     new Set(),
   );
@@ -458,6 +376,7 @@ export function useCombatActions(
       if (player2KnockbackTimeoutRef.current) {
         clearTimeout(player2KnockbackTimeoutRef.current);
       }
+      if (aiDefendTimeoutRef.current) clearTimeout(aiDefendTimeoutRef.current);
     };
   }, []);
 
@@ -488,6 +407,18 @@ export function useCombatActions(
     };
   }, []);
 
+  useEffect(() => {
+    if (!combatState.roundStarted || combatState.roundEnded) {
+      clearTimeoutSet(pendingStrikeTimeoutsRef.current);
+      aiStrikePendingRef.current = false;
+      if (aiDefendTimeoutRef.current) {
+        clearTimeout(aiDefendTimeoutRef.current);
+        aiDefendTimeoutRef.current = null;
+        onPlayerUpdate(1, { isBlocking: false });
+      }
+    }
+  }, [combatState.roundStarted, combatState.roundEnded, onPlayerUpdate]);
+
   /**
    * Schedule hit resolution to run once at the animation's peak time.
    * Nothing about damage, injury, knockback, or hit/miss effects runs before this timer.
@@ -497,6 +428,8 @@ export function useCombatActions(
       const peakDelayMs = Math.max(0, Math.round(peakTimeSeconds * 1000));
       const timeoutId = setTimeout(() => {
         pendingStrikeTimeoutsRef.current.delete(timeoutId);
+        const { combatState } = latestActionStateRef.current;
+        if (!combatState.roundStarted || combatState.roundEnded) return;
         onPeak();
       }, peakDelayMs);
       pendingStrikeTimeoutsRef.current.add(timeoutId);
@@ -1040,9 +973,14 @@ export function useCombatActions(
    * @param targetVitalPoint - Optional vital point ID to target for increased damage effectiveness.
    */
   const handleAIAttack = useCallback(
-    (technique?: KoreanTechnique, targetVitalPoint?: string) => {
+    (technique?: KoreanTechnique, targetVitalPoint?: string): boolean => {
       const aiPlayer = validPlayers[1];
       const attackTechnique = technique ?? createAITechnique("basic", aiPlayer);
+      if (!combatState.roundStarted || combatState.roundEnded || aiStrikePendingRef.current ||
+          aiPlayer.health <= 0 || aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
+          aiPlayer.combatState === CombatState.GRAPPLED ||
+          !KoreanTechniquesSystem.canExecuteTechnique(aiPlayer, attackTechnique)) return false;
+      aiStrikePendingRef.current = true;
 
       const damage = attackTechnique.damage ?? 10;
       const intensity: AttackIntensity =
@@ -1061,6 +999,7 @@ export function useCombatActions(
 
       // Resolve AI attack once at animation peakTime, never on initiation.
       scheduleStrikeAtPeak(peakTime, () => {
+        aiStrikePendingRef.current = false;
         const latestAiPlayer = latestActionStateRef.current.validPlayers[1];
         const latestTargetPlayer = latestActionStateRef.current.validPlayers[0];
         const latestPositions = latestActionStateRef.current.playerPositions;
@@ -1198,9 +1137,12 @@ export function useCombatActions(
           addCombatMessage("AI 공격 빗나감", "AI Attack Missed");
         }
       });
+      return true;
     },
     [
       validPlayers,
+      combatState.roundStarted,
+      combatState.roundEnded,
       combatSystem,
       onPlayerUpdate,
       onInjuryCreated,
@@ -1214,17 +1156,29 @@ export function useCombatActions(
     ],
   );
 
-  const handleAIDefend = useCallback(() => {
+  const handleAIDefend = useCallback((): boolean => {
+    const aiPlayer = validPlayers[1];
+    if (!combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
+        aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
+        aiPlayer.combatState === CombatState.GRAPPLED) return false;
     combatAudio?.playBlockSound(false);
 
     onPlayerUpdate(1, { isBlocking: true });
     addCombatMessage("AI 방어 자세", "AI Defensive Stance");
     addHitEffect(HitEffectType.BLOCK, playerPositions[1], 0.8);
 
-    setTimeout(() => {
-      onPlayerUpdate(1, { isBlocking: false });
+    if (aiDefendTimeoutRef.current) clearTimeout(aiDefendTimeoutRef.current);
+    aiDefendTimeoutRef.current = setTimeout(() => {
+      aiDefendTimeoutRef.current = null;
+      if (!latestActionStateRef.current.combatState.roundEnded) {
+        onPlayerUpdate(1, { isBlocking: false });
+      }
     }, 1000);
+    return true;
   }, [
+    validPlayers,
+    combatState.roundStarted,
+    combatState.roundEnded,
     onPlayerUpdate,
     addCombatMessage,
     addHitEffect,
@@ -1239,18 +1193,22 @@ export function useCombatActions(
    * @param targetVitalPoint - Optional vital point ID to target for increased damage effectiveness.
    */
   const handleAITechnique = useCallback(
-    (technique?: KoreanTechnique, targetVitalPoint?: string) => {
+    (technique?: KoreanTechnique, targetVitalPoint?: string): boolean => {
       const aiPlayer = validPlayers[1];
       const specialTechnique =
         technique ?? createAITechnique("special", aiPlayer);
+      if (!combatState.roundStarted || combatState.roundEnded || aiStrikePendingRef.current ||
+          aiPlayer.health <= 0 || aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
+          aiPlayer.combatState === CombatState.GRAPPLED ||
+          specialTechnique.stance !== aiPlayer.currentStance) return false;
 
       if (
         aiPlayer.ki < specialTechnique.kiCost ||
         aiPlayer.stamina < specialTechnique.staminaCost
       ) {
-        handleAIAttack(undefined, targetVitalPoint); // Fallback to basic attack with same targeting (schedules single strike)
-        return;
+        return handleAIAttack(undefined, targetVitalPoint);
       }
+      aiStrikePendingRef.current = true;
 
       combatAudio?.playSpecialTechniqueSound();
 
@@ -1261,6 +1219,7 @@ export function useCombatActions(
 
       // Resolve AI technique once at animation peakTime, never on initiation.
       scheduleStrikeAtPeak(peakTime, () => {
+        aiStrikePendingRef.current = false;
         const latestAiPlayer = latestActionStateRef.current.validPlayers[1];
         const latestTargetPlayer = latestActionStateRef.current.validPlayers[0];
         const latestPositions = latestActionStateRef.current.playerPositions;
@@ -1399,9 +1358,12 @@ export function useCombatActions(
           addCombatMessage("AI 기술 빗나감", "AI Technique Missed");
         }
       });
+      return true;
     },
     [
       validPlayers,
+      combatState.roundStarted,
+      combatState.roundEnded,
       combatAudio,
       handleAIAttack,
       createAITechnique,
@@ -1416,9 +1378,12 @@ export function useCombatActions(
   );
 
   const moveAIPlayer = useCallback(
-    (targetPos: Position) => {
+    (targetPos: Position): boolean => {
       const currentPos = playerPositions[1];
       const aiPlayer = validPlayers[1];
+      if (!combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
+          aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
+          aiPlayer.combatState === CombatState.GRAPPLED) return false;
 
       // AI issues movement actions once per decision tick (~200-300ms), not per frame.
       // Take a deliberate footwork step (~0.35m per call => ~1.4 m/s approach speed).
@@ -1495,8 +1460,10 @@ export function useCombatActions(
 
         onPlayerUpdate(1, { position: newPos });
       }
+      return true;
     },
-    [playerPositions, validPlayers, arenaBounds, onPlayerUpdate],
+    [playerPositions, validPlayers, arenaBounds, onPlayerUpdate,
+      combatState.roundStarted, combatState.roundEnded],
   );
 
   return {
