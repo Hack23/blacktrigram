@@ -226,7 +226,7 @@
     "mochawesome": "8.1.1",
     "mochawesome-merge": "5.1.1",
     "mochawesome-report-generator": "6.3.2",
-    "openai": "7.80.0",
+    "openai": "7.82.1",
     "playwright": "1.66.1",
     "postprocessing": "6.39.6",
     "react": "19.3.1",
