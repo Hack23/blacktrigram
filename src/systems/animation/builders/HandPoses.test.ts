@@ -179,6 +179,42 @@ describe("HandPoses System", () => {
       expect(techPose.rightHandPose).toBe(HandPoseType.OPEN);
     });
 
+    // Technique attacks on Combat/Training screens play canonical clips whose
+    // peak keyframe authors the execution hand shape — without this, every
+    // technique rendered open hands.
+    it("should derive fist hands from the canonical clip for punch techniques", () => {
+      const techPose = getTechniqueHandPose("geon_heavenly_fist");
+      expect(techPose.leftHandPose).toBe(HandPoseType.FIST);
+      expect(techPose.rightHandPose).toBe(HandPoseType.FIST);
+    });
+
+    it("should derive grappling hands for joint locks and chokes", () => {
+      for (const id of ["tae_wrist_lock", "darkops_silent_carotid"]) {
+        const techPose = getTechniqueHandPose(id);
+        expect(techPose.leftHandPose, id).toBe(HandPoseType.GRAPPLING);
+        expect(techPose.rightHandPose, id).toBe(HandPoseType.GRAPPLING);
+      }
+    });
+
+    it("should derive spear-hand and palm-heel shapes for pressure strikes", () => {
+      const spear = getTechniqueHandPose("li_flame_spear");
+      expect(spear.leftHandPose).toBe(HandPoseType.FIST); // guard hand stays fisted
+      expect(spear.rightHandPose).toBe(HandPoseType.SPEAR_HAND);
+
+      const palm = getTechniqueHandPose("geon_palm_strike");
+      expect(palm.rightHandPose).toBe(HandPoseType.PALM_HEEL);
+    });
+
+    it("should derive clinch hands for knee strikes and fists for kicks", () => {
+      const knee = getTechniqueHandPose("jin_knee_strike");
+      expect(knee.leftHandPose).toBe(HandPoseType.GRAPPLING);
+      expect(knee.rightHandPose).toBe(HandPoseType.GRAPPLING);
+
+      const kick = getTechniqueHandPose("spinning_hook");
+      expect(kick.leftHandPose).toBe(HandPoseType.FIST);
+      expect(kick.rightHandPose).toBe(HandPoseType.FIST);
+    });
+
     it("should have appropriate transition durations", () => {
       expect(TECHNIQUE_HAND_POSES.jab.transitionDuration).toBe(0.1);
       expect(TECHNIQUE_HAND_POSES.knife_hand_strike.transitionDuration).toBe(

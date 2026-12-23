@@ -267,7 +267,8 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
       ...[...CANONICAL_COMBAT_ANIMATIONS].filter(([k]) => getCanonicalCombatFamily(k) === "elbow"),
       ...[...CANONICAL_TECHNIQUE_ID_ANIMATIONS].filter(([k]) => getCanonicalCombatFamily(k) === "elbow"),
     ];
-    expect(elbowClips.length).toBe(10);
+    // 8 elbow AnimationTypes + geon_elbow_smash, son_spinning_elbow, li_temple_strike
+    expect(elbowClips.length).toBe(11);
     const instances = archetypes.map((arch) => {
       const c = createCostume(arch);
       return { arch, ...c, pb: new SkeletalPosePlayback(c.rig) };

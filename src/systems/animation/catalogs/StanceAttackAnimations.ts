@@ -2757,8 +2757,29 @@ const CANONICAL_LINEAR_KICK_KEYS: ReadonlySet<string> = new Set([
   "jin_shocking_low_kick",
 ]);
 
-/** Classify an AnimationType or technique ID into a biomechanical family. */
-export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
+/** Result of name-based family classification: the family plus whether a keyword matched. */
+interface FamilyClassification {
+  readonly family: CanonicalCombatFamily;
+  /** False only when nothing matched and the generic punch default was used. */
+  readonly matched: boolean;
+}
+
+/**
+ * Punch subtypes that count as an explicit match (they are deliberate strikes,
+ * not the fall-through default).
+ */
+const PUNCH_SUBTYPE_PATTERN =
+  /(hook|cross|uppercut|rising|hammer|overhand|axe_fist)/;
+
+/**
+ * Name-only classification of an AnimationType or technique ID into a
+ * biomechanical family.
+ *
+ * `matched === false` means the name carried no keyword and the generic punch
+ * default applies — {@link getCanonicalCombatFamily} may then defer to the
+ * technique's declared combat AnimationType.
+ */
+function classifyCanonicalFamily(name: string): FamilyClassification {
   const n = name.toLowerCase();
   if (
     n.includes("elbow_lock") ||
@@ -2767,30 +2788,37 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("jaw_dislocation") ||
     n.includes("dislocation")
   ) {
-    return "grapple";
+    return { family: "grapple", matched: true };
+  }
+  // Reversal strikes are counters, not blocks: check before the block keywords.
+  if (n.includes("counter_strike")) {
+    return { family: "punch", matched: true };
   }
   if (
     n.includes("block") ||
     n.includes("defense") ||
     n.includes("fortress") ||
     n.includes("immovable") ||
+    n.includes("takedown_counter") || // documented "Takedown defense" (gon)
     n === "iron_defense" ||
     n === "gan_immovable_stance" ||
     n === "musa_iron_defense"
   ) {
-    return "block";
+    return { family: "block", matched: true };
   }
   if (n.includes("parry") || n.includes("deflect")) {
-    return "parry";
+    return { family: "parry", matched: true };
   }
   if (
     n.includes("sweep") ||
     n.includes("reap") ||
     n.includes("achilles") ||
     n.includes("kneecap") ||
-    n.includes("low_kick")
+    n.includes("low_kick") ||
+    n.includes("femoral") || // femoral nerve strike is a low kick (darkops)
+    n.includes("sciatic") // sciatic nerve strike attacks the leg
   ) {
-    return "low_kick";
+    return { family: "low_kick", matched: true };
   }
   if (
     n.includes("kick") ||
@@ -2798,23 +2826,23 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("roundhouse") ||
     n.includes("sidekick") ||
     n.includes("stomp") ||
-    n === "son_rapid_footwork"
+    n.includes("spinning_hook") || // AI generic special: a spinning hook KICK (leg reach)
+    n.includes("rapid_footwork") // Taekyon footwork chain (son_rapid_footwork + type key)
   ) {
-    return "kick";
+    return { family: "kick", matched: true };
   }
   if (n.includes("knee")) {
-    return "knee";
+    return { family: "knee", matched: true };
   }
   if (n.includes("elbow")) {
-    return "elbow";
+    return { family: "elbow", matched: true };
   }
   if (
     n.includes("throw") ||
     n.includes("slam") ||
-    n.includes("takedown") ||
-    n === "mountain_breaker"
+    n.includes("takedown")
   ) {
-    return "throw";
+    return { family: "throw", matched: true };
   }
   if (
     n.includes("lock") ||
@@ -2826,9 +2854,11 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("finger_break") ||
     n.includes("wrist_twist") ||
     n.includes("hold") ||
-    n.includes("ankle_pick")
+    n.includes("ankle_pick") ||
+    n.includes("carotid") || // carotid CHOKE, not a pressure strike (darkops_silent_carotid)
+    n.includes("cervical") // cervical twist neck crank
   ) {
-    return "grapple";
+    return { family: "grapple", matched: true };
   }
   if (
     n.includes("pressure") ||
@@ -2842,12 +2872,40 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
     n.includes("larynx") ||
     n.includes("occipital") ||
     n.includes("phoenix") ||
-    n.includes("carotid") ||
     n.includes("palm") ||
+    n.includes("push") || // palm-heel push (son_flowing_push, FLOWING_PUSH)
     n.includes("spear_hand") ||
+    n.includes("spear") || // spear-hand thrust (li_flame_spear)
+    n.includes("brachial") || // brachial plexus nerve strike
+    n.includes("ear") || // cupped-palm ear strike
     n.includes("finger_strike")
   ) {
-    return "pressure";
+    return { family: "pressure", matched: true };
+  }
+  if (PUNCH_SUBTYPE_PATTERN.test(n)) {
+    return { family: "punch", matched: true };
+  }
+  return { family: "punch", matched: false };
+}
+
+/**
+ * Classify an AnimationType or technique ID into a biomechanical family.
+ *
+ * Resolution order:
+ *  1. Name keywords (e.g. "roundhouse" → kick, "wrist_lock" → grapple).
+ *  2. When the name carries no keyword, the technique's declared combat
+ *     `AnimationType` (via `getAnimationTypeForTechnique`) — so technique IDs
+ *     like `li_temple_strike` (TEMPLE_ELBOW) or `gon_ground_pound` (SLAM)
+ *     render their declared technique instead of the generic punch.
+ *  3. Generic punch default.
+ */
+export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
+  const direct = classifyCanonicalFamily(name);
+  if (direct.matched) return direct.family;
+  const mappedType = getAnimationTypeForTechnique(name);
+  if (mappedType) {
+    const byType = classifyCanonicalFamily(String(mappedType));
+    if (byType.matched) return byType.family;
   }
   return "punch";
 }
@@ -2980,6 +3038,7 @@ function canonicalFamilyPose(
       k.includes("heel") ||
       k.includes("crescent") ||
       k.includes("hook_kick") ||
+      k.includes("spinning_hook") || // AI generic special: spinning hook KICK, not a hook punch
       k.includes("tornado")
     ) {
       const hipYaw = k.includes("tornado") ? -1.15 : -0.8;
@@ -3234,7 +3293,9 @@ function canonicalFamilyPose(
   }
 
   if (family === "pressure") {
-    const isPalm = k.includes("palm") && !k.includes("spear");
+    const isPalm =
+      (k.includes("palm") || k.includes("ear") || k.includes("push")) &&
+      !k.includes("spear");
     const handPose = isPalm ? "palm_heel" : "spear_hand";
     return {
       ...base,
@@ -3260,7 +3321,12 @@ function canonicalFamilyPose(
   const isHook = k.includes("hook");
   const isUpper = k.includes("uppercut") || k.includes("rising");
   const isHammer =
-    k.includes("hammer") || k.includes("overhand") || k.includes("axe_fist");
+    k.includes("hammer") ||
+    k.includes("overhand") ||
+    k.includes("axe_fist") ||
+    // 파산격: Musa's "Mountain Breaker" is a crushing descending blow (PUNCH_HIGH),
+    // not a throw — render it as an overhand/hammer smash.
+    k.includes("mountain_breaker");
 
   if (isHook) {
     return {
