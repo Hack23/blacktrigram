@@ -1164,9 +1164,12 @@ export const ANIMATION_HIT_TIMING: Partial<
     requiresPreciseTiming: true,
   },
 
+  // Per-technique enum members share the window of their mapped combat type
+  // (getAnimationTypeForTechnique): damage, the played canonical clip, and this
+  // entry must never disagree on when the technique lands.
   [AnimationType.GEON_HEAVEN_STRIKE]: {
     animationType: AnimationType.GEON_HEAVEN_STRIKE,
-    hitWindow: { startTime: 0.11, peakTime: 0.22, endTime: 0.34, maxReachMultiplier: 1.0 },
+    hitWindow: { startTime: 0.15, peakTime: 0.25, endTime: 0.35, maxReachMultiplier: 1.1 },
     requiresPreciseTiming: false,
   },
 
@@ -1430,19 +1433,19 @@ export const ANIMATION_HIT_TIMING: Partial<
 
   [AnimationType.GON_ANKLE_PICK]: {
     animationType: AnimationType.GON_ANKLE_PICK,
-    hitWindow: { startTime: 0.175, peakTime: 0.33, endTime: 0.47, maxReachMultiplier: 0.85 },
+    hitWindow: { startTime: 0.1, peakTime: 0.3, endTime: 0.5, maxReachMultiplier: 0.8 },
     requiresPreciseTiming: false,
   },
 
   [AnimationType.GON_BODY_LOCK_TAKEDOWN]: {
     animationType: AnimationType.GON_BODY_LOCK_TAKEDOWN,
-    hitWindow: { startTime: 0.21, peakTime: 0.4, endTime: 0.54, maxReachMultiplier: 0.85 },
+    hitWindow: { startTime: 0.1, peakTime: 0.3, endTime: 0.5, maxReachMultiplier: 0.8 },
     requiresPreciseTiming: false,
   },
 
   [AnimationType.GON_SSIREUM_THROW]: {
     animationType: AnimationType.GON_SSIREUM_THROW,
-    hitWindow: { startTime: 0.205, peakTime: 0.39, endTime: 0.53, maxReachMultiplier: 0.85 },
+    hitWindow: { startTime: 0.15, peakTime: 0.35, endTime: 0.55, maxReachMultiplier: 0.7 },
     requiresPreciseTiming: false,
   },
 
