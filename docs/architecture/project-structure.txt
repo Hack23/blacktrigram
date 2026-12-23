@@ -641,6 +641,7 @@ src/components/screens/philosophy/hooks/index.ts
 src/components/screens/philosophy/hooks/usePhilosophyState.test.ts
 src/components/screens/philosophy/hooks/usePhilosophyState.ts
 src/components/screens/training/README.md
+src/components/screens/training/TrainingScreen3D.movement.test.tsx
 src/components/screens/training/TrainingScreen3D.test.tsx
 src/components/screens/training/TrainingScreen3D.tsx
 src/components/screens/training/components/AnatomyControlsOverlayHtml.test.tsx
@@ -910,8 +911,14 @@ src/hooks/useActionFeedback.ts
 src/hooks/useBalanceAnimations.ts
 src/hooks/useCombatTimer.test.ts
 src/hooks/useCombatTimer.ts
+src/hooks/useDPadKeys.test.ts
+src/hooks/useDPadKeys.ts
 src/hooks/useDebounce.test.ts
 src/hooks/useDebounce.ts
+src/hooks/useFighterFootwork.test.ts
+src/hooks/useFighterFootwork.ts
+src/hooks/useGlidingPosition.test.ts
+src/hooks/useGlidingPosition.ts
 src/hooks/useHUDLayout.test.tsx
 src/hooks/useHUDLayout.ts
 src/hooks/useHandPoseTransitions.ts
@@ -926,6 +933,7 @@ src/hooks/usePlayerAnimation.guard-integration.test.ts
 src/hooks/usePlayerAnimation.stance-transition.test.ts
 src/hooks/usePlayerAnimation.test.ts
 src/hooks/usePlayerAnimation.ts
+src/hooks/usePlayerMovement.hook.test.ts
 src/hooks/usePlayerMovement.test.ts
 src/hooks/useResponsiveLayout.test.ts
 src/hooks/useResponsiveLayout.ts
@@ -1035,6 +1043,7 @@ src/systems/animation/catalogs/EnhancedElbowKneeAnimations.test.ts
 src/systems/animation/catalogs/EnhancedElbowKneeAnimations.ts
 src/systems/animation/catalogs/FootworkSkeletalAnimations.test.ts
 src/systems/animation/catalogs/FootworkSkeletalAnimations.ts
+src/systems/animation/catalogs/GaitClips.ts
 src/systems/animation/catalogs/GamRedirectionAnimations.test.ts
 src/systems/animation/catalogs/GamRedirectionAnimations.ts
 src/systems/animation/catalogs/GamStanceAnimations.test.ts
@@ -1055,6 +1064,9 @@ src/systems/animation/catalogs/GonTechniqueAnimations.test.ts
 src/systems/animation/catalogs/GonTechniqueAnimations.ts
 src/systems/animation/catalogs/GrapplingAnimations.test.ts
 src/systems/animation/catalogs/GrapplingAnimations.ts
+src/systems/animation/catalogs/GuardFootPlacement.ts
+src/systems/animation/catalogs/GuardedMotion.test.ts
+src/systems/animation/catalogs/GuardedMotion.ts
 src/systems/animation/catalogs/JinStanceAnimations.test.ts
 src/systems/animation/catalogs/JinStanceAnimations.ts
 src/systems/animation/catalogs/JinTechniqueAnimations.test.ts
@@ -1113,6 +1125,7 @@ src/systems/animation/core/AnimationPriority.ts
 src/systems/animation/core/AnimationRegistry.integration.test.ts
 src/systems/animation/core/AnimationRegistry.test.ts
 src/systems/animation/core/AnimationRegistry.ts
+src/systems/animation/core/AnimationStateMachine.posture.test.ts
 src/systems/animation/core/AnimationStateMachine.recovery.test.ts
 src/systems/animation/core/AnimationStateMachine.stance-guards.test.ts
 src/systems/animation/core/AnimationStateMachine.stance-transitions.test.ts
@@ -1222,7 +1235,9 @@ src/systems/effects.ts
 src/systems/game.ts
 src/systems/index.ts
 src/systems/movement/InjuryMovementModifier.ts
+src/systems/movement/StepMotion.ts
 src/systems/movement/__tests__/InjuryMovementModifier.test.ts
+src/systems/movement/__tests__/StepMotion.test.ts
 src/systems/movement/__tests__/integration.test.ts
 src/systems/movement/helpers/AccelerationUpdater.tsx
 src/systems/movement/helpers/__tests__/accelerationUtils.test.ts

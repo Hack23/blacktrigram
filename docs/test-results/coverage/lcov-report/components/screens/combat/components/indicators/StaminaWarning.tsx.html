@@ -35,16 +35,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">72.22% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>13/18</span>
+                <span class='fraction'>18/18</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">44.44% </span>
+                <span class="strong">88.88% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>4/9</span>
+                <span class='fraction'>8/9</span>
             </div>
         
             
@@ -56,9 +56,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">72.22% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>13/18</span>
+                <span class='fraction'>18/18</span>
             </div>
         
             
@@ -73,7 +73,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line medium'></div>
+    <div class='status-line high'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -262,29 +262,27 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">32x</span>
+<span class="cline-any cline-yes">67x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">32x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">66x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -294,11 +292,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">32x</span>
-<span class="cline-any cline-yes">32x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">67x</span>
+<span class="cline-any cline-yes">66x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -390,17 +390,17 @@ export const StaminaWarning: React.FC&lt;StaminaWarningProps&gt; = ({
   
   const warningStyle = useMemo(() =&gt; {
     const criticalThreshold = 20;
-    <span class="missing-if-branch" title="else path not taken" >E</span>if (stamina &gt;= criticalThreshold) {
+    if (stamina &gt;= criticalThreshold) {
       return null;
     }
 &nbsp;
-    const clampedStamina = <span class="cstat-no" title="statement not covered" >Math.max(0, Math.min(criticalThreshold, stamina));</span>
+    const clampedStamina = Math.max(0, Math.min(criticalThreshold, stamina));
 &nbsp;
-    const <span class="cstat-no" title="statement not covered" >urgency = (criticalThreshold - clampedStamina) / criticalThreshold;</span>
+    const urgency = (criticalThreshold - clampedStamina) / criticalThreshold;
 &nbsp;
-    const safeScale = <span class="cstat-no" title="statement not covered" >Math.max(0, Math.min(1, intensityScale));</span>
+    const safeScale = Math.max(0, Math.min(1, intensityScale));
 &nbsp;
-    const borderWidth = <span class="cstat-no" title="statement not covered" >isMobile ? "4px" : "6px";</span>
+    const borderWidth = isMobile ? <span class="branch-0 cbranch-no" title="branch not covered" >"4px" </span>: "6px";
 &nbsp;
     const borderColor = hexToRgbaString(theme.colors.WARNING_YELLOW, 1);
     const glowColor = hexToRgbaString(theme.colors.WARNING_YELLOW, safeScale);
@@ -418,11 +418,11 @@ export const StaminaWarning: React.FC&lt;StaminaWarningProps&gt; = ({
     };
   }, [stamina, isMobile, intensityScale, theme.colors.WARNING_YELLOW]);
 &nbsp;
-  <span class="missing-if-branch" title="else path not taken" >E</span>if (stamina &gt;= 20 || <span class="branch-1 cbranch-no" title="branch not covered" >!warningStyle)</span> {
+  if (stamina &gt;= 20 || !warningStyle) {
     return null;
   }
 &nbsp;
-<span class="cstat-no" title="statement not covered" >  return (</span>
+  return (
     &lt;&gt;
       {/* CSS keyframe animation for flashing */}
       &lt;style&gt;
@@ -454,7 +454,7 @@ StaminaWarning.displayName = "StaminaWarning";
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T20:24:02.427Z
+                at 2026-12-23T11:48:35.057Z
             </div>
         <script src="../../../../../prettify.js"></script>
         <script>

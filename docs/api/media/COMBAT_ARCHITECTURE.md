@@ -2691,6 +2691,19 @@ Korean martial arts hand formations optimized for different vital point targets:
 
 The [skeletal playback hook](src/hooks/useSkeletalAnimation.ts) resolves named arena clips and blends from the outgoing visual pose. Sparse keyframes are sampled without carrying rotations or translations over from a previous clip. Hit, ground, recovery, and footwork states retain dedicated visual poses instead of freezing or collapsing to an idle/walk approximation. The presentation path does not change hit detection, reach, or damage.
 
+#### Movement, stances and guards (보법과 방어자세)
+
+A fighter never leaves the guard of the current trigram and lead side. Four modules share that rule, for the player, the AI and the trainee alike:
+
+| Module | Responsibility |
+|--------|----------------|
+| [AnimationStateMachine](src/systems/animation/core/AnimationStateMachine.ts) | Owns a *base posture* (stance plus held locomotion). Every finished action settles into it, so callers never schedule a return to guard. |
+| [StepMotion](src/systems/movement/StepMotion.ts) | Turns `step_*` and `footwork_*` actions into a direction, distance and stamina cost, and carries the body by the animation's own progress. |
+| [GuardedMotion](src/systems/animation/catalogs/GuardedMotion.ts) | Fits clips to the guard: gaits keep the guard's arms, steps are built from its foot placement, and techniques, blocks and hits start and end in it. |
+| [useFighterFootwork](src/hooks/useFighterFootwork.ts) | Connects the three for one fighter on screen. |
+
+`step_*` follows the screen like walking; `footwork_*` is relative to the opponent. Step clips and body displacement use the same progress curve, so a planted foot stays planted.
+
 Each technique defines:
 - **Bone Transforms**: Position/rotation/scale for all 28 bones across keyframes
 - **Hand Poses**: Left and right hand formations at each keyframe
