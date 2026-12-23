@@ -444,6 +444,7 @@ src/components/effects/WindParticles3D.tsx
 src/components/effects/index.ts
 src/components/game/GameAudio.test.tsx
 src/components/index.ts
+src/components/screens/combat/CombatScreen3D.ai.test.tsx
 src/components/screens/combat/CombatScreen3D.test.tsx
 src/components/screens/combat/CombatScreen3D.tsx
 src/components/screens/combat/README.md
@@ -897,6 +898,7 @@ src/data/archetypeClothing.ts
 src/data/archetypePhysicalAttributes.test.ts
 src/data/archetypePhysicalAttributes.ts
 src/data/index.ts
+src/data/techniqueCombatAdapter.ts
 src/data/techniqueMappings.ts
 src/data/techniques.test.ts
 src/data/techniques.ts

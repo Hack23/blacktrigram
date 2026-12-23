@@ -35,30 +35,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">41.66% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/12</span>
+                <span class='fraction'>5/12</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">25% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/8</span>
+                <span class='fraction'>2/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">33.33% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/3</span>
+                <span class='fraction'>1/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">41.66% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/12</span>
+                <span class='fraction'>5/12</span>
             </div>
         
             
@@ -285,27 +285,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -319,7 +303,23 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -421,17 +421,17 @@ export interface FallCheckResult {
  *
  * @korean 낙법확인
  */
-export function <span class="fstat-no" title="function not covered" >checkForFall(</span>
+export function checkForFall(
   player: PlayerState,
   combatSystem: CombatSystem,
   lastImpactAngle?: number,
   attackAngle?: number
 ): FallCheckResult {
-  const balanceSystem = <span class="cstat-no" title="statement not covered" >combatSystem.getBalanceSystem();</span>
-  const consciousnessSystem = <span class="cstat-no" title="statement not covered" >combatSystem.getConsciousnessSystem();</span>
+  const balanceSystem = combatSystem.getBalanceSystem();
+  const consciousnessSystem = combatSystem.getConsciousnessSystem();
 &nbsp;
   // Check consciousness first (higher priority - complete loss of control)
-<span class="cstat-no" title="statement not covered" >  if (consciousnessSystem.shouldTriggerFall(player)) {</span>
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (consciousnessSystem.shouldTriggerFall(player)) {
     const fallType = <span class="cstat-no" title="statement not covered" >consciousnessSystem.determineFallType(</span>
       player,
       lastImpactAngle
@@ -445,7 +445,7 @@ export function <span class="fstat-no" title="function not covered" >checkForFal
   }
 &nbsp;
   // Check balance (lower priority - still some control)
-<span class="cstat-no" title="statement not covered" >  if (balanceSystem.shouldTriggerFall(player)) {</span>
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (balanceSystem.shouldTriggerFall(player)) {
     // Use attack angle if available, otherwise use stance-based fall
     const fallType =
 <span class="cstat-no" title="statement not covered" >      attackAngle !== undefined</span>
@@ -461,7 +461,7 @@ export function <span class="fstat-no" title="function not covered" >checkForFal
   }
 &nbsp;
   // No fall condition met
-<span class="cstat-no" title="statement not covered" >  return {</span>
+  return {
     shouldFall: false,
   };
 }
@@ -508,7 +508,7 @@ export function <span class="fstat-no" title="function not covered" >getFallType
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T11:48:35.057Z
+                at 2026-12-23T14:01:59.802Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
