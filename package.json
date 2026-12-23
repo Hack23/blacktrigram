@@ -267,7 +267,7 @@
     "uuid": "11.1.1",
     "brace-expansion": "5.1.6",
     "typedoc": {
-      "minimatch": "11.0.22"
+      "minimatch": "10.2.5"
     },
     "license-compliance": {
       "joi": "17.13.9"
