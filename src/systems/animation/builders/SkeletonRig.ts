@@ -1602,6 +1602,53 @@ function solveLeg(options: {
   };
 }
 
+/** Foot placement for one pose, in fighter space (ground Y = 0, forward +Z). */
+export interface LegTargets {
+  readonly pelvisOffset: Vec3Tuple;
+  readonly pelvisRot: Vec3Tuple;
+  readonly leftFoot: Vec3Tuple;
+  readonly rightFoot: Vec3Tuple;
+  readonly leftFootYaw?: number;
+  readonly rightFootYaw?: number;
+}
+
+/**
+ * Solve both leg chains so level feet land on their targets.
+ *
+ * Shared by technique keyframes, stance guards, steps and gaits, so every pose
+ * plants its feet the same way.
+ *
+ * @korean 다리역운동학
+ */
+export function solveLegRotations(targets: LegTargets): [BoneName, THREE.Euler][] {
+  const qPelvis = eulerToQuat(targets.pelvisRot);
+  const pelvisPos = addV3(REST.pelvis, tupleToV3(targets.pelvisOffset));
+  const left = solveLeg({
+    sideSign: -1,
+    hipRest: v3(-0.161, -0.045, 0),
+    footTarget: tupleToV3(targets.leftFoot),
+    pelvisPos,
+    qPelvis,
+    footYaw: targets.leftFootYaw ?? 0.1,
+  });
+  const right = solveLeg({
+    sideSign: 1,
+    hipRest: v3(0.161, -0.045, 0),
+    footTarget: tupleToV3(targets.rightFoot),
+    pelvisPos,
+    qPelvis,
+    footYaw: targets.rightFootYaw ?? -0.12,
+  });
+  return [
+    [BoneName.HIP_L, left.hip],
+    [BoneName.KNEE_L, left.knee],
+    [BoneName.FOOT_L, left.foot],
+    [BoneName.HIP_R, right.hip],
+    [BoneName.KNEE_R, right.knee],
+    [BoneName.FOOT_R, right.foot],
+  ];
+}
+
 /** Default left-lead martial arts guard in fighter space (forward = +Z). */
 export const DEFAULT_GUARD_POSE: CanonicalPose = {
   pelvisOffset: [0, -0.03, 0],
@@ -1672,21 +1719,13 @@ export function canonicalPoseToKeyframe(
     poleDirection: tupleToV3(partial.rightElbowPole ?? [0.45, -1, -0.15]),
   });
 
-  const leftLeg = solveLeg({
-    sideSign: -1,
-    hipRest: v3(-0.161, -0.045, 0),
-    footTarget: tupleToV3(partial.leftFoot),
-    pelvisPos,
-    qPelvis,
-    footYaw: partial.leftFootYaw ?? 0.1,
-  });
-  const rightLeg = solveLeg({
-    sideSign: 1,
-    hipRest: v3(0.161, -0.045, 0),
-    footTarget: tupleToV3(partial.rightFoot),
-    pelvisPos,
-    qPelvis,
-    footYaw: partial.rightFootYaw ?? -0.12,
+  const legs = solveLegRotations({
+    pelvisOffset,
+    pelvisRot: pelvisRotTuple,
+    leftFoot: partial.leftFoot,
+    rightFoot: partial.rightFoot,
+    leftFootYaw: partial.leftFootYaw,
+    rightFootYaw: partial.rightFootYaw,
   });
 
   const boneRotations = new Map<string, THREE.Euler>([
@@ -1703,12 +1742,7 @@ export function canonicalPoseToKeyframe(
     [BoneName.UPPER_ARM_R, rightArm.upperArm],
     [BoneName.ELBOW_R, rightArm.elbow],
     [BoneName.WRIST_R, new THREE.Euler(0, 0, 0, "XYZ")],
-    [BoneName.HIP_L, leftLeg.hip],
-    [BoneName.KNEE_L, leftLeg.knee],
-    [BoneName.FOOT_L, leftLeg.foot],
-    [BoneName.HIP_R, rightLeg.hip],
-    [BoneName.KNEE_R, rightLeg.knee],
-    [BoneName.FOOT_R, rightLeg.foot],
+    ...legs,
   ]);
 
   for (const [bone, rot] of partial.overrides ?? []) {

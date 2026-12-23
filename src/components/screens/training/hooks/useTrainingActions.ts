@@ -56,7 +56,7 @@ interface TrainingActionOptions {
   readonly stance: TrigramStance;
   readonly audio: Pick<ReturnType<typeof useAudio>, "playSFX">;
   readonly sounds: Pick<ReturnType<typeof useCombatAudio>, "playAttackSound" | "playBoneImpactSound">;
-  readonly animation: Pick<ReturnType<typeof usePlayerAnimation>, "currentState" | "transitionToAttack" | "transitionToStanceGuard">;
+  readonly animation: Pick<ReturnType<typeof usePlayerAnimation>, "currentState" | "transitionToAttack" | "transitionToStanceGuard" | "transitionToStanceChange">;
   readonly onPlayerUpdate: (updates: Partial<PlayerState>) => void;
   readonly onStartAttack: (attack: TrainingAttack) => void;
 }
@@ -131,7 +131,7 @@ export function useTrainingActions(options: TrainingActionOptions): {
     const next = TRIGRAM_STANCES_ORDER[index];
     if (!next || next === stance || animation.currentState === "attack") return;
     actions.setStanceIndex(index);
-    animation.transitionToStanceGuard(next);
+    animation.transitionToStanceChange(stance, next);
     onPlayerUpdate({ currentStance: next });
   }, [actions, animation, onPlayerUpdate, stance]);
   const handleAttack = useCallback((technique: Technique): boolean => {

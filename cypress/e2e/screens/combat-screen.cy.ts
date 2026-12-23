@@ -232,10 +232,10 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
     // ============================================================
     cy.log("5️⃣ Testing Defense Mechanics");
 
-    // Test guard/block with Shift key
-    cy.get("body").type("{shift}", { release: false });
+    // Test guard/block with B key
+    cy.get("body").type("b", { release: false });
     cy.get('[data-testid="combat-screen"]', { timeout: 1000 }).should("exist");
-    cy.get("body").type("{shift}", { release: true });
+    cy.get("body").type("b", { release: true });
     cy.log("✅ Guard/block tested");
 
     // Test defend button if it exists

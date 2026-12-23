@@ -325,7 +325,7 @@ export interface UseCombatActionsReturn {
   readonly handleDefend: () => void;
   readonly handleTechniqueExecute: () => void;
   readonly handleStanceSwitch: (stance: TrigramStance) => void;
-  readonly handleStanceSideSwitch: (playerIndex: 0 | 1) => void;
+  readonly handleStanceSideSwitch: (playerIndex: 0 | 1) => boolean;
   readonly handleAIAttack: (
     technique?: KoreanTechnique,
     targetVitalPoint?: string,
@@ -892,8 +892,8 @@ export function useCombatActions(
   const stanceManagerRef = useRef<StanceManager>(new StanceManager());
 
   const handleStanceSideSwitch = useCallback(
-    (playerIndex: 0 | 1) => {
-      if (!combatState.roundStarted || combatState.roundEnded) return;
+    (playerIndex: 0 | 1): boolean => {
+      if (!combatState.roundStarted || combatState.roundEnded) return false;
 
       const player = validPlayers[playerIndex];
       const currentLaterality = combatState.playerLaterality[playerIndex];
@@ -921,12 +921,14 @@ export function useCombatActions(
           playerPositions[playerIndex],
           0.5,
         );
+        return true;
       } else {
         if (result.message?.includes("stamina")) {
           addCombatMessage("체력 부족", "Insufficient Stamina");
         } else if (result.message?.includes("cooldown")) {
           addCombatMessage("대기 중", "On Cooldown");
         }
+        return false;
       }
     },
     [

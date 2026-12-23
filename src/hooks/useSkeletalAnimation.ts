@@ -16,12 +16,17 @@ import {
   getStepAnimation,
   performanceMonitor,
 } from "../systems/animation";
+import {
+  loopWalk,
+  mirrorClip,
+  resolveGuardedClip,
+} from "../systems/animation/catalogs/GuardedMotion";
 import { PLAYER_PLAYBACK_CLIPS } from "../systems/animation/catalogs/PlayerPlaybackClips";
-import { applyLaterality } from "../systems/animation/core/LateralityTransform";
 import {
   prepareSkeletalPose,
   SkeletalPosePlayback,
 } from "../systems/animation/core/SkeletalPosePlayback";
+import type { MoveDirection } from "../systems/movement/StepMotion";
 import type { TrigramStance } from "../types/common";
 import type { PlayerAnimation } from "../types/player-visual";
 import type { SkeletalAnimation, SkeletalAnimationState, SkeletalRig } from "../types/skeletal";
@@ -33,6 +38,8 @@ export interface UseSkeletalAnimationOptions {
   readonly isBlocking?: boolean;
   readonly stance?: TrigramStance;
   readonly laterality?: "left" | "right";
+  /** Travel relative to the fighter, for walking, running and steps. */
+  readonly moveDirection?: MoveDirection;
   /** Change to replay the same action and clip. */
   readonly playbackKey?: string | number;
   /** Visual completion only; do not use to schedule combat events. */
@@ -53,7 +60,8 @@ export interface UseSkeletalAnimationReturn {
 
 const MAX_VISUAL_DELTA = 1 / 30;
 const MAX_BLEND_SECONDS = 0.09;
-const WALK_SEAM_SECONDS = 0.05;
+/** Moving into a guard or between guards is a visible weight shift, not a cut. */
+const GUARD_BLEND_SECONDS = 0.24;
 
 const VISUAL_FALLBACKS: Partial<Record<PlayerAnimation, string>> = {
   defend_block_success: "block_high",
@@ -88,7 +96,6 @@ function findVisualClip(name: string): SkeletalAnimation | undefined {
 function selectClip(
   state: PlayerAnimation,
   name: string | undefined,
-  stance: TrigramStance | undefined,
 ): SkeletalAnimation | undefined {
   if (isNamedAttack(state)) {
     return (name ? getAnimation(name) ?? getAttackAnimation(name) : undefined) ??
@@ -96,10 +103,6 @@ function selectClip(
   }
   if (state === "defend" || state === "block") {
     return (name ? getDefensiveAnimation(name) : undefined) ?? getAnimation("block");
-  }
-  if ((state === "idle" || state === "walk" || state === "run") && stance) {
-    const variant = getAnimation(`${state === "idle" ? "stance" : state}_${stance}`);
-    if (variant) return variant;
   }
   const fallback = VISUAL_FALLBACKS[state] ?? DIAGONAL_STEP_FOOTWORK[state];
   return findVisualClip(state) ?? (fallback ? findVisualClip(fallback) : undefined);
@@ -111,42 +114,23 @@ function isDirectional(state: PlayerAnimation): boolean {
     state.startsWith("ground_");
 }
 
-const mirroredClips = new WeakMap<SkeletalAnimation, SkeletalAnimation>();
-const walkCycles = new WeakMap<SkeletalAnimation, SkeletalAnimation>();
-
-function mirror(clip: SkeletalAnimation): SkeletalAnimation {
-  const cached = mirroredClips.get(clip);
-  if (cached) return cached;
-  const mirrored = applyLaterality(clip, "left");
-  mirroredClips.set(clip, mirrored);
-  mirroredClips.set(mirrored, clip);
-  return mirrored;
-}
-
-/** Stance walks are single strides. Alternate leads instead of snapping back to frame zero. */
-function loopWalk(clip: SkeletalAnimation): SkeletalAnimation {
-  if (clip.loop || !clip.keyframes[0]) return clip;
-  const cached = walkCycles.get(clip);
-  if (cached) return cached;
-  const oppositeStart = clip.duration + WALK_SEAM_SECONDS;
-  const duration = oppositeStart * 2;
-  const cycle = {
-    ...clip,
-    loop: true,
-    duration,
-    keyframes: [
-      ...clip.keyframes,
-      ...mirror(clip).keyframes.map((key) => ({ ...key, time: key.time + oppositeStart })),
-      { ...clip.keyframes[0], time: duration },
-    ],
-  };
-  walkCycles.set(clip, cycle);
-  return cycle;
+function isPassive(state: PlayerAnimation): boolean {
+  return state === "idle" || (state.startsWith("stance_") &&
+    state !== "stance_change" && state !== "stance_side_switch");
 }
 
 interface PlaybackSession {
   readonly clip: SkeletalAnimation;
   readonly speed: number;
+  readonly blendSeconds: number;
+  /** The action being played. Refitting it to another guard keeps its clock. */
+  readonly action: PlaybackAction;
+}
+
+interface PlaybackAction {
+  readonly state: string;
+  readonly name?: string;
+  readonly playbackKey?: string | number;
 }
 
 interface LivePlayback {
@@ -155,6 +139,8 @@ interface LivePlayback {
   session: PlaybackSession;
   blendTime: number;
   completed: boolean;
+  /** Whether the current action already announced its completion. */
+  reported: boolean;
 }
 
 export function useSkeletalAnimation(
@@ -164,24 +150,45 @@ export function useSkeletalAnimation(
     isBlocking = false,
     stance,
     laterality = "right",
+    moveDirection,
     playbackKey,
     onAnimationComplete,
   }: UseSkeletalAnimationOptions,
 ): UseSkeletalAnimationReturn {
-  const passive = currentAnimation === "idle" || currentAnimation.startsWith("stance_") &&
-    currentAnimation !== "stance_change" && currentAnimation !== "stance_side_switch";
+  const passive = isPassive(currentAnimation);
   const state = passive && isBlocking ? "defend" : currentAnimation;
   const name = isNamedAttack(currentAnimation) || currentAnimation === "defend" ||
     currentAnimation === "block" ? attackAnimation : undefined;
-  const baseClip = selectClip(state, name, stance) ?? getAnimation("idle");
-  const oriented = baseClip && laterality === "left" && !isDirectional(state)
-    ? mirror(baseClip)
-    : baseClip;
-  const clip = oriented && state === "walk" ? loopWalk(oriented) : oriented;
-  const speed = state === "stance_change" ? 1.2 : passive && state !== "defend" ? 0.5 : 1;
-  const session = useMemo(
-    () => (clip ? { clip, speed, state, name, playbackKey } : null),
-    [clip, speed, state, name, playbackKey],
+  const clip = useMemo(() => {
+    const neutral = selectClip(state, name) ?? getAnimation("idle");
+    if (!neutral) return undefined;
+    if (stance) {
+      const holding = isBlocking && (state === "defend" || state === "block");
+      return resolveGuardedClip(state, neutral, { stance, laterality, moveDirection }, holding);
+    }
+    const oriented = laterality === "left" && !isDirectional(state)
+      ? mirrorClip(neutral)
+      : neutral;
+    return state === "walk" ? loopWalk(oriented) : oriented;
+  }, [state, name, stance, laterality, moveDirection, isBlocking]);
+  // A stance change plays the new guard itself, so it settles without a cut.
+  const inGuard = state !== "defend" && (passive || (state === "stance_change" && !!stance));
+  const speed = inGuard ? 0.5 : state === "stance_change" ? 1.2 : 1;
+  const actionState = inGuard ? "guard" : state;
+  const action = useMemo<PlaybackAction>(
+    () => ({ state: actionState, name, playbackKey }),
+    [actionState, name, playbackKey],
+  );
+  const session = useMemo<PlaybackSession | null>(
+    () => (clip
+      ? {
+          clip, speed, action,
+          blendSeconds: action.state === "guard"
+            ? GUARD_BLEND_SECONDS
+            : Math.min(MAX_BLEND_SECONDS, clip.duration * 0.3),
+        }
+      : null),
+    [clip, speed, action],
   );
   const prepared = useMemo(() => clip ? prepareSkeletalPose(clip) : null, [clip]);
   const live = useRef<LivePlayback | null>(null);
@@ -190,7 +197,7 @@ export function useSkeletalAnimation(
 
   useLayoutEffect(() => {
     animTimeRef.current = 0;
-  }, [session]);
+  }, [action]);
 
   const updateRigAnimation = useCallback(
     (rig: SkeletalRig, delta: number, clipTimeSeconds?: number) => {
@@ -198,18 +205,20 @@ export function useSkeletalAnimation(
       const start = performance.now();
       const dt = Number.isFinite(delta) ? Math.min(MAX_VISUAL_DELTA, Math.max(0, delta)) : 0;
       const { duration, loop } = session.clip;
-      const blendDuration = Math.min(MAX_BLEND_SECONDS, duration * 0.3);
+      const blendDuration = session.blendSeconds;
       if (live.current?.rig !== rig) {
         const alreadyCompleted = live.current?.session === session && live.current.completed;
         const pose = new SkeletalPosePlayback(rig);
         if (alreadyCompleted) pose.apply(prepared, duration);
-        live.current = { rig, pose, session, blendTime: blendDuration, completed: alreadyCompleted };
+        live.current = { rig, pose, session, blendTime: blendDuration, completed: alreadyCompleted, reported: alreadyCompleted };
       }
       const playback = live.current;
       if (playback.session !== session) {
+        const refitted = playback.session.action === session.action;
         playback.pose.capture();
         playback.session = session;
         playback.blendTime = 0;
+        playback.reported = refitted && playback.reported;
         playback.completed = false;
       }
       if (playback.completed) return;
@@ -228,7 +237,8 @@ export function useSkeletalAnimation(
       if (done) {
         playback.completed = true;
         setFinished(session);
-        onAnimationComplete?.();
+        if (!playback.reported) onAnimationComplete?.();
+        playback.reported = true;
       }
     },
     [onAnimationComplete, prepared, session],

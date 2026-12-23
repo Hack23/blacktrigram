@@ -14,6 +14,7 @@ function setup(distance: number, acceptsAttack = true) {
     currentState: AnimationState.IDLE,
     transitionToAttack: vi.fn(() => acceptsAttack),
     transitionToStanceGuard: vi.fn(() => true),
+    transitionToStanceChange: vi.fn(() => true),
   };
   const onStartAttack = vi.fn();
   const sounds = {
@@ -56,6 +57,15 @@ describe("training technique execution", () => {
     });
     expect(result.current.state.stats.hits).toBe(1);
     expect(sounds.playBoneImpactSound).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the change from the current stance to the requested one", () => {
+    const { result, animation, stance } = setup(1);
+    act(() => result.current.handleStanceChange(3));
+    expect(animation.transitionToStanceChange).toHaveBeenCalledWith(stance, TrigramStance.JIN);
+    expect(result.current.state.currentStanceIndex).toBe(3);
+    act(() => result.current.handleStanceChange(0));
+    expect(animation.transitionToStanceChange).toHaveBeenCalledTimes(1);
   });
 
   it("does not score while stopped or after a rejected animation transition", () => {

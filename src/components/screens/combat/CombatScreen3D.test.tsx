@@ -4,11 +4,13 @@
  */
 
 import { act, cleanup, render, screen } from "@testing-library/react";
+import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerState } from "../../../systems";
 import { PlayerArchetype, TrigramStance } from "../../../types/common";
 import { createPlayerFromArchetype } from "../../../utils/playerUtils";
 import { CombatScreen3D } from "./CombatScreen3D";
+import type { AnimationUpdaterProps } from "./helpers/AnimationUpdater";
 import type { KoreanTechnique } from "../../../systems/vitalpoint/types";
 import { getTechniquesForStanceAndArchetype } from "../../../data/techniques";
 import { KoreanTechniquesSystem } from "../../../systems/trigram/KoreanTechniques";
@@ -82,197 +84,6 @@ vi.mock("../../../utils/deviceDetection", () => ({
   shouldUseMobileControls: () => false,
 }));
 
-// Mock Three.js
-vi.mock("../../shared/three/models/fighterCostume", () => ({
-  createFighterCostume: () => null,
-  getBootSupportHeight: vi.fn(),
-  updateFighterCostume: vi.fn(),
-}));
-
-vi.mock("three", () => ({
-  Group: class MockGroup {},
-  Mesh: class MockMesh {},
-  Vector3: class MockVector3 {
-    constructor(
-      public x = 0,
-      public y = 0,
-      public z = 0,
-    ) {}
-    clone() {
-      return new MockVector3(this.x, this.y, this.z);
-    }
-    add(v: MockVector3) {
-      return new MockVector3(this.x + v.x, this.y + v.y, this.z + v.z);
-    }
-    sub(v: MockVector3) {
-      return new MockVector3(this.x - v.x, this.y - v.y, this.z - v.z);
-    }
-    toArray() {
-      return [this.x, this.y, this.z];
-    }
-    length() {
-      return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
-    }
-    normalize() {
-      const len = this.length();
-      if (len > 0) {
-        return new MockVector3(this.x / len, this.y / len, this.z / len);
-      }
-      return new MockVector3(0, 0, 0);
-    }
-    set(x: number, y: number, z: number) {
-      this.x = x;
-      this.y = y;
-      this.z = z;
-      return this;
-    }
-    copy(v: MockVector3) {
-      this.x = v.x;
-      this.y = v.y;
-      this.z = v.z;
-      return this;
-    }
-  },
-  Matrix4: class MockMatrix4 {
-    elements = new Array(16).fill(0);
-    identity() {
-      return this;
-    }
-    copy() {
-      return this;
-    }
-    multiply() {
-      return this;
-    }
-    decompose() {
-      return this;
-    }
-    makeRotationFromEuler() {
-      return this;
-    }
-  },
-  Euler: class MockEuler {
-    constructor(
-      public x = 0,
-      public y = 0,
-      public z = 0,
-      public order = "XYZ",
-    ) {}
-    clone() {
-      return new MockEuler(this.x, this.y, this.z, this.order);
-    }
-    copy(e: MockEuler) {
-      this.x = e.x;
-      this.y = e.y;
-      this.z = e.z;
-      this.order = e.order;
-      return this;
-    }
-    toArray() {
-      return [this.x, this.y, this.z, this.order];
-    }
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    setFromQuaternion(__q: { x: number; y: number; z: number; w: number }) {
-      return this;
-    }
-  },
-  Quaternion: class MockQuaternion {
-    constructor(
-      public x = 0,
-      public y = 0,
-      public z = 0,
-      public w = 1,
-    ) {}
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    setFromEuler(__e: { x: number; y: number; z: number; order?: string }) {
-      return this;
-    }
-    slerpQuaternions(
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      __qa: { x: number; y: number; z: number; w: number },
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      __qb: { x: number; y: number; z: number; w: number },
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      __t: number,
-    ) {
-      return this;
-    }
-    setFromUnitVectors(
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      __vFrom: { x: number; y: number; z: number },
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      __vTo: { x: number; y: number; z: number },
-    ) {
-      return this;
-    }
-  },
-  Raycaster: class MockRaycaster {
-    set(
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      __origin: { x: number; y: number; z: number },
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      __direction: { x: number; y: number; z: number },
-    ) {
-      return this;
-    }
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    intersectObject(__object: object) {
-      return [];
-    }
-    far = 1000;
-  },
-  MeshStandardMaterial: class MockMeshStandardMaterial {
-    dispose() {}
-  },
-  MeshPhysicalMaterial: class MockMeshPhysicalMaterial {
-    dispose() {}
-  },
-  MeshBasicMaterial: class MockMeshBasicMaterial {
-    dispose() {}
-  },
-  FrontSide: 0,
-  DoubleSide: 2,
-  Color: class MockColor {
-    constructor(public color?: number | string) {}
-    set(value: number | string) {
-      this.color = value;
-      return this;
-    }
-  },
-  BufferAttribute: class MockBufferAttribute {},
-  AdditiveBlending: 1,
-  Fog: class MockFog {
-    constructor(
-      public color: number,
-      public near: number,
-      public far: number,
-    ) {}
-  },
-  BoxGeometry: class MockBoxGeometry {
-    dispose() {}
-  },
-  SphereGeometry: class MockSphereGeometry {
-    dispose() {}
-  },
-  CapsuleGeometry: class MockCapsuleGeometry {
-    dispose() {}
-  },
-  CylinderGeometry: class MockCylinderGeometry {
-    dispose() {}
-  },
-  BufferGeometry: class MockBufferGeometry {
-    attributes: Record<string, unknown> = {};
-    setAttribute(name: string, attribute: unknown) {
-      this.attributes[name] = attribute;
-      return this;
-    }
-    getAttribute(name: string) {
-      return this.attributes[name];
-    }
-    dispose() {}
-  },
-}));
-
 // Mock ThreeObjectPools to return mock Color and Vector3 objects
 vi.mock("../../../utils/threeObjectPool", () => {
   const MockColor = class {
@@ -344,6 +155,45 @@ const gameplaySpies = vi.hoisted(() => {
   };
 });
 
+const frameDriver = vi.hoisted(() => ({
+  update: (() => undefined) as (deltaTime: number) => void,
+}));
+
+// The canvas is mocked, so tests advance the fighters themselves.
+vi.mock("./helpers/AnimationUpdater", () => ({
+  AnimationUpdater: (props: AnimationUpdaterProps) => {
+    frameDriver.update = (deltaTime) => {
+      props.player1Animation.update(deltaTime);
+      props.player2Animation?.update(deltaTime);
+      props.onFrame?.(deltaTime);
+    };
+    return null;
+  },
+}));
+
+const renderFrames = (seconds: number): void => {
+  for (let elapsed = 0; elapsed < seconds; elapsed += 1 / 60) {
+    act(() => frameDriver.update(1 / 60));
+  }
+};
+
+const touch = vi.hoisted(() => ({
+  swipe: (() => undefined) as (type: string) => void,
+  chooseStance: (() => undefined) as (index: number) => void,
+}));
+vi.mock("../../shared/mobile/GestureRecognizerPure", () => ({
+  GestureRecognizerPure: (props: { onGesture: (gesture: { type: string }) => void }) => {
+    touch.swipe = (type) => props.onGesture({ type });
+    return null;
+  },
+}));
+vi.mock("../../shared/mobile/StanceWheelPure", () => ({
+  StanceWheelPure: (props: { onStanceChange: (index: number) => void }) => {
+    touch.chooseStance = props.onStanceChange;
+    return null;
+  },
+}));
+
 vi.mock("./hooks/useAICombat", () => ({
   useAICombat: (cfg: Record<string, unknown>) => {
     gameplaySpies.aiConfigs.push(cfg);
@@ -385,6 +235,12 @@ vi.mock("../../shared/three/models/Player3DWithTransitions", () => ({
       data-attack-animation={String(props.attackAnimation ?? "")}
       data-playback-key={String(props.playbackKey ?? "")}
       data-current-animation={String(props.currentAnimation ?? "")}
+      data-stance={String(props.stance ?? "")}
+      data-move-direction={String(props.moveDirection ?? "")}
+      data-laterality={String(props.laterality ?? "")}
+      data-x={String((props.position as number[] | undefined)?.[0])}
+      data-z={String((props.position as number[] | undefined)?.[2])}
+      data-rotation={String(props.rotation)}
     />
   ),
 }));
@@ -859,6 +715,7 @@ describe("CombatScreen3D canonical technique playback", () => {
       // Wait past handler isExecutingTechnique window (max(500ms, peak+100ms)), then repeat Q:
       // same clip restarts via incremented playbackKey.
       advance(3_000);
+      renderFrames(2);
       pressKey("q");
       const elRepeatQ = fighterEl(p1.id);
       expect(elRepeatQ.getAttribute("data-attack-animation")).toBe(tech0.id);
@@ -867,6 +724,7 @@ describe("CombatScreen3D canonical technique playback", () => {
 
       // E executes a different technique clip.
       advance(3_000);
+      renderFrames(2);
       pressKey("e");
       const clip1 = getAnimation(tech1.id)!;
       expect(tech1.id).not.toBe(tech0.id);
@@ -880,6 +738,7 @@ describe("CombatScreen3D canonical technique playback", () => {
 
       // Spacebar default attack plays the default KoreanTechnique's own canonical clip.
       advance(3_000);
+      renderFrames(2);
       const defaultKt = KoreanTechniquesSystem.getAllAvailableTechniques(
         stance,
         arch,
@@ -940,6 +799,7 @@ describe("CombatScreen3D canonical technique playback", () => {
         expect(clip.name).toBe(tech.id);
         expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(tech.id)).toBe(clip);
 
+        renderFrames(2);
         aiCall(action, tech);
 
         const el = fighterEl(p2.id);
@@ -964,6 +824,7 @@ describe("CombatScreen3D canonical technique playback", () => {
       }
 
       // Fallback AI attack without a technique falls back to canonical JAB clip.
+      renderFrames(2);
       const latestCfg = gameplaySpies.aiConfigs.at(-1)!;
       act(() => {
         (latestCfg.onExecuteAction as (a: string) => void)("attack");
@@ -976,4 +837,222 @@ describe("CombatScreen3D canonical technique playback", () => {
       unmount();
     }
   }, 20_000);
+});
+
+describe("CombatScreen3D guard, steps and movement", () => {
+  const SPAWN_KEYS = { bubbles: true, cancelable: true } as const;
+
+  /** Screen whose player state lives in React, as in the game. */
+  const Arena = ({ width }: { readonly width?: number }): React.JSX.Element => {
+    const [players, setPlayers] = React.useState(() => [
+      createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+      {
+        ...createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1),
+        position: { x: 1, y: 0 },
+      },
+    ]);
+    const update = React.useCallback(
+      (index: number, updates: Partial<PlayerState>) =>
+        setPlayers((all) =>
+          all.map((player, i) => (i === index ? { ...player, ...updates } : player)),
+        ),
+      [],
+    );
+    return (
+      <>
+        <output data-testid="stamina">{players[0].stamina}</output>
+        <CombatScreen3D
+          players={players}
+          onPlayerUpdate={update}
+          currentRound={1}
+          timeRemaining={120}
+          isPaused={false}
+          onReturnToMenu={() => undefined}
+          onGameEnd={() => undefined}
+          width={width}
+        />
+      </>
+    );
+  };
+
+  const fighter = (index: 0 | 1) => {
+    const { dataset } = screen.getAllByTestId("canonical-player-3d")[index];
+    return {
+      animation: dataset.currentAnimation,
+      stance: dataset.stance,
+      direction: dataset.moveDirection,
+      laterality: dataset.laterality,
+      x: Number(dataset.x),
+      z: Number(dataset.z),
+      rotation: Number(dataset.rotation),
+    };
+  };
+  const press = (key: string, modifiers: KeyboardEventInit = {}): void => {
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key, ...modifiers, ...SPAWN_KEYS }));
+    });
+  };
+  const release = (key: string): void => {
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keyup", { key, ...SPAWN_KEYS }));
+    });
+  };
+  let showOnPhone = (): void => undefined;
+  const askAI = (action: string, target?: { x: number; y: number }): void => {
+    const execute = gameplaySpies.aiConfigs.at(-1)!.onExecuteAction as (
+      name: string,
+      position?: { x: number; y: number },
+    ) => void;
+    act(() => execute(action, target));
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    gameplaySpies.aiConfigs.length = 0;
+    const { rerender } = render(<Arena />);
+    showOnPhone = () => rerender(<Arena width={375} />);
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
+    renderFrames(0.1);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it("stays in the new stance after a stance change", () => {
+    press("2");
+    expect(fighter(0)).toMatchObject({ stance: "tae", animation: "stance_change" });
+    renderFrames(1);
+    expect(fighter(0)).toMatchObject({ stance: "tae", animation: "stance_tae" });
+  });
+
+  it("returns to the current guard after a technique and after a block", () => {
+    press("4");
+    renderFrames(1);
+    press("q");
+    expect(fighter(0).animation).toBe("attack");
+    renderFrames(2);
+    expect(fighter(0).animation).toBe("stance_jin");
+    press("b");
+    expect(fighter(0).animation).toBe("defend");
+    renderFrames(1);
+    expect(fighter(0).animation).toBe("stance_jin");
+  });
+
+  it.each([
+    ["w", { shiftKey: true }, "step_forward", 0, -0.3, 5],
+    ["d", { shiftKey: true }, "step_right", 0.3, 0, 5],
+    ["w", { ctrlKey: true }, "footwork_slide_forward", 0.3, 0, 4],
+    ["s", { ctrlKey: true }, "footwork_slide_back", -0.3, 0, 4],
+    ["a", { ctrlKey: true }, "footwork_circular_left", 0, -0.3, 5],
+    ["d", { altKey: true }, "footwork_slide_right", 0, 0.3, 4],
+    ["d", { ctrlKey: true, shiftKey: true }, "footwork_pivot_right", 0, 0.2, 5],
+    ["s", { ctrlKey: true, shiftKey: true }, "footwork_shuffle", -0.15, 0, 2],
+  ] as const)(
+    "carries the body with %s and %o",
+    (key, modifiers, animation, dx, dz, cost) => {
+      const before = fighter(0);
+      const stamina = Number(screen.getByTestId("stamina").textContent);
+      press(key, modifiers);
+      expect(fighter(0).animation).toBe(animation);
+      renderFrames(0.5);
+      const after = fighter(0);
+      expect(after.x - before.x).toBeCloseTo(dx, 5);
+      expect(after.z - before.z).toBeCloseTo(dz, 5);
+      expect(after.animation).toBe("stance_geon");
+      expect(Number(screen.getByTestId("stamina").textContent)).toBe(stamina - cost);
+    },
+  );
+
+  it("turns two keys pressed in quick succession into one diagonal step", () => {
+    const before = fighter(0);
+    press("w", { shiftKey: true });
+    renderFrames(0.03);
+    press("d", { shiftKey: true });
+    expect(fighter(0).animation).toBe("step_forward_right");
+    renderFrames(0.5);
+    const after = fighter(0);
+    expect(after.x - before.x).toBeCloseTo(0.212, 2);
+    expect(after.z).toBeLessThan(before.z - 0.2);
+  });
+
+  it("ignores key repeat while a step key is held", () => {
+    const before = fighter(0);
+    press("w", { shiftKey: true });
+    renderFrames(0.5);
+    press("w", { shiftKey: true, repeat: true });
+    renderFrames(0.5);
+    expect(fighter(0).z - before.z).toBeCloseTo(-0.3, 5);
+  });
+
+  it("walks facing the opponent and resumes walking after an action", () => {
+    press("a");
+    expect(fighter(0)).toMatchObject({ animation: "walk", direction: "back" });
+    expect(fighter(0).rotation).toBeCloseTo(Math.PI / 2);
+    press("b");
+    expect(fighter(0).animation).toBe("defend");
+    renderFrames(1);
+    expect(fighter(0).animation).toMatch(/walk|run/);
+    release("a");
+    expect(fighter(0).animation).toBe("stance_geon");
+  });
+
+  it("swaps the lead foot on H and lands in the guard", () => {
+    const before = fighter(0).laterality;
+    press("h");
+    expect(fighter(0).animation).toBe("stance_side_switch");
+    expect(fighter(0).laterality).not.toBe(before);
+    renderFrames(1);
+    expect(fighter(0).animation).toBe("stance_geon");
+  });
+
+  it("walks the AI to its new position and back into guard", () => {
+    const start = fighter(1).x;
+    askAI("retreat", { x: start + 2, y: 0 });
+    renderFrames(0.1);
+    expect(fighter(1)).toMatchObject({ animation: "walk", direction: "back" });
+    expect(fighter(1).x).toBeGreaterThan(start);
+    expect(fighter(1).x).toBeLessThan(start + 0.3);
+    renderFrames(0.5);
+    expect(fighter(1).x).toBeCloseTo(start + 0.35, 2);
+    expect(fighter(1).animation).toMatch(/^stance_/);
+  });
+
+  it("returns the AI to its guard after an attack", () => {
+    askAI("attack");
+    expect(fighter(1).animation).toBe("attack");
+    renderFrames(2);
+    expect(fighter(1).animation).toMatch(/^stance_/);
+  });
+
+  it("steps on a swipe and ignores choosing the current stance again", () => {
+    showOnPhone();
+    renderFrames(0.1);
+    act(() => touch.swipe("swipe-left"));
+    expect(fighter(0).animation).toBe("step_left");
+    renderFrames(0.5);
+    act(() => touch.swipe("swipe-right"));
+    expect(fighter(0).animation).toBe("step_right");
+    renderFrames(0.5);
+    act(() => touch.chooseStance(0));
+    expect(fighter(0).animation).toBe("stance_geon");
+    act(() => touch.chooseStance(7));
+    renderFrames(1);
+    expect(fighter(0)).toMatchObject({ stance: "gon", animation: "stance_gon" });
+  });
+
+  it("refuses a step without stamina and says so", () => {
+    const stamina = (): number => Number(screen.getByTestId("stamina").textContent);
+    for (let i = 0; i < 40 && stamina() >= 5; i++) {
+      press("w", { shiftKey: true });
+      renderFrames(0.4);
+    }
+    expect(stamina()).toBeLessThan(5);
+    const before = fighter(0);
+    press("w", { shiftKey: true });
+    renderFrames(0.4);
+    expect(fighter(0)).toEqual(before);
+  });
 });

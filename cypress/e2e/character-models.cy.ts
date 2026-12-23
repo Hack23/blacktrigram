@@ -122,8 +122,8 @@ describe("Character Models - Visual Regression Tests", () => {
       cy.get("body").type("7");
       cy.wait(500);
       
-      // Activate guard with Shift key
-      cy.get("body").type("{shift}", { release: false });
+      // Activate guard with B key
+      cy.get("body").type("b", { release: false });
       cy.wait(300);
       
       // Take screenshot of guard pose
@@ -136,7 +136,7 @@ describe("Character Models - Visual Regression Tests", () => {
       cy.log("✅ Guard pose screenshot captured");
       
       // Release guard
-      cy.get("body").type("{shift}", { release: true });
+      cy.get("body").type("b", { release: true });
       cy.wait(200);
     });
 
@@ -155,7 +155,7 @@ describe("Character Models - Visual Regression Tests", () => {
         cy.wait(300);
         
         // Activate guard
-        cy.get("body").type("{shift}", { release: false });
+        cy.get("body").type("b", { release: false });
         cy.wait(300);
         
         // Screenshot guard pose for each stance
@@ -168,7 +168,7 @@ describe("Character Models - Visual Regression Tests", () => {
         cy.log(`✅ Guard ${stance.korean} screenshot captured`);
         
         // Release guard
-        cy.get("body").type("{shift}", { release: true });
+        cy.get("body").type("b", { release: true });
         cy.wait(200);
       });
     });
@@ -396,7 +396,7 @@ describe("Character Models - Visual Regression Tests", () => {
       cy.wait(500);
       cy.get("body").type("2"); // Another stance
       cy.wait(300);
-      cy.get("body").type("{shift}", { release: false }); // Guard
+      cy.get("body").type("b", { release: false }); // Guard
       cy.wait(300);
       
       // Verify rendering remained smooth
@@ -405,7 +405,7 @@ describe("Character Models - Visual Regression Tests", () => {
       cy.log("✅ Animation smoothness verified");
       
       // Release guard
-      cy.get("body").type("{shift}", { release: true });
+      cy.get("body").type("b", { release: true });
     });
   });
 

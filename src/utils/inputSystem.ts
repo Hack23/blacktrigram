@@ -90,6 +90,15 @@ export interface InputSystemConfig {
 
   /** Final calculated acceleration in meters per second squared */
   readonly accelerationOverride?: number;
+
+  /** Hold the body still while an action plays; held keys resume afterwards. */
+  readonly locked?: boolean;
+
+  /** Someone to keep a body's width away from (position in meters). */
+  readonly avoid?: Position;
+
+  /** Change to place the player at `initialPositionMeters` again. */
+  readonly spawnKey?: number;
 }
 
 export interface MovementState {
@@ -111,6 +120,53 @@ export interface PlayerMovementResult {
   readonly velocity?: { x: number; y: number };
   /** Current speed magnitude in m/s */
   readonly speed?: number;
+  /** Displace the player in meters, kept inside the arena. */
+  readonly moveBy: (delta: Position) => void;
+}
+
+type MovementKey = "up" | "down" | "left" | "right";
+
+const NO_KEYS: Readonly<Record<MovementKey, boolean>> = {
+  up: false,
+  down: false,
+  left: false,
+  right: false,
+};
+
+const MOVEMENT_KEYS: Readonly<Partial<Record<string, MovementKey>>> = {
+  w: "up",
+  arrowup: "up",
+  s: "down",
+  arrowdown: "down",
+  a: "left",
+  arrowleft: "left",
+  d: "right",
+  arrowright: "right",
+};
+
+/** Closest two fighters can stand, center to center, in meters. */
+export const MIN_FIGHTER_SEPARATION_METERS = 0.65;
+
+/** Clamp a ground position to the arena in place. */
+function clampToArena(position: THREE.Vector3, bounds: MovementArenaBounds): void {
+  position.x = THREE.MathUtils.clamp(position.x, bounds.minX, bounds.maxX);
+  position.z = THREE.MathUtils.clamp(position.z, bounds.minZ, bounds.maxZ);
+}
+
+/** Push a ground position out of another body in place. */
+function keepApart(
+  position: THREE.Vector3,
+  other: Position,
+  bounds: MovementArenaBounds | undefined,
+): void {
+  const dx = position.x - other.x;
+  const dz = position.z - other.y;
+  const distance = Math.hypot(dx, dz);
+  if (distance >= MIN_FIGHTER_SEPARATION_METERS) return;
+  const scale = distance > 0 ? MIN_FIGHTER_SEPARATION_METERS / distance : 0;
+  position.x = other.x + (scale ? dx * scale : -MIN_FIGHTER_SEPARATION_METERS);
+  position.z = other.y + dz * scale;
+  if (bounds) clampToArena(position, bounds);
 }
 
 /**
@@ -136,18 +192,16 @@ export function usePlayerMovement(
     useTacticalSteps = false,
     maxSpeedOverride,
     accelerationOverride,
+    locked = false,
+    avoid,
+    spawnKey = 0,
   } = config;
 
   // Position in METERS (x = lateral position, y = forward/backward position)
   const [playerPosition, setPlayerPosition] = useState<Position>(
     initialPositionMeters,
   );
-  const [keyState, setKeyState] = useState({
-    up: false,
-    down: false,
-    left: false,
-    right: false,
-  });
+  const [keyState, setKeyState] = useState({ ...NO_KEYS });
   // Physics state for render (velocity and speed in m/s)
   const [velocity, setVelocity] = useState<
     { x: number; y: number } | undefined
@@ -313,12 +367,7 @@ export function usePlayerMovement(
   const lastReportedSpeedRef = useRef<number | undefined>(undefined);
 
   // Ref to track keyState for physics loop - avoids recreating callback on key changes
-  const keyStateRef = useRef({
-    up: false,
-    down: false,
-    left: false,
-    right: false,
-  });
+  const keyStateRef = useRef({ ...NO_KEYS });
 
   // Calculate if currently moving
   const isMoving =
@@ -336,80 +385,86 @@ export function usePlayerMovement(
     return pressedKeys.current.has(key);
   }, []);
 
-  // Enhanced keyboard event handlers
+  const setDirection = useCallback(
+    (direction: MovementKey, pressed: boolean) => {
+      if (keyStateRef.current[direction] === pressed) return;
+      keyStateRef.current[direction] = pressed;
+      setKeyState({ ...keyStateRef.current });
+    },
+    [],
+  );
+
+  const releaseAll = useCallback(() => {
+    pressedKeys.current.clear();
+    keyStateRef.current = { ...NO_KEYS };
+    setKeyState(keyStateRef.current);
+  }, []);
+
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      if (!enabled) return;
-
       const key = event.key.toLowerCase();
       pressedKeys.current.add(key);
-
-      // ✅ FIXED: Add all movement keys including WASD and arrows
-      // Update both ref (for physics loop) and state (for React re-render)
-      switch (key) {
-        case "w":
-        case "arrowup":
-          keyStateRef.current.up = true;
-          setKeyState((prev) => ({ ...prev, up: true }));
-          event.preventDefault();
-          break;
-        case "s":
-        case "arrowdown":
-          keyStateRef.current.down = true;
-          setKeyState((prev) => ({ ...prev, down: true }));
-          event.preventDefault();
-          break;
-        case "a":
-        case "arrowleft":
-          keyStateRef.current.left = true;
-          setKeyState((prev) => ({ ...prev, left: true }));
-          event.preventDefault();
-          break;
-        case "d":
-        case "arrowright":
-          keyStateRef.current.right = true;
-          setKeyState((prev) => ({ ...prev, right: true }));
-          event.preventDefault();
-          break;
-      }
+      const direction = MOVEMENT_KEYS[key];
+      if (!direction) return;
+      event.preventDefault();
+      // Shift, Ctrl and Alt turn a direction into a step, not a walk.
+      if (event.shiftKey || event.ctrlKey || event.altKey) return;
+      setDirection(direction, true);
     },
-    [enabled],
+    [setDirection],
   );
 
   const handleKeyUp = useCallback(
     (event: KeyboardEvent) => {
-      if (!enabled) return;
-
       const key = event.key.toLowerCase();
       pressedKeys.current.delete(key);
-
-      // ✅ FIXED: Handle key release for all movement keys
-      // Update both ref (for physics loop) and state (for React re-render)
-      switch (key) {
-        case "w":
-        case "arrowup":
-          keyStateRef.current.up = false;
-          setKeyState((prev) => ({ ...prev, up: false }));
-          break;
-        case "s":
-        case "arrowdown":
-          keyStateRef.current.down = false;
-          setKeyState((prev) => ({ ...prev, down: false }));
-          break;
-        case "a":
-        case "arrowleft":
-          keyStateRef.current.left = false;
-          setKeyState((prev) => ({ ...prev, left: false }));
-          break;
-        case "d":
-        case "arrowright":
-          keyStateRef.current.right = false;
-          setKeyState((prev) => ({ ...prev, right: false }));
-          break;
-      }
+      const direction = MOVEMENT_KEYS[key];
+      if (direction) setDirection(direction, false);
     },
-    [enabled],
+    [setDirection],
   );
+
+  /** Publish the physics position when it changed. */
+  const reportPosition = useCallback(() => {
+    const state = physicsStateRef.current;
+    if (!state) return;
+    if (avoid) keepApart(state.position, avoid, arenaBounds);
+    const { x, z } = state.position;
+    const last = lastReportedPositionRef.current;
+    if (x === last.x && z === last.y) return;
+    const next = { x, y: z };
+    lastReportedPositionRef.current = next;
+    setPlayerPosition(next);
+    onPositionChange?.(next);
+  }, [arenaBounds, avoid, onPositionChange]);
+
+  /** Displace the body, e.g. by a step, within the arena. */
+  const moveBy = useCallback(
+    (delta: Position) => {
+      const state = physicsStateRef.current;
+      if (!state) return;
+      state.position.x += delta.x;
+      state.position.z += delta.y;
+      if (arenaBounds) clampToArena(state.position, arenaBounds);
+      reportPosition();
+    },
+    [arenaBounds, reportPosition],
+  );
+
+  // A new spawn key places the fighter anew, e.g. at the start of a round.
+  const spawnRef = useRef(initialPositionMeters);
+  useEffect(() => {
+    spawnRef.current = initialPositionMeters;
+  }, [initialPositionMeters]);
+  useEffect(() => {
+    const state = physicsStateRef.current;
+    if (!state) return;
+    const { x, y } = spawnRef.current;
+    state.position.set(x, 0, y);
+    state.velocity.set(0, 0, 0);
+    lastReportedPositionRef.current = { x, y };
+    setPlayerPosition({ x, y });
+  }, [spawnKey]);
 
   // ✅ FIXED: Proper movement calculation with correct bounds
   // Use a ref to store the callback to avoid reference before declaration issue
@@ -429,7 +484,9 @@ export function usePlayerMovement(
     const deltaTime = Math.min(now - (lastUpdateTime.current ?? now), 50);
     lastUpdateTime.current = now;
 
-    if (deltaTime <= 0) {
+    // Actions own the body: hold still, but resume if the keys stay down.
+    if (locked) physicsStateRef.current?.velocity.set(0, 0, 0);
+    if (deltaTime <= 0 || locked) {
       animationFrameId.current = requestAnimationFrame(() =>
         updatePositionRef.current?.(),
       );
@@ -495,21 +552,11 @@ export function usePlayerMovement(
         arenaBounds, // Use memoized bounds
       );
 
-      // Position in meters (x = lateral, y = forward/backward)
-      const newPosition = { x: state.position.x, y: state.position.z };
-
       // Velocity in m/s (x = lateral, y = forward/backward)
       const newVelocity = { x: state.velocity.x, y: state.velocity.z };
       const newSpeed = state.velocity.length();
 
-      // Use refs for comparison to avoid recreating callback on every frame
-      // This prevents the animation frame from being cancelled due to useCallback recreation
-      const lastPos = lastReportedPositionRef.current;
-      if (newPosition.x !== lastPos.x || newPosition.y !== lastPos.y) {
-        lastReportedPositionRef.current = newPosition;
-        setPlayerPosition(newPosition);
-        onPositionChange?.(newPosition);
-      }
+      reportPosition();
 
       // Update velocity and speed if changed (with epsilon tolerance for floating-point stability)
       const EPSILON = 0.001;
@@ -555,7 +602,8 @@ export function usePlayerMovement(
     // isMoving - excluded, using keyStateRef for movement check
     // arenaBounds - excluded, derived from bounds (below)
     bounds,
-    onPositionChange,
+    reportPosition,
+    locked,
     currentStance,
     legInjuryFactor,
     isRunningProp,
@@ -577,15 +625,19 @@ export function usePlayerMovement(
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", releaseAll);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", releaseAll);
+      // Key releases are missed while disabled, so start over next time.
+      releaseAll();
       if (animationFrameId.current) {
         cancelAnimationFrame(animationFrameId.current);
       }
     };
-  }, [enabled, handleKeyDown, handleKeyUp]);
+  }, [enabled, handleKeyDown, handleKeyUp, releaseAll]);
 
   // Start animation loop when movement begins
   useEffect(() => {
@@ -616,6 +668,7 @@ export function usePlayerMovement(
     isKeyPressed,
     velocity,
     speed,
+    moveBy,
   };
 }
 

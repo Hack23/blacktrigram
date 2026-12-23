@@ -27,7 +27,6 @@ import { Canvas } from "@react-three/fiber";
 import { AccelerationUpdater } from "../../../systems/movement/helpers/AccelerationUpdater";
 import {
   isRunningSpeed,
-  STEP_DISTANCE_THRESHOLDS,
 } from "../../../systems/movement/helpers/accelerationUtils";
 import {
   Bloom,
@@ -45,6 +44,14 @@ import React, {
 import { useAudio } from "../../../audio/AudioProvider";
 import { useCombatAudio } from "../../screens/combat/hooks/useCombatAudio";
 import { usePlayerAnimation } from "../../../hooks/usePlayerAnimation";
+import { useDPadKeys } from "../../../hooks/useDPadKeys";
+import {
+  getFacing,
+  getKeyHeading,
+  isCommitted,
+  useFighterFootwork,
+} from "../../../hooks/useFighterFootwork";
+import { useKeyboardControls } from "../../../hooks/useKeyboardControls";
 import { useTechniqueSelection } from "../../../hooks/useTechniqueSelection";
 import { GestureEvent } from "../../../hooks/useTouchControls";
 import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHandler";
@@ -63,7 +70,6 @@ import {
   CombatState,
   PlayerArchetype,
   Position,
-  TrigramStance,
 } from "../../../types";
 import { getPerformanceSettings } from "../../../types/constants";
 import { getMobileControlsBottom } from "../../../types/constants/layout";
@@ -85,8 +91,6 @@ import {
 import {
   MobileControlsOverlay,
   type ButtonEventType,
-  type Direction,
-  type DPadEventType,
 } from "../../shared/mobile/MobileControlsPure";
 import {
   Player3DWithTransitions,
@@ -243,7 +247,28 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
   
   const isRunning = isRunningSpeed(accelerationBasedSpeed, walkRunSpeeds.runSpeed);
 
-  const { playerPosition, isMoving, velocity } = usePlayerMovement({
+  const attackEvents = useRef<{ frame: (frame: number) => void; clear: () => void } | null>(null);
+
+  const playerAnimationEvents = useMemo<AnimationEvents>(() => {
+    const endAttack = (state: AnimationState): void => {
+      if (state !== AnimationState.ATTACK) return;
+      attackEvents.current?.clear();
+      setAttack(null);
+    };
+    return {
+      onFrame: (frame, state) => {
+        if (state === AnimationState.ATTACK) attackEvents.current?.frame(frame);
+      },
+      onAnimationComplete: endAttack,
+      onAnimationInterrupted: endAttack,
+    };
+  }, []);
+
+  const playerAnimation = usePlayerAnimation({
+    events: playerAnimationEvents,
+  });
+
+  const { playerPosition, isMoving, velocity, movementState, moveBy } = usePlayerMovement({
     enabled: true,
     bounds: movementBounds, // Use memoized bounds object
     onPositionChange: handlePositionChange, // Use memoized callback
@@ -253,6 +278,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     isRunning, // Use computed acceleration-based running state
     maxSpeedOverride: accelerationBasedSpeed,
     accelerationOverride: speedModifiers.finalAcceleration,
+    locked: isCommitted(playerAnimation.currentState),
   });
 
   const player3DPosition = useMemo<[number, number, number]>(() => {
@@ -296,70 +322,8 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     [centerToCenterDistance],
   );
 
-  const playerRotation = useMemo(() => {
-    if (!attack && !blocking && isMoving && velocity && (velocity.x !== 0 || velocity.y !== 0)) {
-      return Math.atan2(velocity.x, velocity.y);
-    } else {
-      const dx = dummyPosition[0] - player3DPosition[0];
-      const dz = dummyPosition[2] - player3DPosition[2];
-      return Math.atan2(dx, dz);
-    }
-  }, [attack, blocking, isMoving, velocity, player3DPosition, dummyPosition]);
-
+  const playerRotation = getFacing(playerPosition, { x: dummyPosition[0], y: dummyPosition[2] });
   const [currentLaterality, setCurrentLaterality] = useState<"left" | "right">("right");
-  
-  const stepCounterRef = useRef(0);
-  const lastPositionRef = useRef<Position>(playerPosition);
-  
-  useEffect(() => {
-    if (!isMoving) {
-      stepCounterRef.current = 0;
-      lastPositionRef.current = playerPosition;
-      return;
-    }
-
-    const dx = playerPosition.x - lastPositionRef.current.x;
-    const dy = playerPosition.y - lastPositionRef.current.y;
-    const distanceMoved = Math.sqrt(dx * dx + dy * dy);
-    
-    const stepThreshold = isRunning 
-      ? STEP_DISTANCE_THRESHOLDS.RUN 
-      : STEP_DISTANCE_THRESHOLDS.WALK;
-    stepCounterRef.current += distanceMoved;
-    
-    const stepsCrossed = Math.floor(stepCounterRef.current / stepThreshold);
-    if (stepsCrossed > 0) {
-      if (stepsCrossed % 2 === 1) {
-        setCurrentLaterality(prev => prev === "right" ? "left" : "right");
-      }
-      stepCounterRef.current -= stepsCrossed * stepThreshold;
-    }
-    
-    lastPositionRef.current = playerPosition;
-  }, [playerPosition, isMoving, isRunning]);
-
-
-  const attackEvents = useRef<{ frame: (frame: number) => void; clear: () => void } | null>(null);
-
-  const playerAnimationEvents = useMemo<AnimationEvents>(
-    () => ({
-      onFrame: (frame, state) => {
-        if (state === AnimationState.ATTACK) attackEvents.current?.frame(frame);
-      },
-      onAnimationComplete: (state) => {
-        if (state === AnimationState.ATTACK) {
-          attackEvents.current?.clear();
-          setAttack(null);
-        }
-      },
-    }),
-    [],
-  );
-
-  const playerAnimation = usePlayerAnimation({
-    events: playerAnimationEvents,
-  });
-
 
   const currentStance = useMemo(
     () => TRIGRAM_STANCES_ORDER[trainingState.currentStanceIndex],
@@ -478,39 +442,32 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
   );
 
 
-  const prevIsMovingRef = useRef<boolean>(isMoving);
-  const prevIsRunningRef = useRef<boolean>(isRunning);
-  const prevStanceRef = useRef<TrigramStance>(currentStance);
-  
-  useEffect(() => {
-    const isMovingChanged = prevIsMovingRef.current !== isMoving;
-    const isRunningChanged = prevIsRunningRef.current !== isRunning;
-    const stanceChanged = prevStanceRef.current !== currentStance;
-    
-    if (isMovingChanged || isRunningChanged) {
-      if (isMoving) {
-        if (isRunning) {
-          playerAnimation.transitionTo(AnimationState.RUN);
-        } else {
-          playerAnimation.transitionTo(AnimationState.WALK);
-        }
-      } else if (playerAnimation.currentState === AnimationState.WALK || 
-                 playerAnimation.currentState === AnimationState.RUN) {
-        playerAnimation.transitionToStanceGuard(currentStance);
-      }
-      prevIsMovingRef.current = isMoving;
-      prevIsRunningRef.current = isRunning;
-    }
-    
-    if (stanceChanged && !isMoving) {
-      if (playerAnimation.currentState === AnimationState.IDLE || 
-          playerAnimation.isInStanceGuard()) {
-        playerAnimation.transitionToStanceGuard(currentStance);
-      }
-      prevStanceRef.current = currentStance;
-    }
-  }, [isMoving, isRunning, currentStance, playerAnimation]);
+  const footwork = useFighterFootwork({
+    animation: playerAnimation,
+    stance: currentStance,
+    heading: getKeyHeading(movementState),
+    isRunning,
+    facing: playerRotation,
+    moveBy,
+  });
 
+  const { transitionTo } = playerAnimation;
+  const canAct = !isCommitted(playerAnimation.currentState);
+  const handleKeyboardAction = useCallback((action: string) => {
+    if (action === "attack") executeTechnique();
+    else if (action === "stance_side_switch") {
+      if (!canAct || !transitionTo(AnimationState.STANCE_SIDE_SWITCH)) return;
+      setCurrentLaterality((side) => side === "right" ? "left" : "right");
+    } else footwork.step(action);
+  }, [canAct, executeTechnique, footwork, transitionTo]);
+
+  useKeyboardControls({
+    onStanceChange: handleStanceChangeWithVisualFeedback,
+    onAction: handleKeyboardAction,
+    currentStance: trainingState.currentStanceIndex,
+    currentAnimationState: playerAnimation.currentState,
+    enabled: trainingState.isTraining && !blocking && !attack,
+  });
 
   const cooldownsMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -526,18 +483,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     : 0, [selectedTechnique, selectedArchetype, currentStance]);
 
 
-  const activeMobileKeys = useRef<readonly ("a" | "d" | "s" | "w")[]>([]);
-  const handleMobileMove = useCallback((direction: Direction | null, eventType: DPadEventType) => {
-    const next = eventType === "end" ? [] : direction?.split("-").map((part) =>
-      part === "up" ? "w" : part === "down" ? "s" : part === "left" ? "a" : "d") ?? [];
-    for (const key of activeMobileKeys.current) {
-      if (!next.includes(key)) window.dispatchEvent(new KeyboardEvent("keyup", { key }));
-    }
-    for (const key of next) {
-      if (!activeMobileKeys.current.includes(key)) window.dispatchEvent(new KeyboardEvent("keydown", { key }));
-    }
-    activeMobileKeys.current = next;
-  }, []);
+  const handleMobileMove = useDPadKeys();
 
   const handleMobileAttack = useCallback(() => {
     executeTechnique();
@@ -554,6 +500,12 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
   const handleMobileGesture = useCallback(
     (gesture: GestureEvent) => {
       switch (gesture.type) {
+        case "swipe-left":
+          footwork.step("step_left");
+          break;
+        case "swipe-right":
+          footwork.step("step_right");
+          break;
         case "swipe-up":
           executeTechnique();
           break;
@@ -570,7 +522,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           break;
       }
     },
-    [trainingState.trainingMode, trainingActions, audio, executeTechnique],
+    [trainingState.trainingMode, trainingActions, audio, executeTechnique, footwork],
   );
 
   const handleMobileStanceChange = useCallback(
@@ -606,24 +558,11 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
       if (target instanceof HTMLElement && (target.isContentEditable ||
         target.closest("input, textarea, select, button, [role='button']"))) return;
       if (key === "v") toggleOverlay();
-      if (key === "shift" && !attack) setBlocking(true);
-
-      if (key >= "1" && key <= "8") {
-        const stanceIndex = parseInt(key) - 1;
-        handleStanceChangeWithVisualFeedback(stanceIndex);
-        event.preventDefault();
-        return;
-      }
-
-      if (key === " ") {
-        executeTechnique();
-        event.preventDefault();
-        return;
-      }
+      if (key === "b" && !attack) setBlocking(true);
     };
 
     const releaseGuard = (event: KeyboardEvent) => {
-      if (event.key === "Shift") setBlocking(false);
+      if (event.key.toLowerCase() === "b") setBlocking(false);
     };
     const releaseControls = () => {
       setBlocking(false);
@@ -637,7 +576,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
       window.removeEventListener("keyup", releaseGuard);
       window.removeEventListener("blur", releaseControls);
     };
-  }, [attack, onReturnToMenu, handleStanceChangeWithVisualFeedback, executeTechnique, toggleOverlay, handleMobileMove]);
+  }, [attack, onReturnToMenu, toggleOverlay, handleMobileMove]);
 
 
   const hasMountedRef = useRef(false);
@@ -786,7 +725,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
         />
 
         {/* Animation updater - 60fps updates */}
-        <AnimationUpdater player1Animation={playerAnimation} />
+        <AnimationUpdater player1Animation={footwork.animation} />
 
         {/* Acceleration updater - tracks movement time and updates speed */}
         <AccelerationUpdater
@@ -854,13 +793,12 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
               opponentPosition: dummyPosition,
             },
           )}
-          currentAnimation={blocking ? "defend" : animationStateToPlayerAnimation(
-            playerAnimation.currentState,
-          )}
+          currentAnimation={animationStateToPlayerAnimation(playerAnimation.currentState)}
           attackAnimation={attack?.animation}
           clipTimeSeconds={attack ? playerAnimation.currentFrame / TARGET_ANIMATION_FPS : undefined}
           playbackKey={attack?.key}
           laterality={currentLaterality}
+          moveDirection={footwork.moveDirection}
           enableTransitionEffects={!isMobile}
           enableStanceSymbol={false}
           enableStanceAudio={true}

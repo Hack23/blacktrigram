@@ -37,6 +37,7 @@ const FOOTWORK_DISPLAY_TERMS: Record<string, string> = {
   footwork_slide_back: `${FOOTWORK_KOREAN_TERMS.slide.korean} 후 (Slide Back)`,
   footwork_slide_left: `${FOOTWORK_KOREAN_TERMS.slide.korean} 좌 (Slide Left)`,
   footwork_slide_right: `${FOOTWORK_KOREAN_TERMS.slide.korean} 우 (Slide Right)`,
+  footwork_shuffle_back: `${FOOTWORK_KOREAN_TERMS.shuffle.korean} 후 (Shuffle Back)`,
   footwork_shuffle: `${FOOTWORK_KOREAN_TERMS.shuffle.korean} (Shuffle)`,
 };
 
@@ -47,6 +48,67 @@ const STEP_DIRECTION_MAP: Record<string, string> = {
   move_left: "step_left",
   move_right: "step_right",
 };
+
+type MoveAction = "move_up" | "move_down" | "move_left" | "move_right";
+
+/** Arrow keys always move, whatever the rebindable movement keys are. */
+const ARROW_ACTIONS: Readonly<Partial<Record<string, MoveAction>>> = {
+  ArrowUp: "move_up",
+  ArrowDown: "move_down",
+  ArrowLeft: "move_left",
+  ArrowRight: "move_right",
+};
+
+/** Footwork chosen by the modifiers held with a direction key. @korean 보법조합키 */
+const FOOTWORK_BY_MODIFIER: Readonly<
+  Record<"Alt" | "Shift+Ctrl" | "Ctrl", Readonly<Record<MoveAction, string>>>
+> = {
+  Alt: {
+    move_up: "footwork_slide_forward",
+    move_down: "footwork_slide_back",
+    move_left: "footwork_slide_left",
+    move_right: "footwork_slide_right",
+  },
+  "Shift+Ctrl": {
+    move_up: "footwork_shuffle",
+    move_down: "footwork_shuffle_back",
+    move_left: "footwork_pivot_left",
+    move_right: "footwork_pivot_right",
+  },
+  Ctrl: {
+    move_up: "footwork_slide_forward",
+    move_down: "footwork_slide_back",
+    move_left: "footwork_circular_left",
+    move_right: "footwork_circular_right",
+  },
+};
+
+interface StepAction {
+  readonly action: string;
+  readonly label: string;
+  readonly modifiers: string;
+}
+
+/** Step requested by a direction key, or undefined for plain walking. */
+function getStepAction(
+  event: KeyboardEvent,
+  move: MoveAction,
+  getDiagonal: () => string | null,
+): StepAction | undefined {
+  const modifiers = event.altKey
+    ? "Alt"
+    : event.ctrlKey
+      ? event.shiftKey ? "Shift+Ctrl" : "Ctrl"
+      : undefined;
+  if (modifiers) {
+    const action = FOOTWORK_BY_MODIFIER[modifiers][move];
+    return { action, modifiers, label: FOOTWORK_DISPLAY_TERMS[action] ?? action };
+  }
+  if (!event.shiftKey) return undefined;
+  const action = getDiagonal() ?? STEP_DIRECTION_MAP[move];
+  const label = DIAGONAL_KOREAN_TERMS[action] ?? STEP_KOREAN_TERMS[action] ?? action;
+  return { action, modifiers: "Shift", label };
+}
 
 /**
  * Queued input for input buffer display
@@ -165,30 +227,14 @@ export function useKeyboardControls({
    * @korean 대각선발걸음감지
    */
   const getDiagonalStepAction = useCallback((): string | null => {
-    const keys = pressedKeysRef.current;
-    const mapper = controlMapperRef.current;
+    const { movement } = controlMapperRef.current.getBindings();
+    const isHeld = (direction: keyof typeof movement): boolean =>
+      pressedKeysRef.current.has(movement[direction].toLowerCase()) ||
+      pressedKeysRef.current.has(`arrow${direction}`);
 
-    // Check for forward diagonals
-    if (keys.has(mapper.getBindings().movement.up.toLowerCase())) {
-      if (keys.has(mapper.getBindings().movement.left.toLowerCase())) {
-        return "step_forward_left"; // 전좌측보법
-      }
-      if (keys.has(mapper.getBindings().movement.right.toLowerCase())) {
-        return "step_forward_right"; // 전우측보법
-      }
-    }
-
-    // Check for backward diagonals
-    if (keys.has(mapper.getBindings().movement.down.toLowerCase())) {
-      if (keys.has(mapper.getBindings().movement.left.toLowerCase())) {
-        return "step_back_left"; // 후좌측보법
-      }
-      if (keys.has(mapper.getBindings().movement.right.toLowerCase())) {
-        return "step_back_right"; // 후우측보법
-      }
-    }
-
-    return null;
+    const depth = isHeld("up") ? "forward" : isHeld("down") ? "back" : null;
+    const side = isHeld("left") ? "left" : isHeld("right") ? "right" : null;
+    return depth && side ? `step_${depth}_${side}` : null;
   }, []);
 
   /**
@@ -228,13 +274,9 @@ export function useKeyboardControls({
   /**
    * Handle keyboard input
    */
+  const handleKeyDownRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   useEffect(() => {
-    if (!enabled) return;
-
-    // Copy ref value for cleanup
-    const pressedKeys = pressedKeysRef.current;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
+    handleKeyDownRef.current = (e: KeyboardEvent) => {
       const mapper = controlMapperRef.current;
 
       // Track pressed keys for diagonal detection
@@ -321,7 +363,7 @@ export function useKeyboardControls({
       }
 
       // Handle other actions
-      const action = mapper.getActionForKey(e.key);
+      const action = mapper.getActionForKey(e.key) ?? ARROW_ACTIONS[e.key];
       if (action) {
         e.preventDefault();
 
@@ -342,109 +384,18 @@ export function useKeyboardControls({
           case "move_down":
           case "move_left":
           case "move_right":
-            // Check for Alt+A/D modifier for slide left/right (MUST be checked first)
-            if (e.altKey) {
-              // Alt modifier for slide left/right footwork patterns
-              let slideFootwork: string | null = null;
-
-              if (action === "move_left") {
-                // Alt+A: Slide left (미끄럼보 좌)
-                slideFootwork = "footwork_slide_left";
-              } else if (action === "move_right") {
-                // Alt+D: Slide right (미끄럼보 우)
-                slideFootwork = "footwork_slide_right";
+            {
+              const step = getStepAction(e, action, getDiagonalStepAction);
+              if (!step) {
+                onAction(action);
+                addToQueue(action, e.key);
+                break;
               }
-
-              if (slideFootwork) {
-                onAction(slideFootwork);
-                addToQueue(
-                  FOOTWORK_DISPLAY_TERMS[slideFootwork] ?? "Slide Footwork",
-                  `Alt+${e.key}`
-                );
-                if (playSFX) playSFX("footstep");
-              }
-            } else if (e.shiftKey && e.ctrlKey) {
-              // Shift+Ctrl modifier for advanced footwork patterns
-              let advancedFootwork: string | null = null;
-
-              if (action === "move_left") {
-                // Shift+Ctrl+A: Pivot left (축족회전 좌)
-                advancedFootwork = "footwork_pivot_left";
-              } else if (action === "move_right") {
-                // Shift+Ctrl+D: Pivot right (축족회전 우)
-                advancedFootwork = "footwork_pivot_right";
-              } else if (action === "move_up" || action === "move_down") {
-                // Shift+Ctrl+W or Shift+Ctrl+S: Shuffle step (섞음보)
-                advancedFootwork = "footwork_shuffle";
-              }
-
-              if (advancedFootwork) {
-                onAction(advancedFootwork);
-                addToQueue(
-                  FOOTWORK_DISPLAY_TERMS[advancedFootwork] ??
-                    "Advanced Footwork",
-                  `Shift+Ctrl+${e.key}`
-                );
-                if (playSFX) playSFX("footstep");
-              }
-            } else if (e.ctrlKey) {
-              // Footwork patterns with Ctrl+WASD
-              let footworkAction: string | null = null;
-
-              if (action === "move_left") {
-                // Ctrl+A: Circular step left (원형보)
-                footworkAction = "footwork_circular_left";
-              } else if (action === "move_right") {
-                // Ctrl+D: Circular step right (원형보)
-                footworkAction = "footwork_circular_right";
-              } else if (action === "move_up") {
-                // Ctrl+W: Slide forward (미끄럼보)
-                footworkAction = "footwork_slide_forward";
-              } else if (action === "move_down") {
-                // Ctrl+S: Slide back (미끄럼보)
-                footworkAction = "footwork_slide_back";
-              }
-
-              if (footworkAction) {
-                onAction(footworkAction);
-                addToQueue(
-                  FOOTWORK_DISPLAY_TERMS[footworkAction] ?? "Footwork",
-                  `Ctrl+${e.key}`
-                );
-                if (playSFX) playSFX("footstep");
-              }
-            } else if (e.shiftKey) {
-              // Check if Shift is held for tactical step instead of walk
-              // Check for diagonal step first
-              const diagonalStep = getDiagonalStepAction();
-
-              if (diagonalStep) {
-                // Diagonal tactical step
-                onAction(diagonalStep);
-
-                addToQueue(
-                  DIAGONAL_KOREAN_TERMS[diagonalStep] ?? "Diagonal Step",
-                  `Shift+${e.key}`
-                );
-
-                if (playSFX) playSFX("footstep");
-              } else {
-                // Cardinal direction tactical step
-                // Map move_up/move_down to step_forward/step_back to match AnimationState
-                const stepDirection = STEP_DIRECTION_MAP[action];
-                onAction(stepDirection);
-
-                addToQueue(
-                  STEP_KOREAN_TERMS[stepDirection] ?? "Step",
-                  `Shift+${e.key}`
-                );
-
-                if (playSFX) playSFX("footstep");
-              }
-            } else {
-              // Regular movement
-              onAction(action);
-              addToQueue(action, e.key);
+              // A step is one decision; holding the key must not repeat it.
+              if (e.repeat) break;
+              onAction(step.action);
+              addToQueue(step.label, `${step.modifiers}+${e.key}`);
+              if (playSFX) playSFX("footstep");
             }
             break;
 
@@ -472,22 +423,7 @@ export function useKeyboardControls({
       }
     };
 
-    const handleKeyUp = (e: KeyboardEvent) => {
-      // Remove key from pressed keys set
-      pressedKeysRef.current.delete(e.key.toLowerCase());
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("keyup", handleKeyUp);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
-      // Clear pressed keys on cleanup using copied ref value
-      pressedKeys.clear();
-    };
   }, [
-    enabled,
     currentStance,
     onStanceChange,
     onAction,
@@ -498,6 +434,28 @@ export function useKeyboardControls({
     playSFX,
     currentAnimationState,
   ]);
+
+  // Listeners stay attached across renders: re-attaching would forget the keys
+  // being held and diagonal steps need both of them.
+  useEffect(() => {
+    if (!enabled) return;
+    const pressedKeys = pressedKeysRef.current;
+    const handleKeyDown = (e: KeyboardEvent): void => handleKeyDownRef.current(e);
+    const handleKeyUp = (e: KeyboardEvent): void => {
+      pressedKeys.delete(e.key.toLowerCase());
+    };
+    const releaseAll = (): void => pressedKeys.clear();
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", releaseAll);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", releaseAll);
+      releaseAll();
+    };
+  }, [enabled]);
 
   return {
     queuedInputs,

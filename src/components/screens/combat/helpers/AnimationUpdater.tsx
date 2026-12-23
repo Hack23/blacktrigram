@@ -22,6 +22,8 @@ export interface AnimationUpdaterProps {
   readonly player1Animation: ReturnType<typeof usePlayerAnimation>;
   /** Player 2 animation state machine */
   readonly player2Animation?: ReturnType<typeof usePlayerAnimation>;
+  /** Also called every frame with the clamped delta */
+  readonly onFrame?: (deltaTime: number) => void;
 }
 
 /**
@@ -41,11 +43,13 @@ export interface AnimationUpdaterProps {
 export const AnimationUpdater: React.FC<AnimationUpdaterProps> = ({
   player1Animation,
   player2Animation,
+  onFrame,
 }) => {
   useFrame((_state, delta) => {
     const safeDelta = Math.min(delta, MAX_VISUAL_FRAME_DELTA_SECONDS);
     player1Animation.update(safeDelta);
     player2Animation?.update(safeDelta);
+    onFrame?.(safeDelta);
   });
 
   return null; // Component only updates animation state, renders no visual elements

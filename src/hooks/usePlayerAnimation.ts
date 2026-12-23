@@ -15,6 +15,7 @@ import {
   AnimationState,
   DEFAULT_ANIMATION_CONFIGS,
   PlayerAnimationStateMachine,
+  type BasePosture,
 } from "../systems/animation";
 import type {
   AnimationConfig,
@@ -110,6 +111,28 @@ export interface UsePlayerAnimationReturn {
    * @korean 공격전환 (기술별 지속시간)
    */
   readonly transitionToAttack: (durationSeconds: number) => boolean;
+
+  /**
+   * Declare the stance and held locomotion the fighter returns to after
+   * every action. Applied at once when the fighter is resting or moving.
+   *
+   * @korean 기본자세설정
+   */
+  readonly setBasePosture: (posture: BasePosture) => boolean;
+
+  /**
+   * Whether a state could be entered right now, without entering it.
+   *
+   * @korean 전환가능여부
+   */
+  readonly canTransitionTo: (newState: AnimationState) => boolean;
+
+  /**
+   * Turn a step that has just begun into a diagonal one.
+   *
+   * @korean 보법방향수정
+   */
+  readonly redirectStep: (newState: AnimationState) => boolean;
 
   /**
    * Transition to stance-specific guard animation
@@ -259,62 +282,60 @@ export function usePlayerAnimation(
     [stateMachine],
   );
 
-  const transitionTo = useCallback(
-    (newState: AnimationState) => {
-      const success = stateMachine.transitionTo(newState);
-      if (success) {
+  /** Mirror the machine into React state. */
+  const sync = useCallback(
+    (changed: boolean) => {
+      if (changed) {
         setCurrentState(stateMachine.getCurrentState());
         setCurrentFrame(stateMachine.getCurrentFrame());
       }
-      return success;
+      return changed;
     },
     [stateMachine],
+  );
+
+  const transitionTo = useCallback(
+    (newState: AnimationState) => sync(stateMachine.transitionTo(newState)),
+    [stateMachine, sync],
+  );
+
+  const transitionToAttack = useCallback(
+    (durationSeconds: number) =>
+      sync(stateMachine.transitionToAttack(durationSeconds)),
+    [stateMachine, sync],
+  );
+
+  const transitionToStanceGuard = useCallback(
+    (stance: TrigramStance) =>
+      sync(stateMachine.transitionToStanceGuard(stance)),
+    [stateMachine, sync],
+  );
+
+  const transitionToStanceChange = useCallback(
+    (fromStance: TrigramStance, toStance: TrigramStance) =>
+      sync(stateMachine.transitionToStanceChange(fromStance, toStance)),
+    [stateMachine, sync],
+  );
+
+  const setBasePosture = useCallback(
+    (posture: BasePosture) => sync(stateMachine.setBasePosture(posture)),
+    [stateMachine, sync],
+  );
+
+  const canTransitionTo = useCallback(
+    (newState: AnimationState) => stateMachine.canTransitionTo(newState),
+    [stateMachine],
+  );
+
+  const redirectStep = useCallback(
+    (newState: AnimationState) => sync(stateMachine.redirectStep(newState)),
+    [stateMachine, sync],
   );
 
   const reset = useCallback(() => {
     stateMachine.reset();
-    setCurrentState(stateMachine.getCurrentState());
-    setCurrentFrame(stateMachine.getCurrentFrame());
-  }, [stateMachine]);
-
-  const transitionToStanceGuard = useCallback(
-    (stance: TrigramStance) => {
-      const success = stateMachine.transitionToStanceGuard(stance);
-      if (success) {
-        setCurrentState(stateMachine.getCurrentState());
-        setCurrentFrame(stateMachine.getCurrentFrame());
-      }
-      return success;
-    },
-    [stateMachine],
-  );
-
-  const transitionToAttack = useCallback(
-    (durationSeconds: number) => {
-      const success = stateMachine.transitionToAttack(durationSeconds);
-      if (success) {
-        setCurrentState(stateMachine.getCurrentState());
-        setCurrentFrame(stateMachine.getCurrentFrame());
-      }
-      return success;
-    },
-    [stateMachine],
-  );
-
-  const transitionToStanceChange = useCallback(
-    (fromStance: TrigramStance, toStance: TrigramStance) => {
-      const success = stateMachine.transitionToStanceChange(
-        fromStance,
-        toStance,
-      );
-      if (success) {
-        setCurrentState(stateMachine.getCurrentState());
-        setCurrentFrame(stateMachine.getCurrentFrame());
-      }
-      return success;
-    },
-    [stateMachine],
-  );
+    sync(true);
+  }, [stateMachine, sync]);
 
   const isInStanceGuard = useCallback(() => {
     return stateMachine.isInStanceGuard();
@@ -333,6 +354,9 @@ export function usePlayerAnimation(
     transitionToAttack,
     transitionToStanceGuard,
     transitionToStanceChange,
+    setBasePosture,
+    redirectStep,
+    canTransitionTo,
     isInStanceGuard,
     getCurrentGuardStance,
     reset,

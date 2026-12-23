@@ -6,7 +6,6 @@
  */
 
 import { Canvas } from "@react-three/fiber";
-import { KoreanTechniquesSystem } from "../../../systems/trigram/KoreanTechniques";
 import { Html } from "@react-three/drei";
 import {
   Bloom,
@@ -26,6 +25,14 @@ import { useActionFeedback } from "../../../hooks/useActionFeedback";
 import { useCombatTimer } from "../../../hooks/useCombatTimer";
 import { useKeyboardControls } from "../../../hooks/useKeyboardControls";
 import { usePlayerAnimation } from "../../../hooks/usePlayerAnimation";
+import { useDPadKeys } from "../../../hooks/useDPadKeys";
+import {
+  getFacing,
+  getKeyHeading,
+  isCommitted,
+  useFighterFootwork,
+} from "../../../hooks/useFighterFootwork";
+import { useGlidingPosition } from "../../../hooks/useGlidingPosition";
 import { useRoundTransition } from "../../../hooks/useRoundTransition";
 import { useTechniqueSelection } from "../../../hooks/useTechniqueSelection";
 import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHandler";
@@ -116,7 +123,6 @@ import {
   StanceWheelPure,
 } from "../../shared/mobile";
 import { ButtonEventType } from "../../shared/mobile/ActionButtons";
-import { Direction, DPadEventType } from "../../shared/mobile/VirtualDPad";
 import { Player3DWithTransitions } from "../../shared/three/models/Player3DWithTransitions";
 import { PauseMenu } from "./components/controls/PauseMenu";
 import { TraumaOverlay3D } from "./components/effects/TraumaOverlay3D";
@@ -403,7 +409,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   });
 
   const combatAudio = useCombatAudio();
-  const { playStanceChangeSound } = combatAudio;
 
   const [matchScore, setMatchScore] = useState({ player1: 0, player2: 0 });
   const matchScoreRef = useRef(matchScore);
@@ -436,6 +441,15 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     x: arenaBounds.worldWidthMeters * -0.1, // 10% left of center (~0.8m for 8m arena)
     y: 0, // Centered
   });
+  const [player1SpawnKey, setPlayer1SpawnKey] = useState(0);
+
+  /** Put both fighters back on their marks for a new round. */
+  const resetPlayerPositions = useCallback(() => {
+    const offset = arenaBounds.worldWidthMeters * 0.1;
+    setPlayer1Position({ x: -offset, y: 0 });
+    setPlayer1SpawnKey((key) => key + 1);
+    onPlayerUpdate(1, { position: { x: offset, y: 0 } });
+  }, [arenaBounds.worldWidthMeters, onPlayerUpdate]);
 
   const [showPauseMenu, setShowPauseMenu] = useState(false);
 
@@ -482,22 +496,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       isBlocking: false,
     });
 
-    setPlayer1Position({
-      x: arenaBounds.worldWidthMeters * -0.1, // 10% left of center in meters
-      y: 0, // Centered
-    });
-    onPlayerUpdate(1, {
-      position: {
-        x: arenaBounds.worldWidthMeters * 0.1, // 10% right of center in meters
-        y: 0, // Centered
-      },
-    });
+    resetPlayerPositions();
 
     setShowPauseMenu(false);
     setShowRoundStart(true);
 
     audio.playSFX("menu_select");
-  }, [audio, combatActions, onPlayerUpdate, arenaBounds, setPlayer1Position]);
+  }, [audio, combatActions, onPlayerUpdate, resetPlayerPositions]);
 
   const handleRoundTransitionComplete = useCallback(() => {
     if (import.meta.env.DEV) {
@@ -555,22 +560,12 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       isBlocking: false,
     });
 
-    setPlayer1Position({
-      x: arenaBounds.worldWidthMeters * -0.1, // 10% left of center in meters
-      y: 0, // Centered
-    });
-    onPlayerUpdate(1, {
-      position: {
-        x: arenaBounds.worldWidthMeters * 0.1, // 10% right of center in meters
-        y: 0, // Centered
-      },
-    });
+    resetPlayerPositions();
   }, [
     combatActions,
     onGameEnd,
     onPlayerUpdate,
-    arenaBounds,
-    setPlayer1Position,
+    resetPlayerPositions,
   ]);
 
   const {
@@ -606,16 +601,17 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     return [playerPositions[0].x, 0, playerPositions[0].y];
   }, [playerPositions]);
 
-  const player2Position3D: [number, number, number] = useMemo(() => {
-    return [playerPositions[1].x, 0, playerPositions[1].y];
-  }, [playerPositions]);
+  // The AI moves in jumps; show it walking there.
+  const player2Glide = useGlidingPosition(player2Position);
+  const player2Position3D: [number, number, number] = useMemo(
+    () => [player2Glide.position.x, 0, player2Glide.position.y],
+    [player2Glide.position],
+  );
 
 
-  const player2Rotation = useMemo(() => {
-    const dx = player1Position3D[0] - player2Position3D[0];
-    const dz = player1Position3D[2] - player2Position3D[2];
-    return Math.atan2(dx, dz);
-  }, [player1Position3D, player2Position3D]);
+  // Fighters keep their guard toward each other, whichever way they move.
+  const player1Rotation = getFacing(player1Position, player2Glide.position);
+  const player2Rotation = getFacing(player2Glide.position, player1Position);
 
   const combatSystem = useMemo(() => new CombatSystem(), []);
 
@@ -831,49 +827,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     player1WalkRunSpeeds.runSpeed,
   );
 
-  const { isMoving: player1IsMoving, velocity: player1Velocity } =
-    usePlayerMovement({
-      enabled:
-        !isPaused &&
-        combatState.roundStarted &&
-        !combatState.roundEnded &&
-        matchCountdownComplete &&
-        !showRoundStart,
-      bounds: movementBounds, // Use memoized bounds object
-      onPositionChange: handlePlayer1PositionChange, // Use memoized callback
-      initialPositionMeters: player1Position,
-      currentStance: player1Data.currentStance,
-      legInjuryFactor: player1Data.legInjuryFactor,
-      isRunning: player1IsRunning, // Use computed acceleration-based running state
-      useTacticalSteps: false,
-      maxSpeedOverride: player1AccelerationBasedSpeed,
-      accelerationOverride: player1SpeedModifiers.finalAcceleration,
-    });
-
-  const player1Rotation = useMemo(() => {
-    if (
-      player1IsMoving &&
-      player1Velocity &&
-      (player1Velocity.x !== 0 || player1Velocity.y !== 0)
-    ) {
-      const movementRotation = Math.atan2(player1Velocity.x, player1Velocity.y);
-      return movementRotation;
-    } else {
-      const dx = player2Position3D[0] - player1Position3D[0];
-      const dz = player2Position3D[2] - player1Position3D[2];
-      const targetRotation = Math.atan2(dx, dz);
-      return targetRotation;
-    }
-  }, [player1IsMoving, player1Velocity, player1Position3D, player2Position3D]);
-
-  const player1AnimationRef = useRef<ReturnType<
-    typeof usePlayerAnimation
-  > | null>(null);
-
-  const validPlayersRefForAnimation = useRef<[PlayerState, PlayerState] | null>(
-    null,
-  );
-
   const [player1AttackDuration, setPlayer1AttackDuration] =
     useState<number>(0.55);
   const [player2AttackDuration, setPlayer2AttackDuration] =
@@ -894,44 +847,31 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     return attackDuration;
   }, []);
 
-  const player1AnimationEvents = useMemo<AnimationEvents>(
-    () => ({
+  // Which state follows an action is decided by the fighter's base posture.
+  const player1AnimationEvents = useMemo<AnimationEvents>(() => {
+    const endAttack = (): void => {
+      combatActions.setExecutingTechnique(false);
+      clearPlayer1AttackAnimation.current();
+    };
+    return {
       onAnimationComplete: (state) => {
-        if (
-          state === AnimationState.ATTACK ||
-          state === AnimationState.DEFEND
-        ) {
+        if (state === AnimationState.ATTACK) endAttack();
+        else if (state === AnimationState.DEFEND) {
           combatActions.setExecutingTechnique(false);
-          if (state === AnimationState.ATTACK) {
-            clearPlayer1AttackAnimation.current();
-          }
-          // Return to the player's trigram stance guard instead of generic
-          // idle so the fighter keeps their stance identity (자세 유지)
-          const players = validPlayersRefForAnimation.current;
-          const currentStance = players?.[0]?.currentStance;
-          if (currentStance && player1AnimationRef.current) {
-            player1AnimationRef.current.transitionToStanceGuard(currentStance);
-          }
         } else if (state === AnimationState.STANCE_CHANGE) {
           audio.playSFX("menu_select");
-          const players = validPlayersRefForAnimation.current;
-          const currentStance = players?.[0]?.currentStance;
-          if (currentStance && player1AnimationRef.current) {
-            player1AnimationRef.current.transitionToStanceGuard(currentStance);
-          }
         }
       },
-    }),
-    [combatActions, audio],
-  );
+      // Being knocked down mid-technique must not leave input blocked.
+      onAnimationInterrupted: (state) => {
+        if (state === AnimationState.ATTACK) endAttack();
+      },
+    };
+  }, [combatActions, audio]);
 
   const player1Animation = usePlayerAnimation({
     events: player1AnimationEvents,
   });
-
-  useEffect(() => {
-    player1AnimationRef.current = player1Animation;
-  }, [player1Animation]);
 
   const player2Animation = usePlayerAnimation({
     events: {
@@ -939,73 +879,54 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         if (state === AnimationState.ATTACK && frame === 6) { /* attack frame hook */ }
       },
       onAnimationComplete: (state) => {
-        if (state === AnimationState.ATTACK) {
-          clearPlayer2AttackAnimation.current();
-        }
+        if (state === AnimationState.ATTACK) clearPlayer2AttackAnimation.current();
+      },
+      onAnimationInterrupted: (state) => {
+        if (state === AnimationState.ATTACK) clearPlayer2AttackAnimation.current();
       },
     },
   });
 
-  const prevPlayer1IsMovingRef = useRef<boolean>(player1IsMoving);
-  const prevPlayer1IsRunningRef = useRef<boolean>(player1IsRunning);
-  useEffect(() => {
-    const movementChanged = prevPlayer1IsMovingRef.current !== player1IsMoving;
-    const runningChanged = prevPlayer1IsRunningRef.current !== player1IsRunning;
+  const {
+    isMoving: player1IsMoving,
+    velocity: player1Velocity,
+    movementState: player1Movement,
+    moveBy: movePlayer1By,
+  } = usePlayerMovement({
+    enabled:
+      !isPaused &&
+      combatState.roundStarted &&
+      !combatState.roundEnded &&
+      matchCountdownComplete &&
+      !showRoundStart,
+    bounds: movementBounds, // Use memoized bounds object
+    onPositionChange: handlePlayer1PositionChange, // Use memoized callback
+    initialPositionMeters: player1Position,
+    currentStance: player1Data.currentStance,
+    legInjuryFactor: player1Data.legInjuryFactor,
+    isRunning: player1IsRunning, // Use computed acceleration-based running state
+    useTacticalSteps: false,
+    maxSpeedOverride: player1AccelerationBasedSpeed,
+    accelerationOverride: player1SpeedModifiers.finalAcceleration,
+    locked: isCommitted(player1Animation.currentState),
+    avoid: player2Position,
+    spawnKey: player1SpawnKey,
+  });
 
-    if (movementChanged || runningChanged) {
-      if (player1IsMoving) {
-        const targetState = player1IsRunning
-          ? AnimationState.RUN
-          : AnimationState.WALK;
-        if (player1Animation.currentState !== targetState) {
-          player1Animation.transitionTo(targetState);
-        }
-      } else if (
-        player1Animation.currentState === AnimationState.WALK ||
-        player1Animation.currentState === AnimationState.RUN
-      ) {
-        player1Animation.transitionToStanceGuard(player1Data.currentStance);
-      }
-      prevPlayer1IsMovingRef.current = player1IsMoving;
-      prevPlayer1IsRunningRef.current = player1IsRunning;
-    }
-  }, [
-    player1IsMoving,
-    player1IsRunning,
-    player1Animation,
-    player1Data.currentStance,
-  ]);
-
-  const MOVEMENT_DETECTION_THRESHOLD = 0.5;
-
-  const player2Stance = useMemo(() => {
-    return players[1]?.currentStance ?? TrigramStance.GEON;
-  }, [players]);
-
-  const prevPlayer2PositionRef = useRef(player2Position);
-  useEffect(() => {
-    const currentPos = playerPositions[1];
-    const prevPos = prevPlayer2PositionRef.current;
-
-    const isMoving =
-      Math.abs(currentPos.x - prevPos.x) > MOVEMENT_DETECTION_THRESHOLD ||
-      Math.abs(currentPos.y - prevPos.y) > MOVEMENT_DETECTION_THRESHOLD;
-
-    if (isMoving) {
-      if (
-        player2Animation.currentState !== AnimationState.WALK &&
-        player2Animation.currentState !== AnimationState.ATTACK
-      ) {
-        player2Animation.transitionTo(AnimationState.WALK);
-      }
-    } else {
-      if (player2Animation.currentState === AnimationState.WALK) {
-        player2Animation.transitionToStanceGuard(player2Stance);
-      }
-    }
-
-    prevPlayer2PositionRef.current = currentPos;
-  }, [playerPositions, player2Animation, player2Stance]);
+  const player1Footwork = useFighterFootwork({
+    animation: player1Animation,
+    stance: player1Data.currentStance,
+    heading: getKeyHeading(player1Movement),
+    isRunning: player1IsRunning,
+    facing: player1Rotation,
+    moveBy: movePlayer1By,
+  });
+  const player2Footwork = useFighterFootwork({
+    animation: player2Animation,
+    stance: players[1]?.currentStance ?? TrigramStance.GEON,
+    heading: player2Glide.heading,
+    facing: player2Rotation,
+  });
 
   const validPlayers = useMemo((): [PlayerState, PlayerState] => {
     if (players.length === 0) {
@@ -1031,7 +952,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const validPlayersRef = useRef<[PlayerState, PlayerState]>(validPlayers);
   useEffect(() => {
     validPlayersRef.current = validPlayers;
-    validPlayersRefForAnimation.current = validPlayers;
   }, [validPlayers]);
 
   const getTechniqueAnimationType = useCallback(
@@ -1345,6 +1265,18 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     },
   });
 
+  /** Swap the lead foot, showing the hop only when the switch is accepted. */
+  const switchSide = useCallback(
+    (playerIndex: 0 | 1) => {
+      const animation = playerIndex === 0 ? player1Animation : player2Animation;
+      if (isCommitted(animation.currentState)) return;
+      if (handleStanceSideSwitch(playerIndex)) {
+        animation.transitionTo(AnimationState.STANCE_SIDE_SWITCH);
+      }
+    },
+    [handleStanceSideSwitch, player1Animation, player2Animation],
+  );
+
   const techniqueSelection = useTechniqueSelection({
     player: player1WithLocalStance,
     enabled:
@@ -1355,7 +1287,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       !showRoundStart,
     onTechniqueExecute: useCallback(
       (technique: Technique): boolean => {
-        if (combatState.isExecutingTechnique) {
+        // A strike without its animation would land unseen and never end.
+        if (
+          combatState.isExecutingTechnique ||
+          !player1Animation.canTransitionTo(AnimationState.ATTACK)
+        ) {
           return false;
         }
 
@@ -1417,7 +1353,10 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
   const handleStanceChangeWithAnimation = useCallback(
     (newStance: TrigramStance) => {
+      // The touch controls stay on screen between rounds.
+      if (!combatState.roundStarted || combatState.roundEnded) return;
       const currentStance = validPlayers[0].currentStance;
+      if (newStance === currentStance) return;
 
       // Full trigram stance change; laterality-only side switches use handleStanceSideSwitch.
       const success = player1Animation.transitionToStanceChange(
@@ -1431,12 +1370,17 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
         setPlayer1LocalStance(newStance);
 
+        // Also plays the stance change sound.
         handleStanceSwitch(newStance);
-
-        playStanceChangeSound();
       }
     },
-    [validPlayers, player1Animation, handleStanceSwitch, playStanceChangeSound],
+    [
+      combatState.roundStarted,
+      combatState.roundEnded,
+      validPlayers,
+      player1Animation,
+      handleStanceSwitch,
+    ],
   );
 
   const player1Health = validPlayers[0].health;
@@ -1510,40 +1454,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     combatState.roundEnded,
   ]);
 
-  const handleAttackWithFeedback = useCallback(() => {
-    if (combatState.isExecutingTechnique) return;
-
-    // Match handleAttack()'s no-argument default technique selection.
-    const defaultTech = KoreanTechniquesSystem.getAllAvailableTechniques(
-      validPlayers[0].currentStance,
-      validPlayers[0].archetype,
-    )[0];
-
-    // Single hit resolution at animation peakTime (handled inside handleAttack).
-    const started = handleAttack();
-    if (!started) return;
-
-    const visual = getCombatAttackVisual(
-      defaultTech?.id,
-      defaultTech?.animationType ?? AnimationType.JAB,
-    );
-    const animationName = visual.animationName;
-    setPlayer1AttackAnimation(animationName);
-    if (defaultTech?.id) {
-      setPlayer1TechniqueId(defaultTech.id);
-    }
-    setPlayer1PlaybackKey((k) => k + 1);
-
-    const attackDuration = preparePlayer1AttackTiming(animationName);
-    player1Animation.transitionToAttack(attackDuration);
-  }, [
-    player1Animation,
-    handleAttack,
-    validPlayers,
-    preparePlayer1AttackTiming,
-    combatState.isExecutingTechnique,
-  ]);
-
   const handleDefendWithFeedback = useCallback(() => {
     const defenderPos = playerPositions[0];
     const success = player1Animation.transitionTo(AnimationState.DEFEND);
@@ -1589,6 +1499,41 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     }
   }, [balanceSystem, player1Animation]);
 
+  /** Spend stamina on a step, or tell the player why it did not happen. */
+  const performStep = useCallback(
+    (action: string) => {
+      const { stamina } = validPlayers[0];
+      const result = player1Footwork.step(action, stamina, (cost) =>
+        onPlayerUpdate(0, { stamina: Math.max(0, stamina - cost) }),
+      );
+      if (result !== "exhausted") return;
+      audio.playSFX("menu_error");
+      feedbackActions.addActionFeedback(
+        "blocked",
+        "Not enough stamina!",
+        "체력 부족!",
+        playerPositions[0],
+      );
+    },
+    [
+      validPlayers,
+      player1Footwork,
+      onPlayerUpdate,
+      audio,
+      feedbackActions,
+      playerPositions,
+    ],
+  );
+
+  const canControlFighter =
+    !isPaused &&
+    !showPauseMenu &&
+    combatState.roundStarted &&
+    !combatState.roundEnded &&
+    matchCountdownComplete &&
+    !showRoundStart &&
+    !combatState.isExecutingTechnique;
+
   const { queuedInputs, showHints } = useKeyboardControls({
     onStanceChange: useCallback(
       (stanceIndex: number) => {
@@ -1603,7 +1548,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       (action: string) => {
         switch (action) {
           case "attack":
-            techniqueSelection.executeTechnique();
+            // Space always strikes with the first technique of the stance.
+            techniqueSelection.executeTechnique(0);
             break;
           case "block":
             handleDefendWithFeedback();
@@ -1639,21 +1585,12 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             break;
           }
 
-          case "footwork_circular_left":
-          case "footwork_circular_right":
-          case "footwork_slide_forward":
-          case "footwork_slide_back":
-          case "footwork_pivot_left":
-          case "footwork_pivot_right":
-          case "footwork_shuffle":
-            player1Animation.transitionTo(action as AnimationState);
-            break;
-
           case "stance_side_switch":
-            player1Animation.transitionTo(AnimationState.STANCE_SIDE_SWITCH);
-            handleStanceSideSwitch(PLAYER_ONE_INDEX);
+            switchSide(PLAYER_ONE_INDEX);
             break;
 
+          default:
+            performStep(action);
         }
       },
       [
@@ -1662,7 +1599,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         executeFallbackRecovery,
         balanceSystem,
         player1Animation,
-        handleStanceSideSwitch,
+        performStep,
+        switchSide,
         players,
         onPlayerUpdate,
         audio,
@@ -1670,94 +1608,15 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         playerPositions,
       ],
     ),
-    enabled:
-      !isPaused &&
-      !showPauseMenu &&
-      combatState.roundStarted &&
-      !combatState.roundEnded &&
-      matchCountdownComplete &&
-      !showRoundStart &&
-      !combatState.isExecutingTechnique,
+    enabled: canControlFighter,
     currentStance: currentStanceIndex,
     playSFX: audio.playSFX,
     currentAnimationState: player1Animation.currentState,
   });
 
   const [stanceWheelExpanded, setStanceWheelExpanded] = useState(false);
-  const activeMobileKeyRef = useRef<string | null>(null);
 
-  /**
-   * Mobile touch control handler - Converts VirtualDPad touch inputs to keyboard events
-   *
-   * Dispatches synthetic KeyboardEvents with proper properties to ensure compatibility
-   * with usePlayerMovement hook. The synthetic events include:
-   * - key: The character key (w/a/s/d)
-   * - code: The physical key code (KeyW/KeyA/KeyS/KeyD)
-   * - bubbles: true - Allows event to propagate through DOM
-   * - cancelable: true - Allows event to be prevented
-   *
-   * These properties are essential for the keyboard event listeners in inputSystem.ts
-   * to properly recognize and process the movement commands.
-   *
-   * @param direction - The D-pad direction or null
-   * @param eventType - 'start' for press, 'end' for release
-   */
-  const handleMobileMove = useCallback(
-    (direction: Direction | null, eventType: DPadEventType) => {
-      const directionMap: Record<Direction, string> = {
-        up: "w",
-        "up-right": "w", // Diagonal simplified to primary direction
-        right: "d",
-        "down-right": "s",
-        down: "s",
-        "down-left": "s",
-        left: "a",
-        "up-left": "w",
-      };
-
-      if (eventType === "start" && direction) {
-        if (
-          activeMobileKeyRef.current &&
-          activeMobileKeyRef.current !== directionMap[direction]
-        ) {
-          const prevKey = activeMobileKeyRef.current;
-          window.dispatchEvent(
-            new KeyboardEvent("keyup", {
-              key: prevKey,
-              code: `Key${prevKey.toUpperCase()}`,
-              bubbles: true,
-              cancelable: true,
-            }),
-          );
-        }
-
-        const key = directionMap[direction];
-        activeMobileKeyRef.current = key;
-        window.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key,
-            code: `Key${key.toUpperCase()}`,
-            bubbles: true,
-            cancelable: true,
-          }),
-        );
-      } else if (eventType === "end") {
-        if (activeMobileKeyRef.current) {
-          const key = activeMobileKeyRef.current;
-          window.dispatchEvent(
-            new KeyboardEvent("keyup", {
-              key,
-              code: `Key${key.toUpperCase()}`,
-              bubbles: true,
-              cancelable: true,
-            }),
-          );
-          activeMobileKeyRef.current = null;
-        }
-      }
-    },
-    [],
-  );
+  const handleMobileMove = useDPadKeys();
 
   const handleMobileAttack = useCallback(() => {
     techniqueSelection.executeTechnique();
@@ -1786,16 +1645,10 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     (gesture: GestureEvent) => {
       switch (gesture.type) {
         case "swipe-right":
-          window.dispatchEvent(new KeyboardEvent("keydown", { key: "d" }));
-          setTimeout(() => {
-            window.dispatchEvent(new KeyboardEvent("keyup", { key: "d" }));
-          }, 100);
+          if (canControlFighter) performStep("step_right");
           break;
         case "swipe-left":
-          window.dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
-          setTimeout(() => {
-            window.dispatchEvent(new KeyboardEvent("keyup", { key: "a" }));
-          }, 100);
+          if (canControlFighter) performStep("step_left");
           break;
         case "swipe-up":
           techniqueSelection.executeTechnique();
@@ -1808,7 +1661,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
           break;
       }
     },
-    [techniqueSelection, audio],
+    [techniqueSelection, audio, canControlFighter, performStep],
   );
 
   const toggleStanceWheel = useCallback(() => {
@@ -1889,7 +1742,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         targetVitalPoint,
       ),
     onStanceChange: handleAIStanceChange,
-    onLateralityChange: () => handleStanceSideSwitch(1), // AI player (index 1)
+    onLateralityChange: () => switchSide(1), // AI player (index 1)
     playerLaterality: combatState.playerLaterality[1], // AI's own laterality
     opponentLaterality: combatState.playerLaterality[0], // Opponent (human) laterality
   });
@@ -1944,6 +1797,10 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       selectedTechnique?: KoreanTechnique,
       targetVitalPoint?: string,
     ) => {
+      const strikes = ["attack", "counter", "technique", "combo"].includes(action);
+      if (strikes && !player2Animation.canTransitionTo(AnimationState.ATTACK)) {
+        return;
+      }
       switch (action) {
         case "attack":
         case "counter": {
@@ -2144,76 +2001,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         } else {
           handlePause();
         }
-        return;
       }
 
-      if (isPaused || showPauseMenu) {
-        return;
-      }
-
-      if (!matchCountdownComplete || showRoundStart) {
-        return;
-      }
-
-      if (
-        !combatState.roundStarted ||
-        combatState.roundEnded ||
-        combatState.isExecutingTechnique
-      ) {
-        return;
-      }
-
-      const key = event.key.toLowerCase();
-
-      if (key >= "1" && key <= "8") {
-        const stanceIndex = parseInt(key) - 1;
-        const stances: TrigramStance[] = [
-          TrigramStance.GEON,
-          TrigramStance.TAE,
-          TrigramStance.LI,
-          TrigramStance.JIN,
-          TrigramStance.SON,
-          TrigramStance.GAM,
-          TrigramStance.GAN,
-          TrigramStance.GON,
-        ];
-        handleStanceSwitch(stances[stanceIndex]);
-        event.preventDefault();
-      }
-
-      if (key === " ") {
-        handleAttackWithFeedback();
-        event.preventDefault();
-      }
-
-      if (event.key === "Shift") {
-        handleDefendWithFeedback();
-        event.preventDefault();
-      }
-
-      if (event.key === "f" || event.key === "F") {
-        handleStanceSideSwitch(0); // Human player
-        event.preventDefault();
-      }
     };
 
     window.addEventListener("keydown", handleCombatInput);
     return () => window.removeEventListener("keydown", handleCombatInput);
-  }, [
-    combatState.roundStarted,
-    combatState.roundEnded,
-    combatState.isExecutingTechnique,
-    matchCountdownComplete,
-    showRoundStart,
-    isPaused,
-    showPauseMenu,
-    handleStanceSwitch,
-    handleStanceSideSwitch,
-    handleAttackWithFeedback,
-    handleDefendWithFeedback,
-    handlePause,
-    handleResume,
-  ]);
+  }, [showPauseMenu, handlePause, handleResume]);
 
   const player1MovementState = useMemo(() => {
     if (!validPlayers[0]?.bodyPartHealth) {
@@ -2323,8 +2117,9 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
           {/* Animation updater - updates both player animations at 60fps */}
           <AnimationUpdater
-            player1Animation={player1Animation}
-            player2Animation={player2Animation}
+            player1Animation={player1Footwork.animation}
+            player2Animation={player2Footwork.animation}
+            onFrame={player2Glide.advance}
           />
 
           {/* Acceleration updater - tracks player 1 movement time and updates speed */}
@@ -2357,6 +2152,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             attackAnimation={player1AttackAnimation}
             playbackKey={player1PlaybackKey}
             laterality={combatState.playerLaterality[0]}
+            moveDirection={player1Footwork.moveDirection}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
@@ -2381,6 +2177,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             attackAnimation={player2AttackAnimation}
             playbackKey={player2PlaybackKey}
             laterality={combatState.playerLaterality[1]}
+            moveDirection={player2Footwork.moveDirection}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}

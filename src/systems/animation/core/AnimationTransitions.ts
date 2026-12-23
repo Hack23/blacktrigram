@@ -158,6 +158,69 @@ const RECOVERY_STATES: readonly AnimationState[] = [
 ] as const;
 
 /**
+ * States a fighter can rest or travel in while free to act.
+ *
+ * @korean 기본자세상태목록
+ */
+const POSTURE_STATES: readonly AnimationState[] = [
+  AnimationState.IDLE,
+  AnimationState.WALK,
+  AnimationState.RUN,
+  ...STANCE_GUARD_STATES,
+];
+
+const POSTURE_STATE_SET: ReadonlySet<AnimationState> = new Set(POSTURE_STATES);
+
+/** Whether a state is standing or locomotion rather than an action. */
+export function isPostureState(state: AnimationState): boolean {
+  return POSTURE_STATE_SET.has(state);
+}
+
+/** Steps, footwork patterns and turns. @korean 보법상태목록 */
+const FOOT_MOVEMENT_STATES: readonly AnimationState[] = Object.values(
+  AnimationState,
+).filter(
+  (state) =>
+    state.startsWith("step_") ||
+    state.startsWith("footwork_") ||
+    state.startsWith("turn_"),
+);
+
+/**
+ * Transition rules shared by every step, footwork pattern and turn.
+ *
+ * All of them start from any posture, return to any posture, and yield to hits.
+ * Slides and shuffles are light enough to flow straight into an attack or block.
+ *
+ * @korean 보법전환규칙생성
+ */
+function generateFootMovementTransitions(): TransitionRule[] {
+  const transitions: TransitionRule[] = [];
+  for (const movement of FOOT_MOVEMENT_STATES) {
+    for (const posture of POSTURE_STATES) {
+      transitions.push(
+        { from: posture, to: movement, allowed: true },
+        { from: movement, to: posture, allowed: true },
+      );
+    }
+    transitions.push(
+      { from: movement, to: AnimationState.HIT, allowed: true },
+      { from: movement, to: AnimationState.KO, allowed: true },
+    );
+    if (
+      movement.startsWith("footwork_slide_") ||
+      movement === AnimationState.FOOTWORK_SHUFFLE
+    ) {
+      transitions.push(
+        { from: movement, to: AnimationState.ATTACK, allowed: true },
+        { from: movement, to: AnimationState.DEFEND, allowed: true },
+      );
+    }
+  }
+  return transitions;
+}
+
+/**
  * Generate transition rules for fall animations
  *
  * Fall animations have highest priority and can interrupt any state.
@@ -181,6 +244,7 @@ function generateFallTransitions(): TransitionRule[] {
     AnimationState.STANCE_CHANGE,
     AnimationState.STANCE_SIDE_SWITCH,
     ...STANCE_GUARD_STATES,
+    ...FOOT_MOVEMENT_STATES,
   ];
 
   for (const fromState of nonFallStates) {
@@ -278,7 +342,6 @@ function generateFallTransitions(): TransitionRule[] {
  * Each stance guard can transition to:
  * - walk, run (movement)
  * - attack, defend (combat actions)
- * - step_{direction} (tactical steps while maintaining guard)
  * - stance_change (changing stance)
  * - hit, ko (being hit)
  * - other stance guards (direct stance change with guard)
@@ -287,18 +350,6 @@ function generateFallTransitions(): TransitionRule[] {
  */
 function generateStanceGuardTransitions(): TransitionRule[] {
   const transitions: TransitionRule[] = [];
-
-  // Step directions for guard transitions
-  const stepDirections: AnimationState[] = [
-    AnimationState.STEP_FORWARD,
-    AnimationState.STEP_BACK,
-    AnimationState.STEP_LEFT,
-    AnimationState.STEP_RIGHT,
-    AnimationState.STEP_FORWARD_LEFT,
-    AnimationState.STEP_FORWARD_RIGHT,
-    AnimationState.STEP_BACK_LEFT,
-    AnimationState.STEP_BACK_RIGHT,
-  ];
 
   for (const guardState of STANCE_GUARD_STATES) {
     // Guard can transition to movement
@@ -315,11 +366,6 @@ function generateStanceGuardTransitions(): TransitionRule[] {
       { from: guardState, to: AnimationState.STANCE_CHANGE, allowed: true },
       { from: guardState, to: AnimationState.STANCE_SIDE_SWITCH, allowed: true },
     );
-
-    // Guard can transition to tactical steps (guard maintained during step)
-    for (const stepDirection of stepDirections) {
-      transitions.push({ from: guardState, to: stepDirection, allowed: true });
-    }
 
     // Guard can be interrupted by hits
     transitions.push(
@@ -339,12 +385,14 @@ function generateStanceGuardTransitions(): TransitionRule[] {
       { from: AnimationState.IDLE, to: guardState, allowed: true },
       { from: AnimationState.WALK, to: guardState, allowed: true },
       { from: AnimationState.RUN, to: guardState, allowed: true },
+      { from: AnimationState.ATTACK, to: guardState, allowed: true },
       { from: AnimationState.DEFEND, to: guardState, allowed: true },
+      { from: AnimationState.HIT, to: guardState, allowed: true },
+      { from: AnimationState.STANCE_CHANGE, to: guardState, allowed: true },
+      { from: AnimationState.STANCE_SIDE_SWITCH, to: guardState, allowed: true },
     );
-
-    // Steps can return to guard (guard maintained throughout step)
-    for (const stepDirection of stepDirections) {
-      transitions.push({ from: stepDirection, to: guardState, allowed: true });
+    for (const recoveryState of RECOVERY_STATES) {
+      transitions.push({ from: recoveryState, to: guardState, allowed: true });
     }
   }
 
@@ -445,142 +493,8 @@ export const DEFAULT_TRANSITIONS: readonly TransitionRule[] = [
     allowed: true,
   },
 
-  // Tactical step transitions (non-interruptible, returns to idle/guard after completion)
-  // Steps can be initiated from idle, walk, or guard states
-  // 전진보법 (Forward Step)
-  { from: AnimationState.IDLE, to: AnimationState.STEP_FORWARD, allowed: true },
-  { from: AnimationState.WALK, to: AnimationState.STEP_FORWARD, allowed: true },
-  { from: AnimationState.STEP_FORWARD, to: AnimationState.IDLE, allowed: true },
-  { from: AnimationState.STEP_FORWARD, to: AnimationState.HIT, allowed: true }, // Can be hit during step
-  { from: AnimationState.STEP_FORWARD, to: AnimationState.KO, allowed: true },
-
-  // 후퇴보법 (Retreat Step)
-  { from: AnimationState.IDLE, to: AnimationState.STEP_BACK, allowed: true },
-  { from: AnimationState.WALK, to: AnimationState.STEP_BACK, allowed: true },
-  { from: AnimationState.STEP_BACK, to: AnimationState.IDLE, allowed: true },
-  { from: AnimationState.STEP_BACK, to: AnimationState.HIT, allowed: true },
-  { from: AnimationState.STEP_BACK, to: AnimationState.KO, allowed: true },
-
-  // 좌측면보법 (Left Side Step)
-  { from: AnimationState.IDLE, to: AnimationState.STEP_LEFT, allowed: true },
-  { from: AnimationState.WALK, to: AnimationState.STEP_LEFT, allowed: true },
-  { from: AnimationState.STEP_LEFT, to: AnimationState.IDLE, allowed: true },
-  { from: AnimationState.STEP_LEFT, to: AnimationState.HIT, allowed: true },
-  { from: AnimationState.STEP_LEFT, to: AnimationState.KO, allowed: true },
-
-  // 우측면보법 (Right Side Step)
-  { from: AnimationState.IDLE, to: AnimationState.STEP_RIGHT, allowed: true },
-  { from: AnimationState.WALK, to: AnimationState.STEP_RIGHT, allowed: true },
-  { from: AnimationState.STEP_RIGHT, to: AnimationState.IDLE, allowed: true },
-  { from: AnimationState.STEP_RIGHT, to: AnimationState.HIT, allowed: true },
-  { from: AnimationState.STEP_RIGHT, to: AnimationState.KO, allowed: true },
-
-  // 전좌측보법 (Forward-Left Diagonal Step)
-  {
-    from: AnimationState.IDLE,
-    to: AnimationState.STEP_FORWARD_LEFT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.WALK,
-    to: AnimationState.STEP_FORWARD_LEFT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_FORWARD_LEFT,
-    to: AnimationState.IDLE,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_FORWARD_LEFT,
-    to: AnimationState.HIT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_FORWARD_LEFT,
-    to: AnimationState.KO,
-    allowed: true,
-  },
-
-  // 전우측보법 (Forward-Right Diagonal Step)
-  {
-    from: AnimationState.IDLE,
-    to: AnimationState.STEP_FORWARD_RIGHT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.WALK,
-    to: AnimationState.STEP_FORWARD_RIGHT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_FORWARD_RIGHT,
-    to: AnimationState.IDLE,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_FORWARD_RIGHT,
-    to: AnimationState.HIT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_FORWARD_RIGHT,
-    to: AnimationState.KO,
-    allowed: true,
-  },
-
-  // 후좌측보법 (Back-Left Diagonal Step)
-  {
-    from: AnimationState.IDLE,
-    to: AnimationState.STEP_BACK_LEFT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.WALK,
-    to: AnimationState.STEP_BACK_LEFT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_BACK_LEFT,
-    to: AnimationState.IDLE,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_BACK_LEFT,
-    to: AnimationState.HIT,
-    allowed: true,
-  },
-  { from: AnimationState.STEP_BACK_LEFT, to: AnimationState.KO, allowed: true },
-
-  // 후우측보법 (Back-Right Diagonal Step)
-  {
-    from: AnimationState.IDLE,
-    to: AnimationState.STEP_BACK_RIGHT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.WALK,
-    to: AnimationState.STEP_BACK_RIGHT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_BACK_RIGHT,
-    to: AnimationState.IDLE,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_BACK_RIGHT,
-    to: AnimationState.HIT,
-    allowed: true,
-  },
-  {
-    from: AnimationState.STEP_BACK_RIGHT,
-    to: AnimationState.KO,
-    allowed: true,
-  },
-
-  // KO is terminal - no transitions out
-  // (Player must be revived/reset to leave KO state)
+  // Steps, footwork patterns and turns (보법)
+  ...generateFootMovementTransitions(),
 
   // Fall transitions (generated dynamically)
   ...generateFallTransitions(),

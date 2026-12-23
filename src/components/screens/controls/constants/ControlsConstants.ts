@@ -103,6 +103,7 @@ export const KEYBOARD_LAYOUT: readonly KeyData[] = [
   { code: 'KeyD', label: 'D', labelKorean: '우', row: 2, col: 2, category: 'movement', description: 'Move Right', descriptionKorean: '우측 이동' },
   { code: 'KeyF', label: 'F', row: 2, col: 3, category: 'technique', description: 'Technique 6', descriptionKorean: '기술 6' },
   { code: 'KeyG', label: 'G', row: 2, col: 4, category: 'technique', description: 'Technique 7', descriptionKorean: '기술 7' },
+  { code: 'KeyH', label: 'H', labelKorean: '발', row: 2, col: 5, category: 'combat', description: 'Switch Lead Foot', descriptionKorean: '발 바꿈' },
   
   { code: 'KeyZ', label: 'Z', row: 3, col: 0, category: 'technique', description: 'Technique 8', descriptionKorean: '기술 8' },
   { code: 'KeyX', label: 'X', row: 3, col: 1, category: 'technique', description: 'Technique 9', descriptionKorean: '기술 9' },
