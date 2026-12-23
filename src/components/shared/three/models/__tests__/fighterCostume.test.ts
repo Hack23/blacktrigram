@@ -235,25 +235,37 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
             expect(sole, `${name} guard ${inst.arch} sole`).toBeLessThanOrEqual(0.01);
           }
 
-          // Peak keyframe: support sole stays grounded (airborne kicking foot is free).
+          // Peak keyframe: support sole stays grounded (airborne kicking foot is
+          // free) — except aerial kicks (도약: jumping/flying/tornado), whose
+          // support sole must genuinely leave the floor at the peak.
           inst.pb.apply(prep, pkKf.time);
           updateFighterCostume(inst.mesh, inst.rig, open, open);
           inst.mesh.updateMatrixWorld(true);
-          const supportSoles = oneLegged
-            ? [getBootSupportHeight(footL, point)]
-            : [
-                getBootSupportHeight(footL, point),
-                getBootSupportHeight(footR, point),
-              ];
-          for (const sole of supportSoles) {
+          if (
+            (family === "kick" || family === "low_kick") &&
+            /jump|flying|tornado/.test(name)
+          ) {
             expect(
-              sole,
-              `${name} peak ${inst.arch} support sole`,
-            ).toBeGreaterThanOrEqual(-0.03);
-            expect(
-              sole,
-              `${name} peak ${inst.arch} support sole`,
-            ).toBeLessThanOrEqual(0.01);
+              getBootSupportHeight(footL, point),
+              `${name} peak ${inst.arch} airborne support sole`,
+            ).toBeGreaterThan(0.05);
+          } else {
+            const supportSoles = oneLegged
+              ? [getBootSupportHeight(footL, point)]
+              : [
+                  getBootSupportHeight(footL, point),
+                  getBootSupportHeight(footR, point),
+                ];
+            for (const sole of supportSoles) {
+              expect(
+                sole,
+                `${name} peak ${inst.arch} support sole`,
+              ).toBeGreaterThanOrEqual(-0.03);
+              expect(
+                sole,
+                `${name} peak ${inst.arch} support sole`,
+              ).toBeLessThanOrEqual(0.01);
+            }
           }
         }
       }

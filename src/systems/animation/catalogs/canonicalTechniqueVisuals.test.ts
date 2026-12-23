@@ -23,6 +23,7 @@ import { ALL_ANIMATIONS } from "@/systems/animation";
 import { BoneName } from "@/types/skeletal";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
+  CANONICAL_STRIKE_SIGNATURES,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
   getCanonicalCombatFamily,
   TRIGRAM_STANCE_PELVIS_OFFSET,
@@ -214,6 +215,127 @@ describe("canonical technique retract follow-through", () => {
         Math.abs((retract!.y ?? 0) - (peak!.y ?? 0)) +
         Math.abs((retract!.z ?? 0) - (peak!.z ?? 0));
       expect(delta, `${name} leg return`).toBeGreaterThan(0.05);
+    }
+  });
+});
+
+describe("canonical aerial kicks (도약)", () => {
+  const AERIAL = [
+    "jumping_kick",
+    "flying_kick",
+    "jin_flying_sidekick",
+    "jin_jumping_front_kick",
+    "tornado_kick",
+    "jin_tornado_kick",
+  ];
+
+  it("leaves the floor: crouch on windup, flight at peak, descent on retract", () => {
+    for (const name of AERIAL) {
+      const windup = pelvisAt(name, 1).y;
+      const peak = pelvisAt(name, 2).y;
+      const retract = pelvisAt(name, 3).y;
+      expect(peak, `${name} flight height`).toBeGreaterThan(0.08);
+      expect(peak - windup, `${name} rises from crouch`).toBeGreaterThan(0.15);
+      expect(retract, `${name} descends from flight`).toBeLessThan(peak - 0.05);
+    }
+  });
+
+  it("keeps grounded kicks on the floor", () => {
+    for (const name of [
+      "front_kick",
+      "roundhouse_kick",
+      "side_kick",
+      "geon_axe_kick",
+      "son_sweeping_low_kick",
+      "li_sidekick",
+    ]) {
+      expect(
+        pelvisAt(name, 2).y,
+        `${name} stays grounded`,
+      ).toBeLessThanOrEqual(0.01);
+    }
+  });
+
+  it("spins the tornado: deep coil, near-83° hip whip, full support pivot", () => {
+    for (const name of ["tornado_kick", "jin_tornado_kick"]) {
+      const windup = pelvisYawAt(name, 1);
+      const peak = pelvisYawAt(name, 2);
+      expect(windup, `${name} pre-coil`).toBeGreaterThanOrEqual(0.5);
+      expect(peak, `${name} hip whip`).toBeLessThanOrEqual(-1.35);
+      const pivot = Math.max(
+        ...getClip(name).keyframes.map(
+          (kf) => Math.abs(kf.boneRotations.get(BoneName.FOOT_L)?.y ?? 0),
+        ),
+      );
+      // Anatomy converts foot-yaw to a slightly smaller floor pivot (~0.9x).
+      expect(pivot, `${name} support pivot`).toBeGreaterThanOrEqual(1.3);
+    }
+  });
+
+  it("spots the gaze ahead of the tornado spin", () => {
+    // head = guard 0.12 + 1.4 * 0.45 compensation at the peak.
+    expect(headYawAt("tornado_kick", 2)).toBeGreaterThan(0.6);
+    expect(headYawAt("tornado_kick", 2)).toBeCloseTo(0.12 + 1.4 * 0.45, 3);
+  });
+});
+
+describe("canonical punch & elbow uniqueness (고유 기법)", () => {
+  /** Peak-pose fingerprint: pelvis position + torso/head + striking-arm solves. */
+  function peakFingerprint(name: string, clip: { keyframes: readonly unknown[] }) {
+    const kf = clip.keyframes[2] as {
+      boneRotations: Map<BoneName, { x: number; y: number; z: number }>;
+      bonePositions?: Map<BoneName, { x: number; y: number; z: number }>;
+    };
+    const parts: string[] = [];
+    for (const bone of [
+      BoneName.PELVIS,
+      BoneName.SPINE_UPPER,
+      BoneName.HEAD,
+      BoneName.UPPER_ARM_R,
+      BoneName.ELBOW_R,
+      BoneName.UPPER_ARM_L,
+      BoneName.ELBOW_L,
+    ]) {
+      const r = kf.boneRotations.get(bone);
+      parts.push(
+        r ? `${r.x.toFixed(3)},${r.y.toFixed(3)},${r.z.toFixed(3)}` : "-",
+      );
+    }
+    const p = kf.bonePositions?.get(BoneName.PELVIS);
+    parts.push(p ? `${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}` : "-");
+    return parts.join("|");
+  }
+
+  it("gives every canonical punch and elbow its own impact pose", () => {
+    const canonicalNames = new Set([
+      ...CANONICAL_COMBAT_ANIMATIONS.keys(),
+      ...CANONICAL_TECHNIQUE_ID_ANIMATIONS.keys(),
+    ]);
+    const seen = new Map<string, string>();
+    const offenders: string[] = [];
+    for (const [name, clip] of ALL_ANIMATIONS) {
+      if (!canonicalNames.has(name)) continue;
+      const family = getCanonicalCombatFamily(name);
+      if (family !== "punch" && family !== "elbow") continue;
+      const fp = peakFingerprint(name, clip);
+      const prev = seen.get(fp);
+      if (prev) offenders.push(`${prev} == ${name}`);
+      else seen.set(fp, name);
+    }
+    expect(
+      offenders,
+      `duplicate impact poses:\n${offenders.join("\n")}`,
+    ).toEqual([]);
+    // 71 punch + 11 elbow canonical clips in the registry universe.
+    expect(seen.size).toBeGreaterThanOrEqual(70); // runtime punch+elbow universe
+  });
+
+  it("keeps trigram-prefixed punch pelvises owned by the flavor table only", () => {
+    // Signature entries must never fight TRIGRAM_STANCE_PELVIS_OFFSET.
+    for (const [name, sig] of Object.entries(CANONICAL_STRIKE_SIGNATURES)) {
+      if (/^(geon|tae|li|jin|son|gam|gan|gon)[_-]/.test(name)) {
+        expect(sig.p, `${name} must not override flavor pelvis`).toBeUndefined();
+      }
     }
   });
 });
