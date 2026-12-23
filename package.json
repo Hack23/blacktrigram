@@ -191,7 +191,7 @@
     "three": "0.188.0"
   },
   "devDependencies": {
-    "@aws-sdk/client-bedrock-runtime": "3.1195.0",
+    "@aws-sdk/client-bedrock-runtime": "3.1196.0",
     "@eslint/js": "10.0.1",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
