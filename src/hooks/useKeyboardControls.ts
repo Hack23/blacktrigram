@@ -198,7 +198,6 @@ export function useKeyboardControls({
   const [queuedInputs, setQueuedInputs] = useState<readonly QueuedInput[]>([]);
   const [showHints, setShowHints] = useState(false);
   const controlMapperRef = useRef<ControlMapper>(new ControlMapper());
-  const lastStanceChangeRef = useRef<number>(0);
 
   // Track currently pressed keys for diagonal step detection
   const pressedKeysRef = useRef<Set<string>>(new Set());
@@ -348,13 +347,6 @@ export function useKeyboardControls({
           }
           return;
         }
-
-        // Throttle stance changes (minimum 8 frames at 60fps = 133ms)
-        const now = Date.now();
-        if (now - lastStanceChangeRef.current < 133) {
-          return;
-        }
-        lastStanceChangeRef.current = now;
 
         // The fighter plays audio only once the requested stance is accepted.
         onStanceChange(stanceIndex);

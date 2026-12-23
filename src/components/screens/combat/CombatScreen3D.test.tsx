@@ -842,6 +842,8 @@ describe("CombatScreen3D canonical technique playback", () => {
 describe("CombatScreen3D guard, steps and movement", () => {
   const SPAWN_KEYS = { bubbles: true, cancelable: true } as const;
 
+  let updatePlayer: (index: number, updates: Partial<PlayerState>) => void;
+
   /** Screen whose player state lives in React, as in the game. */
   const Arena = ({ width }: { readonly width?: number }): React.JSX.Element => {
     const [players, setPlayers] = React.useState(() => [
@@ -858,6 +860,7 @@ describe("CombatScreen3D guard, steps and movement", () => {
         ),
       [],
     );
+    updatePlayer = update;
     return (
       <>
         <output data-testid="stamina">{players[0].stamina}</output>
@@ -925,6 +928,26 @@ describe("CombatScreen3D guard, steps and movement", () => {
     press("2");
     expect(fighter(0)).toMatchObject({ stance: "tae", animation: "stance_change" });
     renderFrames(1);
+    expect(fighter(0)).toMatchObject({ stance: "tae", animation: "stance_tae" });
+  });
+
+  it("follows the latest stance key while a stance change is still playing", () => {
+    press("2");
+    press("3");
+    expect(fighter(0)).toMatchObject({ stance: "li", animation: "stance_change" });
+    renderFrames(0.3);
+    press("4");
+    renderFrames(1);
+    expect(fighter(0)).toMatchObject({ stance: "jin", animation: "stance_jin" });
+  });
+
+  it("takes a new stance during a block and lands in its guard", () => {
+    press("b");
+    renderFrames(0.05);
+    press("2");
+    expect(fighter(0)).toMatchObject({ stance: "tae" });
+    expect(fighter(0).animation).not.toBe("stance_change");
+    renderFrames(2);
     expect(fighter(0)).toMatchObject({ stance: "tae", animation: "stance_tae" });
   });
 
@@ -1044,15 +1067,12 @@ describe("CombatScreen3D guard, steps and movement", () => {
   });
 
   it("refuses a step without stamina and says so", () => {
-    const stamina = (): number => Number(screen.getByTestId("stamina").textContent);
-    for (let i = 0; i < 40 && stamina() >= 5; i++) {
-      press("w", { shiftKey: true });
-      renderFrames(0.4);
-    }
-    expect(stamina()).toBeLessThan(5);
+    act(() => updatePlayer(0, { stamina: 4 }));
     const before = fighter(0);
     press("w", { shiftKey: true });
     renderFrames(0.4);
     expect(fighter(0)).toEqual(before);
+    expect(screen.getByTestId("stamina").textContent).toBe("4");
+    expect(screen.getAllByText(/Not enough stamina!/).length).toBeGreaterThan(0);
   });
 });

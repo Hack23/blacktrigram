@@ -1356,23 +1356,20 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       // The touch controls stay on screen between rounds.
       if (!combatState.roundStarted || combatState.roundEnded) return;
       const currentStance = validPlayers[0].currentStance;
-      if (newStance === currentStance) return;
-
-      // Full trigram stance change; laterality-only side switches use handleStanceSideSwitch.
-      const success = player1Animation.transitionToStanceChange(
-        currentStance,
-        newStance,
-      );
-
-      if (success) {
-        const prevStance = STANCE_INDEX_MAP.get(currentStance) ?? 0;
-        setPreviousStance(prevStance);
-
-        setPlayer1LocalStance(newStance);
-
-        // Also plays the stance change sound.
-        handleStanceSwitch(newStance);
+      if (
+        newStance === currentStance ||
+        player1Animation.currentState === AnimationState.ATTACK
+      ) {
+        return;
       }
+
+      // An action already playing carries on and settles into the new guard.
+      player1Animation.transitionToStanceChange(currentStance, newStance);
+      setPreviousStance(STANCE_INDEX_MAP.get(currentStance) ?? 0);
+      setPlayer1LocalStance(newStance);
+
+      // Also plays the stance change sound.
+      handleStanceSwitch(newStance);
     },
     [
       combatState.roundStarted,
