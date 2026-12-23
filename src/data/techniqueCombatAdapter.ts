@@ -54,7 +54,6 @@ export function convertTechniqueToKorean(
       : 300,
     critChance: technique.criticalChance ?? 0.1,
     critMultiplier: 1.5,
-    effects: [],
     ...(mappedAnimationType ? { animationType: mappedAnimationType } : {}),
   };
 }

@@ -91,9 +91,6 @@ export interface KoreanTechnique {
   critChance: number;
   critMultiplier: number;
 
-  /** Status effects applied on hit */
-  effects: readonly StatusEffect[];
-
   /**
    * Animation category for this technique
    * Represents the TYPE/CATEGORY of animation (e.g., "punch", "kick", "throw")
@@ -127,12 +124,6 @@ export interface KoreanTechnique {
   animationType?: AnimationType;
 
   /**
-   * Animation speed modifier (default: 1.0)
-   * 애니메이션 속도 조절 (기본: 1.0)
-   */
-  animationSpeed?: number;
-
-  /**
    * Technique category for gameplay balance
    * 기술 분류 (경량/중형/중량/특수)
    *
@@ -162,20 +153,6 @@ export interface KoreanTechnique {
    * @korean 거리분류
    */
   range?: TechniqueRange;
-
-  /**
-   * Speed rating for technique execution
-   * 기술 실행 속도 등급
-   *
-   * Higher values = faster execution
-   * Typical range: 0.6 (slow) to 1.4 (very fast)
-   *
-   * Note: Optional for backward compatibility, but required for all
-   * trigram stance techniques. Should align with animationSpeed.
-   *
-   * @korean 속도등급
-   */
-  speed?: number;
 
   // =====================================================
   // DEFENSIVE MECHANICS (GAN - MOUNTAIN)
@@ -286,8 +263,6 @@ export type TechniqueRange = "short" | "medium" | "long";
 export type TrigramStanceTechnique = KoreanTechnique & {
   readonly category: TechniqueBalanceCategory;
   readonly range: TechniqueRange;
-  readonly speed: number;
-  
   /**
    * Timing window for next technique in combo chain (milliseconds)
    * 연속 기술 시간 창 (밀리초)

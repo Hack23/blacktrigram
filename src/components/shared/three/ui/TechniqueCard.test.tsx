@@ -64,7 +64,6 @@ const createMockTechnique = (overrides: Partial<Technique> = {}): Technique => (
   keyboardShortcut: "Q",
   animation: {
     type: AttackAnimationType.PUNCH_HIGH,
-    speedModifier: 1.0,
   },
   ...overrides,
 });

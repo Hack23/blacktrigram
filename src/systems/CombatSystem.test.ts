@@ -11,7 +11,6 @@ import {
 import { createPlayerFromArchetype } from "../utils/playerUtils";
 import CombatSystem, { createCombatResult } from "./CombatSystem";
 import { AnimationType } from "./animation";
-import { TrainingCombatSystem } from "./combat/TrainingCombatSystem";
 import { EffectIntensity } from "./effects";
 import type { PlayerState } from "./player";
 import { KoreanTechnique, VitalPoint } from "./vitalpoint";
@@ -78,7 +77,6 @@ describe("CombatSystem", () => {
       recoveryTime: 500,
       critChance: 0.1,
       critMultiplier: 1.5,
-      effects: [],
     };
   });
 
@@ -1237,24 +1235,7 @@ describe("CombatSystem", () => {
       expect(damageResult.totalDamage).toBeGreaterThanOrEqual(1);
     });
 
-    it("should combine technique effects with vital point effects", () => {
-      const techniqueWithEffects: KoreanTechnique = {
-        ...mockTechnique,
-        effects: [
-          {
-            id: "stun_1",
-            type: "stun",
-            intensity: EffectIntensity.HIGH,
-            duration: 1000,
-            description: { korean: "기절", english: "Stun" },
-            stackable: false,
-            source: "technique",
-            startTime: Date.now(),
-            endTime: Date.now() + 1000,
-          },
-        ],
-      };
-
+    it("should apply vital point effects to the damage result", () => {
       const mockVitalPoint = createMockVitalPoint(VitalPointSeverity.MAJOR);
       const vitalPointHit = {
         hit: true,
@@ -1277,13 +1258,14 @@ describe("CombatSystem", () => {
       };
 
       const damageResult = combatSystem.calculateDamage(
-        techniqueWithEffects,
+        mockTechnique,
         player1,
         player2,
         vitalPointHit,
       );
 
-      expect(damageResult.effectsApplied.length).toBe(2);
+      expect(damageResult.effectsApplied.length).toBe(1);
+      expect(damageResult.effectsApplied[0].source).toBe("vitalpoint");
     });
 
     it("should return finalDefenderState with updated health", () => {
@@ -1451,7 +1433,6 @@ describe("createCombatResult helper (coverage for lines 488-509)", () => {
       recoveryTime: 500,
       critChance: 0.1,
       critMultiplier: 1.5,
-      effects: [],
     };
 
     const result = createCombatResult({
@@ -1512,84 +1493,6 @@ describe("CombatSystem - Resource Management", () => {
   });
 });
 
-describe("TrainingCombatSystem", () => {
-  let trainingSystem: TrainingCombatSystem;
-  let player: PlayerState;
-  let mockTechnique: KoreanTechnique;
-
-  beforeEach(() => {
-    trainingSystem = new TrainingCombatSystem();
-    player = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
-
-    // Fix: Define mockTechnique properly
-    mockTechnique = {
-      id: "basic_strike",
-      name: {
-        korean: "기본 타격",
-        english: "Basic Strike",
-        romanized: "gibon tagyeok",
-      },
-      koreanName: "기본 타격",
-      englishName: "Basic Strike",
-      romanized: "gibon tagyeok",
-      description: {
-        korean: "기본적인 타격 기술",
-        english: "Basic striking technique",
-      },
-      stance: TrigramStance.GEON,
-      type: CombatAttackType.STRIKE,
-      damageType: DamageType.BLUNT,
-      damage: 12,
-      reachConfig: {
-        bodyPart: "arm",
-        techniqueType: "punch",
-        baseExtension: 0.95,
-      },
-      kiCost: 3,
-      staminaCost: 5,
-      accuracy: 0.9,
-      executionTime: 250,
-      recoveryTime: 400,
-      critChance: 0.08,
-      critMultiplier: 1.3,
-      effects: [],
-    };
-  });
-
-  describe("executeTrainingTechnique", () => {
-    it("should return training-specific data", () => {
-      const result = trainingSystem.executeTrainingTechnique(
-        player,
-        mockTechnique,
-      );
-
-      expect(result).toBeDefined();
-      expect(result.accuracyScore).toBeDefined();
-      expect(result.techniqueScore).toBeDefined();
-      expect(result.formScore).toBeDefined();
-      expect(result.improvementAreas).toBeDefined();
-      expect(result.nextTrainingGoals).toBeDefined();
-    });
-
-    // Fix: Remove test that checks for non-existent setTrainingAids method
-  });
-
-  describe("resetTrainingDummy", () => {
-    it("should reset the training dummy", () => {
-      // Fix: Remove unused originalDummy variable
-
-      // Modify dummy
-      trainingSystem.updateTrainingDummy({ health: 50 });
-
-      // Fix: Use resetTrainingSession instead of resetTrainingDummy
-      trainingSystem.resetTrainingSession();
-
-      const resetDummy = trainingSystem.getTrainingDummy();
-      expect(resetDummy.health).toBeGreaterThan(900);
-    });
-  });
-});
-
 describe("CombatSystem - Body Radius Hit Detection", () => {
   let combatSystem: CombatSystem;
   let attacker: PlayerState;
@@ -1632,7 +1535,6 @@ describe("CombatSystem - Body Radius Hit Detection", () => {
       recoveryTime: 300,
       critChance: 0.05,
       critMultiplier: 1.5,
-      effects: [],
     };
   });
 

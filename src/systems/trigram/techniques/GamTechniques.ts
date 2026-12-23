@@ -67,7 +67,6 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.18,
     critMultiplier: 1.7,
-    effects: [],
     // Combo metadata - Flowing counter starter
     comboWindow: 200,
     comboPriority: 1, // Starter - initiates counter flow
@@ -78,10 +77,8 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Flowing counter-attack (matches TechniqueAnimationMapping)
     animationType: AnimationType.WATER_COUNTER,
-    animationSpeed: 0.75,
     category: "medium",
     range: "medium",
-    speed: 1.0,
   },
 
   // ============= Throwing Techniques =============
@@ -115,7 +112,6 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.16,
     critMultiplier: 1.8,
-    effects: [],
     // Combo metadata - Force redirection throw
     comboWindow: 200,
     comboPriority: 2, // Mid-chain - momentum redirection
@@ -126,10 +122,8 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Redirect throw motion
     animationType: AnimationType.GAM_REDIRECT_THROW,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 0.9,
   },
   {
     id: "gam_hip_throw",
@@ -161,7 +155,6 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1819,
     critChance: 0.2,
     critMultiplier: 1.9,
-    effects: [],
     // Combo metadata - Control throw finisher
     comboWindow: 200,
     comboPriority: 3, // Finisher - dominant position throw
@@ -172,10 +165,8 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Hip throw motion
     animationType: AnimationType.GAM_HIP_THROW,
-    animationSpeed: 0.65,
     category: "medium",
     range: "short",
-    speed: 0.85,
   },
 
   // ============= Blocking & Parry Techniques =============
@@ -209,7 +200,6 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 979,
     critChance: 0.08,
     critMultiplier: 1.3,
-    effects: [],
     // Combo metadata - Defensive flow starter
     comboWindow: 200,
     comboPriority: 1, // Starter - soft defensive entry
@@ -220,10 +210,8 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Soft blocking motion
     animationType: AnimationType.BLOCK,
-    animationSpeed: 0.75,
     category: "light",
     range: "short",
-    speed: 1.0,
   },
   {
     id: "gam_circular_parry",
@@ -255,7 +243,6 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1190,
     critChance: 0.12,
     critMultiplier: 1.5,
-    effects: [],
     // Combo metadata - Neutralizing redirect
     comboWindow: 200,
     comboPriority: 2, // Mid-chain - circular neutralization
@@ -266,10 +253,8 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Circular parry motion
     animationType: AnimationType.GAM_CIRCULAR_PARRY,
-    animationSpeed: 0.75,
     category: "medium",
     range: "medium",
-    speed: 1.0,
   },
 
   // ============= Joint Control Counter =============
@@ -303,7 +288,6 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.25,
     critMultiplier: 2.2,
-    effects: [],
     // Combo metadata - Joint control counter finisher
     comboWindow: 200,
     comboPriority: 3, // Finisher - vital point joint lock
@@ -314,10 +298,8 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Wrist control transition
     animationType: AnimationType.GAM_WRIST_TWIST_COUNTER,
-    animationSpeed: 0.75,
     category: "special",
     range: "short",
-    speed: 1.0,
   },
 ] as const;
 

@@ -40,10 +40,8 @@ const createBaseTechnique = (overrides: Partial<ExtendedGonTechnique> = {}): Ext
   recoveryTime: 500,
   critChance: 0.1,
   critMultiplier: 1.5,
-  effects: [],
   category: 'heavy',
   range: 'medium',
-  speed: 0.8,
   animationId: 'test',
   throwTrajectory: 'arc_downward',
   groundImpactMultiplier: 1.5,
@@ -301,11 +299,9 @@ describe('GonTechniqueExtensions Utilities', () => {
         recoveryTime: 300,
         critChance: 0.1,
         critMultiplier: 1.5,
-        effects: [],
-        animationId: 'jab',
+              animationId: 'jab',
         category: 'light',
         range: 'short',
-        speed: 1.2,
       };
 
       expect(isExtendedGonTechnique(technique)).toBe(false);

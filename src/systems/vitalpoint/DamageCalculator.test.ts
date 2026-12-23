@@ -80,7 +80,6 @@ describe("DamageCalculator", () => {
       recoveryTime: 500,
       critChance: 0.1,
       critMultiplier: 1.5,
-      effects: [],
     };
   });
 

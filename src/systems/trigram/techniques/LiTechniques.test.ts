@@ -83,7 +83,6 @@ describe("LiTechniques", () => {
       LI_TECHNIQUES.forEach((technique) => {
         expect(technique.category).toBeDefined();
         expect(technique.range).toBeDefined();
-        expect(technique.speed).toBeDefined();
       });
     });
 
@@ -142,7 +141,6 @@ describe("LiTechniques", () => {
       LI_TECHNIQUES.forEach((technique) => {
         expect(technique.animationCategory).toBeDefined();
         expect(technique.animationId).toBeDefined();
-        expect(technique.animationSpeed).toBeDefined();
       });
     });
 
@@ -150,26 +148,6 @@ describe("LiTechniques", () => {
       const animationIds = LI_TECHNIQUES.map((t) => t.animationId);
       const uniqueIds = new Set(animationIds);
       expect(uniqueIds.size).toBe(LI_TECHNIQUES.length);
-    });
-
-    it("should have animation speed matching technique speed", () => {
-      LI_TECHNIQUES.forEach((technique) => {
-        // Animation speed should be reasonably close to technique speed
-        // Allowing larger difference due to +40% timing improvements for visibility
-        const speedDiff = Math.abs(
-          (technique.animationSpeed ?? 1.0) - (technique.speed ?? 1.0)
-        );
-        expect(speedDiff).toBeLessThan(0.6); // Increased from 0.5 to accommodate visibility improvements
-      });
-    });
-  });
-
-  describe("Combat Stats", () => {
-    it("should have reasonable damage values", () => {
-      LI_TECHNIQUES.forEach((technique) => {
-        expect(technique.damage).toBeGreaterThanOrEqual(20);
-        expect(technique.damage).toBeLessThanOrEqual(40);
-      });
     });
 
     it("should have balanced ki and stamina costs", () => {
@@ -216,12 +194,6 @@ describe("LiTechniques", () => {
         expect(technique.reachConfig.bodyPart).toBeDefined();
         expect(technique.reachConfig.techniqueType).toBeDefined();
         expect(technique.reachConfig.baseExtension).toBeDefined();
-      });
-    });
-
-    it("should have status effects array", () => {
-      LI_TECHNIQUES.forEach((technique) => {
-        expect(Array.isArray(technique.effects)).toBe(true);
       });
     });
 

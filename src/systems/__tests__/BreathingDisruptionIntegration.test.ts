@@ -54,7 +54,6 @@ describe("Breathing Disruption System Integration with CombatSystem", () => {
       recoveryTime: 300,
       critChance: 0.1,
       critMultiplier: 1.5,
-      effects: [],
       animationType: AnimationType.JAB,
     };
     return { ...defaults, ...overrides };

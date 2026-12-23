@@ -83,10 +83,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.25,
     critMultiplier: 2.0,
-    effects: [],
     // Animation: Silent choking motion
     animationType: AnimationType.GRAPPLE,
-    animationSpeed: 0.65,
     animationCategory: "grapple", // Type: shared category
     animationId: "darkops_silent_carotid", // ID: unique 1-1 mapping
   },
@@ -121,10 +119,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.3,
     critMultiplier: 2.2,
-    effects: [],
     // Animation: Precision nerve strike
     animationType: AnimationType.JAB,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_nerve_paralysis", // ID: unique 1-1 mapping
   },
@@ -162,10 +158,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1540,
     critChance: 0.22,
     critMultiplier: 2.1,
-    effects: [],
     // Animation: Powerful body hook
     animationType: AnimationType.HOOK,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_liver_disruption", // ID: unique 1-1 mapping
   },
@@ -201,10 +195,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1470,
     critChance: 0.2,
     critMultiplier: 2.0,
-    effects: [],
     // Animation: Short hook to kidney
     animationType: AnimationType.HOOK,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_kidney_strike", // ID: unique 1-1 mapping
   },
@@ -242,10 +234,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.24,
     critMultiplier: 2.1,
-    effects: [],
     // Animation: Throat strike
     animationType: AnimationType.JAB,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_throat_strike", // ID: unique 1-1 mapping
   },
@@ -281,10 +271,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.26,
     critMultiplier: 2.2,
-    effects: [],
     // Animation: Precision thrust
     animationType: AnimationType.JAB,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_solar_plexus_paralyze", // ID: unique 1-1 mapping
   },
@@ -322,10 +310,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.28,
     critMultiplier: 2.3,
-    effects: [],
     // Animation: Arm strike
     animationType: AnimationType.JAB,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_brachial_plexus_strike", // ID: unique 1-1 mapping
   },
@@ -360,10 +346,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.24,
     critMultiplier: 2.1,
-    effects: [],
     // Animation: Low kick to thigh
     animationType: AnimationType.LOW_KICK,
-    animationSpeed: 0.75,
     animationCategory: "kick", // Type: shared category
     animationId: "darkops_femoral_nerve_strike", // ID: unique 1-1 mapping
   },
@@ -401,10 +385,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.22,
     critMultiplier: 2.0,
-    effects: [],
     // Animation: Rear choke hold
     animationType: AnimationType.GRAPPLE,
-    animationSpeed: 0.7,
     animationCategory: "grapple", // Type: shared category
     animationId: "darkops_rear_choke", // ID: unique 1-1 mapping
   },
@@ -440,10 +422,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1610,
     critChance: 0.3,
     critMultiplier: 2.5,
-    effects: [],
     // Animation: Powerful back strike
     animationType: AnimationType.CROSS,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_spinal_strike", // ID: unique 1-1 mapping
   },
@@ -480,10 +460,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.24,
     critMultiplier: 2.0,
-    effects: [],
     // Animation: Jaw manipulation (grapple-based dislocation)
     animationType: AnimationType.GRAPPLE,
-    animationSpeed: 0.7,
     animationCategory: "grapple", // Type: shared category
     animationId: "darkops_jaw_dislocation", // ID: unique 1-1 mapping
   },
@@ -518,10 +496,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.32,
     critMultiplier: 2.4,
-    effects: [],
     // Animation: Temple strike
     animationType: AnimationType.HOOK,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_temple_strike", // ID: unique 1-1 mapping
   },
@@ -556,10 +532,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1470,
     critChance: 0.26,
     critMultiplier: 2.2,
-    effects: [],
     // Animation: Low cutting kick
     animationType: AnimationType.LOW_KICK,
-    animationSpeed: 0.75,
     animationCategory: "kick", // Type: shared category
     animationId: "darkops_achilles_sever", // ID: unique 1-1 mapping
   },
@@ -595,10 +569,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.22,
     critMultiplier: 2.0,
-    effects: [],
     // Animation: Double palm strike
     animationType: AnimationType.PALM_STRIKE,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_ear_strike", // ID: unique 1-1 mapping
   },
@@ -634,10 +606,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.3,
     critMultiplier: 2.4,
-    effects: [],
     // Animation: Precision finger thrust
     animationType: AnimationType.JAB,
-    animationSpeed: 0.75,
     animationCategory: "strike", // Type: shared category
     animationId: "darkops_eye_gouge", // ID: unique 1-1 mapping
   },
@@ -657,69 +627,6 @@ export const DARK_OPS_ARCHETYPE_BONUSES: Record<PlayerArchetype, number> = {
   [PlayerArchetype.HACKER]: 1.1, // +10% for Cyber Warrior (tech synergy)
   [PlayerArchetype.MUSA]: 0.85, // -15% for Traditional Warrior (dishonorable)
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: 1.05, // +5% for Organized Crime (ruthless)
-} as const;
-
-/**
- * Dark Ops night operations bonus
- * Time-of-day effectiveness multiplier (simulated)
- */
-export const DARK_OPS_NIGHT_BONUS = {
-  night: 1.25, // +25% at night (00:00 - 06:00, 18:00 - 23:59)
-  day: 1.0, // Normal during day (06:00 - 18:00)
-  twilight: 1.15, // +15% during twilight (05:00 - 07:00, 17:00 - 19:00)
-} as const;
-
-/**
- * Dark Ops special effects configuration
- */
-export const DARK_OPS_SPECIAL_EFFECTS = {
-  silent: {
-    korean: "무음 공격",
-    english: "Silent Attack",
-    description: {
-      korean: "적에게 경보를 발생시키지 않음",
-      english: "Does not alert enemies",
-    },
-    noAlert: true,
-  },
-  paralysis: {
-    korean: "마비",
-    english: "Paralysis",
-    description: {
-      korean: "일시적 또는 영구적 사지 마비",
-      english: "Temporary or permanent limb paralysis",
-    },
-    duration: 3000, // 3 seconds
-  },
-  unconsciousness: {
-    korean: "의식 상실",
-    english: "Unconsciousness",
-    description: {
-      korean: "즉시 의식을 잃음",
-      english: "Immediate loss of consciousness",
-    },
-    duration: 5000, // 5 seconds
-  },
-  breathingDifficulty: {
-    korean: "호흡 곤란",
-    english: "Breathing Difficulty",
-    description: {
-      korean: "호흡 재생 -75%",
-      english: "Breathing regen -75%",
-    },
-    staminaRegenPenalty: -0.75,
-    duration: 5000, // 5 seconds
-  },
-  disorientation: {
-    korean: "방향 감각 상실",
-    english: "Disorientation",
-    description: {
-      korean: "정확도 -50%",
-      english: "Accuracy -50%",
-    },
-    accuracyPenalty: -0.5,
-    duration: 4000, // 4 seconds
-  },
 } as const;
 
 // =====================================================

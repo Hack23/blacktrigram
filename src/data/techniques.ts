@@ -50,7 +50,6 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 800,
     animation: {
       type: AttackAnimationType.PUNCH_HIGH,
-      speedModifier: 0.9, // Powerful strike, slightly slower
     },
   },
   {
@@ -74,7 +73,6 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 600,
     animation: {
       type: AttackAnimationType.PUNCH_MID,
-      speedModifier: 1.0, // Normal defensive speed
     },
   },
   {
@@ -98,7 +96,6 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1000,
     animation: {
       type: AttackAnimationType.PUNCH_MID,
-      speedModifier: 0.8, // Heavy piercing strike
     },
   },
   {
@@ -123,7 +120,6 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1200,
     animation: {
       type: AttackAnimationType.PUNCH_HIGH,
-      speedModifier: 0.8, // Powerful, slower strike
     },
   },
 ];
@@ -157,7 +153,6 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 600,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 1.2, // Very fast, precise strike
     },
   },
   {
@@ -181,7 +176,6 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 700,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 1.1, // Fast precision
     },
   },
   {
@@ -206,7 +200,6 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 900,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 1.0, // Precise, deliberate
     },
   },
   {
@@ -231,7 +224,6 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1000,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 0.9, // Powerful lethal strike
     },
   },
 ];
@@ -264,7 +256,6 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
     animationDuration: 500,
     animation: {
       type: AttackAnimationType.PUNCH_MID,
-      speedModifier: 1.2, // Fast electric strike
     },
   },
   {
@@ -288,7 +279,6 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
     animationDuration: 700,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 1.1, // Data-enhanced precision
     },
   },
   {
@@ -312,7 +302,6 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1200,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT_RAPID,
-      speedModifier: 1.3, // Ultra-fast combo
     },
   },
   {
@@ -336,7 +325,6 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1100,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 1.0, // Calculated precision
     },
   },
 ];
@@ -370,7 +358,6 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
     animationDuration: 650,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 1.1, // Strategic precision
     },
   },
   {
@@ -393,7 +380,6 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
     animationDuration: 600,
     animation: {
       type: AttackAnimationType.PUNCH_MID,
-      speedModifier: 1.2, // Fast counter
     },
   },
   {
@@ -416,7 +402,6 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
     animationDuration: 800,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 1.0, // Deliberate mental attack
     },
   },
   {
@@ -441,7 +426,6 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1000,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 0.9, // Powerful decisive strike
     },
   },
   {
@@ -467,7 +451,6 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1200,
     animation: {
       type: AttackAnimationType.PRESSURE_POINT,
-      speedModifier: 0.8, // Deliberate, precise execution
     },
   },
 ];
@@ -500,7 +483,6 @@ export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
     animationDuration: 600,
     animation: {
       type: AttackAnimationType.PUNCH_MID,
-      speedModifier: 1.1, // Fast brawl strike
     },
   },
   {
@@ -523,7 +505,6 @@ export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
     animationDuration: 800,
     animation: {
       type: AttackAnimationType.ELBOW_STRIKE,
-      speedModifier: 0.9, // Heavy takedown
     },
   },
   {
@@ -548,7 +529,6 @@ export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
     animationDuration: 700,
     animation: {
       type: AttackAnimationType.PUNCH_HIGH,
-      speedModifier: 1.0, // Unpredictable weapon strike
     },
   },
   {
@@ -572,7 +552,6 @@ export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
     animationDuration: 1300,
     animation: {
       type: AttackAnimationType.PUNCH_LOW,
-      speedModifier: 0.8, // Heavy brutal assault
     },
   },
 ];

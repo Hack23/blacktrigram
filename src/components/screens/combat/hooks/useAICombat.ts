@@ -311,7 +311,6 @@ function createBasicJabForStance(stance: TrigramStance): KoreanTechnique {
     recoveryTime: 250,
     critChance: 0.05,
     critMultiplier: 1.5,
-    effects: [],
     animationType: AnimationType.JAB,
   };
 }

@@ -77,10 +77,8 @@ describe("CombatSystem Grappling Integration", () => {
       recoveryTime: 800,
       critChance: 0.1,
       critMultiplier: 1.5,
-      effects: [],
       category: "medium",
       range: "short",
-      speed: 0.9,
     };
   });
 

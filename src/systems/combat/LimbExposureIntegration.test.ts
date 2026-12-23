@@ -65,10 +65,8 @@ function createKickTechnique(): KoreanTechnique {
     recoveryTime: 1100,
     critChance: 0.18,
     critMultiplier: 1.8,
-    effects: [],
     category: "heavy",
     range: "medium",
-    speed: 0.9,
   };
 }
 
@@ -113,10 +111,8 @@ function createCounterTechnique(): KoreanTechnique {
     recoveryTime: 900,
     critChance: 0.3,
     critMultiplier: 2.5,
-    effects: [],
     category: "special",
     range: "short",
-    speed: 1.0,
   };
 }
 

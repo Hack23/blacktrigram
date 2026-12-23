@@ -51,14 +51,11 @@ describe('Gon Technique Integration', () => {
     recoveryTime: 1600,
     critChance: 0.12,
     critMultiplier: 1.6,
-    effects: [],
     animationCategory: 'throw',
     animationId: 'gon_ssireum_throw',
     animationType: AnimationType.GON_SSIREUM_THROW,
-    animationSpeed: 1.0,
     category: 'heavy',
     range: 'short',
-    speed: 0.9,
 
     // ============= GON ENHANCEMENTS =============
     throwTrajectory: 'arc_over_hip',
@@ -100,14 +97,11 @@ describe('Gon Technique Integration', () => {
     recoveryTime: 600,
     critChance: 0.15,
     critMultiplier: 1.8,
-    effects: [],
     animationCategory: 'strike',
     animationId: 'geon_straight_punch',
     animationType: AnimationType.JAB, // Using JAB as a generic strike type
-    animationSpeed: 1.2,
     category: 'light',
     range: 'medium',
-    speed: 1.2,
   };
 
   describe('DamageCalculator.calculateThrowImpactDamage', () => {

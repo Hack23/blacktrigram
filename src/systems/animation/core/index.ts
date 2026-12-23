@@ -80,31 +80,6 @@ export {
 } from "./LateralityTransform";
 
 export {
-  calculateSpeedModifierForDamage,
-  determineAnimationTypeForTechnique,
-  getAdjustedAnimationDuration,
-  getAnimationNameForType,
-  hasAnimationForType,
-  TechniqueAnimationMapper,
-  techniqueAnimationMapper,
-} from "./TechniqueAnimationMapper";
-
-export {
-  getAllGuardPoses,
-  getAnimationMappingStats,
-  getAnimationsForStance,
-  getAttackAnimations,
-  getDefensiveAnimations,
-  getGuardPoseForStanceWithSide,
-  getRunAnimation,
-  getWalkAnimation,
-} from "./TrigramAnimationMapping";
-export type {
-  AnimationMappingStats,
-  StanceAnimationCollection,
-} from "./TrigramAnimationMapping";
-
-export {
   calculateTransitionDuration,
   ensureStanceTransitionsInitialized,
   getStanceTransition as getTrigramStanceTransition,

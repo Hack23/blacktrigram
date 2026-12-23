@@ -175,12 +175,6 @@ describe("technique numeric sanity", () => {
         ["staminaCost", t.staminaCost > 0],
         ["executionTime", t.executionTime > 0],
         ["recoveryTime", t.recoveryTime >= t.executionTime],
-        [
-          "animationSpeed",
-          t.animationSpeed !== undefined &&
-            t.animationSpeed >= 0.5 &&
-            t.animationSpeed <= 2,
-        ],
       ];
       for (const [field, ok] of checks) {
         if (!ok) problems.push(`${t.id}.${field}=${String((t as never)[field])}`);

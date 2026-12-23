@@ -173,8 +173,6 @@ export { DARK_OPS_TECHNIQUES, TRIGRAM_TECHNIQUES } from "./techniques/index";
 // Export Dark Ops constants
 export {
   DARK_OPS_ARCHETYPE_BONUSES,
-  DARK_OPS_NIGHT_BONUS,
-  DARK_OPS_SPECIAL_EFFECTS,
   DARK_OPS_UNITS,
 } from "./techniques/index";
 

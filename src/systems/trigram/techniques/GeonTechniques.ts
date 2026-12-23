@@ -58,16 +58,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.1,
     critMultiplier: 1.5,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "punch", // Type: shared category
     animationId: "geon_heaven_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.HEAVEN_STRIKE,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 1.0,
   },
   {
     id: "geon_heavenly_fist",
@@ -99,16 +96,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.12,
     critMultiplier: 1.6,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "punch", // Type: shared category
     animationId: "geon_heavenly_fist", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_HEAVENLY_FIST,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.1,
   },
   {
     id: "geon_frontal_kick",
@@ -140,16 +134,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.15,
     critMultiplier: 1.7,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "geon_frontal_kick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_FRONTAL_KICK,
-    animationSpeed: 0.7,
     category: "medium",
     range: "medium",
-    speed: 1.0,
   },
   {
     id: "geon_roundhouse_kick",
@@ -188,16 +179,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1540,
     critChance: 0.18,
     critMultiplier: 1.8,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "geon_roundhouse_kick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_ROUNDHOUSE,
-    animationSpeed: 0.7,
     category: "medium",
     range: "medium",
-    speed: 1.0,
   },
   {
     id: "geon_axe_kick",
@@ -229,16 +217,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.2,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "geon_axe_kick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.AXE_KICK,
-    animationSpeed: 0.65,
     category: "heavy",
     range: "medium",
-    speed: 0.9,
   },
   {
     id: "geon_palm_strike",
@@ -270,16 +255,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.25,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "strike", // Type: shared category
     animationId: "geon_palm_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_PALM_STRIKE,
-    animationSpeed: 0.7,
     category: "special",
     range: "short",
-    speed: 1.0,
   },
   {
     id: "geon_elbow_smash",
@@ -311,15 +293,12 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1190,
     critChance: 0.16,
     critMultiplier: 1.8,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "elbow_strike", // Type: shared category
     animationId: "geon_elbow_smash", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.CRUSHING_ELBOW,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.1,
   },
 ];

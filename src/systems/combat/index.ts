@@ -3,7 +3,6 @@
  * @category Combat System
  */
 
-export * from "./TrainingCombatSystem";
 export * from "./types";
 export * from "./typeGuards";
 export * from "./CombatStateSystem";

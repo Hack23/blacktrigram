@@ -10,7 +10,7 @@
  * **AC4**: Categorization - light/medium/heavy/special with appropriate properties
  * **AC5**: Special techniques - vital point targeting, area effects
  * **AC6**: Balance validation - No category dominates >60% of techniques
- * **AC7**: Animation hooks - animationType and animationSpeed for all techniques
+ * **AC7**: Animation hooks - animationType for all techniques
  *
  * @module systems/trigram/__tests__/TechniqueVariety
  * @see {@link https://github.com/Hack23/blacktrigram/issues/1434} for original issue
@@ -48,7 +48,6 @@
 
 import { describe, expect, it } from "vitest";
 import { TrigramStance } from "../../../types/common";
-import { KoreanTechniquesSystem } from "../KoreanTechniques";
 import {
   GEON_TECHNIQUES,
   TAE_TECHNIQUES,
@@ -177,8 +176,8 @@ function validateCategoryProperties(
       break;
 
     case "special":
-      if (tech.effects.length === 0 && tech.critChance < 0.15) {
-        issues.push("Special technique lacks special properties (no effects, low crit)");
+      if (tech.critChance < 0.15) {
+        issues.push("Special technique lacks special properties (low crit)");
       }
       break;
   }
@@ -296,14 +295,6 @@ describe("AC2: Distinct Properties (Damage, Stamina, Speed, Range)", () => {
       if (techniques.length >= 3) {
         expect(uniqueExecutionTimes.size).toBeGreaterThanOrEqual(2);
       }
-
-      // Validate that speed field is present and matches animation speed concept
-      techniques.forEach((tech) => {
-        expect(tech.speed).toBeDefined();
-        expect(typeof tech.speed).toBe("number");
-        expect(tech.speed).toBeGreaterThan(0);
-        expect(tech.speed).toBeLessThanOrEqual(2.0);
-      });
 
       if (VERBOSE_LOGGING) {
         console.log(stance + " execution time range: " + Math.min(...executionTimes) + "-" + Math.max(...executionTimes) + "ms");
@@ -514,10 +505,7 @@ describe("AC5: Special Techniques (Vital Point, Area Effects)", () => {
     );
 
     specialTechniques.forEach((tech) => {
-      const hasEffects = tech.effects && tech.effects.length > 0;
-      const hasHighCrit = tech.critChance >= 0.15;
-
-      expect(hasEffects || hasHighCrit).toBe(true);
+      expect(tech.critChance >= 0.15).toBe(true);
     });
   });
 
@@ -533,7 +521,6 @@ describe("AC5: Special Techniques (Vital Point, Area Effects)", () => {
         console.log("\n" + tech.id + " (" + tech.stance + "):");
         console.log("  Korean: " + tech.koreanName);
         console.log("  English: " + tech.englishName);
-        console.log("  Effects: " + tech.effects.length);
         console.log("  Crit Chance: " + (tech.critChance * 100).toFixed(1) + "%");
         console.log("  Damage: " + tech.damage);
         console.log("  Stamina: " + tech.staminaCost);
@@ -615,7 +602,7 @@ describe("AC6: Balance - No Category Dominates >60%", () => {
   });
 });
 
-describe("AC7: Animation Hooks (animationType, animationSpeed)", () => {
+describe("AC7: Animation Hooks (animationType)", () => {
   it("should have animationType defined for all techniques", () => {
     const allTechniques = ALL_TECHNIQUES;
     const missingAnimationType = allTechniques.filter(
@@ -627,60 +614,6 @@ describe("AC7: Animation Hooks (animationType, animationSpeed)", () => {
     }
 
     expect(missingAnimationType).toHaveLength(0);
-  });
-
-  it("should have animationSpeed defined for all techniques", () => {
-    const allTechniques = ALL_TECHNIQUES;
-    const missingAnimationSpeed = allTechniques.filter(
-      (tech) => tech.animationSpeed === undefined
-    );
-
-    if (missingAnimationSpeed.length > 0) {
-      console.error("❌ Techniques missing animationSpeed:", missingAnimationSpeed.map((t) => t.id));
-    }
-
-    expect(missingAnimationSpeed).toHaveLength(0);
-  });
-
-  it("should have valid animationSpeed values (0.5 to 2.0)", () => {
-    const allTechniques = ALL_TECHNIQUES;
-
-    allTechniques.forEach((tech) => {
-      expect(tech.animationSpeed).toBeGreaterThanOrEqual(0.5);
-      expect(tech.animationSpeed).toBeLessThanOrEqual(2.0);
-    });
-  });
-
-  it("should show animation configuration statistics", () => {
-    const allTechniques = ALL_TECHNIQUES;
-    const animationSpeeds = allTechniques
-      .map((t) => t.animationSpeed)
-      .filter((s): s is number => s !== undefined);
-
-    const minSpeed = Math.min(...animationSpeeds);
-    const maxSpeed = Math.max(...animationSpeeds);
-    const avgSpeed =
-      animationSpeeds.reduce((sum, s) => sum + s, 0) / animationSpeeds.length;
-
-    if (VERBOSE_LOGGING) {
-      console.log("\n=== ANIMATION SPEED STATISTICS ===");
-      console.log("Min Speed: " + minSpeed.toFixed(2) + "x");
-      console.log("Max Speed: " + maxSpeed.toFixed(2) + "x");
-      console.log("Avg Speed: " + avgSpeed.toFixed(2) + "x");
-      console.log("Total Techniques: " + allTechniques.length);
-    }
-
-    expect(animationSpeeds.length).toBe(allTechniques.length);
-  });
-});
-
-describe("Integration: KoreanTechniquesSystem", () => {
-  it("should retrieve techniques via KoreanTechniquesSystem", () => {
-    ALL_STANCE_TECHNIQUES.forEach(({ stance, techniques }) => {
-      const systemTechniques =
-        KoreanTechniquesSystem.getAvailableTechniques(stance);
-      expect(systemTechniques.length).toBe(techniques.length);
-    });
   });
 
   it("should have all required fields for game mechanics", () => {
@@ -709,9 +642,6 @@ describe("Integration: KoreanTechniquesSystem", () => {
       expect(tech.range).toBeTruthy();
 
       expect(tech.animationType).toBeTruthy();
-      expect(tech.animationSpeed).toBeDefined();
-
-      expect(Array.isArray(tech.effects)).toBe(true);
     });
   });
 });
