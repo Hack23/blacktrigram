@@ -84,8 +84,12 @@ vi.mock("../../../utils/deviceDetection", () => ({
 // The costume geometry is tested with real Three.js in fighterCostume.test.ts.
 vi.mock("../../shared/three/models/fighterCostume", () => ({
   createFighterCostume: () => null,
+  disposeFighterCostume: vi.fn(),
   getBootSupportHeight: vi.fn(),
   updateFighterCostume: vi.fn(),
+}));
+vi.mock("../../shared/three/models/useFighterAppearance", () => ({
+  useFighterAppearance: vi.fn(),
 }));
 
 // Mock Three.js

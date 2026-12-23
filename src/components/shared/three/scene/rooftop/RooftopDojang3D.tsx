@@ -11,6 +11,7 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useStreamedTexture } from "../../../../../hooks/useStreamedTexture";
 import type { TrigramStance } from "../../../../../types/common";
 import KoreanSignage3D from "../KoreanSignage3D";
 import type { ArenaQuality } from "./arenaQuality";
@@ -23,7 +24,6 @@ import {
 import { createRooftopLayout, type ArenaDiscipline, type Vec3 } from "./rooftopLayout";
 import { SkyTraffic3D } from "./SkyTraffic3D";
 import { TrigramFloor3D } from "./TrigramFloor3D";
-import { useStreamedTexture } from "./useStreamedTexture";
 import { createWetFloorMaterial } from "./wetFloorMaterial";
 
 const TEXTURES = {
@@ -99,12 +99,11 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
 
   const { deck, bulkhead, gateRoof } = layout;
   const skylineTexture = useStreamedTexture(TEXTURES.skyline);
-  const wallTexture = useStreamedTexture(TEXTURES.wall, bulkhead.size[0] / bulkhead.size[1]);
-  const floorTexture = useStreamedTexture(
-    TEXTURES.floor,
-    deck.width / FLOOR_TILE_METERS,
-    deck.depth / FLOOR_TILE_METERS,
-  );
+  const wallTexture = useStreamedTexture(TEXTURES.wall, { repeatX: bulkhead.size[0] / bulkhead.size[1] });
+  const floorTexture = useStreamedTexture(TEXTURES.floor, {
+    repeatX: deck.width / FLOOR_TILE_METERS,
+    repeatY: deck.depth / FLOOR_TILE_METERS,
+  });
   useLayoutEffect(() => {
     floor.setTextures(floorTexture, skylineTexture);
   }, [floor, floorTexture, skylineTexture]);

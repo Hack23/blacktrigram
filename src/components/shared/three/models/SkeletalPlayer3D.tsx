@@ -37,7 +37,8 @@ import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
 import BoneRenderer from "../anatomy/BoneRenderer";
 import PlayerStateIndicators from "../effects/PlayerStateIndicators";
 import { FighterContactShadow } from "./FighterContactShadow";
-import { createFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
+import { createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
+import { useFighterAppearance } from "./useFighterAppearance";
 
 const TURN_DAMPING = 12;
 const MAX_BOOT_CORRECTION_METERS = 0.24;
@@ -153,6 +154,7 @@ export const SkeletalPlayer3D: React.FC<
   onBodyFacingUpdate,
   laterality, // Stance laterality (left/right foot forward)
   moveDirection,
+  injuries,
 }) => {
   const effectiveLaterality = laterality ?? "right";
   const physicalAttributes = useMemo(
@@ -182,10 +184,9 @@ export const SkeletalPlayer3D: React.FC<
   const costumeMount = useRef<THREE.Group>(null);
 
   useEffect(() => () => {
-    costume?.geometry.dispose();
-    costume?.material.dispose();
-    costume?.skeleton.dispose();
+    if (costume) disposeFighterCostume(costume);
   }, [costume]);
+  useFighterAppearance(costume, archetype, isMobile, injuries);
 
   const { updateRigAnimation, diagonalRotationY } = useSkeletalAnimation({
     currentAnimation,

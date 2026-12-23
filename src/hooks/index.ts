@@ -28,3 +28,4 @@ export * from "./useThrottle";
 export * from "./useTouchControls";
 export * from "./useWebGLContextLossHandler";
 export * from "./useWindowSize";
+export * from "./useStreamedTexture";

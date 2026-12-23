@@ -7,7 +7,7 @@ import { ALL_TRIGRAM_IDLE_ANIMATIONS } from "../../../../../systems/animation/ca
 import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { BoneName } from "../../../../../types/skeletal";
-import { createFighterCostume, getBootSupportHeight, updateFighterCostume } from "../fighterCostume";
+import { createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "../fighterCostume";
 import { FighterMeshGeometry } from "../fighterMeshGeometry";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
@@ -25,7 +25,7 @@ function createCostume(archetype: PlayerArchetype, mobile = false) {
   const mesh = createFighterCostume(rig, archetype, mobile);
   return {
     rig, mesh,
-    dispose: () => { mesh.geometry.dispose(); mesh.material.dispose(); mesh.skeleton.dispose(); },
+    dispose: () => disposeFighterCostume(mesh),
   };
 }
 

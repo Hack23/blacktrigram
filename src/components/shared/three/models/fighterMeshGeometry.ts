@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { SkeletalRig } from "../../../../types/skeletal";
+import { fighterAtlasU, FIGHTER_TILE_METERS, type FighterWeave } from "./fighterAtlas";
 
 type Pair = readonly [first: number, second: number];
 
@@ -14,6 +15,30 @@ export interface CostumeRing {
   readonly color?: number;
   readonly joints?: readonly [string, string];
 }
+
+/** One height of an open garment (hood, collar) that wraps around the back. */
+export interface ShellRow {
+  readonly center: THREE.Vector3;
+  readonly radius: Pair;
+  /** Half-angle in radians of the gap at the front; 0 closes the garment. */
+  readonly opening: number;
+  readonly blend?: number;
+  readonly shade?: number;
+}
+
+export interface GridOptions {
+  readonly joints: readonly [string, string];
+  readonly rows: number;
+  readonly columns: number;
+  /** Writes the bind-space vertex. Rows run downward, columns to the fighter's left. */
+  readonly point: (row: number, column: number, target: THREE.Vector3) => void;
+  readonly uv: (row: number, column: number) => Pair;
+  readonly blend: (row: number) => number;
+  readonly color: (row: number, column: number, target: THREE.Color) => void;
+}
+
+/** Cloth thickness of open garments. */
+const SHELL_THICKNESS = 0.012;
 
 /**
  * Collects indexed costume surfaces in bind space. Each ring can blend between
@@ -39,6 +64,11 @@ export class FighterMeshGeometry {
     return new THREE.Vector3(origin.x + x, origin.y + y, origin.z + z);
   }
 
+  /** Moves each part along the fabric, so neighbors do not share a crease. */
+  private fabricOffset(): number {
+    return (this.surfaces.length * 0.37) % 1;
+  }
+
   private index(name: string): number {
     const index = this.bones.get(name);
     if (index === undefined) throw new Error(`Missing fighter skin joint: ${name}`);
@@ -50,11 +80,12 @@ export class FighterMeshGeometry {
     readonly rings: readonly CostumeRing[];
     readonly axis: "x" | "y";
     readonly color: number;
+    readonly weave?: FighterWeave;
     /** Exponents below one flatten the faces of tailored panels and soles. */
     readonly profile?: number;
     readonly capped?: boolean;
   }): void {
-    const { joints, rings, axis, color } = options;
+    const { joints, rings, axis, color, weave = "cloth" } = options;
     this.axisU.set(axis === "y" ? 1 : 0, axis === "x" ? 1 : 0, 0);
     const first = rings[0];
     const last = rings[rings.length - 1];
@@ -68,12 +99,20 @@ export class FighterMeshGeometry {
     const skinIndices: number[] = [];
     const weights: number[] = [];
     const colors: number[] = [];
+    const uvs: number[] = [];
+    // An even number of mirrored folds closes the fabric without a seam column.
+    const folds = Math.max(...rings.map(({ radius }) => radius[0] + radius[1])) > 0.23 ? 4 : 2;
+    let along = this.fabricOffset();
     const profile = options.profile ?? 1;
     const contour = (value: number) => Math.sign(value) * Math.abs(value) ** profile;
     rings.forEach(({ center, radius, blend, shade = 1, color: tint = color, joints: pair = joints }, row) => {
       const firstIndex = this.index(pair[0]);
       const secondIndex = this.index(pair[1]);
       this.color.setHex(tint).multiplyScalar(shade);
+      if (row > 0) {
+        const previous = rings[row - 1];
+        along += Math.hypot(center.distanceTo(previous.center), radius[0] - previous.radius[0]) / FIGHTER_TILE_METERS;
+      }
       for (let column = 0; column < this.sides; column++) {
         const angle = (column / this.sides) * Math.PI * 2;
         const u = contour(Math.cos(angle)) * radius[0];
@@ -82,6 +121,7 @@ export class FighterMeshGeometry {
         skinIndices.push(firstIndex, secondIndex, 0, 0);
         weights.push(1 - blend, blend, 0, 0);
         colors.push(this.color.r, this.color.g, this.color.b);
+        uvs.push(fighterAtlasU(weave, (column / this.sides) * folds), along);
         if (row === 0) continue;
         const a = (row - 1) * this.sides + column;
         const b = (row - 1) * this.sides + (column + 1) % this.sides;
@@ -98,6 +138,7 @@ export class FighterMeshGeometry {
       };
       copyEnds(positions, 3);
       copyEnds(colors, 3);
+      copyEnds(uvs, 2);
       copyEnds(skinIndices, 4);
       copyEnds(weights, 4);
       for (let i = 1; i < this.sides - 1; i++) {
@@ -109,7 +150,83 @@ export class FighterMeshGeometry {
     geometry.setIndex(indices);
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.computeVertexNormals();
-    this.addSurface(geometry, colors, skinIndices, weights);
+    this.addSurface(geometry, colors, uvs, skinIndices, weights);
+  }
+
+  /** Free-form surface that closes on itself: the last column repeats the first. */
+  grid({ joints, rows, columns, point, uv, blend, color }: GridOptions): void {
+    const target = new THREE.Vector3();
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const skinIndices: number[] = [];
+    const weights: number[] = [];
+    const colors: number[] = [];
+    const uvs: number[] = [];
+    const pair = [this.index(joints[0]), this.index(joints[1])] as const;
+    for (let row = 0; row < rows; row++) {
+      const share = blend(row);
+      for (let column = 0; column < columns; column++) {
+        point(row, column, target);
+        color(row, column, this.color);
+        positions.push(target.x, target.y, target.z);
+        colors.push(this.color.r, this.color.g, this.color.b);
+        uvs.push(...uv(row, column));
+        skinIndices.push(...pair, 0, 0);
+        weights.push(1 - share, share, 0, 0);
+        if (row === 0 || column === 0) continue;
+        const d = row * columns + column;
+        const b = d - columns;
+        indices.push(b - 1, d - 1, b, b, d - 1, d);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(indices);
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.computeVertexNormals();
+    // Smooth over the seam between the first and the repeated last column.
+    const normals = geometry.getAttribute("normal");
+    const other = new THREE.Vector3();
+    for (let row = 0; row < rows; row++) {
+      const first = row * columns;
+      const last = first + columns - 1;
+      target.fromBufferAttribute(normals, first).add(other.fromBufferAttribute(normals, last)).normalize();
+      normals.setXYZ(first, target.x, target.y, target.z);
+      normals.setXYZ(last, target.x, target.y, target.z);
+    }
+    this.addSurface(geometry, colors, uvs, skinIndices, weights);
+  }
+
+  /** Open garment with a lining: the outer surface wraps back around the inside. */
+  shell({ joints, rows, color, weave = "cloth" }: {
+    readonly joints: readonly [string, string];
+    readonly rows: readonly ShellRow[];
+    readonly color: number;
+    readonly weave?: FighterWeave;
+  }): void {
+    const half = this.sides;
+    const columns = half * 2 + 1;
+    const offset = this.fabricOffset();
+    const top = rows[0].center.y;
+    const isOutside = (column: number) => column < half || column === columns - 1;
+    this.grid({
+      joints, columns, rows: rows.length,
+      blend: (row) => rows[row].blend ?? 0,
+      point: (row, column, target) => {
+        const { center, radius, opening } = rows[row];
+        const isOuter = isOutside(column);
+        const step = column === columns - 1 ? 0 : isOuter ? column : columns - 2 - column;
+        const angle = opening + (step / (half - 1)) * (Math.PI - opening) * 2;
+        const inset = isOuter ? 0 : SHELL_THICKNESS;
+        target.set(center.x + Math.sin(angle) * (radius[0] - inset), center.y, center.z + Math.cos(angle) * (radius[1] - inset));
+      },
+      uv: (row, column) => [
+        fighterAtlasU(weave, (column / (columns - 1)) * 4),
+        offset + (top - rows[row].center.y) / FIGHTER_TILE_METERS,
+      ],
+      color: (row, column, target) => {
+        target.setHex(color).multiplyScalar((rows[row].shade ?? 1) * (isOutside(column) ? 1 : 0.35));
+      },
+    });
   }
 
   detail(options: {
@@ -118,9 +235,10 @@ export class FighterMeshGeometry {
     readonly at: THREE.Vector3;
     readonly size: readonly [number, number, number];
     readonly color: number;
+    readonly weave?: FighterWeave;
     readonly roll?: number;
   }): void {
-    const { joint, geometry, at, size, color, roll = 0 } = options;
+    const { joint, geometry, at, size, color, weave = "leather", roll = 0 } = options;
     const surface = geometry.clone();
     surface.scale(...size);
     if (roll !== 0) {
@@ -128,7 +246,11 @@ export class FighterMeshGeometry {
       surface.applyQuaternion(this.transform);
     }
     surface.translate(at.x, at.y, at.z);
-    surface.deleteAttribute("uv");
+    const source = geometry.getAttribute("uv");
+    const offset = this.fabricOffset();
+    const uvs: number[] = [];
+    // Small parts show a small piece of the fabric instead of a squeezed copy.
+    const across = 2 * Math.min(1, (size[0] * 16) / FIGHTER_TILE_METERS);
     const index = this.index(joint);
     const colors: number[] = [];
     const skinIndices: number[] = [];
@@ -138,16 +260,22 @@ export class FighterMeshGeometry {
       colors.push(this.color.r, this.color.g, this.color.b);
       skinIndices.push(index, 0, 0, 0);
       weights.push(1, 0, 0, 0);
+      uvs.push(
+        fighterAtlasU(weave, source.getX(i) * across),
+        offset + (source.getY(i) * 2 * size[1]) / FIGHTER_TILE_METERS,
+      );
     }
-    this.addSurface(surface, colors, skinIndices, weights);
+    this.addSurface(surface, colors, uvs, skinIndices, weights);
   }
 
   private addSurface(
     geometry: THREE.BufferGeometry,
     colors: number[],
+    uvs: number[],
     skinIndices: number[],
     weights: number[],
   ): void {
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skinIndices, 4));
     geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights, 4));

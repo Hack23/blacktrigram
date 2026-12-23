@@ -2155,6 +2155,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             playbackKey={player1PlaybackKey}
             laterality={combatState.playerLaterality[0]}
             moveDirection={player1Footwork.moveDirection}
+            injuries={player1Injuries}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
@@ -2180,6 +2181,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             playbackKey={player2PlaybackKey}
             laterality={combatState.playerLaterality[1]}
             moveDirection={player2Footwork.moveDirection}
+            injuries={player2Injuries}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
@@ -2263,7 +2265,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             showFractures={true}
           />
 
-          {/* Player 2 Injuries */}
+          {/* Player 2 fractures */}
           <TraumaOverlay3D
             playerId="enemy"
             health={validPlayers[1].health}

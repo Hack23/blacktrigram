@@ -1,16 +1,9 @@
 /**
- * TraumaOverlay3D - Bruising and injury visualization system
+ * TraumaOverlay3D - Bone fracture markers and warning
  *
- * Renders progressive bruising, cuts, and bone fracture indicators on 3D character models
- * using shader-based texture overlays with color blending. Bruises darken with repeated
- * hits to the same body region and persist across combat rounds.
- *
- * Features:
- * - Progressive bruising (purple/black gradients)
- * - Cut/laceration marks for sharp strikes
- * - Bone fracture indicators at <30% health
- * - Injury persistence across rounds
- * - Korean-themed injury visualization
+ * Bruises and cuts are painted onto the fighter itself (`fighterInjuries`), so
+ * they follow the pose. Only fractures, which are not visible on the outside,
+ * get a marker here, at less than 30% health.
  *
  * @module components/combat/TraumaOverlay3D
  * @category Combat Effects
@@ -36,7 +29,7 @@ export interface TraumaOverlay3DProps {
   readonly injuries: readonly Injury[];
   /** Character position in world space */
   readonly characterPosition: [number, number, number];
-  /** Whether character is mobile (simplified visualization) */
+  /** Smaller warning text */
   readonly isMobile?: boolean;
   /** Whether to show fracture indicators */
   readonly showFractures?: boolean;
@@ -45,139 +38,27 @@ export interface TraumaOverlay3DProps {
 export { InjuryType };
 export type { Injury };
 
-/**
- * Color constants for injury visualization
- */
-const INJURY_COLORS = {
-  BRUISE_FRESH: 0x8B0000,      // Dark red (fresh bruise)
-  BRUISE_OLD: 0x4B0082,        // Indigo (aging bruise)
-  BRUISE_SEVERE: 0x000000,     // Black (severe bruising)
-  CUT_COLOR: 0xFF0000,         // Bright red (cut)
-  FRACTURE_INDICATOR: KOREAN_COLORS.ACCENT_GOLD, // Gold (bone fracture)
-} as const;
+const FRACTURE_COLOR = KOREAN_COLORS.ACCENT_GOLD;
 
-/**
- * Get bruise color based on severity and hit count
- */
-const getBruiseColor = (severity: number, hitCount: number): number => {
-  if (hitCount >= 3 || severity > 0.8) {
-    return INJURY_COLORS.BRUISE_SEVERE; // Black for severe/repeated trauma
-  } else if (hitCount >= 2 || severity > 0.5) {
-    return INJURY_COLORS.BRUISE_OLD; // Indigo for moderate bruising
-  } else {
-    return INJURY_COLORS.BRUISE_FRESH; // Dark red for fresh bruise
-  }
-};
-
-/**
- * Get injury size based on severity
- */
-const getInjurySize = (severity: number): number => {
-  return 0.1 + severity * 0.3; // 0.1 to 0.4 units
-};
-
-/**
- * InjuryMarker - Individual injury visualization
- */
-const InjuryMarker: React.FC<{
+/** Gold ring and cross at the broken bone. */
+const FractureMarker: React.FC<{
   injury: Injury;
   characterPosition: [number, number, number];
-  isMobile: boolean;
-}> = ({ injury, characterPosition, isMobile }) => {
-  const worldPosition: [number, number, number] = useMemo(() => {
-    return [
-      characterPosition[0] + injury.position[0],
-      characterPosition[1] + injury.position[1],
-      characterPosition[2] + injury.position[2],
-    ];
-  }, [characterPosition, injury.position]);
-
-  const size = useMemo(() => getInjurySize(injury.severity), [injury.severity]);
-
-  switch (injury.type) {
-    case InjuryType.BRUISE: {
-      const color = getBruiseColor(injury.severity, injury.hitCount);
-      const opacity = Math.min(0.8, 0.3 + injury.severity * 0.5);
-
-      return (
-        <mesh position={worldPosition} data-testid={`injury-${injury.id}`}>
-          <sphereGeometry args={[size, isMobile ? 8 : 16, isMobile ? 8 : 16]} />
-          <meshBasicMaterial
-            color={color}
-            transparent
-            opacity={opacity}
-            depthTest={true}
-          />
-        </mesh>
-      );
-    }
-
-    case InjuryType.CUT:
-    case InjuryType.LACERATION: {
-      const cutLength = injury.type === InjuryType.LACERATION ? size * 3 : size * 2;
-      return (
-        <group position={worldPosition} data-testid={`injury-${injury.id}`}>
-          {/* Cut mark - thin red line */}
-          <mesh>
-            <boxGeometry args={[cutLength, 0.02, 0.02]} />
-            <meshBasicMaterial
-              color={INJURY_COLORS.CUT_COLOR}
-              transparent
-              opacity={0.9}
-            />
-          </mesh>
-          {/* Blood trail for lacerations */}
-          {injury.type === InjuryType.LACERATION && (
-            <mesh position={[0, -size * 0.5, 0]}>
-              <boxGeometry args={[0.02, size, 0.02]} />
-              <meshBasicMaterial
-                color={KOREAN_COLORS.BLOODLOSS_INDICATOR}
-                transparent
-                opacity={0.7}
-              />
-            </mesh>
-          )}
-        </group>
-      );
-    }
-
-    case InjuryType.FRACTURE: {
-      return (
-        <group position={worldPosition} data-testid={`injury-${injury.id}`}>
-          {/* Fracture indicator - pulsing gold ring */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[size * 0.8, size, 16]} />
-            <meshBasicMaterial
-              color={INJURY_COLORS.FRACTURE_INDICATOR}
-              transparent
-              opacity={0.6}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          {/* Cross indicator */}
-          <mesh>
-            <boxGeometry args={[size * 2, 0.02, 0.02]} />
-            <meshBasicMaterial
-              color={INJURY_COLORS.FRACTURE_INDICATOR}
-              transparent
-              opacity={0.8}
-            />
-          </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <boxGeometry args={[size * 2, 0.02, 0.02]} />
-            <meshBasicMaterial
-              color={INJURY_COLORS.FRACTURE_INDICATOR}
-              transparent
-              opacity={0.8}
-            />
-          </mesh>
-        </group>
-      );
-    }
-
-    default:
-      return null;
-  }
+}> = ({ injury, characterPosition }) => {
+  const position = injury.position.map((value, axis) => value + characterPosition[axis]) as [number, number, number];
+  const size = 0.1 + injury.severity * 0.3;
+  const bar = <boxGeometry args={[size * 2, 0.02, 0.02]} />;
+  const gold = <meshBasicMaterial color={FRACTURE_COLOR} transparent opacity={0.8} />;
+  return (
+    <group position={position} data-testid={`injury-${injury.id}`}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[size * 0.8, size, 16]} />
+        <meshBasicMaterial color={FRACTURE_COLOR} transparent opacity={0.6} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh>{bar}{gold}</mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]}>{bar}{gold}</mesh>
+    </group>
+  );
 };
 
 /**
@@ -201,11 +82,11 @@ const FractureWarning: React.FC<{
       <div
         style={{
           padding: isMobile ? "8px 12px" : "10px 16px",
-          backgroundColor: hexToRgbaString(INJURY_COLORS.FRACTURE_INDICATOR, warningOpacity * 0.3),
-          border: `2px solid ${hexToRgbaString(INJURY_COLORS.FRACTURE_INDICATOR, 1)}`,
+          backgroundColor: hexToRgbaString(FRACTURE_COLOR, warningOpacity * 0.3),
+          border: `2px solid ${hexToRgbaString(FRACTURE_COLOR, 1)}`,
           borderRadius: "6px",
           fontSize: isMobile ? "12px" : "14px",
-          color: hexToRgbaString(INJURY_COLORS.FRACTURE_INDICATOR, 1),
+          color: hexToRgbaString(FRACTURE_COLOR, 1),
           fontWeight: "bold",
           textShadow: "0 0 4px rgba(0,0,0,0.8)",
           animation: "fracturePulse 1s ease-in-out infinite",
@@ -229,55 +110,7 @@ const FractureWarning: React.FC<{
   );
 };
 
-/**
- * TraumaOverlay3D Component
- *
- * Visualizes progressive combat trauma including bruising, cuts, and bone damage
- * on 3D character models. Injuries persist across rounds and darken with repeated
- * hits to the same body region.
- *
- * @example
- * ```tsx
- * const [injuries, setInjuries] = useState<Injury[]>([]);
- *
- * // On hit event
- * const handleHit = (region: BodyRegion, position: [number, number, number], type: InjuryType) => {
- *   const existingInjury = injuries.find(i => 
- *     i.region === region && 
- *     distance(i.position, position) < 0.2
- *   );
- *
- *   if (existingInjury) {
- *     // Progressive bruising - increase hit count
- *     setInjuries(prev => prev.map(i => 
- *       i.id === existingInjury.id 
- *         ? { ...i, hitCount: i.hitCount + 1, severity: Math.min(1.0, i.severity + 0.2) }
- *         : i
- *     ));
- *   } else {
- *     // New injury
- *     setInjuries([...injuries, {
- *       id: generateId(),
- *       region,
- *       type,
- *       position,
- *       severity: 0.5,
- *       hitCount: 1,
- *       timestamp: Date.now(),
- *     }]);
- *   }
- * };
- *
- * <TraumaOverlay3D
- *   playerId={playerId}
- *   health={playerHealth}
- *   injuries={injuries}
- *   characterPosition={characterPosition}
- *   isMobile={isMobile}
- *   showFractures={true}
- * />
- * ```
- */
+/** Shows the fractures of one fighter once health is critical. */
 export const TraumaOverlay3D: React.FC<TraumaOverlay3DProps> = ({
   playerId,
   health,
@@ -286,53 +119,20 @@ export const TraumaOverlay3D: React.FC<TraumaOverlay3DProps> = ({
   isMobile = false,
   showFractures = true,
 }) => {
-  const playerInjuries = useMemo(() => {
-    if (playerId === null || playerId === undefined) {
-      return injuries;
-    }
-
-    return injuries.filter((injury) => {
-      if (injury.playerId === null || injury.playerId === undefined) {
-        return true;
-      }
-      return injury.playerId === playerId;
-    });
-  }, [injuries, playerId]);
-
-  const { fractures, otherInjuries } = useMemo(() => {
-    const frac = playerInjuries.filter((i) => i.type === InjuryType.FRACTURE);
-    const other = playerInjuries.filter((i) => i.type !== InjuryType.FRACTURE);
-    return { fractures: frac, otherInjuries: other };
-  }, [playerInjuries]);
+  const fractures = useMemo(
+    () => injuries.filter((injury) =>
+      injury.type === InjuryType.FRACTURE &&
+      (injury.playerId === undefined || injury.playerId === playerId)),
+    [injuries, playerId],
+  );
+  const isCritical = showFractures && health < 30 && fractures.length > 0;
 
   return (
     <group data-testid={`trauma-overlay-${playerId}`}>
-      {/* Render non-fracture injuries */}
-      {otherInjuries.map((injury) => (
-        <InjuryMarker
-          key={injury.id}
-          injury={injury}
-          characterPosition={characterPosition}
-          isMobile={isMobile}
-        />
+      {isCritical && fractures.map((injury) => (
+        <FractureMarker key={injury.id} injury={injury} characterPosition={characterPosition} />
       ))}
-
-      {/* Render fractures if enabled and health is critical */}
-      {showFractures &&
-        health < 30 &&
-        fractures.map((injury) => (
-          <InjuryMarker
-            key={injury.id}
-            injury={injury}
-            characterPosition={characterPosition}
-            isMobile={isMobile}
-          />
-        ))}
-
-      {/* Fracture warning overlay */}
-      {showFractures && health < 30 && fractures.length > 0 && (
-        <FractureWarning health={health} isMobile={isMobile} />
-      )}
+      {isCritical && <FractureWarning health={health} isMobile={isMobile} />}
     </group>
   );
 };

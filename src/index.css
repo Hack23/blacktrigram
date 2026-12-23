@@ -152,11 +152,8 @@ canvas {
   max-height: 100vh;
   border: none;
   background: #000000;
-  /* Vendor prefixes first, standard property last */
-  image-rendering: -moz-crisp-edges;
-  image-rendering: -webkit-crisp-edges;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  /* Smooth scaling: the 3D view renders below device resolution on dense screens */
+  image-rendering: auto;
   cursor: pointer;
   outline: none;
   z-index: 1;

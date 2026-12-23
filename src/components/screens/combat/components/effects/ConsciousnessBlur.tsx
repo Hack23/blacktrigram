@@ -1,7 +1,7 @@
 /**
  * ConsciousnessBlur Component - Visual effect for consciousness impairment
  *
- * Applies a blur effect to the screen that intensifies as consciousness decreases.
+ * Blurs the edge of the view more and more as consciousness decreases.
  * Uses CSS backdrop-filter for performance-efficient blur rendering.
  *
  * NOTE: This component is rendered OUTSIDE the Canvas as part of the HTML overlay.
@@ -38,6 +38,9 @@ export interface ConsciousnessBlurProps {
    */
   readonly intensityScale?: number;
 }
+
+const TUNNEL_MASK =
+  "radial-gradient(ellipse 60% 70% at 50% 50%, transparent 45%, black 100%)";
 
 /**
  * ConsciousnessBlur - Screen blur effect based on consciousness level
@@ -90,7 +93,10 @@ export const ConsciousnessBlur: React.FC<ConsciousnessBlurProps> = ({
       backgroundColor: `rgba(0, 0, 0, ${opacity})`,
       transition:
         "backdrop-filter 0.5s ease-out, background-color 0.5s ease-out",
-      zIndex: 60, // Above game content but below HUD
+      // Tunnel vision: the fight in the middle stays readable.
+      maskImage: TUNNEL_MASK,
+      WebkitMaskImage: TUNNEL_MASK,
+      zIndex: -1, // Behind its HUD siblings, still above the 3D canvas
     };
   }, [consciousness, isMobile, intensityScale]);
 
