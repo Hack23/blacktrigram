@@ -58,6 +58,7 @@ describe("useAICombat", () => {
 
   afterEach(() => {
     vi.clearAllTimers();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -911,6 +912,35 @@ describe("useAICombat", () => {
   });
 
   describe("AI Attack Execution", () => {
+    it("retries a rejected strike without consuming its technique or consecutive-attack state", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0.25);
+      const player = createPlayerFromArchetype(PlayerArchetype.MUSA, 1, { x: 1, y: 0 });
+      const opponent = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 0, { x: 0, y: 0 });
+      const execute = vi.fn<(...args: unknown[]) => boolean>()
+        .mockReturnValueOnce(false).mockReturnValueOnce(false).mockReturnValue(true);
+      const { result } = renderHook(() => useAICombat({
+        player, opponent, personality: AI_PERSONALITIES.AGGRESSIVE_STRIKER,
+        adaptiveDifficulty: mockAdaptiveDifficulty, isPaused: false, roundStarted: true, roundEnded: false,
+        arenaBounds: { x: 0, y: 0, width: 800, height: 600, worldWidthMeters: 8, worldDepthMeters: 6 },
+        onExecuteAction: execute,
+      }));
+      vi.spyOn(result.current.decisionTree, "makeDecision").mockReturnValue({
+        action: AIActionType.ATTACK, priority: 10, reason: "test",
+      });
+      act(() => { vi.advanceTimersByTime(50); });
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(result.current.aiState.consecutiveAttacks).toBe(0);
+      expect(result.current.aiState.recentTechniques).toEqual([]);
+      act(() => { vi.advanceTimersByTime(100); });
+      expect(execute).toHaveBeenCalledTimes(2);
+      expect(result.current.aiState.consecutiveAttacks).toBe(0);
+      act(() => { vi.advanceTimersByTime(100); });
+      expect(execute).toHaveBeenCalledTimes(3);
+      expect(result.current.aiState.consecutiveAttacks).toBe(1);
+      expect(result.current.aiState.recentTechniques).toHaveLength(1);
+      expect(execute.mock.calls[0][2]).toEqual(execute.mock.calls[2][2]);
+    });
+
     it("should execute attack when decision tree chooses ATTACK", async () => {
       const player = createMockPlayer();
       const opponent = createMockPlayer({ position: { x: 450, y: 300 } }); // Close distance
@@ -1345,25 +1375,19 @@ function renderAiBattle(
         });
         switch (action) {
           case "attack":
-            combatHookActions.handleAIAttack(tech, vitalPoint);
-            break;
+          case "counter":
+            return combatHookActions.handleAIAttack(tech, vitalPoint);
           case "technique":
           case "combo":
-            combatHookActions.handleAITechnique(tech, vitalPoint);
-            break;
+            return combatHookActions.handleAITechnique(tech, vitalPoint);
           case "approach":
           case "retreat":
           case "circle":
-            if (targetPos) combatHookActions.moveAIPlayer(targetPos);
-            break;
+            return targetPos ? combatHookActions.moveAIPlayer(targetPos) : false;
           case "defend":
-            combatHookActions.handleAIDefend();
-            break;
-          case "counter":
-            combatHookActions.handleAIAttack(tech, vitalPoint);
-            break;
+            return combatHookActions.handleAIDefend();
           default:
-            break;
+            return true;
         }
       },
       onStanceChange: (stance) => onPlayerUpdate(1, { currentStance: stance }),

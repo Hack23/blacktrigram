@@ -16,6 +16,7 @@ import {
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -768,6 +769,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const [player2TechniqueId, setPlayer2TechniqueId] = useState<
     string | undefined
   >(undefined);
+  const [player2AttackType, setPlayer2AttackType] = useState<AnimationType | undefined>(undefined);
   const [player1PlaybackKey, setPlayer1PlaybackKey] = useState<number>(0);
   const [player2PlaybackKey, setPlayer2PlaybackKey] = useState<number>(0);
 
@@ -839,6 +841,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const clearPlayer2AttackAnimation = useRef<() => void>(() => {
     setPlayer2AttackAnimation(undefined);
     setPlayer2TechniqueId(undefined);
+    setPlayer2AttackType(undefined);
   });
 
   const preparePlayer1AttackTiming = useCallback((animationName: string) => {
@@ -973,7 +976,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     player1BasePosition: player1Position3D,
     player1AnimationDuration: player1AttackDuration,
     player2Attacking: player2Animation.currentState === AnimationState.ATTACK,
-    player2AnimationType: getTechniqueAnimationType(player2TechniqueId),
+    player2AnimationType: player2AttackType ?? getTechniqueAnimationType(player2TechniqueId),
     player2Stance: validPlayers[1].currentStance,
     player2BasePosition: player2Position3D,
     player2AnimationDuration: player2AttackDuration,
@@ -1120,24 +1123,31 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     };
   }, [adaptiveDifficulty]);
 
+  const aiArchetype = validPlayers[1].archetype;
   const aiPersonality = useMemo(
-    () => getPersonalityByArchetype(validPlayers[1].archetype),
-    [validPlayers],
+    () => getPersonalityByArchetype(aiArchetype),
+    [aiArchetype],
   );
 
   const handleAIStanceChange = useCallback(
-    (stance: TrigramStance) => {
-      const currentStance = validPlayers[1].currentStance;
-
-      player2Animation.transitionToStanceChange(currentStance, stance);
+    (stance: TrigramStance): boolean => {
+      const aiPlayer = validPlayers[1];
+      if (isPaused || !combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
+          aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
+          aiPlayer.combatState === CombatState.GRAPPLED) return false;
+      const currentStance = aiPlayer.currentStance;
+      if (currentStance === stance) return true;
+      if (!player2Animation.transitionToStanceChange(currentStance, stance)) return false;
 
       onPlayerUpdate(1, { currentStance: stance });
       addCombatMessage(
         `AI 자세 변경: ${stance}`,
         `AI Stance Change: ${stance}`,
       );
+      return true;
     },
-    [validPlayers, player2Animation, onPlayerUpdate, addCombatMessage],
+    [validPlayers, player2Animation, onPlayerUpdate, addCombatMessage,
+      isPaused, combatState.roundStarted, combatState.roundEnded],
   );
 
   const handleEffectComplete = useCallback(
@@ -1718,7 +1728,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         targetPos?: Position,
         selectedTechnique?: KoreanTechnique,
         targetVitalPoint?: string,
-      ) => void)
+      ) => boolean)
     | undefined
   >(undefined);
 
@@ -1737,7 +1747,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         targetPos,
         selectedTechnique,
         targetVitalPoint,
-      ),
+      ) ?? false,
     onStanceChange: handleAIStanceChange,
     onLateralityChange: () => switchSide(1), // AI player (index 1)
     playerLaterality: combatState.playerLaterality[1], // AI's own laterality
@@ -1793,66 +1803,61 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       targetPos?: Position,
       selectedTechnique?: KoreanTechnique,
       targetVitalPoint?: string,
-    ) => {
+    ): boolean => {
+      const aiPlayer = validPlayers[1];
+      if (isPaused || !combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
+          aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
+          aiPlayer.combatState === CombatState.GRAPPLED) return false;
       const strikes = ["attack", "counter", "technique", "combo"].includes(action);
       if (strikes && !player2Animation.canTransitionTo(AnimationState.ATTACK)) {
-        return;
+        return false;
       }
       switch (action) {
         case "attack":
         case "counter": {
-          // handleAIAttack uses technique.animationType ?? JAB (JAB peakTime when undefined).
-          const visual = getCombatAttackVisual(
-            selectedTechnique?.id,
-            selectedTechnique?.animationType ?? AnimationType.JAB,
-          );
+          if (!handleAIAttack(selectedTechnique, targetVitalPoint)) return false;
+          const animationType = selectedTechnique?.animationType ?? AnimationType.JAB;
+          const visual = getCombatAttackVisual(selectedTechnique?.id, animationType);
           setPlayer2AttackAnimation(visual.animationName);
           setPlayer2TechniqueId(selectedTechnique?.id);
+          setPlayer2AttackType(animationType);
           setPlayer2AttackDuration(visual.duration);
           setPlayer2PlaybackKey((k) => k + 1);
           player2Animation.transitionToAttack(visual.duration);
-          handleAIAttack(selectedTechnique, targetVitalPoint);
           if (action === "counter") {
             addCombatMessage("AI 반격!", "AI Counter!");
           }
-          break;
+          return true;
         }
         case "defend":
-          player2Animation.transitionTo(AnimationState.DEFEND);
-          handleAIDefend();
-          break;
+          if (!player2Animation.transitionTo(AnimationState.DEFEND)) return false;
+          return handleAIDefend();
         case "technique":
         case "combo": {
           // Mirror handleAITechnique timing: special technique peaks at its own
           // animationType (SPINNING_HOOK peakTime when undefined); when AI lacks
           // the special's ki/stamina it delegates to handleAIAttack(undefined) (JAB).
-          const aiPlayer = validPlayers[1];
           const specKiCost = selectedTechnique?.kiCost ?? 10;
           const specStaminaCost = selectedTechnique?.staminaCost ?? 15;
           const specialRuns =
-            !aiPlayer ||
-            (aiPlayer.ki >= specKiCost && aiPlayer.stamina >= specStaminaCost);
-          const visual = specialRuns
-            ? getCombatAttackVisual(
-                selectedTechnique?.id,
-                selectedTechnique?.animationType ?? AnimationType.SPINNING_HOOK,
-              )
-            : getCombatAttackVisual(undefined, AnimationType.JAB);
+            aiPlayer.ki >= specKiCost && aiPlayer.stamina >= specStaminaCost;
+          if (!handleAITechnique(selectedTechnique, targetVitalPoint)) return false;
+          const animationType = specialRuns
+            ? selectedTechnique?.animationType ?? AnimationType.SPINNING_HOOK
+            : AnimationType.JAB;
+          const visual = getCombatAttackVisual(specialRuns ? selectedTechnique?.id : undefined, animationType);
           setPlayer2AttackAnimation(visual.animationName);
           setPlayer2TechniqueId(specialRuns ? selectedTechnique?.id : undefined);
+          setPlayer2AttackType(animationType);
           setPlayer2AttackDuration(visual.duration);
           setPlayer2PlaybackKey((k) => k + 1);
           player2Animation.transitionToAttack(visual.duration);
-          handleAITechnique(selectedTechnique, targetVitalPoint);
-          break;
+          return true;
         }
         case "approach":
         case "retreat":
         case "circle":
-          if (targetPos) {
-            moveAIPlayer(targetPos);
-          }
-          break;
+          return targetPos ? moveAIPlayer(targetPos) : false;
         case "feint":
           {
             const playerPos = validPlayers[0].position;
@@ -1871,7 +1876,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
                 (fdy / fdist) * feintRangeMeters +
                 (Math.random() - 0.5) * 0.2,
             };
-            moveAIPlayer(feintPos);
+            if (!moveAIPlayer(feintPos)) return false;
             addCombatMessage("AI 페인트", "AI Feint");
 
             setTimeout(() => {
@@ -1907,12 +1912,16 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
                 moveAIPlayer(retreatPos);
               }
             }, 200);
+            return true;
           }
-          break;
-
+        case "idle":
+          return true;
+        default:
+          return false;
       }
     },
     [
+      isPaused,
       handleAIAttack,
       handleAIDefend,
       handleAITechnique,
@@ -1926,7 +1935,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     ],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     executeAIActionCallbackRef.current = executeAIActionCallback;
   }, [executeAIActionCallback]);
 

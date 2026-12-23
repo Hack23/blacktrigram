@@ -46,6 +46,8 @@
  */
 
 import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttributes";
+import { getTechniquesForArchetype } from "@/data/techniques";
+import { convertTechniqueToKorean } from "@/data/techniqueCombatAdapter";
 import {
   AdaptiveDifficulty,
   AIActionType,
@@ -68,6 +70,7 @@ import { KOREAN_VITAL_POINTS } from "@/systems/vitalpoint/KoreanVitalPoints";
 import { KoreanTechnique } from "@/systems/vitalpoint/types";
 import {
   CombatAttackType,
+  CombatState,
   DamageType,
   PlayerArchetype,
   Position,
@@ -80,6 +83,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const AI_DECISION_THRESHOLD_MS = 10; // Threshold for slow decision warnings
 const WARNING_THROTTLE_MS = 5000; // Throttle performance warnings to every 5 seconds
+const AI_RETRY_DELAY_MS = 100; // A busy animation must not consume a selected strike
+const AI_STRIKE_ACTIONS = new Set(["attack", "counter", "technique", "combo"]);
 /**
  * Preferred center-to-center distance from opponent when closing to strike (meters).
  * Verified against CombatSystem.resolveAttack at animation peak: at 1.0m center-to-center
@@ -320,10 +325,10 @@ function getViableTechniques(
   ki: number = Number.POSITIVE_INFINITY,
   defenderBodyRadius: number = DEFAULT_DEFENDER_BODY_RADIUS_METERS,
 ): readonly KoreanTechnique[] {
-  const stanceTechniques = KoreanTechniquesSystem.getAllAvailableTechniques(
-    stance,
-    archetype,
-  );
+  const stanceTechniques = [
+    ...KoreanTechniquesSystem.getAllAvailableTechniques(stance, archetype),
+    ...getArchetypeTechniques(archetype, stance).filter((tech) => tech.stance === stance),
+  ];
 
   if (stanceTechniques.length === 0) {
     return [];
@@ -502,6 +507,7 @@ function isSignatureTechnique(
   technique: KoreanTechnique,
   archetype: PlayerState["archetype"],
 ): boolean {
+  if (technique.id === getSignatureMove(archetype)) return true;
   const damageType = technique.damageType;
   const attackType = technique.type;
   const isAdvanced =
@@ -591,6 +597,8 @@ function updateTechniqueRotation(
 
   if (allTechniquesUsed) {
     rotationQueue.allUsed.clear();
+    rotationQueue.frequency.clear();
+    rotationQueue.totalAttacks = 0;
   }
 }
 
@@ -650,11 +658,6 @@ function selectTechniqueWithRotation(
   const candidates =
     balancedTechniques.length > 0 ? balancedTechniques : viableTechniques;
 
-  if (balancedTechniques.length === 0 && rotationQueue.totalAttacks > 0) {
-    rotationQueue.frequency.clear();
-    rotationQueue.totalAttacks = 0;
-  }
-
   const neverUsed = candidates.filter((t) => !rotationQueue.allUsed.has(t.id));
 
   if (neverUsed.length > 0) {
@@ -703,10 +706,10 @@ function filterByCooldown(
   const now = Date.now();
 
   return techniques.filter((t) => {
-    const lastUsed = cooldownMap.get(t.id) ?? 0;
-    const cooldown = (t.recoveryTime ?? 0) + (t.executionTime ?? 0); // Total cooldown time
-    const timeSinceUse = now - lastUsed;
-    return timeSinceUse >= cooldown;
+    const lastUsed = cooldownMap.get(t.id);
+    if (lastUsed === undefined) return true;
+    const cooldown = (t.recoveryTime ?? 0) + (t.executionTime ?? 0);
+    return now - lastUsed >= cooldown;
   });
 }
 
@@ -721,10 +724,23 @@ function filterByCooldown(
  * @param archetype - Player archetype
  * @returns All techniques for the archetype
  */
+function getArchetypeTechniques(
+  archetype: PlayerState["archetype"],
+  stance: TrigramStance,
+): readonly KoreanTechnique[] {
+  return getTechniquesForArchetype(archetype).map((technique) =>
+    convertTechniqueToKorean(technique, stance),
+  );
+}
+
 function getAllArchetypeTechniques(
   archetype: PlayerState["archetype"],
+  stance: TrigramStance = TrigramStance.GEON,
 ): readonly KoreanTechnique[] {
-  return KoreanTechniquesSystem.getTechniquesByArchetype(archetype);
+  return [
+    ...getArchetypeTechniques(archetype, stance),
+    ...KoreanTechniquesSystem.getTechniquesByArchetype(archetype),
+  ];
 }
 
 /**
@@ -800,21 +816,20 @@ function selectTechniqueForAction(
 } {
   if (shouldExecuteSignatureMove(player.archetype, context)) {
     const signatureMoveId = getSignatureMove(player.archetype);
-    const allTechniques = getAllArchetypeTechniques(player.archetype);
+    const allTechniques = getAllArchetypeTechniques(player.archetype, player.currentStance);
     const signatureTechnique = allTechniques.find(
       (t) => t.id === signatureMoveId,
     );
 
     if (signatureTechnique) {
       const now = Date.now();
-      const lastUsed = cooldownMap.get(signatureMoveId) ?? 0;
+      const lastUsed = cooldownMap.get(signatureMoveId);
 
       const techniqueCooldown =
         (signatureTechnique.recoveryTime ?? 0) +
         (signatureTechnique.executionTime ?? 0);
-      const cooldownRemaining = Math.max(
-        0,
-        techniqueCooldown - (now - lastUsed),
+      const cooldownRemaining = lastUsed === undefined ? 0 : Math.max(
+        0, techniqueCooldown - (now - lastUsed),
       );
 
       const signatureStance = signatureTechnique.stance;
@@ -829,10 +844,6 @@ function selectTechniqueForAction(
             signatureStance,
           )
       ) {
-        console.log(
-          `[AI] Executing signature move: ${signatureMoveId} for ${player.archetype}`,
-        );
-
         const difficultyLevel = adaptiveDifficulty.calculatePlayerSkill();
         const vitalPoint =
           selectOptimalVitalPoint(
@@ -875,7 +886,7 @@ function selectTechniqueForAction(
 
   let isCrossStance = false;
   if (candidates.length === 0) {
-    const allTechniques = getAllArchetypeTechniques(player.archetype);
+    const allTechniques = getAllArchetypeTechniques(player.archetype, player.currentStance);
     const crossStanceTechniques = allTechniques.filter(
       (t) =>
         t.stance !== player.currentStance &&
@@ -1059,13 +1070,14 @@ interface UseAICombatConfig {
     readonly worldWidthMeters: number; // Arena width in meters for physics calculations
     readonly worldDepthMeters: number; // Arena depth in meters for physics calculations
   };
+  /** Return false when an action could not start; void remains supported for legacy consumers. */
   readonly onExecuteAction: (
     action: string,
     targetPosition?: Position,
     selectedTechnique?: KoreanTechnique,
     targetVitalPoint?: string,
-  ) => void;
-  readonly onStanceChange?: (stance: TrigramStance) => void;
+  ) => boolean | void;
+  readonly onStanceChange?: (stance: TrigramStance) => boolean | void;
   readonly onLateralityChange?: () => void;
   readonly playerLaterality?: "left" | "right";
   readonly opponentLaterality?: "left" | "right";
@@ -1084,7 +1096,7 @@ interface UseAICombatReturn {
     targetPosition?: Position,
     selectedTechnique?: KoreanTechnique,
     targetVitalPoint?: string,
-  ) => void;
+  ) => boolean;
   readonly currentDifficultyParams: DifficultyParameters;
   readonly updateDifficultyTarget: (newParams: DifficultyParameters) => void;
 }
@@ -1159,6 +1171,21 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
   const nextActionRef = useRef(initialActionTime);
   const lastWarningTimeRef = useRef(0);
   const lastLateralitySwitchRef = useRef(0); // Track last laterality switch for cooldown
+  const aiStateRef = useRef(aiState);
+  const latestRef = useRef({
+    player, opponent, adaptiveDifficulty, adjustedPersonality, arenaBounds,
+    onExecuteAction, onStanceChange, onLateralityChange, playerLaterality, opponentLaterality,
+  });
+
+  // The decision loop owns one interval for the active round. React renders (including
+  // animation frames, health updates and inline callbacks) only refresh its inputs.
+  useEffect(() => {
+    latestRef.current = {
+      player, opponent, adaptiveDifficulty, adjustedPersonality, arenaBounds,
+      onExecuteAction, onStanceChange, onLateralityChange, playerLaterality, opponentLaterality,
+    };
+  }, [player, opponent, adaptiveDifficulty, adjustedPersonality, arenaBounds,
+    onExecuteAction, onStanceChange, onLateralityChange, playerLaterality, opponentLaterality]);
 
   const techniqueRotationQueueRef = useRef<TechniqueRotationQueue>({
     used: [],
@@ -1183,7 +1210,10 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
   useEffect(() => {
     if (roundStarted) {
-      matchStartTimeRef.current = Date.now();
+      const now = Date.now();
+      matchStartTimeRef.current = now;
+      nextActionRef.current = now;
+      lastLateralitySwitchRef.current = 0;
       previousDamageRef.current = player.totalDamageReceived;
       decisionTree.reset();
       comboSystem.resetCombo();
@@ -1201,6 +1231,13 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
       };
 
       techniqueCooldownMapRef.current.clear();
+      const resetState: AIState = {
+        nextAction: now, targetPosition: player.position, lastActionType: "idle",
+        consecutiveAttacks: 0, actionCooldown: 500, aggressionLevel: adjustedPersonality.aggressionLevel,
+        recentTechniques: [],
+      };
+      aiStateRef.current = resetState;
+      setAiState(resetState);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundStarted, decisionTree, comboSystem]);
@@ -1274,9 +1311,11 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
       selectedTechnique?: KoreanTechnique,
       targetVitalPoint?: string,
     ) => {
-      onExecuteAction(action, targetPosition, selectedTechnique, targetVitalPoint);
+      return latestRef.current.onExecuteAction(
+        action, targetPosition, selectedTechnique, targetVitalPoint,
+      ) !== false;
     },
-    [onExecuteAction],
+    [],
   );
 
   /**
@@ -1303,6 +1342,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
    * @korean 전투 컨텍스트 구축
    */
   const buildCombatContext = useCallback((): CombatContext => {
+    const { player, opponent, arenaBounds } = latestRef.current;
     const dx = player.position.x - opponent.position.x;
     const dy = player.position.y - opponent.position.y;
     const distanceInMeters = Math.sqrt(dx * dx + dy * dy);
@@ -1325,6 +1365,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
       playerStamina: player.stamina,
       playerMaxStamina: player.maxStamina,
       opponentHealth: opponent.health,
+      opponentMaxHealth: opponent.maxHealth,
       opponentStance: opponent.currentStance,
       playerStance: player.currentStance,
       distanceToOpponent: distanceInMeters, // Physics-first: distance in meters
@@ -1341,7 +1382,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
       },
       arenaBounds,
     };
-  }, [player, opponent, arenaBounds]);
+  }, []);
 
   /**
    * AI decision loop (fixed memory leak - issue #2529466989)
@@ -1353,8 +1394,15 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
     const aiInterval = setInterval(() => {
       const now = Date.now();
+      const {
+        player, opponent, adaptiveDifficulty, adjustedPersonality, arenaBounds,
+        onStanceChange, onLateralityChange, playerLaterality, opponentLaterality,
+      } = latestRef.current;
+      const aiState = aiStateRef.current;
 
-      if (now < nextActionRef.current) {
+      if (now < nextActionRef.current || player.health <= 0 ||
+          player.isStunned || player.combatState === CombatState.STUNNED ||
+          player.combatState === CombatState.GRAPPLED) {
         return;
       }
 
@@ -1398,7 +1446,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
         context.opponentBalance !== "VULNERABLE" &&
         context.opponentBalance !== "HELPLESS";
 
-      let actionType = "idle";
+      let actionType: string;
       let newTargetPosition = aiState.targetPosition;
       let newConsecutiveAttacks = aiState.consecutiveAttacks;
       let selectedTechnique: KoreanTechnique | undefined;
@@ -1407,52 +1455,10 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
       switch (decision.action) {
         case AIActionType.ATTACK:
-          {
-            const result = selectTechniqueForAction(
-              false,
-              context,
-              player,
-              adaptiveDifficulty,
-              techniqueRotationQueueRef.current,
-              techniqueCooldownMapRef.current,
-              defenderBodyRadius,
-            );
-            selectedTechnique = result.technique;
-            targetVitalPoint = result.vitalPoint;
-            actionType = result.actionType;
-
-            if (selectedTechnique) {
-              updateTechniqueRotation(
-                selectedTechnique.id,
-                techniqueRotationQueueRef.current,
-                archetypeTechniqueIds,
-              );
-
-              techniqueCooldownMapRef.current.set(
-                selectedTechnique.id,
-                Date.now(),
-              );
-
-              const nextComboTechnique = getNextComboTechnique(
-                selectedTechnique.id,
-                player.archetype,
-              );
-
-              if (nextComboTechnique) {
-                comboSystem.startCombo(player, opponent, adjustedPersonality);
-              }
-            }
-
-            if (actionType === "attack" || actionType === "technique") {
-              newConsecutiveAttacks++;
-            }
-          }
-          break;
-
         case AIActionType.TECHNIQUE:
           {
             const result = selectTechniqueForAction(
-              true,
+              decision.action === AIActionType.TECHNIQUE,
               context,
               player,
               adaptiveDifficulty,
@@ -1461,34 +1467,8 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
               defenderBodyRadius,
             );
             selectedTechnique = result.technique;
-            targetVitalPoint = result.vitalPoint;
+            targetVitalPoint = decision.targetVitalPoint ?? result.vitalPoint;
             actionType = result.actionType;
-
-            if (selectedTechnique) {
-              updateTechniqueRotation(
-                selectedTechnique.id,
-                techniqueRotationQueueRef.current,
-                archetypeTechniqueIds,
-              );
-
-              techniqueCooldownMapRef.current.set(
-                selectedTechnique.id,
-                Date.now(),
-              );
-
-              const nextComboTechnique = getNextComboTechnique(
-                selectedTechnique.id,
-                player.archetype,
-              );
-
-              if (nextComboTechnique) {
-                comboSystem.startCombo(player, opponent, adjustedPersonality);
-              }
-            }
-
-            if (actionType === "attack" || actionType === "technique") {
-              newConsecutiveAttacks++;
-            }
           }
           break;
 
@@ -1504,13 +1484,18 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
               adjustedPersonality,
             )
           ) {
-            const technique = comboSystem.getNextComboTechnique();
-            actionType = technique ? "technique" : "attack";
-            selectedTechnique =
-              technique && technique.stance === player.currentStance
-                ? technique
-                : undefined;
-            newConsecutiveAttacks++;
+            const technique = comboSystem.peekNextComboTechnique();
+            if (technique && technique.stance === player.currentStance &&
+              isTechniqueLandableAtDistance(
+                technique, physicalAttrs, player.currentStance,
+                context.distanceToOpponent, player.stamina, player.ki, defenderBodyRadius,
+              )) {
+              selectedTechnique = technique;
+              actionType = "technique";
+            } else {
+              // Do not consume a combo step that cannot be performed from this stance/range.
+              actionType = "approach";
+            }
           } else {
             comboSystem.resetCombo();
             actionType = "idle";
@@ -1523,8 +1508,16 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
           break;
 
         case AIActionType.COUNTER:
-          actionType = "counter";
-          newConsecutiveAttacks = 0;
+          {
+            const result = selectTechniqueForAction(
+              false, context, player, adaptiveDifficulty,
+              techniqueRotationQueueRef.current, techniqueCooldownMapRef.current, defenderBodyRadius,
+            );
+            selectedTechnique = result.technique;
+            targetVitalPoint = decision.targetVitalPoint ?? result.vitalPoint;
+            actionType = selectedTechnique ? "counter" : "approach";
+            newConsecutiveAttacks = 0;
+          }
           break;
 
         case AIActionType.RETREAT:
@@ -1544,7 +1537,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
         case AIActionType.APPROACH:
           actionType = "approach";
-          newTargetPosition = computeStrikeApproachTarget(
+          newTargetPosition = decision.targetPosition ?? computeStrikeApproachTarget(
             context.playerPosition,
             context.opponentPosition,
             arenaBounds,
@@ -1557,11 +1550,11 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
           actionType = "circle";
           newTargetPosition =
             decision.targetPosition ??
-            computeStrikeApproachTarget(
+            computeObservationOrbitTarget(
               context.playerPosition,
               context.opponentPosition,
               arenaBounds,
-              AI_STRIKE_DISTANCE_METERS,
+              observationOrbitDirRef.current,
             );
           newConsecutiveAttacks = 0;
           break;
@@ -1572,15 +1565,10 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
             decision.targetStance !== player.currentStance &&
             onStanceChange
           ) {
-            onStanceChange(decision.targetStance);
+            stanceChangedThisTick = onStanceChange(decision.targetStance) !== false;
           }
           // Stance switch tick: step toward striking range without playing an
           // attack animation on top of the stance-change transition. Strike next tick.
-          stanceChangedThisTick = Boolean(
-            decision.targetStance &&
-            decision.targetStance !== player.currentStance &&
-            onStanceChange,
-          );
           actionType = "approach";
           newTargetPosition = computeStrikeApproachTarget(
             context.playerPosition,
@@ -1602,6 +1590,22 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
           actionType = "idle";
           newConsecutiveAttacks = 0;
           break;
+      }
+
+      if (selectedTechnique && selectedTechnique.stance !== player.currentStance) {
+        if (onStanceChange && !stanceChangedThisTick) {
+          if (onStanceChange(selectedTechnique.stance) === false) {
+            nextActionRef.current = now + AI_RETRY_DELAY_MS;
+            return;
+          }
+          stanceChangedThisTick = true;
+        }
+        actionType = "approach";
+        selectedTechnique = undefined;
+        targetVitalPoint = undefined;
+        newTargetPosition = computeStrikeApproachTarget(
+          context.playerPosition, context.opponentPosition, arenaBounds, AI_STRIKE_DISTANCE_METERS,
+        );
       }
 
       if (isHackerObserving) {
@@ -1641,8 +1645,18 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
           "technique",
         ]);
 
+        const tacticalCircle = actionType === "circle" && aiState.lastActionType !== "circle" &&
+          context.distanceToOpponent >= 0.9 && context.distanceToOpponent <= 1.6 &&
+          (adjustedPersonality.archetype === PlayerArchetype.AMSALJA ||
+            adjustedPersonality.archetype === PlayerArchetype.HACKER ||
+            adjustedPersonality.archetype === PlayerArchetype.JEONGBO_YOWON ||
+            adjustedPersonality.archetype === PlayerArchetype.JOJIK_POKRYEOKBAE);
+
         if (stanceChangedThisTick) {
           actionType = "approach";
+          selectedTechnique = undefined;
+          targetVitalPoint = undefined;
+        } else if (tacticalCircle) {
           selectedTechnique = undefined;
           targetVitalPoint = undefined;
         } else if (engagementActions.has(actionType)) {
@@ -1709,20 +1723,21 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
             actionType = "approach";
             selectedTechnique = undefined;
             targetVitalPoint = undefined;
-            newTargetPosition = computeStrikeApproachTarget(
-              context.playerPosition,
-              context.opponentPosition,
-              arenaBounds,
-              AI_STRIKE_DISTANCE_METERS,
-            );
+            if (decision.action !== AIActionType.APPROACH || !decision.targetPosition) {
+              newTargetPosition = computeStrikeApproachTarget(
+                context.playerPosition, context.opponentPosition, arenaBounds,
+                AI_STRIKE_DISTANCE_METERS,
+              );
+            }
           }
         }
       }
 
-      if (onLateralityChange && playerLaterality && opponentLaterality) {
+      if (!AI_STRIKE_ACTIONS.has(actionType) && !stanceChangedThisTick &&
+          onLateralityChange && playerLaterality && opponentLaterality) {
         const shouldSwitch = shouldAISwitchLaterality(
-          opponentLaterality, // Laterality for player index 1 (AI-controlled in this hook)
-          playerLaterality, // Laterality for player index 0 (human-controlled in this hook)
+          playerLaterality,
+          opponentLaterality,
           adjustedPersonality,
           player.health,
           lastLateralitySwitchRef.current,
@@ -1735,58 +1750,50 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
         }
       }
 
-      const actionCooldown =
-        actionType === "attack" || actionType === "technique"
-          ? 200 + Math.random() * 150 // 200-350ms for attacks
-          : 150 + Math.random() * 150; // 150-300ms for movement/defense
+      const strike = AI_STRIKE_ACTIONS.has(actionType);
+      const actionCooldown = strike
+        ? 200 + Math.random() * 150 // 200-350ms for strikes
+        : 150 + Math.random() * 150; // 150-300ms for movement/defense
+
+      if (!executeAIAction(actionType, newTargetPosition, selectedTechnique, targetVitalPoint)) {
+        nextActionRef.current = now + AI_RETRY_DELAY_MS;
+        return;
+      }
+
+      if (strike) newConsecutiveAttacks++;
+      if (strike && selectedTechnique) {
+        updateTechniqueRotation(selectedTechnique.id, techniqueRotationQueueRef.current, archetypeTechniqueIds);
+        techniqueCooldownMapRef.current.set(selectedTechnique.id, now);
+        if (decision.action === AIActionType.COMBO && comboSystem.isComboActive()) {
+          comboSystem.getNextComboTechnique();
+        } else if (getNextComboTechnique(selectedTechnique.id, player.archetype)) {
+          comboSystem.startCombo(player, opponent, adjustedPersonality);
+        }
+      }
 
       nextActionRef.current = now + actionCooldown;
-
-      setAiState((prevState) => {
-        let updatedRecentTechniques = [...prevState.recentTechniques];
-        if (selectedTechnique) {
-          updatedRecentTechniques.push(selectedTechnique.id);
-          if (updatedRecentTechniques.length > 5) {
-            updatedRecentTechniques = updatedRecentTechniques.slice(-5);
-          }
-        }
-
-        return {
-          nextAction: nextActionRef.current,
-          targetPosition: newTargetPosition,
-          lastActionType: actionType,
-          consecutiveAttacks: newConsecutiveAttacks,
-          actionCooldown,
-          aggressionLevel: adjustedPersonality.aggressionLevel,
-          selectedTechnique,
-          targetVitalPoint,
-          recentTechniques: updatedRecentTechniques,
-        };
-      });
-
-      executeAIAction(actionType, newTargetPosition, selectedTechnique, targetVitalPoint);
+      const recentTechniques = selectedTechnique
+        ? [...aiState.recentTechniques, selectedTechnique.id].slice(-5)
+        : aiState.recentTechniques;
+      const nextState: AIState = {
+        nextAction: nextActionRef.current,
+        targetPosition: newTargetPosition,
+        lastActionType: actionType,
+        consecutiveAttacks: newConsecutiveAttacks,
+        actionCooldown,
+        aggressionLevel: adjustedPersonality.aggressionLevel,
+        selectedTechnique,
+        targetVitalPoint,
+        recentTechniques,
+      };
+      aiStateRef.current = nextState;
+      setAiState(nextState);
     }, 50); // 50ms loop for responsive AI
 
     return () => clearInterval(aiInterval);
   }, [
-    isPaused,
-    roundStarted,
-    roundEnded,
-    buildCombatContext,
-    decisionTree,
-    adjustedPersonality,
-    comboSystem,
-    executeAIAction,
-    onStanceChange,
-    onLateralityChange,
-    player,
-    opponent,
-    aiState,
-    playerLaterality,
-    opponentLaterality,
-    adaptiveDifficulty,
-    archetypeTechniqueIds,
-    arenaBounds,
+    isPaused, roundStarted, roundEnded, buildCombatContext, decisionTree,
+    comboSystem, executeAIAction, archetypeTechniqueIds,
   ]);
 
   return {

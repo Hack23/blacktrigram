@@ -84,7 +84,7 @@ describe("useCombatActions", () => {
       maxKi: 100,
       stamina: 80,
       maxStamina: 100,
-      currentStance: TrigramStance.TAE,
+      currentStance: TrigramStance.GEON,
       position: { x: 0.35, y: 0 },
       isBlocking: false,
       isStunned: false,
@@ -489,6 +489,30 @@ describe("useCombatActions", () => {
   });
 
   describe("AI actions", () => {
+    it("reports rejection for wrong stance, a pending strike, and ended rounds", () => {
+      const wrongStance = { ...mockConfig.validPlayers[1], currentStance: TrigramStance.TAE };
+      const { result, rerender } = renderHook((config) => useCombatActions(config), {
+        initialProps: { ...mockConfig, validPlayers: [mockConfig.validPlayers[0], wrongStance] },
+      });
+      const technique = KoreanTechniquesSystem.getAvailableTechniques(TrigramStance.GEON)[0];
+      expect(result.current.handleAIAttack(technique)).toBe(false);
+      expect(result.current.handleAITechnique(technique)).toBe(false);
+      expect(mockConfig.addHitEffect).not.toHaveBeenCalled();
+
+      rerender(mockConfig);
+      expect(result.current.handleAIAttack()).toBe(true);
+      expect(result.current.handleAIAttack()).toBe(false);
+      expect(result.current.handleAITechnique()).toBe(false);
+      act(() => { vi.advanceTimersByTime(JAB_PEAK_MS); });
+      expect(result.current.handleAIAttack()).toBe(true);
+
+      rerender({ ...mockConfig, combatState: { ...mockConfig.combatState, roundEnded: true } });
+      expect(result.current.handleAIAttack()).toBe(false);
+      expect(result.current.handleAITechnique()).toBe(false);
+      expect(result.current.handleAIDefend()).toBe(false);
+      expect(result.current.moveAIPlayer({ x: 1, y: 0 })).toBe(false);
+    });
+
     describe("handleAIAttack", () => {
       it("should add hit effect", () => {
         const { result } = renderHook(() => useCombatActions(mockConfig));

@@ -15,6 +15,7 @@ import { AIPersonality } from "./AIPersonality";
 export interface ComboSequence {
   readonly stanceId: TrigramStance;
   readonly techniques: readonly KoreanTechnique[];
+  /** Center-to-center range in meters. */
   readonly minDistance: number;
   readonly maxDistance: number;
   readonly requiredKi: number;
@@ -274,8 +275,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.GEON,
         techniques: this.getTechniqueSequence(TrigramStance.GEON, 3),
-        minDistance: 80,
-        maxDistance: 140,
+        minDistance: 0.8,
+        maxDistance: 1.4,
         requiredKi: 30,
         requiredStamina: 40,
         name: {
@@ -290,8 +291,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.TAE,
         techniques: this.getTechniqueSequence(TrigramStance.TAE, 3),
-        minDistance: 70,
-        maxDistance: 130,
+        minDistance: 0.7,
+        maxDistance: 1.3,
         requiredKi: 25,
         requiredStamina: 35,
         name: {
@@ -306,8 +307,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.LI,
         techniques: this.getTechniqueSequence(TrigramStance.LI, 3),
-        minDistance: 90,
-        maxDistance: 150,
+        minDistance: 0.9,
+        maxDistance: 1.5,
         requiredKi: 35,
         requiredStamina: 30,
         name: {
@@ -322,8 +323,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.JIN,
         techniques: this.getTechniqueSequence(TrigramStance.JIN, 3),
-        minDistance: 80,
-        maxDistance: 140,
+        minDistance: 0.8,
+        maxDistance: 1.4,
         requiredKi: 40,
         requiredStamina: 45,
         name: {
@@ -338,8 +339,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.SON,
         techniques: this.getTechniqueSequence(TrigramStance.SON, 3),
-        minDistance: 70,
-        maxDistance: 130,
+        minDistance: 0.7,
+        maxDistance: 1.3,
         requiredKi: 28,
         requiredStamina: 38,
         name: {
@@ -354,8 +355,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.GAM,
         techniques: this.getTechniqueSequence(TrigramStance.GAM, 3),
-        minDistance: 75,
-        maxDistance: 135,
+        minDistance: 0.75,
+        maxDistance: 1.35,
         requiredKi: 30,
         requiredStamina: 35,
         name: {
@@ -370,8 +371,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.GAN,
         techniques: this.getTechniqueSequence(TrigramStance.GAN, 3),
-        minDistance: 70,
-        maxDistance: 130,
+        minDistance: 0.7,
+        maxDistance: 1.3,
         requiredKi: 25,
         requiredStamina: 40,
         name: {
@@ -386,8 +387,8 @@ export class AIComboSystem {
       {
         stanceId: TrigramStance.GON,
         techniques: this.getTechniqueSequence(TrigramStance.GON, 3),
-        minDistance: 60,
-        maxDistance: 120,
+        minDistance: 0.6,
+        maxDistance: 1.2,
         requiredKi: 30,
         requiredStamina: 50,
         name: {
@@ -471,7 +472,7 @@ export class AIComboSystem {
 
     // Korean martial arts philosophy: flow like water
     const distance = this.getDistance(player, opponent);
-    const distanceOk = distance < 120;
+    const distanceOk = distance < 1.2;
 
     // Stamina threshold for combo continuation (>20)
     const hasResources = player.ki >= 10 && player.stamina > 20;
@@ -541,18 +542,15 @@ export class AIComboSystem {
     return true;
   }
 
-  /**
-   * Get next technique in combo
-   */
-  getNextComboTechnique(): KoreanTechnique | null {
-    if (
-      this.comboProgress >= this.currentCombo.length ||
-      this.currentCombo.length === 0
-    ) {
-      return null;
-    }
+  /** Inspect the next step without consuming it while an animation is busy. */
+  peekNextComboTechnique(): KoreanTechnique | null {
+    return this.currentCombo[this.comboProgress] ?? null;
+  }
 
-    const technique = this.currentCombo[this.comboProgress];
+  /** Get and consume the next technique in a combo. */
+  getNextComboTechnique(): KoreanTechnique | null {
+    const technique = this.peekNextComboTechnique();
+    if (!technique) return null;
     this.comboProgress++;
     this.lastComboTime = Date.now();
     return technique;
