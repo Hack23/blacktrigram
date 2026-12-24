@@ -37,7 +37,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
@@ -58,7 +58,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>3/3</span>
             </div>
         
             
@@ -382,17 +382,7 @@
 <a name='L305'></a><a href='#L305'>305</a>
 <a name='L306'></a><a href='#L306'>306</a>
 <a name='L307'></a><a href='#L307'>307</a>
-<a name='L308'></a><a href='#L308'>308</a>
-<a name='L309'></a><a href='#L309'>309</a>
-<a name='L310'></a><a href='#L310'>310</a>
-<a name='L311'></a><a href='#L311'>311</a>
-<a name='L312'></a><a href='#L312'>312</a>
-<a name='L313'></a><a href='#L313'>313</a>
-<a name='L314'></a><a href='#L314'>314</a>
-<a name='L315'></a><a href='#L315'>315</a>
-<a name='L316'></a><a href='#L316'>316</a>
-<a name='L317'></a><a href='#L317'>317</a>
-<a name='L318'></a><a href='#L318'>318</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L308'></a><a href='#L308'>308</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -411,16 +401,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">97x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -729,17 +709,7 @@
 import { BoneName } from "@/types/skeletal";
 import type { SkeletalAnimation } from "@/types/skeletal";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
-&nbsp;
-// ═══════════════════════════════════════════════════════════════════════════
-// ANATOMICAL SAFETY CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════
-&nbsp;
-/**
- * Anatomical safety constants for Jin technique animations
- */
-const ANATOMICAL_LIMITS = {
-  MAX_FOOT_DORSIFLEXION: 0.44, // 25° in radians (was ANKLE_DORSIFLEXION)
-} as const;
+import { ANATOMICAL_LIMITS } from "../constants";
 &nbsp;
 // ═══════════════════════════════════════════════════════════════════════════
 // ☳ JIN THUNDER FLASH ANIMATION (벽력일섬)
@@ -806,8 +776,8 @@ export const JIN_THUNDER_FLASH_ANIMATION: SkeletalAnimation =
     .rotate(BoneName.SPINE_UPPER, -0.26, -0.14, 0) // -15°, -8° maximum twist
     .rotate(BoneName.KNEE_L, -1.05, 0, 0) // -60° deepest crouch
     .rotate(BoneName.KNEE_R, -1.05, 0, 0) // -60° deepest crouch
-    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.MAX_FOOT_DORSIFLEXION, 0, 0) // 25° maximum
-    .rotate(BoneName.FOOT_R, ANATOMICAL_LIMITS.MAX_FOOT_DORSIFLEXION, 0, 0) // 25° maximum
+    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.ANKLE.MAX_DORSIFLEXION, 0, 0) // 25° maximum
+    .rotate(BoneName.FOOT_R, ANATOMICAL_LIMITS.ANKLE.MAX_DORSIFLEXION, 0, 0) // 25° maximum
     .rotate(BoneName.SHOULDER_R, -0.44, 0, 0.52) // -25°, 0°, 30° (maximum cock)
     .rotate(BoneName.ELBOW_R, 0, 0, -1.92) // -110° fully cocked
     .rotate(BoneName.WRIST_R, 0.61, 0, 0) // 35° maximum tension
@@ -930,7 +900,7 @@ export const JIN_JUMPING_KNEE_STRIKE: SkeletalAnimation =
     .rotate(BoneName.SPINE_UPPER, -0.17, 0, 0) // -10° more lean
     .rotate(BoneName.KNEE_L, -1.22, 0, 0) // -70° deepest crouch
     .rotate(BoneName.KNEE_R, -1.05, 0, 0) // -60° strike leg loaded
-    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.MAX_FOOT_DORSIFLEXION, 0, 0) // 25° maximum
+    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.ANKLE.MAX_DORSIFLEXION, 0, 0) // 25° maximum
     .rotate(BoneName.FOOT_R, 0.35, 0, 0) // 20° loaded
     .position(BoneName.PELVIS, 0, -0.38, 0) // Maximum compression
     .done&lt;MartialArtsAnimationBuilder&gt;()
@@ -1033,7 +1003,7 @@ export const JIN_TECHNIQUE_ANIMATIONS: ReadonlyMap&lt;string, SkeletalAnimation&
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-24T13:52:34.872Z
+                at 2026-12-24T16:17:47.933Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

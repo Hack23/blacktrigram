@@ -721,6 +721,7 @@ src/components/shared/mobile/GestureRecognizer.test.tsx
 src/components/shared/mobile/GestureRecognizerPure.tsx
 src/components/shared/mobile/HapticController.test.ts
 src/components/shared/mobile/HapticController.ts
+src/components/shared/mobile/MobileControlsPure.test.tsx
 src/components/shared/mobile/MobileControlsPure.tsx
 src/components/shared/mobile/PERFORMANCE_OPTIMIZATION.md
 src/components/shared/mobile/PerformanceMonitor.test.ts
@@ -1099,6 +1100,7 @@ src/systems/animation/catalogs/GonTechniqueAnimations.test.ts
 src/systems/animation/catalogs/GonTechniqueAnimations.ts
 src/systems/animation/catalogs/GrapplingAnimations.test.ts
 src/systems/animation/catalogs/GrapplingAnimations.ts
+src/systems/animation/catalogs/GuardFootPlacement.test.ts
 src/systems/animation/catalogs/GuardFootPlacement.ts
 src/systems/animation/catalogs/GuardedMotion.test.ts
 src/systems/animation/catalogs/GuardedMotion.ts
