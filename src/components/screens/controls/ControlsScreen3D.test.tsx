@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ControlsScreen3D } from "./ControlsScreen3D";
 
@@ -85,6 +85,24 @@ describe("ControlsScreen3D", () => {
       '[data-testid="controls-screen"]',
     );
     expect(screenElement).toBeTruthy();
+  });
+
+  it("returns to menu on Escape", () => {
+    const onReturnToMenu = vi.fn();
+    render(<ControlsScreen3D onReturnToMenu={onReturnToMenu} />);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(onReturnToMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns to menu when the back button is clicked", () => {
+    const onReturnToMenu = vi.fn();
+    render(<ControlsScreen3D onReturnToMenu={onReturnToMenu} />);
+
+    fireEvent.click(screen.getByTestId("controls-back-button"));
+
+    expect(onReturnToMenu).toHaveBeenCalledTimes(1);
   });
 
   describe("Control Sections", () => {

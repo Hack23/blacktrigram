@@ -2,43 +2,6 @@ import { BoneName } from "@/types/skeletal";
 import type { SkeletalAnimation } from "@/types/skeletal";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
 
-/**
- * Anatomical safety constants for Tae (Lake) joint lock animations
- *
- * These limits document safe physiological ranges for joint manipulation techniques.
- * The constants serve as reference documentation validated by Korean martial arts experts
- * and inform the design of all joint lock animations to ensure realistic Hapkido mechanics
- * without exceeding anatomical safety thresholds.
- *
- * Note: These are documentation constants. The actual animation rotations are designed
- * to stay within these limits naturally through authentic joint lock biomechanics.
- */
-export const ANATOMICAL_LIMITS_TAE_JOINT_LOCKS = {
-  /**
-   * Maximum safe wrist hyperextension: 70° (1.22 radians)
-   * 
-   * Typical wrist extension limit is 70-90°. We use 70° as a safe
-   * threshold for realistic joint locks without causing injury.
-   */
-  MAX_WRIST_HYPEREXTENSION: 1.22, // 70° in radians
-  
-  /**
-   * Maximum safe elbow flexion: 145° (2.53 radians)
-   * 
-   * Full elbow flexion is approximately 145-150°, allowing natural
-   * bending and manipulation in joint lock techniques.
-   */
-  MAX_ELBOW_FLEXION: 2.53, // 145° in radians
-  
-  /**
-   * Maximum safe shoulder rotation: ±90° (±1.57 radians)
-   * 
-   * Safe shoulder rotation range for circular Hapkido movements
-   * without risking impingement or structural damage.
-   */
-  MAX_SHOULDER_ROTATION: 1.57, // ±90° in radians
-} as const;
-
 // ═══════════════════════════════════════════════════════════════════════════
 // TAE TRIGRAM (☱ 태) - LAKE: JOINT MANIPULATION (관절기)
 // ═══════════════════════════════════════════════════════════════════════════

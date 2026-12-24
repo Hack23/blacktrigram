@@ -83,7 +83,8 @@ describe("useFighterFootwork", () => {
     expect(fighter.step("step_right", 100, pay)).toBe("started");
     expect(fighter.result.current.moveDirection).toBe("forward");
     fighter.play(0.5);
-    expect(fighter.body.x).toBeCloseTo(0.3, 6);
+    // Li (리) is a light, narrow guard: its steps travel 1.1x the base 0.3 m.
+    expect(fighter.body.x).toBeCloseTo(0.33, 6);
     expect(fighter.body.y).toBeCloseTo(0, 6);
     expect(fighter.state()).toBe(AnimationState.STANCE_GUARD_LI);
     expect(pay).toHaveBeenCalledExactlyOnceWith(5);

@@ -162,7 +162,7 @@ describe("IntroScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
     cy.log("✅ Successfully navigated to Combat");
 
     cy.returnToIntro();
-    cy.get('[data-testid="intro-screen"]', { timeout: 5000 }).should("exist");
+    cy.get('[data-testid="intro-screen"]', { timeout: 10000 }).should("exist");
     cy.log("✅ Returned to Intro from Combat");
 
     // ============================================================
@@ -177,7 +177,7 @@ describe("IntroScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
     cy.log("✅ Successfully navigated to Training");
 
     cy.returnToIntro();
-    cy.get('[data-testid="intro-screen"]', { timeout: 5000 }).should("exist");
+    cy.get('[data-testid="intro-screen"]', { timeout: 10000 }).should("exist");
     cy.log("✅ Returned to Intro from Training");
 
     // ============================================================
@@ -189,7 +189,7 @@ describe("IntroScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
     cy.navigateToScreen("controls", "menu-item-controls", "menu-item-controls", "3");
 
     cy.returnToIntro();
-    cy.get('[data-testid="intro-screen"]', { timeout: 5000 }).should("exist");
+    cy.get('[data-testid="intro-screen"]', { timeout: 10000 }).should("exist");
     cy.log("✅ Returned to Intro from Controls");
 
     // ============================================================
@@ -206,7 +206,7 @@ describe("IntroScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
     );
 
     cy.returnToIntro();
-    cy.get('[data-testid="intro-screen"]', { timeout: 5000 }).should("exist");
+    cy.get('[data-testid="intro-screen"]', { timeout: 10000 }).should("exist");
     cy.log("✅ Returned to Intro from Philosophy");
 
     // ============================================================

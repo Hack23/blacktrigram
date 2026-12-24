@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PhilosophyScreen3D } from "./PhilosophyScreen3D";
 
@@ -69,6 +69,26 @@ describe("PhilosophyScreen3D", () => {
 
     // UI overlay is now outside Canvas in absolute-positioned div
     expect(getByTestId("philosophy-hud-overlay")).toBeTruthy();
+  });
+
+  it("returns to menu on Escape", () => {
+    const onReturnToMenu = vi.fn();
+    render(<PhilosophyScreen3D onReturnToMenu={onReturnToMenu} />);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(onReturnToMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns to menu when the back button is clicked", () => {
+    const onReturnToMenu = vi.fn();
+    const { getByTestId } = render(
+      <PhilosophyScreen3D onReturnToMenu={onReturnToMenu} />,
+    );
+
+    fireEvent.click(getByTestId("philosophy-back-button"));
+
+    expect(onReturnToMenu).toHaveBeenCalledTimes(1);
   });
 
   it("should accept width and height props", () => {

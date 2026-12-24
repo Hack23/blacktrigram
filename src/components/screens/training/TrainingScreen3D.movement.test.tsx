@@ -125,6 +125,37 @@ describe("TrainingScreen3D guard, steps and movement", () => {
     expect(trainee().currentAnimation).toMatch(/^stance_/);
   });
 
+  it("slides toward the opponent on Alt+A and lands in guard", () => {
+    const [x, , z] = trainee().position;
+    send("keydown", "a", { altKey: true });
+    expect(trainee().currentAnimation).toBe("footwork_slide_left");
+    renderFrames(0.5);
+    const moved = Math.hypot(trainee().position[0] - x, trainee().position[2] - z);
+    expect(moved).toBeGreaterThan(0.2);
+    expect(trainee().currentAnimation).toMatch(/^stance_/);
+  });
+
+  it("circles around the opponent on Ctrl+D and lands in guard", () => {
+    const [x, , z] = trainee().position;
+    send("keydown", "d", { ctrlKey: true });
+    expect(trainee().currentAnimation).toBe("footwork_circular_right");
+    renderFrames(0.5);
+    const moved = Math.hypot(trainee().position[0] - x, trainee().position[2] - z);
+    expect(moved).toBeGreaterThan(0.2);
+    expect(trainee().currentAnimation).toMatch(/^stance_/);
+  });
+
+  it("pivots on Shift+Ctrl+A and shuffles on Shift+Ctrl+W", () => {
+    send("keydown", "a", { ctrlKey: true, shiftKey: true });
+    expect(trainee().currentAnimation).toBe("footwork_pivot_left");
+    renderFrames(0.5);
+    expect(trainee().currentAnimation).toMatch(/^stance_/);
+    send("keydown", "w", { ctrlKey: true, shiftKey: true });
+    expect(trainee().currentAnimation).toBe("footwork_shuffle");
+    renderFrames(0.5);
+    expect(trainee().currentAnimation).toMatch(/^stance_/);
+  });
+
   it("walks without swapping the lead foot", () => {
     const { laterality } = trainee();
     send("keydown", "a");

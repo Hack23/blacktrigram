@@ -64,6 +64,7 @@ export * from "./MartialArtsConstants";
 
 export {
   BONE_CHAINS,
+  DEFAULT_LEG_GEOMETRY,
   JOINT_CONSTRAINTS,
   TORSO_CONSTRAINTS,
   applyJointConstraint,
@@ -75,7 +76,9 @@ export {
   createScaledHumanoidRig,
   getBoneWorldPosition,
   getBoneWorldRotation,
+  getLegGeometryForAttributes,
   resetBoneToRestPose,
   resetRigToRestPose,
 } from "./SkeletonRig";
+export type { LegGeometry } from "./SkeletonRig";
 

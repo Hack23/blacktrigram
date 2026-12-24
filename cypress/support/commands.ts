@@ -339,13 +339,42 @@ Cypress.Commands.add("returnToIntro", () => {
   // Best-effort navigation back to intro screen.
   // This is used in afterEach hooks, so it must NOT throw on failure —
   // testIsolation: true already ensures a fresh page between tests.
+  // Every screen exposes a back/return button; prefer clicking it over ESC
+  // (keyboard handlers can race screen mount under CI load).
+  const backButtonTestIds = [
+    "return-to-menu-button",
+    "return-menu-button",
+    "philosophy-back-button",
+    "controls-back-button",
+    "back-button",
+  ];
+  const findBackButton = ($body: JQuery<HTMLElement>): string | undefined =>
+    backButtonTestIds.find(
+      (testId) => $body.find(`[data-testid="${testId}"]`).length > 0,
+    );
+
   cy.get("body").then(($body) => {
-    if ($body.find('[data-testid="return-to-menu-button"]').length > 0) {
-      cy.get('[data-testid="return-to-menu-button"]').click({ force: true });
-    } else if ($body.find('[data-testid="return-menu-button"]').length > 0) {
-      cy.get('[data-testid="return-menu-button"]').click({ force: true });
+    const backButton = findBackButton($body);
+    if (backButton) {
+      cy.get(`[data-testid="${backButton}"]`).click({ force: true });
     } else {
       cy.log("Return button not found, using ESC key");
+      cy.get("body").type("{esc}");
+    }
+  });
+
+  // If the first attempt raced the screen mount (e.g. Escape typed before
+  // the handler was live), retry Escape once on the menu screens whose
+  // Escape shortcut returns to the intro screen.
+  cy.get("body").then(($body) => {
+    const onMenuScreen =
+      $body.find('[data-testid="philosophy-screen"]').length > 0 ||
+      $body.find('[data-testid="controls-screen"]').length > 0;
+    if (
+      $body.find('[data-testid="intro-screen"]').length === 0 &&
+      onMenuScreen
+    ) {
+      cy.log("Retrying return to intro with ESC key");
       cy.get("body").type("{esc}");
     }
   });

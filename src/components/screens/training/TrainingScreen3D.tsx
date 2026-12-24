@@ -45,6 +45,7 @@ import {
   isCommitted,
   useFighterFootwork,
 } from "../../../hooks/useFighterFootwork";
+import { getStepSpec } from "../../../systems/movement/StepMotion";
 import { useKeyboardControls } from "../../../hooks/useKeyboardControls";
 import { useTechniqueSelection } from "../../../hooks/useTechniqueSelection";
 import { GestureEvent } from "../../../hooks/useTouchControls";
@@ -449,13 +450,18 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
 
   const { transitionTo } = playerAnimation;
   const canAct = !isCommitted(playerAnimation.currentState);
+  /** 발바꿈: hop to the opposite lead foot (keyboard H and mobile button). */
+  const handleSideSwitch = useCallback(() => {
+    if (!canAct || !transitionTo(AnimationState.STANCE_SIDE_SWITCH)) return;
+    setCurrentLaterality((side) => side === "right" ? "left" : "right");
+  }, [canAct, transitionTo]);
   const handleKeyboardAction = useCallback((action: string) => {
     if (action === "attack") executeTechnique();
-    else if (action === "stance_side_switch") {
-      if (!canAct || !transitionTo(AnimationState.STANCE_SIDE_SWITCH)) return;
-      setCurrentLaterality((side) => side === "right" ? "left" : "right");
-    } else footwork.step(action);
-  }, [canAct, executeTechnique, footwork, transitionTo]);
+    else if (action === "stance_side_switch") handleSideSwitch();
+    // Only planned steps reach the footwork; walking (move_*), block and
+    // overlay actions are owned by their own handlers and ignored here.
+    else if (getStepSpec(action)) footwork.step(action);
+  }, [executeTechnique, handleSideSwitch, footwork]);
 
   useKeyboardControls({
     onStanceChange: handleStanceChangeWithVisualFeedback,
@@ -969,6 +975,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
                 onMove={handleMobileMove}
                 onAttack={handleMobileAttack}
                 onBlock={handleMobileBlock}
+                onSwitchSide={handleSideSwitch}
                 disabled={false}
                 bottom={getMobileControlsBottom(height)}
                 opacity={0.85}

@@ -24,40 +24,6 @@ import {
   SON_SWEEPING_MULTI_STRIKE,
 } from "./SonTechniqueAnimations";
 
-/**
- * Anatomical safety constants for Son (Wind) trigram animations
- *
- * These limits document safe physiological ranges validated by Korean martial arts experts
- * and inform the design of all Son animations to ensure realistic, safe joint mechanics.
- *
- * Note: These are documentation constants that guide animation design. Actual animation
- * rotations stay well within these limits naturally through authentic Taekyon biomechanics.
- *
- * @internal Documentation-only constants for animation design reference
- */
-export const ANATOMICAL_LIMITS_SON_STANCE = {
-  /**
-   * Maximum safe shoulder rotation for continuous circular motion: ±90° (±1.57 radians)
-   *
-   * Son (Wind) emphasizes fluid circular motion requiring safe shoulder range.
-   */
-  MAX_SHOULDER_ROTATION: 1.57, // ±90° in radians
-
-  /**
-   * Maximum safe elbow flexion for flowing transitions: 145° (2.53 radians)
-   *
-   * Allows natural flowing guard positions and continuous strike transitions.
-   */
-  MAX_ELBOW_FLEXION: 2.53, // 145° in radians
-
-  /**
-   * Maximum safe hip rotation for circular movement: ±70° (±1.22 radians)
-   *
-   * Hip rotation drives circular footwork and sweeping techniques.
-   */
-  MAX_HIP_ROTATION: 1.22, // ±70° in radians
-} as const;
-
 // ═══════════════════════════════════════════════════════════════════════════
 // ☴ SON IDLE SWAYING ANIMATION (손괘 흐름 자세)
 // ═══════════════════════════════════════════════════════════════════════════

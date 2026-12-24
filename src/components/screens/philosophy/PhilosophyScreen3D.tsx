@@ -1,5 +1,5 @@
 import { Canvas } from "@react-three/fiber";
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo } from "react";
 import { useAudio } from "../../../audio/AudioProvider";
 import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHandler";
 import { useWindowSize } from "../../../hooks/useWindowSize";
@@ -126,11 +126,17 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
     };
   }, [audio]);
 
-  useEffect(() => {
+  // Layout effect: the Escape shortcut must be live as soon as the screen is
+  // committed, so an immediate Escape keypress cannot race registration.
+  useLayoutEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" || event.key.toLowerCase() === "m") {
         event.preventDefault();
-        audio.playSFX("menu_back");
+        try {
+          audio.playSFX("menu_back");
+        } catch {
+          // Menu SFX is non-critical; returning must not depend on audio.
+        }
         onReturnToMenu();
       }
     };
@@ -140,7 +146,11 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
   }, [onReturnToMenu, audio]);
 
   const handleBackClick = useCallback(() => {
-    audio.playSFX("menu_back");
+    try {
+      audio.playSFX("menu_back");
+    } catch {
+      // Menu SFX is non-critical; returning must not depend on audio.
+    }
     onReturnToMenu();
   }, [audio, onReturnToMenu]);
 

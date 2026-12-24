@@ -709,12 +709,12 @@ export const DEFAULT_ANIMATION_CONFIGS: Map<AnimationState, AnimationConfig> =
       AnimationState.FOOTWORK_SHUFFLE,
       {
         state: AnimationState.FOOTWORK_SHUFFLE,
-        frames: 6, // 100ms at 60fps
+        frames: 15, // 250ms at 60fps — a readable 섞음보, not a teleport snap
         fps: 60,
         loop: false,
         interruptible: true,
         priority: 3 as AnimationPriority, // Same as stance_change
-        duration: 0.1,
+        duration: 0.25,
       },
     ],
   ]);

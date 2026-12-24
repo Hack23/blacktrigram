@@ -182,7 +182,21 @@ describe("fighter costumes", () => {
           }
           updateFighterCostume(mesh, rig, open, open);
           mesh.updateMatrixWorld(true);
-          expect(Math.abs(getBootSupportHeight(left, probe) - getBootSupportHeight(right, probe)), clip.name).toBeLessThan(0.16);
+          const leftSole = getBootSupportHeight(left, probe);
+          const rightSole = getBootSupportHeight(right, probe);
+          if (clip.name === "stance_son") {
+            // 손 Son's guard is 학다리서기 (Hakdari Seogi): a one-legged crane
+            // stance. The raised boot tucks ~0.34m above the grounded standing
+            // boot by design; both boots stay beneath the fighter.
+            const grounded = Math.min(leftSole, rightSole);
+            const raised = Math.max(leftSole, rightSole);
+            expect(grounded, clip.name).toBeGreaterThanOrEqual(-0.03);
+            expect(grounded, clip.name).toBeLessThanOrEqual(0.02);
+            expect(raised, clip.name).toBeGreaterThan(0.16);
+            expect(raised, clip.name).toBeLessThan(0.45);
+          } else {
+            expect(Math.abs(leftSole - rightSole), clip.name).toBeLessThan(0.16);
+          }
         }
       }
     } finally {

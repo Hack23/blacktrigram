@@ -140,14 +140,14 @@ describe("Footwork Animation System", () => {
 
         expect(config).toBeDefined();
         expect(config?.state).toBe("footwork_shuffle");
-        expect(config?.frames).toBe(6); // 100ms at 60fps
+        expect(config?.frames).toBe(15); // 250ms at 60fps — readable, not a snap
         expect(config?.fps).toBe(60);
-        expect(config?.duration).toBe(0.1);
+        expect(config?.duration).toBe(0.25);
         expect(config?.loop).toBe(false);
         expect(config?.interruptible).toBe(true);
       });
 
-      it("should be fastest footwork pattern", () => {
+      it("should be among the quickest footwork patterns", () => {
         const shuffleConfig = DEFAULT_ANIMATION_CONFIGS.get(
           AnimationState.FOOTWORK_SHUFFLE,
         );
@@ -164,12 +164,12 @@ describe("Footwork Animation System", () => {
         expect(shuffleConfig?.duration).toBeLessThan(
           circularConfig?.duration ?? 1,
         );
-        expect(shuffleConfig?.duration).toBeLessThan(
+        // Ties the pivot as the quickest committed pattern; slides (0.2s)
+        // are glides, not micro-adjustments, so they stay quicker still.
+        expect(shuffleConfig?.duration).toBeLessThanOrEqual(
           pivotConfig?.duration ?? 1,
         );
-        expect(shuffleConfig?.duration).toBeLessThan(
-          slideConfig?.duration ?? 1,
-        );
+        expect(slideConfig?.duration).toBeLessThan(shuffleConfig?.duration ?? 1);
       });
     });
   });
@@ -293,8 +293,8 @@ describe("Footwork Animation System", () => {
         AnimationState.FOOTWORK_SHUFFLE,
       );
 
-      expect(shuffleConfig?.frames).toBe(6); // 100ms - fastest
-      expect(shuffleConfig?.duration).toBe(0.1);
+      expect(shuffleConfig?.frames).toBe(15); // 250ms — quick but readable
+      expect(shuffleConfig?.duration).toBe(0.25);
       expect(shuffleConfig?.interruptible).toBe(true);
     });
   });

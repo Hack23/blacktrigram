@@ -18,17 +18,7 @@
 import { BoneName } from "@/types/skeletal";
 import type { SkeletalAnimation } from "@/types/skeletal";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
-
-// ═══════════════════════════════════════════════════════════════════════════
-// ANATOMICAL SAFETY CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Anatomical safety constants for Jin technique animations
- */
-const ANATOMICAL_LIMITS = {
-  MAX_FOOT_DORSIFLEXION: 0.44, // 25° in radians (was ANKLE_DORSIFLEXION)
-} as const;
+import { ANATOMICAL_LIMITS } from "../constants";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ☳ JIN THUNDER FLASH ANIMATION (벽력일섬)
@@ -95,8 +85,8 @@ export const JIN_THUNDER_FLASH_ANIMATION: SkeletalAnimation =
     .rotate(BoneName.SPINE_UPPER, -0.26, -0.14, 0) // -15°, -8° maximum twist
     .rotate(BoneName.KNEE_L, -1.05, 0, 0) // -60° deepest crouch
     .rotate(BoneName.KNEE_R, -1.05, 0, 0) // -60° deepest crouch
-    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.MAX_FOOT_DORSIFLEXION, 0, 0) // 25° maximum
-    .rotate(BoneName.FOOT_R, ANATOMICAL_LIMITS.MAX_FOOT_DORSIFLEXION, 0, 0) // 25° maximum
+    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.ANKLE.MAX_DORSIFLEXION, 0, 0) // 25° maximum
+    .rotate(BoneName.FOOT_R, ANATOMICAL_LIMITS.ANKLE.MAX_DORSIFLEXION, 0, 0) // 25° maximum
     .rotate(BoneName.SHOULDER_R, -0.44, 0, 0.52) // -25°, 0°, 30° (maximum cock)
     .rotate(BoneName.ELBOW_R, 0, 0, -1.92) // -110° fully cocked
     .rotate(BoneName.WRIST_R, 0.61, 0, 0) // 35° maximum tension
@@ -219,7 +209,7 @@ export const JIN_JUMPING_KNEE_STRIKE: SkeletalAnimation =
     .rotate(BoneName.SPINE_UPPER, -0.17, 0, 0) // -10° more lean
     .rotate(BoneName.KNEE_L, -1.22, 0, 0) // -70° deepest crouch
     .rotate(BoneName.KNEE_R, -1.05, 0, 0) // -60° strike leg loaded
-    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.MAX_FOOT_DORSIFLEXION, 0, 0) // 25° maximum
+    .rotate(BoneName.FOOT_L, ANATOMICAL_LIMITS.ANKLE.MAX_DORSIFLEXION, 0, 0) // 25° maximum
     .rotate(BoneName.FOOT_R, 0.35, 0, 0) // 20° loaded
     .position(BoneName.PELVIS, 0, -0.38, 0) // Maximum compression
     .done<MartialArtsAnimationBuilder>()

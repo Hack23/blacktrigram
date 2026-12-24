@@ -745,12 +745,12 @@ export const FOOTWORK_PIVOT_RIGHT_ANIMATION: SkeletalAnimation =
  * Quick 10cm micro-adjustment for positional fine-tuning:
  * 1. Both feet move together in small shuffle
  * 2. Minimal vertical displacement (stay low)
- * 3. Ultra-fast 100ms duration
+ * 3. 250ms duration — quick but readable
  * 4. Used for range management and timing adjustments
  *
  * **Characteristics**:
  * - Distance: 10cm (half a foot width)
- * - Duration: 100ms (ultra-fast, 6 frames @ 60fps)
+ * - Duration: 250ms (15 frames @ 60fps)
  * - Weight: Remains balanced throughout
  * - Height: Minimal bob (1cm max)
  *
@@ -764,7 +764,7 @@ export const FOOTWORK_PIVOT_RIGHT_ANIMATION: SkeletalAnimation =
  */
 export const FOOTWORK_SHUFFLE_ANIMATION: SkeletalAnimation =
   MartialArtsAnimationBuilder.create("footwork_shuffle", "섞음보")
-    .asMovement(0.1)
+    .asMovement(0.25)
     // Initial - balanced on both feet
     .at(0, "linear")
     .position(BoneName.PELVIS, 0, 0, 0)
@@ -772,19 +772,19 @@ export const FOOTWORK_SHUFFLE_ANIMATION: SkeletalAnimation =
     .rotate(BoneName.KNEE_R, toRadians(-10), 0, 0)
     .done<MartialArtsAnimationBuilder>()
     // Slight crouch for shuffle (준비)
-    .at(0.03, "ease-out")
+    .at(0.075, "ease-out")
     .position(BoneName.PELVIS, 0, -0.008, 0) // Minimal drop
     .rotate(BoneName.KNEE_L, toRadians(-10), 0, 0)
     .rotate(BoneName.KNEE_R, toRadians(-12), 0, 0)
     .done<MartialArtsAnimationBuilder>()
     // Execute shuffle forward (실행)
-    .at(0.07, "linear")
+    .at(0.175, "linear")
     .position(BoneName.PELVIS, 0, -0.01, 0.1) // 10cm forward
     .rotate(BoneName.KNEE_L, toRadians(-9), 0, 0)
     .rotate(BoneName.KNEE_R, toRadians(-11), 0, 0)
     .done<MartialArtsAnimationBuilder>()
     // Return to normal height (복귀)
-    .at(0.1, "ease-in")
+    .at(0.25, "ease-in")
     .position(BoneName.PELVIS, 0, 0, 0.1) // Final position
     .rotate(BoneName.KNEE_L, toRadians(-8), 0, 0)
     .rotate(BoneName.KNEE_R, toRadians(-10), 0, 0)

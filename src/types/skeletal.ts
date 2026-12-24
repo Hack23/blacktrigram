@@ -695,6 +695,15 @@ export interface StanceGuardPose {
   readonly weight: "forward" | "neutral" | "back";
 
   /**
+   * Precise share of body weight on the front foot (0-1), when the stance's
+   * documented distribution is known (e.g. Geon 앞서기 70% front, Tae 범서기
+   * 90% back). Optional: consumers fall back to the coarse `weight` enum.
+   *
+   * @korean 앞발체중비율
+   */
+  readonly weightFrontShare?: number;
+
+  /**
    * Breathing animation range (min/max for chest movement)
    * @korean 호흡범위
    */
@@ -842,6 +851,9 @@ export function mirrorGuardPose(pose: StanceGuardPose): StanceGuardPose {
     pelvisHeight: pose.pelvisHeight,
     // Weight distribution remains the same
     weight: pose.weight,
+    // Front-foot share is side-agnostic (the mirrored front foot carries the
+    // same share), so it is unchanged by mirroring
+    weightFrontShare: pose.weightFrontShare,
     // Breathing range unchanged (not affected by laterality, reuse original object)
     breathingRange: pose.breathingRange,
   };

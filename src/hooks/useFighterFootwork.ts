@@ -124,7 +124,7 @@ export function useFighterFootwork(
 
   const step = useCallback<FighterFootwork["step"]>(
     (action, stamina = Infinity, onStaminaSpent) => {
-      const plan = planStep(action, facing);
+      const plan = planStep(action, facing, stance);
       if (!plan) return "unknown";
       const redirected = redirectStep(plan.state);
       if (!redirected) {
@@ -136,7 +136,7 @@ export function useFighterFootwork(
       setStepDirection(plan.direction);
       return "started";
     },
-    [facing, redirectStep, tracker, transitionTo],
+    [facing, stance, redirectStep, tracker, transitionTo],
   );
 
   const stepping = getStepSpec(currentState) !== undefined;

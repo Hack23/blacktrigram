@@ -21,8 +21,10 @@ import {
   createBone,
   createHumanoidRig,
   createScaledHumanoidRig,
+  DEFAULT_LEG_GEOMETRY,
   getBoneWorldPosition,
   getBoneWorldRotation,
+  getLegGeometryForAttributes,
   JOINT_CONSTRAINTS,
   resetBoneToRestPose,
   resetRigToRestPose,
@@ -474,6 +476,31 @@ describe("SkeletonRig", () => {
         expect(rig.bones.size).toBe(28);
         expect(rig.root.name).toBe(BoneName.PELVIS);
       });
+    });
+  });
+
+  describe("getLegGeometryForAttributes", () => {
+    it("reproduces the default (Musa) geometry for Musa attributes", () => {
+      const geo = getLegGeometryForAttributes(MUSA_PHYSICAL);
+      expect(geo.pelvisRestY).toBeCloseTo(DEFAULT_LEG_GEOMETRY.pelvisRestY);
+      expect(geo.hipHalfWidth).toBeCloseTo(DEFAULT_LEG_GEOMETRY.hipHalfWidth);
+      expect(geo.hipDrop).toBeCloseTo(DEFAULT_LEG_GEOMETRY.hipDrop);
+      expect(geo.l1).toBeCloseTo(DEFAULT_LEG_GEOMETRY.l1);
+      expect(geo.l2Vec[0]).toBeCloseTo(0);
+      expect(geo.l2Vec[1]).toBeCloseTo(DEFAULT_LEG_GEOMETRY.l2Vec[1]);
+      expect(geo.l2Vec[2]).toBeCloseTo(DEFAULT_LEG_GEOMETRY.l2Vec[2]);
+    });
+
+    it("scales segments with the archetype body", () => {
+      const musa = getLegGeometryForAttributes(MUSA_PHYSICAL);
+      const amsalja = getLegGeometryForAttributes(AMSALJA_PHYSICAL);
+      const jojik = getLegGeometryForAttributes(JOJIK_PHYSICAL);
+      // Taller assassin: longer legs, higher pelvis rest.
+      expect(amsalja.l1).toBeGreaterThan(musa.l1);
+      expect(amsalja.pelvisRestY).toBeGreaterThan(musa.pelvisRestY);
+      // Heavy brawler: widest hips (shoulder width driven).
+      expect(jojik.hipHalfWidth).toBeGreaterThan(musa.hipHalfWidth);
+      expect(jojik.id).not.toBe(musa.id);
     });
   });
 });

@@ -1592,6 +1592,14 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             switchSide(PLAYER_ONE_INDEX);
             break;
 
+          // Plain direction keys walk via the movement-keys state; they are
+          // not steps and must never reach the step planner.
+          case "move_up":
+          case "move_down":
+          case "move_left":
+          case "move_right":
+            break;
+
           default:
             performStep(action);
         }
@@ -1633,6 +1641,10 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     },
     [handleDefendWithFeedback],
   );
+
+  const handleMobileSideSwitch = useCallback(() => {
+    if (canControlFighter) switchSide(PLAYER_ONE_INDEX);
+  }, [canControlFighter, switchSide]);
 
   const handleMobileStanceChange = useCallback(
     (stanceIndex: number) => {
@@ -2654,6 +2666,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             onMove={handleMobileMove}
             onAttack={handleMobileAttack}
             onBlock={handleMobileBlock}
+            onSwitchSide={handleMobileSideSwitch}
             bottom={getMobileControlsBottom(height)}
             viewportWidth={width}
             viewportHeight={height}

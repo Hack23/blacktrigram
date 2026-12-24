@@ -460,4 +460,67 @@ describe("useKeyboardControls", () => {
       expect(onStanceChange).toHaveBeenCalledWith(2);
     });
   });
+
+  describe("footwork modifier steps", () => {
+    const keydown = (key: string, init: KeyboardEventInit = {}): void => {
+      act(() => {
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true, ...init }),
+        );
+      });
+    };
+    const setup = (): void => {
+      renderHook(() =>
+        useKeyboardControls({ ...defaultProps, onStanceChange, onAction }),
+      );
+    };
+    const actions = (): string[] =>
+      onAction.mock.calls.map(([action]: [string]) => action);
+
+    it("walks on a plain direction key", () => {
+      setup();
+      keydown("w");
+      expect(actions()).toEqual(["move_up"]);
+    });
+
+    it.each([
+      [{ altKey: true }, "a", "footwork_slide_left"],
+      [{ altKey: true }, "ArrowUp", "footwork_slide_forward"],
+      [{ ctrlKey: true }, "a", "footwork_circular_left"],
+      [{ ctrlKey: true }, "d", "footwork_circular_right"],
+      [{ ctrlKey: true }, "w", "footwork_slide_forward"],
+      [{ ctrlKey: true, shiftKey: true }, "a", "footwork_pivot_left"],
+      [{ ctrlKey: true, shiftKey: true }, "d", "footwork_pivot_right"],
+      [{ ctrlKey: true, shiftKey: true }, "w", "footwork_shuffle"],
+      [{ ctrlKey: true, shiftKey: true }, "s", "footwork_shuffle_back"],
+      [{ shiftKey: true }, "w", "step_forward"],
+      [{ shiftKey: true }, "s", "step_back"],
+      [{ shiftKey: true }, "ArrowRight", "step_right"],
+    ] as const)("modifier %o + %s becomes %s", (modifiers, key, expected) => {
+      setup();
+      keydown(key, modifiers);
+      expect(actions()).toEqual([expected]);
+    });
+
+    it("steps diagonally when a second direction is held with Shift", () => {
+      setup();
+      keydown("w");
+      keydown("a", { shiftKey: true });
+      expect(actions()).toEqual(["move_up", "step_forward_left"]);
+    });
+
+    it("does not repeat a step while the key is held", () => {
+      setup();
+      keydown("w", { shiftKey: true });
+      keydown("w", { shiftKey: true, repeat: true });
+      expect(actions()).toEqual(["step_forward"]);
+    });
+
+    it("switches the lead foot on H once, not on key repeat", () => {
+      setup();
+      keydown("h");
+      keydown("h", { repeat: true });
+      expect(actions()).toEqual(["stance_side_switch"]);
+    });
+  });
 });

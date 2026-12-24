@@ -77,6 +77,10 @@ export {
   applyLaterality,
   areLateralityVariants,
   getAnimationLaterality,
+  mirrorAnimationKeyframe,
+  mirrorBoneName,
+  mirrorEuler,
+  mirrorPosition,
 } from "./LateralityTransform";
 
 export {

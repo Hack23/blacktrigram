@@ -265,10 +265,10 @@ describe("useSkeletalAnimation", () => {
         ["ground_side_right", "ground_side_right"],
         ["recovery_roll", "recovery_roll"],
         ["recovery_defensive", "recovery_defensive"],
-        ["stance_side_switch", "footwork_switch_step"],
+        ["stance_side_switch", "stance_side_switch"],
         ["footwork_slide_forward", "footwork_slide_forward"],
         ["footwork_pivot_right", "footwork_pivot_right"],
-        ["step_forward_right", "footwork_circular_right"],
+        ["step_forward_right", "step_forward_right"],
         ["turn_left", "movement_pivot_left"],
         ["defend_parry", "gam_flowing_block"],
         ["defend_block_success", "block_high"],
@@ -285,7 +285,12 @@ describe("useSkeletalAnimation", () => {
         const { result, rerender } = renderHook(useSkeletalAnimation, {
           initialProps: { currentAnimation: "attack", attackAnimation } as UseSkeletalAnimationOptions,
         });
-        expect(result.current.animState.currentAnimation).toBe(getAnimation(attackAnimation));
+        // Clips are fitted to a guard before playback; the resolved technique
+        // name (not the raw registry object) is what must survive refitting.
+        expect(result.current.animState.currentAnimation?.name).toBe(attackAnimation);
+        expect(result.current.animState.currentAnimation?.duration).toBe(
+          getAnimation(attackAnimation)?.duration,
+        );
         act(() => result.current.updateRigAnimation(testRig, 2));
         expect(result.current.animTimeRef.current).toBeCloseTo(1 / 30);
         rerender({ currentAnimation: "attack", attackAnimation, isBlocking: true, stance: TrigramStance.GAN });
