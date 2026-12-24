@@ -4308,6 +4308,7 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   jin_lightning_flash: { side: "left", h: [-0.02, 0.03, 0.06], sy: -0.05, ry: 0.04 },
 
   // ── Liver / kidney hooks (간장·신장 갈고리): short rib-line rotation
+  liver_disruption: { h: [-0.1, -0.07, 0.03], e: [0.07, 0.05, 0], sy: -0.15, ry: 0.08 },
   darkops_liver_disruption: { h: [-0.08, -0.06, 0.02], e: [0.06, 0.04, 0], sy: -0.12, ry: 0.06 },
 
   // ── Spear-hand thrusts (관수): fingertips extend past the knuckle line
