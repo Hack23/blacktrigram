@@ -20,6 +20,7 @@
 import React, { useMemo } from "react";
 import { KOREAN_COLORS, FONT_FAMILY } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import "./HUDAnimations.css";
 
 export interface StaminaBarProps {
@@ -52,12 +53,18 @@ export const StaminaBar: React.FC<StaminaBarProps> = React.memo(({
   const filledSegments = Math.ceil((staminaPercent / 100) * segments);
   const shouldPulse = staminaPercent < 20;
 
+  // Scale all fixed dimensions by the HUD position scale so bars stay
+  // readable on large/4K desktop screens (scale is 1.0 elsewhere).
+  const hudScale = useHUDScale();
+
   const layout = useMemo(() => ({
-    barWidth: isMobile ? 180 : 250,
-    barHeight: isMobile ? 10 : 12,
-    fontSize: isMobile ? 10 : 11,
-    padding: isMobile ? "6px 8px" : "8px 12px",
-  }), [isMobile]);
+    barWidth: scalePx(isMobile ? 180 : 250, hudScale),
+    barHeight: scalePx(isMobile ? 10 : 12, hudScale),
+    fontSize: scalePx(isMobile ? 10 : 11, hudScale),
+    padding: isMobile
+      ? `${scalePx(6, hudScale)}px ${scalePx(8, hudScale)}px`
+      : `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`,
+  }), [isMobile, hudScale]);
 
   return (
     <div
@@ -71,6 +78,8 @@ export const StaminaBar: React.FC<StaminaBarProps> = React.memo(({
       className="hud-animated"
       style={{
         width: `${layout.barWidth}px`,
+        maxWidth: "100%",
+        boxSizing: "border-box" as const,
         padding: layout.padding,
         backgroundColor: hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 1),
         borderRadius: "8px",

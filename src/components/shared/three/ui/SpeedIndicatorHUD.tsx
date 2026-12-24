@@ -12,6 +12,7 @@
 
 import React, { useMemo } from "react";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import "./HUDAnimations.css";
 
 export interface SpeedIndicatorHUDProps {
@@ -134,6 +135,9 @@ export const SpeedIndicatorHUD: React.FC<SpeedIndicatorHUDProps> = ({
     };
   }, [finalSpeed, baseSpeed]);
 
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  const hudScale = useHUDScale();
+
   const containerStyle = useMemo(() => {
     const shouldGlow = speedData.speedPercent >= 100;
     return {
@@ -141,9 +145,12 @@ export const SpeedIndicatorHUD: React.FC<SpeedIndicatorHUDProps> = ({
       display: visible ? "flex" : "none",
       flexDirection: "column" as const,
       alignItems: "center" as const,
-      gap: isMobile ? "4px" : "6px",
+      gap: `${scalePx(isMobile ? 4 : 6, hudScale)}px`,
       width: "100%",
-      padding: isMobile ? "8px 12px" : "10px 16px",
+      boxSizing: "border-box" as const,
+      padding: isMobile
+        ? `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`
+        : `${scalePx(10, hudScale)}px ${scalePx(16, hudScale)}px`,
       backgroundColor: `rgba(0, 0, 0, 0.7)`,
       border: `2px solid ${speedData.color}`,
       borderRadius: "6px",
@@ -154,25 +161,25 @@ export const SpeedIndicatorHUD: React.FC<SpeedIndicatorHUDProps> = ({
       transition: "all 0.3s ease-out",
       animation: shouldGlow ? "speedGlow 1.5s ease-in-out infinite" : "none",
     };
-  }, [isMobile, visible, speedData.color, speedData.speedPercent]);
+  }, [isMobile, visible, speedData.color, speedData.speedPercent, hudScale]);
 
   const percentStyle = useMemo(
     () => ({
       fontFamily: FONT_FAMILY.KOREAN,
-      fontSize: isMobile ? "18px" : "22px",
+      fontSize: `${scalePx(isMobile ? 18 : 22, hudScale)}px`,
       fontWeight: "bold" as const,
       color: speedData.color,
       textShadow: `0 0 8px ${speedData.color}`,
       lineHeight: 1,
       margin: 0,
     }),
-    [isMobile, speedData.color],
+    [isMobile, speedData.color, hudScale],
   );
 
   const labelStyle = useMemo(
     () => ({
       fontFamily: FONT_FAMILY.KOREAN,
-      fontSize: isMobile ? "10px" : "12px",
+      fontSize: `${scalePx(isMobile ? 10 : 12, hudScale)}px`,
       fontWeight: "normal" as const,
       color: speedData.color,
       opacity: 0.9,
@@ -180,13 +187,13 @@ export const SpeedIndicatorHUD: React.FC<SpeedIndicatorHUDProps> = ({
       lineHeight: 1,
       margin: 0,
     }),
-    [isMobile, speedData.color],
+    [isMobile, speedData.color, hudScale],
   );
 
   const koreanLabelStyle = useMemo(
     () => ({
       fontFamily: FONT_FAMILY.KOREAN,
-      fontSize: isMobile ? "11px" : "13px",
+      fontSize: `${scalePx(isMobile ? 11 : 13, hudScale)}px`,
       fontWeight: "600" as const,
       color: speedData.color,
       opacity: 0.95,
@@ -194,7 +201,7 @@ export const SpeedIndicatorHUD: React.FC<SpeedIndicatorHUDProps> = ({
       lineHeight: 1,
       margin: 0,
     }),
-    [isMobile, speedData.color],
+    [isMobile, speedData.color, hudScale],
   );
 
   return (
@@ -219,9 +226,9 @@ export const SpeedIndicatorHUD: React.FC<SpeedIndicatorHUDProps> = ({
       <div
         style={{
           ...labelStyle,
-          fontSize: isMobile ? "9px" : "10px",
+          fontSize: `${scalePx(isMobile ? 9 : 10, hudScale)}px`,
           opacity: 0.7,
-          marginTop: isMobile ? "2px" : "3px",
+          marginTop: `${scalePx(isMobile ? 2 : 3, hudScale)}px`,
         }}
       >
         속도변경 | Speed

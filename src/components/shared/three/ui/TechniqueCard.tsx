@@ -22,6 +22,7 @@ import { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import { physicalReachCalculator } from "../../../../systems/physics";
 import { AnimationType } from "../../../../systems/animation";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import "./HUDAnimations.css";
 
 /**
@@ -128,14 +129,17 @@ export const TechniqueCard: React.FC<TechniqueCardProps> = ({
     };
   }, [playerArchetype, playerStance, technique.animation]);
 
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  const hudScale = useHUDScale();
+
   const cardSize = useMemo(
     () => ({
-      width: isMobile ? 70 : 90,
-      height: isMobile ? 80 : 100,
-      fontSize: isMobile ? 10 : 12,
-      shortcutSize: isMobile ? 16 : 20,
+      width: scalePx(isMobile ? 70 : 90, hudScale),
+      height: scalePx(isMobile ? 80 : 100, hudScale),
+      fontSize: scalePx(isMobile ? 10 : 12, hudScale),
+      shortcutSize: scalePx(isMobile ? 16 : 20, hudScale),
     }),
-    [isMobile]
+    [isMobile, hudScale]
   );
 
   const cooldownText = useMemo(() => {

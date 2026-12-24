@@ -13,6 +13,7 @@ import { TRIGRAM_DATA } from "../../../../systems/trigram/types";
 import { TrigramStance } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 
 /**
  * Props for GuardIndicator component
@@ -150,15 +151,20 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
     [config.guardPose.weight],
   );
 
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  const hudScale = useHUDScale();
+
   const layout = useMemo(
     () => ({
-      fontSize: isMobile ? 10 : 12,
-      titleSize: isMobile ? 13 : 16,
-      iconSize: isMobile ? 14 : 18,
-      padding: isMobile ? "6px 10px" : "8px 12px",
-      gap: isMobile ? "3px" : "4px",
+      fontSize: scalePx(isMobile ? 10 : 12, hudScale),
+      titleSize: scalePx(isMobile ? 13 : 16, hudScale),
+      iconSize: scalePx(isMobile ? 14 : 18, hudScale),
+      padding: isMobile
+        ? `${scalePx(6, hudScale)}px ${scalePx(10, hudScale)}px`
+        : `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`,
+      gap: `${scalePx(isMobile ? 3 : 4, hudScale)}px`,
     }),
-    [isMobile],
+    [isMobile, hudScale],
   );
 
   const containerStyle = useMemo(

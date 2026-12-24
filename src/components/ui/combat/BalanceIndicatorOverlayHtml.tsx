@@ -18,6 +18,7 @@ import React, { useMemo } from "react";
 import { Html } from "@react-three/drei";
 import { KOREAN_COLORS, FONT_FAMILY } from "@/types/constants";
 import type { BalancePlayerState } from "@/systems/combat/BalanceSystem";
+import { useHUDScale, scalePx } from "@/components/shared/ui/HUDScaleContext";
 
 export interface BalanceIndicatorOverlayHtmlProps {
   /**
@@ -117,12 +118,18 @@ export const BalanceIndicatorOverlayHtml: React.FC<
 
   const vulnerableColorHex = `#${KOREAN_COLORS.ACCENT_RED.toString(16).padStart(6, "0")}`;
 
+  // HUD scale from context (1.0 default / when rendered outside the
+  // provider, 1.25/1.5 on large/4K desktops).
+  const hudScale = useHUDScale();
+
   const containerStyle = useMemo(() => {
     const baseStyle: React.CSSProperties = {
       border: isVulnerable
         ? `2px solid ${vulnerableColorHex}`
         : `2px solid ${balanceColor}`,
-      padding: isMobile ? "6px 10px" : "8px 12px",
+      padding: isMobile
+        ? `${scalePx(6, hudScale)}px ${scalePx(10, hudScale)}px`
+        : `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`,
       backgroundColor: "rgba(10, 10, 10, 0.85)",
       borderRadius: "8px",
       boxShadow: isVulnerable
@@ -130,8 +137,8 @@ export const BalanceIndicatorOverlayHtml: React.FC<
         : `0 0 12px ${balanceColor}`,
       transition: "all 0.3s ease-out",
       fontFamily: FONT_FAMILY.KOREAN,
-      fontSize: isMobile ? "12px" : "14px",
-      minWidth: isMobile ? "140px" : "180px",
+      fontSize: `${scalePx(isMobile ? 12 : 14, hudScale)}px`,
+      minWidth: `${scalePx(isMobile ? 140 : 180, hudScale)}px`,
       textAlign: "center" as const,
       userSelect: "none" as const,
       pointerEvents: "none" as const,
@@ -142,7 +149,7 @@ export const BalanceIndicatorOverlayHtml: React.FC<
     }
 
     return baseStyle;
-  }, [isVulnerable, balanceColor, vulnerableColorHex, isMobile]);
+  }, [isVulnerable, balanceColor, vulnerableColorHex, isMobile, hudScale]);
 
   const balancePercentage = Math.round(player.balance);
 
@@ -175,7 +182,7 @@ export const BalanceIndicatorOverlayHtml: React.FC<
           <div
             style={{
               color: `#${KOREAN_COLORS.TEXT_SECONDARY.toString(16).padStart(6, "0")}`,
-              fontSize: isMobile ? "10px" : "12px",
+              fontSize: `${scalePx(isMobile ? 10 : 12, hudScale)}px`,
             }}
           >
             {balanceLabel.korean} | {balanceLabel.english}
@@ -184,12 +191,12 @@ export const BalanceIndicatorOverlayHtml: React.FC<
           {/* Vulnerability indicators */}
           {player.transitionState?.isTransitioning && (
             <div
-              style={{
-                color: vulnerableColorHex,
-                fontSize: isMobile ? "10px" : "11px",
-                marginTop: "4px",
-                fontWeight: "bold",
-              }}
+            style={{
+              color: vulnerableColorHex,
+              fontSize: `${scalePx(isMobile ? 10 : 11, hudScale)}px`,
+              marginTop: "4px",
+              fontWeight: "bold",
+            }}
             >
               취약 | Vulnerable!
             </div>
@@ -198,11 +205,11 @@ export const BalanceIndicatorOverlayHtml: React.FC<
           {/* Rapid change penalty indicator */}
           {player.rapidChangePenaltyEnd && currentTime < player.rapidChangePenaltyEnd && (
             <div
-              style={{
-                color: `#${KOREAN_COLORS.WARNING_ORANGE.toString(16).padStart(6, "0")}`,
-                fontSize: isMobile ? "9px" : "10px",
-                marginTop: "2px",
-              }}
+            style={{
+              color: `#${KOREAN_COLORS.WARNING_ORANGE.toString(16).padStart(6, "0")}`,
+              fontSize: `${scalePx(isMobile ? 9 : 10, hudScale)}px`,
+              marginTop: "2px",
+            }}
             >
               급속변경 벌칙 | Rapid Change Penalty
             </div>

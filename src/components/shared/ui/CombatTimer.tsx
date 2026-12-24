@@ -17,6 +17,7 @@ import React, { useMemo, useEffect } from "react";
 import { KOREAN_COLORS, FONT_FAMILY } from "@/types/constants";
 import { hexColorToCSS } from "../../../utils/colorUtils";
 import { TimerWarningLevel } from "../../../hooks/useCombatTimer";
+import { useHUDScale, scalePx } from "./HUDScaleContext";
 import "../three/ui/HUDAnimations.css";
 
 const PULSE_ANIMATION_ID = "combat-timer-pulse-animation";
@@ -137,8 +138,11 @@ export const CombatTimer: React.FC<CombatTimerProps> = ({
 
   const shouldFlash = warningLevel === "urgent" || isTimeUp;
 
-  const fontSize = isMobile ? "32px" : "48px";
-  const labelFontSize = isMobile ? "12px" : "14px";
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  const hudScale = useHUDScale();
+
+  const fontSize = `${scalePx(isMobile ? 32 : 48, hudScale)}px`;
+  const labelFontSize = `${scalePx(isMobile ? 12 : 14, hudScale)}px`;
 
   const displayText = isTimeUp ? "시간 종료 | Time's Up!" : formattedTime;
 
@@ -152,27 +156,29 @@ export const CombatTimer: React.FC<CombatTimerProps> = ({
       className="hud-animated"
       style={{
         position: "absolute",
-        top: isMobile ? "8px" : "12px",
+        top: `${scalePx(isMobile ? 8 : 12, hudScale)}px`,
         left: "50%",
         transform: "translateX(-50%)",
         fontSize,
         fontFamily: "monospace",
         fontWeight: "bold",
         color: timerColorCSS,
-        textShadow: `0 0 ${isMobile ? "8px" : "12px"} ${timerColorCSS}, 0 0 ${
-          isMobile ? "16px" : "24px"
-        } ${timerColorCSS}`,
-        padding: isMobile ? "8px 16px" : "12px 24px",
+        textShadow: `0 0 ${scalePx(isMobile ? 8 : 12, hudScale)}px ${timerColorCSS}, 0 0 ${
+          scalePx(isMobile ? 16 : 24, hudScale)
+        }px ${timerColorCSS}`,
+        padding: isMobile
+          ? `${scalePx(8, hudScale)}px ${scalePx(16, hudScale)}px`
+          : `${scalePx(12, hudScale)}px ${scalePx(24, hudScale)}px`,
         backgroundColor: `${bgColor}dd`,
         border: `2px solid ${borderColor}`,
-        borderRadius: isMobile ? "6px" : "8px",
+        borderRadius: `${scalePx(isMobile ? 6 : 8, hudScale)}px`,
         animation: shouldFlash ? "timerFlash 1s ease-in-out infinite" : "none",
         zIndex: 100,
         pointerEvents: "none",
         userSelect: "none",
-        minWidth: isMobile ? "120px" : "160px",
+        minWidth: `${scalePx(isMobile ? 120 : 160, hudScale)}px`,
         textAlign: "center",
-        boxShadow: `0 0 ${isMobile ? "12px" : "20px"} ${borderColor}40`,
+        boxShadow: `0 0 ${scalePx(isMobile ? 12 : 20, hudScale)}px ${borderColor}40`,
         transition: "all 0.3s ease-in-out",
         ...style,
       }}

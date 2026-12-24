@@ -18,6 +18,7 @@ import {
 import { PlayerState } from "../../../../systems/player";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import "./BreathingIndicator.css";
 
 export interface BreathingIndicatorProps {
@@ -55,13 +56,19 @@ export const BreathingIndicator: React.FC<BreathingIndicatorProps> = ({
     return createBreathingIndicator(level, timeRemaining, isRecovering);
   }, [player, currentTime]);
 
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  // Hook must run before any early return.
+  const hudScale = useHUDScale();
+
   if (!breathingState.visible) {
     return null;
   }
 
-  const iconSize = isMobile ? 24 : 32;
-  const fontSize = isMobile ? 10 : 12;
-  const padding = isMobile ? "4px 8px" : "6px 12px";
+  const iconSize = scalePx(isMobile ? 24 : 32, hudScale);
+  const fontSize = scalePx(isMobile ? 10 : 12, hudScale);
+  const padding = isMobile
+    ? `${scalePx(4, hudScale)}px ${scalePx(8, hudScale)}px`
+    : `${scalePx(6, hudScale)}px ${scalePx(12, hudScale)}px`;
 
   const secondsRemaining = Math.ceil(breathingState.timeRemaining / 1000);
 
@@ -71,7 +78,7 @@ export const BreathingIndicator: React.FC<BreathingIndicatorProps> = ({
       style={{
         display: "flex",
         alignItems: "center",
-        gap: isMobile ? "6px" : "8px",
+        gap: `${scalePx(isMobile ? 6 : 8, hudScale)}px`,
         padding,
         backgroundColor: hexToRgbaString(KOREAN_COLORS.BLACK, 0.7),
         borderRadius: "8px",
@@ -121,7 +128,7 @@ export const BreathingIndicator: React.FC<BreathingIndicatorProps> = ({
           <div
             data-testid="breathing-timer"
             style={{
-              fontSize: `${fontSize - 2}px`,
+              fontSize: `${scalePx(isMobile ? 8 : 10, hudScale)}px`,
               fontFamily: FONT_FAMILY.KOREAN,
               color: breathingState.isRecovering
                 ? hexToRgbaString(KOREAN_COLORS.POSITIVE_GREEN, 0.8)

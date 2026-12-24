@@ -157,14 +157,16 @@ export const TrainingRightHUD: React.FC<TrainingRightHUDProps> = ({
         />
       </div>
 
-      {/* BOTTOM: Vital Point / Footwork - scrollable for long lists */}
+      {/* BOTTOM: Vital Point / Footwork - scrollable for long lists.
+          minHeight keeps a usable slice visible so the fit-to-height scaling
+          never collapses this section to zero on short viewports. */}
       <div
         style={{
           pointerEvents: "all",
           width: "100%",
           flex: 1,
           overflow: "auto",
-          minHeight: 0,
+          minHeight: 160,
         }}
         data-testid="training-right-hud-bottom-section"
       >

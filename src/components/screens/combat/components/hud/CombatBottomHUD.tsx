@@ -38,6 +38,7 @@ import {
 } from "../../../../../utils/responsiveLayout";
 import { TechniqueBar } from "../../../../shared/three/ui/TechniqueBar";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
+import { useHUDScale, scalePx } from "../../../../shared/ui/HUDScaleContext";
 
 export interface CombatBottomHUDProps {
   /** Screen width for layout calculations */
@@ -84,29 +85,42 @@ export const CombatBottomHUD: React.FC<CombatBottomHUDProps> = ({
   combatMessages = [],
 }) => {
   const showMobileControls = shouldShowMobileControls(width, isMobile);
+  const hudScale = useHUDScale();
 
   const layout = React.useMemo(() => {
-    const hudHeight = getHUDHeight(height, COMBAT_BOTTOM_HUD_HEIGHT_PERCENT) * positionScale;
-    
+    const hudHeight =
+      getHUDHeight(height, COMBAT_BOTTOM_HUD_HEIGHT_PERCENT) * positionScale;
+
     const padding = getResponsivePadding(width) * positionScale;
-    
+
     const baseFontSize = getResponsiveFontSize(width);
-    const titleFontSize = Math.max(TYPOGRAPHY_NUMERIC.nano, baseFontSize * FONT_SIZE_MULTIPLIERS.titleSmall);
-    const messageFontSize = Math.max(TYPOGRAPHY_NUMERIC.caption, baseFontSize * FONT_SIZE_MULTIPLIERS.messageSmall);
-    
-    const minMessageWidth = width < BREAKPOINTS.mobile 
-      ? COMBAT_UI_DIMENSIONS_NUMERIC.combatLogMinMobile
-      : COMBAT_UI_DIMENSIONS_NUMERIC.combatLogMinDesktop;
-    const maxMessageWidth = width < BREAKPOINTS.mobile 
-      ? width * COMBAT_UI_DIMENSIONS.combatLogMaxWidthPercentMobile
-      : COMBAT_UI_DIMENSIONS_NUMERIC.combatLogMaxDesktop;
-    const maxTechniqueBarWidth = width < BREAKPOINTS.mobile 
-      ? COMBAT_UI_DIMENSIONS.techniqueBarWidthMobile 
-      : COMBAT_UI_DIMENSIONS.techniqueBarWidthDesktop;
-    
-    const messagePadding = width < BREAKPOINTS.mobile 
-      ? `${SPACING_ADJUSTMENTS.compact} ${SPACING.sm}` 
-      : `${SPACING.xs} ${SPACING.md}`;
+    const titleFontSize = scalePx(
+      Math.max(TYPOGRAPHY_NUMERIC.nano, baseFontSize * FONT_SIZE_MULTIPLIERS.titleSmall),
+      hudScale,
+    );
+    const messageFontSize = scalePx(
+      Math.max(TYPOGRAPHY_NUMERIC.caption, baseFontSize * FONT_SIZE_MULTIPLIERS.messageSmall),
+      hudScale,
+    );
+
+    // Always use the numeric constants so width/height math stays in pixels.
+    const minMessageWidth =
+      width < BREAKPOINTS.mobile
+        ? COMBAT_UI_DIMENSIONS_NUMERIC.combatLogMinMobile
+        : COMBAT_UI_DIMENSIONS_NUMERIC.combatLogMinDesktop;
+    const maxMessageWidth =
+      width < BREAKPOINTS.mobile
+        ? width * COMBAT_UI_DIMENSIONS.combatLogMaxWidthPercentMobile
+        : COMBAT_UI_DIMENSIONS_NUMERIC.combatLogMaxDesktop;
+    const maxTechniqueBarWidth =
+      width < BREAKPOINTS.mobile
+        ? COMBAT_UI_DIMENSIONS.techniqueBarWidthMobile
+        : COMBAT_UI_DIMENSIONS.techniqueBarWidthDesktop;
+
+    const messagePadding =
+      width < BREAKPOINTS.mobile
+        ? `${SPACING_ADJUSTMENTS.compact} ${SPACING.sm}`
+        : `${SPACING.xs} ${SPACING.md}`;
 
     const usableWidth = width - padding * 2;
     const maxBarWidthPx = usableWidth * parsePercentageToRatio(maxTechniqueBarWidth);
@@ -122,21 +136,48 @@ export const CombatBottomHUD: React.FC<CombatBottomHUDProps> = ({
       ),
     );
 
+    /*
+     * Combat log placement: the technique cards are centered inside a section
+     * that is shifted left by `volumeReserve`. The log is anchored to the left
+     * edge and capped so its right edge can never reach the leftmost possible
+     * card position — no more overlapping the technique bar.
+     */
+    const techniqueSectionLeft =
+      padding +
+      Math.max(
+        0,
+        (usableWidth - volumeReserve - techniqueBarContainerWidth) / 2,
+      );
+    const logGap = scalePx(12, hudScale);
+    const safeLogWidth = techniqueSectionLeft - padding - logGap;
+    const logMaxWidth = visible
+      ? Math.min(maxMessageWidth, Math.max(120, safeLogWidth))
+      : maxMessageWidth;
+
+    // Keep the log box inside short bars: fewer messages when height is tight.
+    const maxVisibleMessages =
+      hudHeight >= scalePx(84, hudScale)
+        ? 3
+        : hudHeight >= scalePx(64, hudScale)
+          ? 2
+          : 1;
+
     return {
       hudHeight,
       padding,
       titleFontSize,
       messageFontSize,
       minMessageWidth,
-      maxMessageWidth,
+      logMaxWidth,
       maxTechniqueBarWidth,
       messagePadding,
       volumeReserve,
       techniqueBarContainerWidth,
+      maxVisibleMessages,
     };
-  }, [width, height, positionScale, showMobileControls]);
+  }, [width, height, positionScale, showMobileControls, hudScale, visible]);
 
-  const recentMessages = combatMessages.slice(-3);
+  const recentMessages = combatMessages.slice(-layout.maxVisibleMessages);
 
   return (
     <div
@@ -159,17 +200,17 @@ export const CombatBottomHUD: React.FC<CombatBottomHUDProps> = ({
       }}
       data-testid="combat-bottom-hud"
     >
-      {/* Combat Messages - styled box above technique bar */}
+      {/* Combat Log - anchored left, width-capped so it can never overlap
+          the centered technique cards */}
       {recentMessages.length > 0 && (
         <div
           style={{
             position: "absolute",
             top: `${layout.padding}px`,
-            left: "50%",
-            transform: "translateX(-50%)",
+            left: `${layout.padding}px`,
             display: "flex",
             flexDirection: "column",
-            alignItems: "center",
+            alignItems: "flex-start",
             gap: SPACING_ADJUSTMENTS.micro,
             zIndex: Z_INDEX.HUD,
             padding: layout.messagePadding,
@@ -177,10 +218,8 @@ export const CombatBottomHUD: React.FC<CombatBottomHUDProps> = ({
             border: BORDERS.muted,
             borderRadius: BORDER_RADIUS.md,
             boxShadow: HUD_STYLE.shadow,
-            minWidth: `${layout.minMessageWidth}px`,
-            maxWidth: typeof layout.maxMessageWidth === 'number' 
-              ? `${layout.maxMessageWidth}px` 
-              : layout.maxMessageWidth,
+            minWidth: `${Math.min(layout.minMessageWidth, layout.logMaxWidth)}px`,
+            maxWidth: `${layout.logMaxWidth}px`,
           }}
           data-testid="combat-bottom-hud-messages"
         >
@@ -205,7 +244,7 @@ export const CombatBottomHUD: React.FC<CombatBottomHUDProps> = ({
                 color: HIERARCHY.primary.color,
                 textShadow: TEXT_EFFECTS.darkShadow,
                 opacity: OPACITY.base + index * OPACITY.increment,
-                textAlign: "center",
+                textAlign: "left",
               }}
             >
               {message}

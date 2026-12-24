@@ -21,6 +21,7 @@ import {
   getCombatReadinessBars
 } from "../../../../utils/combatReadiness";
 import type { PlayerState } from "../../../../systems/player";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 
 export interface CombatReadinessBarProps {
   /** Player state containing all combat factors */
@@ -65,10 +66,15 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
   const readinessLabel = getCombatReadinessLabel(readiness);
   const shouldPulse = readiness < 20;
 
-  const barWidth = isMobile ? 180 : 250;
-  const barHeight = isMobile ? 16 : 20;
-  const fontSize = isMobile ? 11 : 13;
-  const padding = isMobile ? "8px 12px" : "12px 16px";
+  // Scale fixed dimensions with the HUD position scale (1.25/1.5 on
+  // large/4K desktops, 1.0 elsewhere) so the bar stays readable at 4K.
+  const hudScale = useHUDScale();
+  const barWidth = scalePx(isMobile ? 180 : 250, hudScale);
+  const barHeight = scalePx(isMobile ? 16 : 20, hudScale);
+  const fontSize = scalePx(isMobile ? 11 : 13, hudScale);
+  const padding = isMobile
+    ? `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`
+    : `${scalePx(12, hudScale)}px ${scalePx(16, hudScale)}px`;
 
   const statusText = `${readiness}% ${readinessLabel.korean}`;
 
@@ -83,6 +89,8 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
       aria-valuetext={`${readiness}% Combat Readiness - ${readinessLabel.english}`}
       style={{
         width: `${barWidth}px`,
+        maxWidth: "100%",
+        boxSizing: "border-box" as const,
         padding,
         backgroundColor: hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 1),
         borderRadius: "8px",
