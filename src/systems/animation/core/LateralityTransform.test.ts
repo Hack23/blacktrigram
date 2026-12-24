@@ -572,3 +572,42 @@ describe("LateralityTransform", () => {
     });
   });
 });
+
+describe("laterality fidelity (black-belt regressions)", () => {
+  it("swaps hand poses and highlights instead of dropping them", () => {
+    const anim: SkeletalAnimation = {
+      name: "fidelity_check",
+      koreanName: "충실도검사",
+      duration: 0.2,
+      loop: false,
+      type: "attack",
+      keyframes: [
+        {
+          time: 0,
+          boneRotations: new Map([["shoulder_L", new THREE.Euler(-1, 0.2, 0.3)]]),
+          bonePositions: new Map(),
+          leftHandPose: "knife_hand",
+          rightHandPose: "fist",
+          leftFootHighlight: true,
+          rightHandHighlightMode: "knuckles",
+        },
+      ],
+    };
+    const mirrored = applyLaterality(anim, "left");
+    const key = mirrored.keyframes[0];
+    expect(key.leftHandPose).toBe("fist");
+    expect(key.rightHandPose).toBe("knife_hand");
+    expect(key.rightFootHighlight).toBe(true);
+    expect(key.leftHandHighlightMode).toBe("knuckles");
+    expect(key.boneRotations.get("shoulder_R")).toBeDefined();
+  });
+
+  it("does not stack _left suffixes when mirroring a mirrored clip", () => {
+    const anim = createTestAnimation("stack_check");
+    const once = applyLaterality(anim, "left");
+    const twice = applyLaterality(once, "left");
+    expect(once.name).toBe("stack_check_left");
+    expect(twice.name).toBe("stack_check_left");
+    expect(twice.koreanName).not.toContain("(왼발) (왼발)");
+  });
+});

@@ -543,3 +543,35 @@ describe("Biomechanical Correctness", () => {
     expect(shoulderRotation?.z).toBeCloseTo(-0.2);
   });
 });
+
+describe("full-rig bone coverage (regression)", () => {
+  it("swaps intermediate arm/leg and finger bones, not just the endpoints", () => {
+    expect(getMirroredBone(BoneName.UPPER_ARM_L)).toBe(BoneName.UPPER_ARM_R);
+    expect(getMirroredBone(BoneName.FOREARM_R)).toBe(BoneName.FOREARM_L);
+    expect(getMirroredBone(BoneName.THIGH_L)).toBe(BoneName.THIGH_R);
+    expect(getMirroredBone(BoneName.SHIN_R)).toBe(BoneName.SHIN_L);
+    expect(getMirroredBone(BoneName.THUMB_PROX_L)).toBe(BoneName.THUMB_PROX_R);
+    expect(getMirroredBone(BoneName.PINKY_DIST_R)).toBe(BoneName.PINKY_DIST_L);
+    expect(getMirroredBone(BoneName.PELVIS)).toBe(BoneName.PELVIS);
+  });
+
+  it("mirrors upper-arm rotations from the shared transform", () => {
+    const kf = mirrorKeyframe({
+      time: 0,
+      boneRotations: new Map([
+        [BoneName.UPPER_ARM_L, new THREE.Euler(-0.5, 0.3, 0.4)],
+        [BoneName.THIGH_R, new THREE.Euler(0.8, -0.2, 0.1)],
+      ]),
+      bonePositions: new Map(),
+      leftHandPose: "fist",
+      rightHandPose: "open_palm",
+    });
+    const upper = kf.boneRotations.get(BoneName.UPPER_ARM_R)!;
+    expect(upper.x).toBeCloseTo(-0.5);
+    expect(upper.y).toBeCloseTo(-0.3);
+    expect(upper.z).toBeCloseTo(-0.4);
+    expect(kf.boneRotations.get(BoneName.THIGH_L)).toBeDefined();
+    expect(kf.leftHandPose).toBe("open_palm");
+    expect(kf.rightHandPose).toBe("fist");
+  });
+});

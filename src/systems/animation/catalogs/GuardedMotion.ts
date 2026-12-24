@@ -186,28 +186,135 @@ function keepsFeetPlanted(clip: SkeletalAnimation): boolean {
   });
 }
 
+/** Foot world positions of a clip at every keyframe, probed on the rig. */
+function probeFootPositions(clip: SkeletalAnimation): Vector3[][] {
+  const feet = [BoneName.FOOT_L, BoneName.FOOT_R].map((name) => probeRig.bones.get(name));
+  const prepared = prepareSkeletalPose(clip);
+  return clip.keyframes.map(({ time }) => {
+    probePose.apply(prepared, time);
+    return feet.map((foot) => (foot ? getBoneWorldPosition(foot) : new Vector3()));
+  });
+}
+
 /**
  * Keep the stance under a hand technique: the clip's hips turn and drive over
- * the guard's own feet instead of a generic base. Kicks keep their legs.
+ * the guard's own feet instead of a generic base.
+ *
+ * The pelvis is anchored to the guard's height and weight depth, keeping only
+ * the clip's own bob/shift *relative to its first frame* — a jab in Jin (진)
+ * now launches from a low horse stance instead of standing height. The
+ * written pelvis position is rewritten to the anchored offset so the IK legs
+ * are solved for the pelvis that is actually rendered.
  */
 function plantInStance(clip: SkeletalAnimation, stance: TrigramStance): SkeletalAnimation {
   return fit(clip, "plant", { stance, laterality: "right" }, () => {
-    if (!keepsFeetPlanted(clip)) return clip;
     const guard = getGuardFootPlacement(STANCE_GUARD_CONFIGS[stance].guardPose);
+    if (!keepsFeetPlanted(clip)) return pinSupportFoot(clip, guard);
+    const first = clip.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
+    const base: Vec3 = first ? [first.x, first.y, first.z] : guard.pelvisOffset;
     return {
       ...clip,
       keyframes: clip.keyframes.map((key) => {
         const offset = key.bonePositions.get(BoneName.PELVIS);
+        const anchored: Vec3 = [
+          guard.pelvisOffset[0] + (offset ? offset.x - base[0] : 0),
+          guard.pelvisOffset[1] + (offset ? offset.y - base[1] : 0),
+          guard.pelvisOffset[2] + (offset ? offset.z - base[2] : 0),
+        ];
         const turn = key.boneRotations.get(BoneName.PELVIS);
         const legs = solveLegRotations({
           ...guard,
-          pelvisOffset: offset ? [offset.x, offset.y, offset.z] : guard.pelvisOffset,
+          pelvisOffset: anchored,
           pelvisRot: turn ? [turn.x, turn.y, turn.z] : guard.pelvisRot,
         });
-        return { ...key, boneRotations: new Map([...key.boneRotations, ...legs]) };
+        return {
+          ...key,
+          boneRotations: new Map([...key.boneRotations, ...legs]),
+          bonePositions: new Map([
+            ...key.bonePositions,
+            [BoneName.PELVIS, new Vector3(...anchored)],
+          ]),
+        };
       }),
     };
   });
+}
+
+/**
+ * A pivoting support foot (축발회전) lifts/rotates its ankle origin by ~0.12 m
+ * while its ball stays planted, hence the tolerance above a flat plant.
+ */
+const SUPPORT_GROUND_TOLERANCE = 0.16;
+const SUPPORT_MAX_TRAVEL = 0.3;
+const SWING_MIN_RISE = 0.25;
+
+/**
+ * Pin the support foot of a grounded kick (뒷발 고정) to the guard's foot for
+ * the whole technique. Authored clips start and settle in the guard but their
+ * middle frames drift back to a generic base, sliding the planted foot; the
+ * swinging leg keeps its probed trajectory. Airborne techniques (both feet
+ * leave the ground) and stepping throws (support foot travels) are untouched.
+ */
+function pinSupportFoot(
+  clip: SkeletalAnimation,
+  guard: ReturnType<typeof getGuardFootPlacement>,
+): SkeletalAnimation {
+  if (clip.keyframes.length < 2) return clip;
+  const frames = probeFootPositions(clip);
+  const spans = [0, 1].map((side) => {
+    const ys = frames.map((feet) => feet[side].y);
+    const rise = Math.max(...ys) - Math.min(...ys);
+    const travel = Math.max(
+      ...frames.map(
+        (feet) => Math.hypot(feet[side].x - frames[0][side].x, feet[side].z - frames[0][side].z),
+      ),
+    );
+    return { rise, travel };
+  });
+  const support = spans[0].rise <= SUPPORT_GROUND_TOLERANCE &&
+      spans[0].travel <= SUPPORT_MAX_TRAVEL && spans[1].rise >= SWING_MIN_RISE
+    ? 0
+    : spans[1].rise <= SUPPORT_GROUND_TOLERANCE &&
+        spans[1].travel <= SUPPORT_MAX_TRAVEL && spans[0].rise >= SWING_MIN_RISE
+      ? 1
+      : -1;
+  if (support < 0) return clip;
+
+  const supportFoot = support === 0 ? guard.leftFoot : guard.rightFoot;
+  const supportYaw = support === 0 ? guard.leftFootYaw : guard.rightFootYaw;
+  const swingYaw = support === 0 ? guard.rightFootYaw : guard.leftFootYaw;
+  // Only the support chain is replaced; the swinging leg keeps its authored
+  // rotations (toe point, chamber shape) from the clip.
+  const supportBones: ReadonlySet<string> = new Set(
+    support === 0
+      ? [BoneName.HIP_L, BoneName.KNEE_L, BoneName.FOOT_L]
+      : [BoneName.HIP_R, BoneName.KNEE_R, BoneName.FOOT_R],
+  );
+  return {
+    ...clip,
+    keyframes: clip.keyframes.map((key, index) => {
+      const offset = key.bonePositions.get(BoneName.PELVIS);
+      const turn = key.boneRotations.get(BoneName.PELVIS);
+      const swing = frames[index][1 - support];
+      const legs = solveLegRotations({
+        pelvisOffset: offset
+          ? [offset.x, offset.y, offset.z]
+          : guard.pelvisOffset,
+        pelvisRot: turn ? [turn.x, turn.y, turn.z] : guard.pelvisRot,
+        leftFoot: support === 0 ? supportFoot : [swing.x, swing.y, swing.z],
+        rightFoot: support === 1 ? supportFoot : [swing.x, swing.y, swing.z],
+        leftFootYaw: support === 0 ? supportYaw : swingYaw,
+        rightFootYaw: support === 1 ? supportYaw : swingYaw,
+      });
+      return {
+        ...key,
+        boneRotations: new Map([
+          ...key.boneRotations,
+          ...legs.filter(([bone]) => supportBones.has(bone)),
+        ]),
+      };
+    }),
+  };
 }
 
 /** Start and/or end a one-shot clip in the fighter's guard. */

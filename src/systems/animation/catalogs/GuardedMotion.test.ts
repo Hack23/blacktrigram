@@ -9,7 +9,13 @@ import {
   stepProgress,
   type MoveDirection,
 } from "../../movement/StepMotion";
-import { createHumanoidRig, getBoneWorldPosition } from "../builders/SkeletonRig";
+import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttributes";
+import { PlayerArchetype, TrigramStance } from "@/types/common";
+import {
+  createHumanoidRig,
+  createScaledHumanoidRig,
+  getBoneWorldPosition,
+} from "../builders/SkeletonRig";
 import { getAnimation } from "../core/AnimationRegistry";
 import { TRIGRAM_STANCES_ORDER } from "../core/AnimationTransitions";
 import { prepareSkeletalPose, SkeletalPosePlayback } from "../core/SkeletalPosePlayback";
@@ -56,6 +62,14 @@ describe("resolveGuardedClip", () => {
     expect(idle.loop).toBe(true);
     // Horse stances stand square; every other guard leads with one foot.
     const [left, right] = poseAt(idle, 0);
+    if (guard.stance === TrigramStance.SON) {
+      // 학다리서기 (Hakdari Seogi): the non-lead leg is raised/tucked, the
+      // lead-side leg is the planted standing leg carrying all the weight.
+      const [standing, raised] = guard.laterality === "right" ? [right, left] : [left, right];
+      expect(standing.y).toBeLessThan(0.15);
+      expect(raised.y).toBeGreaterThan(standing.y + 0.2);
+      return;
+    }
     const lead = guard.laterality === "right" ? right.z - left.z : left.z - right.z;
     expect(lead).toBeGreaterThan(-0.001);
   });
@@ -193,6 +207,49 @@ describe("resolveGuardedClip", () => {
     expect(drift(poseAt(rising, rising.duration), home)).toBeLessThan(0.001);
     const turn = resolve("turn_left", guard, clip);
     expect(drift(poseAt(turn, turn.duration), home)).toBeLessThan(0.001);
+  });
+
+  it("pins the support foot of a grounded kick to the guard (뒷발 고정)", () => {
+    // Geon right-lead: a right roundhouse kicks with the left foot planted.
+    // Measured on a Musa-scaled rig — the proportions the IK solver is
+    // calibrated for in production (the unscaled test rig inflates drift).
+    const guard = GUARDS.find((g) => g.stance === TrigramStance.GEON && g.laterality === "right")!;
+    const clip = resolve("attack", guard, clipNamed("roundhouse_kick"));
+    const scaledPoseAt = (c: SkeletalAnimation, time: number, bones: readonly BoneName[]): Vector3[] => {
+      const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
+      new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(c), time);
+      return bones.map((name) => getBoneWorldPosition(rig.bones.get(name)!));
+    };
+    const support = scaledPoseAt(clip, 0, [BoneName.FOOT_L]);
+    for (const t of [0.2, 0.4, 0.5, 0.6, 0.8]) {
+      const [foot] = scaledPoseAt(clip, clip.duration * t, [BoneName.FOOT_L]);
+      // Per-key IK pins the foot; between keys the slerped rotations arc a
+      // few cm off the planted spot (unpinned, this foot wandered ~0.36 m).
+      expect(foot.distanceTo(support[0]), `support foot at t=${t}`).toBeLessThan(0.08);
+    }
+    // The swinging foot still leaves the ground.
+    const heights = [0.3, 0.4, 0.5, 0.6].flatMap((t) =>
+      poseAt(clip, clip.duration * t, [BoneName.FOOT_R]).map((f) => f.y),
+    );
+    expect(Math.max(...heights)).toBeGreaterThan(0.3);
+  });
+
+  it("anchors hand techniques in the stance's own pelvis height", () => {
+    // 같은 잽 (jab)라도 진 Jin 주춤서기 (deep horse)에서는 낮게, 간 Gan
+    // 모아서기 (closed ready)에서는 훨씬 높게 발사되어야 한다.
+    const pelvisY = (stance: TrigramStance) => {
+      const clip = resolve("attack", { stance, laterality: "right" }, clipNamed("jab"));
+      return Math.min(
+        ...[0.25, 0.5, 0.75].map(
+          (t) => poseAt(clip, clip.duration * t, [BoneName.PELVIS])[0].y,
+        ),
+      );
+    };
+    const jin = pelvisY(TrigramStance.JIN);
+    const gan = pelvisY(TrigramStance.GAN);
+    const geon = pelvisY(TrigramStance.GEON);
+    expect(jin).toBeLessThan(geon - 0.08);
+    expect(geon).toBeLessThan(gan);
   });
 
   it("reuses fitted clips", () => {

@@ -94,6 +94,7 @@ export const GEON_HIGH_GUARD_POSE: StanceGuardPose = {
   pelvisHeight: -0.14, // Lowered center of gravity (hipHeight ~0.86m)
 
   weight: "forward", // 70/30 weight distribution (70% front)
+  weightFrontShare: 0.7,
   breathingRange: {
     min: 0.98, // Deep chest expansion (가슴 확장) for power generation
     max: 1.025, // Explosive exhale (내쉬기) with strike
@@ -165,6 +166,7 @@ export const TAE_FLUID_GUARD_POSE: StanceGuardPose = {
   pelvisHeight: -0.11, // Medium-low for stability (hipHeight ~0.89m)
 
   weight: "back", // 90/10 weight distribution (90% back leg)
+  weightFrontShare: 0.1,
   breathingRange: {
     min: 0.975, // Deep, smooth inhale (들이마시기)
     max: 1.025, // Flowing exhale for circular technique (내쉬기)
@@ -449,6 +451,7 @@ export const GAM_WATER_GUARD_POSE: StanceGuardPose = {
   pelvisHeight: -0.13, // Medium-low for balance (hipHeight ~0.87m)
 
   weight: "back", // 70/30 weight distribution (70% back)
+  weightFrontShare: 0.3,
   breathingRange: {
     min: 0.975, // Deep, flowing inhale (흐르는 들이마시기)
     max: 1.028, // Full exhale for explosive counter (반격 내쉬기)

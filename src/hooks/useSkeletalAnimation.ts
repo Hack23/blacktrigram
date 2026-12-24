@@ -16,18 +16,14 @@ import {
   getStepAnimation,
   performanceMonitor,
 } from "../systems/animation";
-import {
-  loopWalk,
-  mirrorClip,
-  resolveGuardedClip,
-} from "../systems/animation/catalogs/GuardedMotion";
+import { resolveGuardedClip } from "../systems/animation/catalogs/GuardedMotion";
 import { PLAYER_PLAYBACK_CLIPS } from "../systems/animation/catalogs/PlayerPlaybackClips";
 import {
   prepareSkeletalPose,
   SkeletalPosePlayback,
 } from "../systems/animation/core/SkeletalPosePlayback";
 import type { MoveDirection } from "../systems/movement/StepMotion";
-import type { TrigramStance } from "../types/common";
+import { TrigramStance } from "../types/common";
 import type { PlayerAnimation } from "../types/player-visual";
 import type { SkeletalAnimation, SkeletalAnimationState, SkeletalRig } from "../types/skeletal";
 
@@ -108,10 +104,19 @@ function selectClip(
   return findVisualClip(state) ?? (fallback ? findVisualClip(fallback) : undefined);
 }
 
-function isDirectional(state: PlayerAnimation): boolean {
-  return state.startsWith("step_") || state.startsWith("footwork_") ||
-    state.startsWith("turn_") || state.startsWith("fall_") ||
-    state.startsWith("ground_");
+/**
+ * Guard to fit clips to when a caller supplies no stance (isolated previews).
+ * A `stance_<trigram>` state names its own guard; everything else falls back
+ * to Geon (건) rather than playing unguarded generic clips whose lead foot
+ * never mirrors — lateral steps must step with the lead leg (옆보법).
+ */
+function fallbackStance(state: PlayerAnimation): TrigramStance {
+  if (state.startsWith("stance_")) {
+    const named = state.slice("stance_".length);
+    const match = Object.values(TrigramStance).find((value) => value === named);
+    if (match) return match;
+  }
+  return TrigramStance.GEON;
 }
 
 function isPassive(state: PlayerAnimation): boolean {
@@ -162,14 +167,13 @@ export function useSkeletalAnimation(
   const clip = useMemo(() => {
     const neutral = selectClip(state, name) ?? getAnimation("idle");
     if (!neutral) return undefined;
-    if (stance) {
-      const holding = isBlocking && (state === "defend" || state === "block");
-      return resolveGuardedClip(state, neutral, { stance, laterality, moveDirection }, holding);
-    }
-    const oriented = laterality === "left" && !isDirectional(state)
-      ? mirrorClip(neutral)
-      : neutral;
-    return state === "walk" ? loopWalk(oriented) : oriented;
+    const holding = isBlocking && (state === "defend" || state === "block");
+    return resolveGuardedClip(
+      state,
+      neutral,
+      { stance: stance ?? fallbackStance(state), laterality, moveDirection },
+      holding,
+    );
   }, [state, name, stance, laterality, moveDirection, isBlocking]);
   // A stance change plays the new guard itself, so it settles without a cut.
   const inGuard = state !== "defend" && (passive || (state === "stance_change" && !!stance));

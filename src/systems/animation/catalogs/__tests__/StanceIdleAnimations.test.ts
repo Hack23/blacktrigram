@@ -359,10 +359,12 @@ describe("StanceIdleAnimations - Leg Consistency", () => {
     const ganHipR = GAN_IDLE_ANIMATION?.keyframes[0].boneRotations.get("hip_R");
     expect(Math.abs((ganHipL?.x ?? 0) - (ganHipR?.x ?? 0))).toBeLessThan(0.1);
 
-    // Son's rig idle uses a sh******ow stagger; Gan keeps both legs par******el.
+    // Son 학다리서기 (crane): the raised left thigh flexes forward (negative
+    // X rotation from the -Y bind) far beyond the standing right leg.
     expect(sonHipL).toBeDefined();
     expect(sonHipR).toBeDefined();
-    expect((sonHipL?.x ?? 0) - (sonHipR?.x ?? 0)).toBeGreaterThan(0.1);
+    expect(Math.abs((sonHipL?.x ?? 0) - (sonHipR?.x ?? 0))).toBeGreaterThan(0.1);
+    expect(sonHipL?.x ?? 0).toBeLessThan(sonHipR?.x ?? 0);
     expect(Math.abs(sonHipL?.z ?? Infinity)).toBeLessThan(Math.abs(jinHipL?.z ?? 0));
   });
 });

@@ -75,16 +75,19 @@ export function applyLaterality(
     return animation;
   }
 
-  // Left laterality: mirror all keyframes
+  // Left laterality: mirror all keyframes. Strip any existing suffix first
+  // so mirroring an already-mirrored clip cannot stack `_left_left`.
   const mirroredKeyframes = animation.keyframes.map((keyframe) =>
     mirrorAnimationKeyframe(keyframe),
   );
+  const baseName = animation.name.replace(/(_left)+$/, "");
+  const baseKorean = animation.koreanName.replace(/ \(왼발\)( \(왼발\))?$/, "");
 
   // Return transformed animation with updated name
   return {
     ...animation,
-    name: `${animation.name}_left`,
-    koreanName: `${animation.koreanName} (왼발)`,
+    name: `${baseName}_left`,
+    koreanName: `${baseKorean} (왼발)`,
     keyframes: mirroredKeyframes,
   };
 }
@@ -112,7 +115,7 @@ export function applyLaterality(
  * @internal
  * @korean 키프레임대칭
  */
-function mirrorAnimationKeyframe(
+export function mirrorAnimationKeyframe(
   keyframe: AnimationKeyframe,
 ): AnimationKeyframe {
   // Mirror bone rotations
@@ -135,11 +138,32 @@ function mirrorAnimationKeyframe(
     });
   }
 
+  // Preserve every other authored channel (hand poses swap sides, foot
+  // highlights mirror) instead of silently dropping them.
   return {
-    time: keyframe.time,
+    ...keyframe,
     boneRotations: mirroredRotations,
     bonePositions: mirroredPositions,
-    easing: keyframe.easing,
+    ...(keyframe.leftHandPose !== undefined || keyframe.rightHandPose !== undefined
+      ? {
+          leftHandPose: keyframe.rightHandPose,
+          rightHandPose: keyframe.leftHandPose,
+        }
+      : {}),
+    ...(keyframe.leftFootHighlight !== undefined ||
+    keyframe.rightFootHighlight !== undefined
+      ? {
+          leftFootHighlight: keyframe.rightFootHighlight,
+          rightFootHighlight: keyframe.leftFootHighlight,
+        }
+      : {}),
+    ...(keyframe.leftHandHighlightMode !== undefined ||
+    keyframe.rightHandHighlightMode !== undefined
+      ? {
+          leftHandHighlightMode: keyframe.rightHandHighlightMode,
+          rightHandHighlightMode: keyframe.leftHandHighlightMode,
+        }
+      : {}),
   };
 }
 
@@ -171,7 +195,7 @@ function mirrorAnimationKeyframe(
  * @internal
  * @korean 뼈이름대칭
  */
-function mirrorBoneName(boneName: string): string {
+export function mirrorBoneName(boneName: string): string {
   // Handle _L and _R suffixes (most common pattern)
   if (boneName.endsWith("_L")) {
     return boneName.slice(0, -2) + "_R";
@@ -221,7 +245,7 @@ function mirrorBoneName(boneName: string): string {
  * @internal
  * @korean 뼈회전대칭
  */
-function mirrorEuler(euler: THREE.Euler): THREE.Euler {
+export function mirrorEuler(euler: THREE.Euler): THREE.Euler {
   return new THREE.Euler(
     euler.x, // Preserve forward/back bend
     -euler.y, // Negate lateral twist
@@ -265,7 +289,7 @@ function mirrorEuler(euler: THREE.Euler): THREE.Euler {
  * @internal
  * @korean 뼈위치대칭
  */
-function mirrorPosition(position: THREE.Vector3): THREE.Vector3 {
+export function mirrorPosition(position: THREE.Vector3): THREE.Vector3 {
   return new THREE.Vector3(
     -position.x, // Negate left/right (X axis = lateral in world-space rig)
     position.y, // Preserve vertical
