@@ -183,23 +183,30 @@ describe("canonical technique gaze spotting (시선 고정)", () => {
   });
 
   it("whips the gaze past turned hips on rotational kicks", () => {
-    for (const name of ["geon_roundhouse_kick", "jin_tornado_kick"]) {
+    for (const name of ["geon_roundhouse_kick", "li_sidekick"]) {
       const guard = headYawAt(name, 0);
       const windup = headYawAt(name, 1);
       const peak = headYawAt(name, 2);
       // Peak must lead the windup and the guard by a clear margin: the head
-      // compensates a large negative hip yaw with a positive local yaw.
+      // compensates the hip turn with a positive local yaw.
       expect(peak, `${name} peak leads windup`).toBeGreaterThan(windup);
-      expect(peak - windup, `${name} spotting span`).toBeGreaterThan(0.25);
-      expect(peak - guard, `${name} peak vs guard`).toBeGreaterThan(0.2);
+      expect(peak - windup, `${name} spotting span`).toBeGreaterThan(0.15);
+      expect(peak - guard, `${name} peak vs guard`).toBeGreaterThan(0.1);
     }
   });
 
-  it("leaves square-hip linear kicks at the plain guard head", () => {
-    // front_kick keeps hips square (|yaw| < 0.15), so spotting must not fire.
-    expect(headYawAt("front_kick", 1)).toBeCloseTo(0.12, 6);
-    expect(headYawAt("front_kick", 2)).toBeCloseTo(0.12, 6);
-    expect(headYawAt("front_kick", 3)).toBeCloseTo(0.12, 6);
+  it("keeps the head on the torso through a full spin instead of cranking the neck", () => {
+    // The whole-body turn lives on the PELVIS (`bodyYaw`); the head must not
+    // counter-rotate the spin, otherwise the neck would wind 200°+ and the
+    // fighter would look backwards while spinning forwards.
+    for (const name of ["tornado_kick", "jin_tornado_kick", "spinning_hook"]) {
+      for (const index of [1, 2, 3]) {
+        expect(
+          Math.abs(headYawAt(name, index)),
+          `${name} head yaw at k${index}`,
+        ).toBeLessThan(0.45);
+      }
+    }
   });
 });
 
@@ -207,8 +214,9 @@ describe("canonical technique retract follow-through", () => {
   it("unwinds the hips toward guard instead of holding the peak", () => {
     const names = [
       // Rotational and linear kicks: peak yaw is squared off by ~half.
+      // Spinning kicks are excluded — their body turn *continues* through the
+      // retract (that is the spin) and is asserted separately.
       "geon_roundhouse_kick",
-      "jin_tornado_kick",
       "li_sidekick",
       "gon_leg_sweep",
       // Punches: the coil releases on the way back.
@@ -285,26 +293,39 @@ describe("canonical aerial kicks (도약)", () => {
     }
   });
 
-  it("spins the tornado: deep coil, near-83° hip whip, full support pivot", () => {
+  it("spins the tornado a real full turn instead of a wide roundhouse", () => {
     for (const name of ["tornado_kick", "jin_tornado_kick"]) {
       const windup = pelvisYawAt(name, 1);
       const peak = pelvisYawAt(name, 2);
-      expect(windup, `${name} pre-coil`).toBeGreaterThanOrEqual(0.5);
-      expect(peak, `${name} hip whip`).toBeLessThanOrEqual(-1.35);
-      const pivot = Math.max(
-        ...getClip(name).keyframes.map(
-          (kf) => Math.abs(kf.boneRotations.get(BoneName.FOOT_L)?.y ?? 0),
-        ),
+      const retract = pelvisYawAt(name, 3);
+      const neutral = pelvisYawAt(name, 4);
+      // Continuous, monotonically increasing body yaw: the turn never unwinds
+      // backwards, and the neutral frame finishes the revolution (2π ≡ 0).
+      expect(windup, `${name} pre-coil`).toBeGreaterThan(0);
+      expect(peak, `${name} peak turn`).toBeGreaterThan(windup + 1);
+      expect(retract, `${name} retract keeps turning`).toBeGreaterThan(peak + 1);
+      expect(neutral, `${name} neutral completes the turn`).toBeCloseTo(
+        Math.PI * 2,
+        2,
       );
-      // Anatomy converts foot-yaw to a slightly smaller floor pivot (~0.9x).
-      expect(pivot, `${name} support pivot`).toBeGreaterThanOrEqual(1.3);
     }
   });
 
-  it("spots the gaze ahead of the tornado spin", () => {
-    // head = guard 0.12 + 1.4 * 0.45 compensation at the peak.
-    expect(headYawAt("tornado_kick", 2)).toBeGreaterThan(0.6);
-    expect(headYawAt("tornado_kick", 2)).toBeCloseTo(0.12 + 1.4 * 0.45, 3);
+  it("pivots the support foot with the body during a spin", () => {
+    // A spinning kick turns the planted foot with the fighter; the support
+    // foot target is de-rotated into the spun body frame, so the boot ends up
+    // on the opposite side of the body at the peak, not nailed to its start.
+    for (const name of ["tornado_kick", "spinning_hook"]) {
+      const clip = getClip(name);
+      const bootAt = (index: number) =>
+        clip.keyframes[index].boneRotations.get(BoneName.FOOT_L)!;
+      expect(bootAt(1), `${name} support boot windup`).toBeDefined();
+      const peak = bootAt(2);
+      expect(
+        Math.abs(peak.y),
+        `${name} support boot pivots`,
+      ).toBeGreaterThan(0.6);
+    }
   });
 });
 

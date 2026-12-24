@@ -49,6 +49,7 @@ import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { getTechniquesForStanceAndArchetype } from "@/data/techniques";
 import { PlayerArchetype, TrigramStance } from "@/types/common";
 import { BoneName } from "@/types/skeletal";
+import { KICK_STYLE_INFO, getKickStyle } from "@/data/kickStyles";
 
 describe("AnimationRegistry", () => {
   // ═══════════════════════════════════════════════════════════════════════════
@@ -713,15 +714,6 @@ describe("Canonical IK combat & technique animations", () => {
   const timedTypes = (Object.values(AnimationType) as AnimationType[]).filter(
     (at) => getAnimationHitTiming(at) !== undefined,
   );
-  const linearKicks = new Set([
-    "front_kick",
-    "jumping_kick",
-    "geon_frontal_kick",
-    "geon_axe_kick",
-    "jin_jumping_front_kick",
-    "movement_kick_feint",
-    "jin_shocking_low_kick",
-  ]);
 
   it("defines 193 timed AnimationType entries and 14 intact untimed movement/locomotion types", () => {
     expect(timedTypes).toHaveLength(193);
@@ -862,18 +854,35 @@ describe("Canonical IK combat & technique animations", () => {
     expect(getAnimation("stance_geon")?.loop).toBe(true);
   });
 
-  it("rotates hips on rotational kicks and keeps linear kicks in a small linear group", () => {
+  it("rotates hips on arc and spin kicks while linear kicks stay square", () => {
     let rotationalCount = 0;
-    for (const [name, clip] of ALL_ANIMATIONS) {
-      if (!(name.includes("kick") || name.includes("chagi"))) continue;
-      if (linearKicks.has(name)) continue;
-      rotationalCount++;
+    let linearCount = 0;
+    // Only the canonical clips are under contract here — the catalog still
+    // carries legacy hand-built poses (e.g. "jin_shocking_low_kick") that are
+    // not technique ids and never reach combat or training.
+    const canonicalClips = [
+      ...CANONICAL_COMBAT_ANIMATIONS,
+      ...CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+    ];
+    for (const [name, clip] of canonicalClips) {
+      const style = getKickStyle(name);
+      if (!style) continue;
+      const arc = KICK_STYLE_INFO[style].arc;
       const maxHipY = Math.max(
-        ...clip.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.PELVIS)?.y ?? 0)),
+        ...clip.keyframes.map(
+          (kf) => Math.abs(kf.boneRotations.get(BoneName.PELVIS)?.y ?? 0),
+        ),
       );
-      expect(maxHipY, `kick hip rotation ${name}`).toBeGreaterThanOrEqual(0.5);
+      if (arc === "lateral" || arc === "rotational") {
+        rotationalCount++;
+        expect(maxHipY, `kick hip rotation ${name}`).toBeGreaterThanOrEqual(0.5);
+      } else if (arc === "linear") {
+        linearCount++;
+        expect(maxHipY, `linear kick hip rotation ${name}`).toBeLessThan(0.5);
+      }
     }
     expect(rotationalCount).toBeGreaterThanOrEqual(20);
+    expect(linearCount).toBeGreaterThanOrEqual(4);
   });
 
   it("pivots on the front foot for roundhouse kicks and holds hand guard on all 19 kick types", () => {
