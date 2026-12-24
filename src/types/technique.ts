@@ -118,6 +118,35 @@ export interface Technique {
   /** Authored skeletal clip identifier, when different from the technique ID. */
   readonly animationId?: string;
 
+  /**
+   * Shared animation category (punch / kick / elbow_strike / grapple …).
+   * 애니메이션 분류
+   *
+   * Carried over from `KoreanTechnique.animationCategory` so combat and
+   * training screens can reason about a technique's biomechanics without
+   * re-deriving it from the id.
+   */
+  readonly animationCategory?: string;
+
+  /**
+   * Legacy combat `AnimationType` value.
+   * 레거시 애니메이션 유형
+   *
+   * Kept for AI fallbacks and hit-timing lookups when no skeletal clip is
+   * registered under the technique id.
+   */
+  readonly animationType?: string;
+
+  /**
+   * Balance category (light / medium / heavy / special).
+   * Structurally identical to `TechniqueBalanceCategory` in the vital-point
+   * system; declared inline so the shared types never depend on `src/systems`.
+   */
+  readonly category?: "light" | "medium" | "heavy" | "special";
+
+  /** Effective range category (short / medium / long). */
+  readonly range?: "short" | "medium" | "long";
+
   /** Special effect type (stun, bleed, etc.) */
   readonly specialEffect?: string;
 

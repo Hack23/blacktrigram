@@ -31,6 +31,12 @@ import {
   TECHNIQUE_TO_ANIMATION_TYPE,
   getAnimationTypeForTechnique,
 } from "../../../data/techniqueMappings";
+import {
+  PUNCH_STYLE_INFO,
+  type PunchStyle,
+  getPunchFamily,
+  getPunchStyle,
+} from "../../../data/punchStyles";
 
 // =============================================================================
 // ☰ GEON (Heaven) - Direct Force Attack Animations
@@ -2790,6 +2796,14 @@ function classifyCanonicalFamily(name: string): FamilyClassification {
   ) {
     return { family: "grapple", matched: true };
   }
+  // Punch-style table wins next: a Korean punch style fully determines the
+  // biomechanical family, so a backfist (`li_temple_strike`) is a punch and a
+  // palm press (`geon_palm_strike`) is a pressure strike regardless of the
+  // English words in the technique's name.
+  const punchFamily = getPunchFamily(n);
+  if (punchFamily) {
+    return { family: punchFamily, matched: true };
+  }
   // Reversal strikes are counters, not blocks: check before the block keywords.
   if (n.includes("counter_strike")) {
     return { family: "punch", matched: true };
@@ -2917,6 +2931,487 @@ export function canonicalIsOneLegged(family: CanonicalCombatFamily): boolean {
 
 /** Planted FOOT_* target height giving level boot soles on all 5 archetypes. */
 const PLANTED_FOOT_Y = 0.044;
+
+/** Deeper floor contact when a punch loads the legs (uppercut/overhand/hammer). */
+const LOADED_FOOT_Y = PLANTED_FOOT_Y - 0.006;
+
+/** A style's pose overrides for one clip phase (merged over the canonical guard). */
+type PunchPhasePose = Partial<CanonicalPose>;
+
+/**
+ * One punch style's authored mechanics across the whole clip.
+ *
+ * Unlike the older peak-only strike signatures, these overrides apply to the
+ * windup, impact, *and* retract poses, so a Taekwondo backfist and a Hapkido
+ * palm press differ throughout the motion — not just for a single frame.
+ *
+ * @korean 주먹유형역학
+ */
+export interface PunchStyleMechanics {
+  readonly windup: PunchPhasePose;
+  readonly peak: PunchPhasePose;
+  readonly retract: PunchPhasePose;
+}
+
+/**
+ * Authored windup/impact/retract mechanics for every Korean punch style.
+ *
+ * Conventions match {@link canonicalGuardPose}: fighter-local space, forward
+ * `+Z`, left `-X`, ground `Y = 0`. Hand targets are IK goals for the wrist
+ * origin; elbow poles steer the striking arm's bend plane.
+ *
+ * 주먹 유형별 준비·정점·회수 자세 (팔꿈치 방향과 손 위치 포함).
+ *
+ * @korean 주먹유형역학표
+ */
+export const PUNCH_STYLE_MECHANICS: Readonly<
+  Record<PunchStyle, PunchStyleMechanics>
+> = {
+  // 정권지르기 — rear straight, full hip drive (the baseline punch).
+  straight: {
+    windup: {
+      pelvisRot: [0.08, -0.2, 0],
+      rightHand: [0.2, 1.4, 0.3],
+      rightElbowPole: [0.4, -0.85, 0.12],
+      leftHand: [-0.18, 1.42, 0.32],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.04],
+      pelvisRot: [0.06, -0.32, 0],
+      rightHand: [0.12, 1.46, 0.84],
+      rightElbowPole: [0.4, -0.85, 0.12],
+      leftHand: [-0.18, 1.42, 0.32],
+    },
+    retract: {
+      pelvisRot: [0.06, -0.08, 0],
+      rightHand: [0.18, 1.44, 0.44],
+      leftHand: [-0.18, 1.42, 0.32],
+    },
+  },
+
+  // 반대정권지르기 — opposite (left) power straight: full shoulder unwind.
+  cross: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.02],
+      pelvisRot: [0.08, -0.52, 0],
+      leftHand: [-0.22, 1.38, 0.22],
+      leftElbowPole: [-0.4, -0.85, 0.15],
+      rightHand: [0.2, 1.44, 0.28],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.06],
+      pelvisRot: [0.1, 0.36, 0],
+      leftHand: [-0.06, 1.44, 0.92],
+      leftElbowPole: [-0.4, -0.85, 0.15],
+      rightHand: [0.2, 1.44, 0.28],
+      leftFoot: [-0.2, PLANTED_FOOT_Y, -0.04],
+    },
+    retract: {
+      pelvisRot: [0.09, 0.06, 0],
+      leftHand: [-0.18, 1.42, 0.4],
+      rightHand: [0.2, 1.44, 0.28],
+    },
+  },
+
+  // 앞손지르기 — lead-hand snap: less hip rotation, faster recovery.
+  lead_straight: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.01],
+      pelvisRot: [0.07, 0.14, 0],
+      leftHand: [-0.18, 1.4, 0.28],
+      leftElbowPole: [-0.4, -0.85, 0.1],
+      rightHand: [0.14, 1.46, 0.4],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.05],
+      pelvisRot: [0.05, 0.24, 0],
+      leftHand: [-0.1, 1.44, 0.86],
+      leftElbowPole: [-0.4, -0.85, 0.12],
+      rightHand: [0.14, 1.46, 0.38],
+    },
+    retract: {
+      pelvisOffset: [0, -0.03, 0.01],
+      pelvisRot: [0.06, 0.1, 0],
+      leftHand: [-0.16, 1.42, 0.4],
+      rightHand: [0.14, 1.45, 0.4],
+    },
+  },
+
+  // 받아치기 — weight settles back first, then a compact snapping return.
+  counter: {
+    windup: {
+      pelvisOffset: [0, -0.04, -0.03],
+      pelvisRot: [0.08, 0.3, 0],
+      rightHand: [0.22, 1.42, 0.26],
+      rightElbowPole: [0.45, -0.7, 0.05],
+      leftHand: [-0.12, 1.44, 0.34],
+    },
+    peak: {
+      pelvisOffset: [0, -0.04, 0],
+      pelvisRot: [0.06, -0.2, 0],
+      rightHand: [0.14, 1.46, 0.72],
+      rightElbowPole: [0.42, -0.8, 0.15],
+      leftHand: [-0.16, 1.44, 0.3],
+    },
+    retract: {
+      pelvisOffset: [0, -0.035, 0.01],
+      pelvisRot: [0.07, -0.04, 0],
+      rightHand: [0.18, 1.44, 0.4],
+      leftHand: [-0.16, 1.43, 0.32],
+    },
+  },
+
+  // 갈고리주먹 — hips reverse past neutral; the fist swings on an arc.
+  hook: {
+    windup: {
+      pelvisOffset: [0, -0.04, -0.02],
+      pelvisRot: [0.06, -0.55, 0],
+      rightHand: [0.28, 1.4, 0.28],
+      rightElbowPole: [0.85, -0.3, -0.1],
+      leftHand: [-0.14, 1.42, 0.32],
+    },
+    peak: {
+      pelvisOffset: [0, -0.04, 0.05],
+      pelvisRot: [0.08, 0.24, 0],
+      rightHand: [0.02, 1.46, 0.78],
+      rightElbowPole: [0.85, -0.25, 0.45],
+      leftHand: [-0.14, 1.42, 0.32],
+    },
+    retract: {
+      pelvisOffset: [0, -0.04, 0.01],
+      pelvisRot: [0.07, 0, 0],
+      rightHand: [0.2, 1.44, 0.44],
+      rightElbowPole: [0.7, -0.27, 0.22],
+      leftHand: [-0.14, 1.42, 0.32],
+    },
+  },
+
+  // 올려치기 — knee/hip load, then the fist climbs from hip to chin.
+  uppercut: {
+    windup: {
+      pelvisOffset: [0, -0.08, 0],
+      pelvisRot: [0.1, 0.35, 0],
+      spineUpperRot: [-0.02, -0.02, 0],
+      rightHand: [0.24, 1.14, 0.34],
+      rightElbowPole: [0.3, -1, 0.25],
+      leftHand: [-0.14, 1.42, 0.34],
+      leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
+      rightFoot: [0.21, LOADED_FOOT_Y, 0.22],
+    },
+    peak: {
+      pelvisOffset: [0, -0.06, 0.05],
+      pelvisRot: [0.04, -0.24, 0],
+      spineUpperRot: [0.1, -0.04, 0],
+      rightHand: [0.06, 1.56, 0.72],
+      rightElbowPole: [0.35, -1, 0.25],
+      leftHand: [-0.14, 1.42, 0.34],
+      leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
+      rightFoot: [0.21, LOADED_FOOT_Y, 0.22],
+    },
+    retract: {
+      pelvisOffset: [0, -0.04, 0.02],
+      pelvisRot: [0.06, -0.06, 0],
+      rightHand: [0.2, 1.42, 0.4],
+      leftHand: [-0.14, 1.42, 0.34],
+      leftFoot: [-0.21, PLANTED_FOOT_Y, -0.17],
+      rightFoot: [0.21, PLANTED_FOOT_Y, 0.2],
+    },
+  },
+
+  // 엎어지르기 — cocked above the guard, then driven down-forward.
+  overhand: {
+    windup: {
+      pelvisOffset: [0, -0.04, 0],
+      pelvisRot: [0.04, 0.36, 0],
+      spineUpperRot: [-0.1, -0.05, 0],
+      rightHand: [0.28, 1.72, 0.34],
+      rightElbowPole: [0.55, -0.5, 0.75],
+      leftHand: [-0.14, 1.42, 0.32],
+    },
+    peak: {
+      pelvisOffset: [0, -0.05, 0.06],
+      pelvisRot: [0.12, -0.26, 0],
+      spineUpperRot: [0.16, -0.1, 0],
+      rightHand: [0.16, 1.4, 0.86],
+      rightElbowPole: [0.55, -0.5, 0.75],
+      leftHand: [-0.14, 1.42, 0.32],
+      leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
+      rightFoot: [0.21, LOADED_FOOT_Y, 0.22],
+    },
+    retract: {
+      pelvisOffset: [0, -0.04, 0.02],
+      pelvisRot: [0.08, -0.06, 0],
+      spineUpperRot: [0.04, -0.07, 0],
+      rightHand: [0.2, 1.5, 0.44],
+      leftHand: [-0.14, 1.42, 0.32],
+    },
+  },
+
+  // 등주먹치기 — elbow flares high, fist whips across at temple height.
+  backfist: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.01],
+      pelvisRot: [0.05, 0.45, 0],
+      rightHand: [0.3, 1.5, 0.26],
+      rightElbowPole: [0.75, 0.35, 0.3],
+      leftHand: [-0.16, 1.42, 0.32],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.03],
+      pelvisRot: [0.07, -0.38, 0],
+      rightHand: [0.5, 1.52, 0.78],
+      rightElbowPole: [0.75, 0.35, 0.3],
+      leftHand: [-0.16, 1.42, 0.32],
+      shoulderRRot: [-0.32, 0, 0.3],
+    },
+    retract: {
+      pelvisOffset: [0, -0.03, 0.01],
+      pelvisRot: [0.06, -0.1, 0],
+      rightHand: [0.3, 1.46, 0.4],
+      rightElbowPole: [0.7, 0.1, 0.24],
+      leftHand: [-0.16, 1.42, 0.32],
+    },
+  },
+
+  // 메주먹치기 — crown-high chamber, spine folds, fist drops vertically.
+  hammer: {
+    windup: {
+      pelvisOffset: [0, -0.04, 0],
+      pelvisRot: [0.04, 0.3, 0],
+      spineUpperRot: [-0.08, -0.04, 0],
+      rightHand: [0.24, 1.62, 0.32],
+      rightElbowPole: [0.4, -1, 0.4],
+      leftHand: [-0.14, 1.4, 0.32],
+    },
+    peak: {
+      pelvisOffset: [0, -0.05, 0.05],
+      pelvisRot: [0.1, -0.22, 0],
+      spineUpperRot: [0.14, -0.08, 0],
+      rightHand: [0.1, 1.32, 0.8],
+      rightElbowPole: [0.4, -1, 0.4],
+      leftHand: [-0.14, 1.4, 0.32],
+      leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
+      rightFoot: [0.21, LOADED_FOOT_Y, 0.22],
+    },
+    retract: {
+      pelvisOffset: [0, -0.04, 0.02],
+      pelvisRot: [0.07, -0.04, 0],
+      spineUpperRot: [0.03, -0.06, 0],
+      rightHand: [0.2, 1.44, 0.44],
+      leftHand: [-0.14, 1.4, 0.32],
+    },
+  },
+
+  // 일지권 — minimal hip turn, one knuckle threaded down a nerve line.
+  knuckle: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.02],
+      pelvisRot: [0.06, -0.14, 0],
+      spineUpperRot: [0.02, -0.02, 0],
+      rightHand: [0.22, 1.48, 0.24],
+      rightElbowPole: [0.5, -0.8, -0.05],
+      leftHand: [-0.2, 1.4, 0.3],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.05],
+      pelvisRot: [0.05, -0.18, 0],
+      spineUpperRot: [0.03, -0.03, 0],
+      rightHand: [0.1, 1.5, 0.9],
+      rightElbowPole: [0.45, -0.9, 0.1],
+      leftHand: [-0.18, 1.4, 0.3],
+    },
+    retract: {
+      pelvisOffset: [0, -0.03, 0.01],
+      pelvisRot: [0.06, -0.05, 0],
+      rightHand: [0.2, 1.46, 0.42],
+      leftHand: [-0.19, 1.4, 0.3],
+    },
+  },
+
+  // 손끝찌르기 — squared shoulders, fingertips lead, opposite hand hikite.
+  spear_hand: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.02],
+      pelvisRot: [0.06, 0.12, 0],
+      rightHand: [0.26, 1.44, 0.2],
+      rightElbowPole: [0.5, -0.8, -0.2],
+      leftHand: [-0.16, 1.36, 0.28],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.07],
+      pelvisRot: [0.05, -0.3, 0],
+      rightHand: [0.06, 1.48, 0.94],
+      rightElbowPole: [0.35, -0.85, 0.2],
+      leftHand: [-0.2, 1.34, 0.2],
+      shoulderRRot: [-0.42, 0, 0.12],
+    },
+    retract: {
+      pelvisOffset: [0, -0.03, 0.02],
+      pelvisRot: [0.06, -0.08, 0],
+      rightHand: [0.18, 1.44, 0.44],
+      leftHand: [-0.18, 1.38, 0.3],
+    },
+  },
+
+  // 장권 — palm heel drives from the shoulder line, wrist cocked back.
+  palm_heel: {
+    windup: {
+      pelvisOffset: [0, -0.04, -0.03],
+      pelvisRot: [0.06, 0.34, 0],
+      rightHand: [0.24, 1.4, 0.22],
+      rightElbowPole: [0.5, -0.8, -0.3],
+      leftHand: [-0.16, 1.42, 0.32],
+    },
+    peak: {
+      pelvisOffset: [0, -0.04, 0.07],
+      pelvisRot: [0.08, -0.3, 0],
+      rightHand: [0.06, 1.4, 0.86],
+      rightElbowPole: [0.35, -0.85, 0.12],
+      leftHand: [-0.16, 1.42, 0.32],
+    },
+    retract: {
+      pelvisOffset: [0, -0.04, 0.02],
+      pelvisRot: [0.07, -0.1, 0],
+      rightHand: [0.2, 1.44, 0.46],
+      leftHand: [-0.16, 1.42, 0.32],
+    },
+  },
+
+  // 손날치기 — lead hand edge, shoulders keep the strike inside the guard.
+  knife_hand: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.01],
+      pelvisRot: [0.06, 0.2, 0],
+      leftHand: [-0.24, 1.5, 0.24],
+      leftElbowPole: [-0.6, -0.6, 0.1],
+      rightHand: [0.14, 1.44, 0.4],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.05],
+      pelvisRot: [0.06, 0.3, 0],
+      leftHand: [-0.06, 1.48, 0.86],
+      leftElbowPole: [-0.45, -0.75, 0.2],
+      rightHand: [0.16, 1.42, 0.34],
+      shoulderLRot: [-0.36, 0, -0.18],
+    },
+    retract: {
+      pelvisOffset: [0, -0.03, 0.01],
+      pelvisRot: [0.06, 0.12, 0],
+      leftHand: [-0.18, 1.44, 0.4],
+      rightHand: [0.15, 1.43, 0.38],
+    },
+  },
+
+  // 급소누르기 — short penetrating press, weight forward, hips almost square.
+  finger_press: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.01],
+      pelvisRot: [0.05, 0.08, 0],
+      spineUpperRot: [0.04, 0, 0],
+      rightHand: [0.18, 1.46, 0.34],
+      rightElbowPole: [0.45, -0.9, 0],
+      leftHand: [-0.18, 1.42, 0.34],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.06],
+      pelvisRot: [0.05, -0.1, 0],
+      spineUpperRot: [0.08, -0.02, 0],
+      rightHand: [0.08, 1.46, 0.74],
+      rightElbowPole: [0.4, -0.95, 0.05],
+      leftHand: [-0.18, 1.42, 0.34],
+    },
+    retract: {
+      pelvisOffset: [0, -0.03, 0.02],
+      pelvisRot: [0.05, -0.03, 0],
+      rightHand: [0.18, 1.44, 0.42],
+      leftHand: [-0.18, 1.42, 0.34],
+    },
+  },
+
+  // 두손밀기 — Taekkyon shove: both palms press, hips square, weight forward.
+  two_palm_push: {
+    windup: {
+      pelvisOffset: [0, -0.05, -0.04],
+      pelvisRot: [0.08, 0.2, 0],
+      leftHand: [-0.16, 1.4, 0.24],
+      rightHand: [0.16, 1.4, 0.28],
+      leftElbowPole: [-0.55, -0.85, -0.1],
+      rightElbowPole: [0.55, -0.85, -0.1],
+    },
+    peak: {
+      pelvisOffset: [0, -0.05, 0.08],
+      pelvisRot: [0.08, -0.02, 0],
+      leftHand: [-0.12, 1.38, 0.88],
+      rightHand: [0.12, 1.38, 0.9],
+      leftElbowPole: [-0.5, -0.8, 0.2],
+      rightElbowPole: [0.5, -0.8, 0.2],
+    },
+    retract: {
+      pelvisOffset: [0, -0.04, 0.02],
+      pelvisRot: [0.08, 0.1, 0],
+      leftHand: [-0.15, 1.4, 0.38],
+      rightHand: [0.15, 1.4, 0.42],
+      leftElbowPole: [-0.5, -0.85, 0],
+      rightElbowPole: [0.5, -0.85, 0],
+    },
+  },
+
+  // 연타 — torso keeps rotating; the second hand follows the first.
+  flurry: {
+    windup: {
+      pelvisOffset: [0, -0.03, -0.02],
+      pelvisRot: [0.06, -0.28, 0],
+      rightHand: [0.24, 1.42, 0.26],
+      rightElbowPole: [0.5, -0.8, 0],
+      leftHand: [-0.16, 1.44, 0.4],
+    },
+    peak: {
+      pelvisOffset: [0, -0.03, 0.05],
+      pelvisRot: [0.06, -0.12, 0],
+      spineUpperRot: [0.06, 0.25, 0],
+      rightHand: [0.04, 1.48, 0.8],
+      rightElbowPole: [0.4, -0.85, 0.15],
+      leftHand: [-0.12, 1.44, 0.58],
+    },
+    retract: {
+      pelvisOffset: [0, -0.03, 0.01],
+      pelvisRot: [0.06, -0.2, 0],
+      rightHand: [0.18, 1.46, 0.46],
+      leftHand: [-0.16, 1.42, 0.4],
+    },
+  },
+};
+
+/**
+ * Build the canonical pose for a punch style at one phase.
+ *
+ * The style mechanics are merged over the shared canonical guard, then the
+ * style's authored hand shape (주먹/관수/장권/손날 …) is applied at the impact
+ * frame — the only keyframe read by `getTechniqueHandPose`.
+ *
+ * @param style - Punch style
+ * @param phase - Clip phase
+ * @returns Full canonical pose for the phase
+ *
+ * @korean 주먹유형자세생성
+ */
+export function canonicalPunchStylePose(
+  style: PunchStyle,
+  phase: "windup" | "peak" | "retract",
+): CanonicalPose {
+  const base = canonicalGuardPose();
+  const mechanics = PUNCH_STYLE_MECHANICS[style];
+  const pose = { ...base, ...mechanics[phase] };
+  if (phase !== "peak") return pose;
+  const info = PUNCH_STYLE_INFO[style];
+  return {
+    ...pose,
+    leftHandPose:
+      info.hand === "right" ? "fist" : info.handPose,
+    rightHandPose:
+      info.hand === "left" ? "fist" : info.handPose,
+  };
+}
 /** Support-foot target height during one-legged kicks (slight heel/pivot shift). */
 const KICK_SUPPORT_FOOT_Y = 0.04;
 
@@ -3440,6 +3935,14 @@ function canonicalFamilyPose(
     };
   }
 
+  // Hand strikes with an authored punch style render that style's mechanics
+  // across windup, impact, and retract — this is what keeps a Taekwondo
+  // backfist, a Hapkido palm press, and a Taekkyon push visibly distinct.
+  if (family === "punch" || family === "pressure") {
+    const punchStyle = getPunchStyle(k);
+    if (punchStyle) return canonicalPunchStylePose(punchStyle, phase);
+  }
+
   if (family === "pressure") {
     const isPalm =
       (k.includes("palm") || k.includes("ear") || k.includes("push")) &&
@@ -3798,6 +4301,44 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   musa_dragon_fist: { h: [0.13, 0.17, 0.13], e: [-0.07, -0.14, 0], p: [0.03, 0.01, 0.04], sy: 0.2 },
   stone_wall_thrust: { h: [-0.07, -0.02, 0.1], p: [-0.02, 0, 0.05], sy: -0.02 },
   flowing_cross: { side: "left", h: [0.17, 0.05, 0.05], e: [-0.06, 0.06, 0], p: [0.03, 0, 0.03], sy: 0.24 },
+  // Hapkido flowing knife-hand chain (유수연타): lead edge opens to the neck,
+  // torso keeps turning so the second strike is already loading.
+  tae_flowing_strikes: { side: "left", h: [-0.04, 0.06, 0.03], e: [-0.05, 0.04, 0], sy: 0.16 },
+  // ── Lightning lead snap (벽력일섬: the lead fist arrives before the guard moves)
+  jin_lightning_flash: { side: "left", h: [-0.02, 0.03, 0.06], sy: -0.05, ry: 0.04 },
+
+  // ── Liver / kidney hooks (간장·신장 갈고리): short rib-line rotation
+  darkops_liver_disruption: { h: [-0.08, -0.06, 0.02], e: [0.06, 0.04, 0], sy: -0.12, ry: 0.06 },
+
+  // ── Spear-hand thrusts (관수): fingertips extend past the knuckle line
+  li_flame_spear: { h: [-0.02, 0.02, 0.08], e: [0, -0.03, 0], sy: -0.08 },
+  darkops_throat_strike: { h: [-0.03, 0.06, 0.05], e: [0, -0.05, 0], sy: -0.04 },
+  darkops_eye_gouge: { h: [-0.02, 0.08, 0.04], e: [0, -0.06, 0], sy: -0.03 },
+  amsalja_silent_death: { h: [-0.04, 0.13, -0.03], e: [0, -0.11, 0], p: [-0.01, 0.01, -0.01], sy: -0.02 },
+  jeongbo_intelligence_strike: { h: [0.01, 0.14, 0.03], e: [0, -0.12, 0], p: [0, 0.01, 0.02], sy: -0.07 },
+
+  // ── Single-knuckle nerve lines (일지권): narrow, non-telegraphing line
+  li_nerve_strike: { h: [0.02, 0.04, 0.03], e: [0, -0.05, 0], sy: -0.06 },
+  darkops_nerve_paralysis: { h: [0.02, 0.08, 0.04], e: [0, -0.06, 0], p: [0, 0.01, 0.01], sy: -0.05 },
+  darkops_brachial_plexus_strike: { h: [0.04, 0.1, 0.03], e: [0, -0.08, 0], p: [0.01, 0.01, 0.02], sy: -0.07 },
+  amsalja_shadow_strike: { h: [0.06, 0.1, 0.09], e: [0, -0.09, 0], p: [0.02, 0.01, 0.02], sy: -0.09, ry: -0.14 },
+  amsalja_nerve_strike: { h: [0.05, 0.12, 0.05], e: [0, -0.1, 0], p: [0.01, 0.01, 0.02], sy: -0.08 },
+  jeongbo_tactical_strike: { h: [0.05, 0.09, 0.07], e: [0, -0.07, 0], p: [0.02, 0, 0.02], sy: -0.11 },
+
+  // ── Vital-point presses (급소누르기): short, vertical, weight-forward
+  li_pressure_point: { h: [0.0, -0.03, 0.06], e: [0, -0.02, 0], sy: -0.04 },
+  darkops_solar_plexus_paralyze: { h: [0.0, -0.05, 0.07], e: [0, -0.03, 0], sy: -0.05 },
+  amsalja_deadly_precision: { h: [-0.01, 0.16, 0.01], e: [0, -0.14, 0], p: [0, 0.02, 0], sy: -0.03 },
+  hacker_data_strike: { h: [0.08, 0.08, 0.02], e: [0, -0.06, 0], p: [0.02, 0.01, 0.01], sy: -0.06, ry: 0.12 },
+  jeongbo_psychological_warfare: { h: [0, 0.11, -0.04], e: [0, -0.09, 0], p: [0, 0.01, -0.02], sy: 0.05 },
+
+  // ── Palm-heel drives (장권): heel leads, fingers cocked back
+  geon_palm_strike: { h: [-0.02, -0.05, 0.04], e: [0, 0.02, 0], sy: 0.05 },
+  li_solar_plexus_strike: { h: [-0.03, -0.07, 0.03], e: [0, 0.03, 0], sy: 0.04 },
+  darkops_ear_strike: { h: [-0.06, 0.02, 0.03], e: [0.04, 0.02, 0], sy: 0.08, ry: -0.08 },
+
+  // ── Two-palm push (두손밀기): both palms land together, hips square
+  son_flowing_push: { h: [0.02, 0.02, 0.05], e: [0, -0.04, 0], sy: -0.06 },
 
   // ── Hammer / overhand power (hammer_fist is the branch baseline)
   shocking_hammer_fist: { h: [0.06, 0.07, 0.04], p: [0.02, 0.01, 0.03], sy: -0.1 },
@@ -3839,7 +4380,9 @@ function applyStrikeSignature(
   phase: "windup" | "peak" | "retract",
 ): CanonicalPose {
   if (phase !== "peak") return pose;
-  if (family !== "punch" && family !== "elbow") return pose;
+  if (family !== "punch" && family !== "elbow" && family !== "pressure") {
+    return pose;
+  }
   const sig = CANONICAL_STRIKE_SIGNATURES[name];
   if (!sig) return pose;
   const left = sig.side === "left";

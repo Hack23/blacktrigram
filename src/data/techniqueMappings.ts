@@ -61,7 +61,7 @@ export const ATTACK_ANIMATION_TO_MOVEMENT_TYPE: Record<
 export const KOREAN_TECHNIQUE_ANIMATION_MAP: Readonly<
   Record<string, AnimationType>
 > = {
-  "geon_heaven_strike": AnimationType.HEAVEN_STRIKE,
+  "geon_heaven_strike": AnimationType.SHOCKING_HAMMER_FIST,
   "geon_heavenly_fist": AnimationType.GEON_HEAVENLY_FIST,
   "geon_frontal_kick": AnimationType.GEON_FRONTAL_KICK,
   "geon_roundhouse_kick": AnimationType.GEON_ROUNDHOUSE,
@@ -76,12 +76,12 @@ export const KOREAN_TECHNIQUE_ANIMATION_MAP: Readonly<
   "tae_shoulder_lock": AnimationType.SHOULDER_MANIPULATION,
   "tae_arm_bar": AnimationType.ARM_BAR,
   "li_flame_spear": AnimationType.SPEAR_HAND_STRIKE,
-  "li_temple_strike": AnimationType.TEMPLE_ELBOW,
+  "li_temple_strike": AnimationType.BACKFIST,
   "li_nerve_strike": AnimationType.NERVE_STRIKE,
   "li_sidekick": AnimationType.SIDE_KICK,
   "li_pressure_point": AnimationType.PRESSURE_POINT_STRIKE,
   "li_solar_plexus_strike": AnimationType.SOLAR_PLEXUS_STRIKE,
-  "jin_lightning_flash": AnimationType.LIGHTNING_STRIKE,
+  "jin_lightning_flash": AnimationType.JAB,
   "jin_jumping_front_kick": AnimationType.JIN_JUMPING_FRONT_KICK,
   "jin_tornado_kick": AnimationType.TORNADO_KICK,
   "jin_flying_sidekick": AnimationType.JIN_FLYING_SIDEKICK,
@@ -113,20 +113,20 @@ export const KOREAN_TECHNIQUE_ANIMATION_MAP: Readonly<
   "gon_body_lock_takedown": AnimationType.GRAPPLE,
   "gon_sacrifice_throw": AnimationType.GON_SACRIFICE_THROW,
   "darkops_silent_carotid": AnimationType.GRAPPLE,
-  "darkops_nerve_paralysis": AnimationType.JAB,
+  "darkops_nerve_paralysis": AnimationType.NERVE_STRIKE,
   "darkops_liver_disruption": AnimationType.HOOK,
   "darkops_kidney_strike": AnimationType.HOOK,
-  "darkops_throat_strike": AnimationType.JAB,
-  "darkops_solar_plexus_paralyze": AnimationType.JAB,
-  "darkops_brachial_plexus_strike": AnimationType.JAB,
+  "darkops_throat_strike": AnimationType.THROAT_STRIKE,
+  "darkops_solar_plexus_paralyze": AnimationType.SOLAR_PLEXUS_STRIKE,
+  "darkops_brachial_plexus_strike": AnimationType.BRACHIAL_PLEXUS,
   "darkops_femoral_nerve_strike": AnimationType.LOW_KICK,
   "darkops_rear_choke": AnimationType.GRAPPLE,
-  "darkops_spinal_strike": AnimationType.CROSS,
+  "darkops_spinal_strike": AnimationType.HAMMER_FIST,
   "darkops_jaw_dislocation": AnimationType.GRAPPLE,
   "darkops_temple_strike": AnimationType.HOOK,
   "darkops_achilles_sever": AnimationType.LOW_KICK,
   "darkops_ear_strike": AnimationType.PALM_STRIKE,
-  "darkops_eye_gouge": AnimationType.JAB,
+  "darkops_eye_gouge": AnimationType.EYE_GOUGE,
 };
 
 /** Ordered list of all 66 Korean technique IDs. */
@@ -149,7 +149,7 @@ export const TECHNIQUE_TO_ANIMATION_TYPE: Record<TechniqueId, AnimationType> = {
   [TechniqueId.MUSA_THUNDER_STRIKE]: AnimationType.HEAVEN_STRIKE, // PUNCH_HIGH → powerful descending
   [TechniqueId.MUSA_IRON_DEFENSE]: AnimationType.JAB, // PUNCH_MID → defensive
   [TechniqueId.MUSA_DRAGON_FIST]: AnimationType.JAB, // PUNCH_MID → piercing
-  [TechniqueId.MUSA_MOUNTAIN_BREAKER]: AnimationType.CROSS, // PUNCH_HIGH → crushing
+  [TechniqueId.MUSA_MOUNTAIN_BREAKER]: AnimationType.HAMMER_FIST, // PUNCH_HIGH → crushing hammer
 
   // 암살자 (Amsalja) - Shadow Assassin
   [TechniqueId.AMSALJA_SHADOW_STRIKE]: AnimationType.PRESSURE_POINT_STRIKE, // PRESSURE_POINT
@@ -173,7 +173,7 @@ export const TECHNIQUE_TO_ANIMATION_TYPE: Record<TechniqueId, AnimationType> = {
   // 조직폭력배 (Jojik) - Organized Crime
   [TechniqueId.JOJIK_STREET_BRAWL]: AnimationType.HOOK, // PUNCH_MID → brawling
   [TechniqueId.JOJIK_IMPROVISED_WEAPON]: AnimationType.HAMMER_FIST, // ELBOW_STRIKE variant
-  [TechniqueId.JOJIK_RUTHLESS_ASSAULT]: AnimationType.CROSS, // PUNCH_HIGH → brutal
+  [TechniqueId.JOJIK_RUTHLESS_ASSAULT]: AnimationType.RAPID_BARRAGE, // PUNCH_HIGH → relentless flurry
   [TechniqueId.JOJIK_BRUTAL_TAKEDOWN]: AnimationType.ELBOW_STRIKE, // ELBOW_STRIKE → takedown
 };
 

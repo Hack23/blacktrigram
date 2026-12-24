@@ -39,11 +39,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Thunder Strike",
     romanized: "cheondung_byeokryeok",
     description: {
-      korean: "하늘의 힘을 담은 직접적인 타격",
-      english: "Direct strike imbued with heavenly power",
+      korean:
+        "태권도 엎어지르기. 어깨 높이에서 주먹을 세워 아래로 내리찍는 강력한 타격",
+      english:
+        "Taekwondo overhand smash: the fist cocks above the shoulder and drives down",
     },
     stance: TrigramStance.GEON,
-    type: CombatAttackType.STRIKE,
+    type: CombatAttackType.PUNCH,
     damageType: DamageType.BLUNT,
     damage: 30,
     kiCost: 15,
@@ -62,7 +64,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     animationCategory: "punch", // Type: shared category
     animationId: "geon_heaven_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
-    animationType: AnimationType.HEAVEN_STRIKE,
+    animationType: AnimationType.SHOCKING_HAMMER_FIST,
     category: "medium",
     range: "short",
   },
@@ -77,8 +79,10 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Heavenly Fist",
     romanized: "cheon-gwon",
     description: {
-      korean: "태권도 정권지르기로 머리를 노리는 강력한 주먹 공격",
-      english: "Powerful Taekwondo straight punch targeting the head",
+      korean:
+        "태권도 올려지르기. 낮은 자세에서 주먹을 위로 뻗어 턱을 노리는 상향 타격",
+      english:
+        "Taekwondo upward punch (ollyeo jireugi): the fist rises from a low chamber to the jaw",
     },
     stance: TrigramStance.GEON,
     type: CombatAttackType.PUNCH,

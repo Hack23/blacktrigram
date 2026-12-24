@@ -25,9 +25,11 @@ import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_STRIKE_SIGNATURES,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+  canonicalPunchStylePose,
   getCanonicalCombatFamily,
   TRIGRAM_STANCE_PELVIS_OFFSET,
 } from "./StanceAttackAnimations";
+import { PUNCH_STYLE_BY_TECHNIQUE_ID, getPunchStyle } from "@/data/punchStyles";
 
 function getClip(name: string) {
   const clip =
@@ -78,11 +80,10 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
     expect(jab.z).toBeCloseTo(0.04, 6);
   });
 
-  it("shifts the pelvis by each stance's signature offset on same-branch punches", () => {
-    // Every pair runs through the identical straight-punch default branch,
-    // so clip-minus-baseline isolates the stance flavor exactly.
-    const baselineFamily = getCanonicalCombatFamily("jab");
-    const baseline = pelvisAt("jab", 2);
+  it("adds each stance's signature offset on top of the authored punch pose", () => {
+    // Punch techniques now author their own three-phase pelvis, so the stance
+    // flavor is verified against the technique's *style* pose rather than a
+    // shared "jab" baseline: clip pelvis = style pelvis + stance offset.
     const pairs: ReadonlyArray<readonly [string, string]> = [
       ["geon", "geon_heavenly_fist"],
       ["tae", "tae_flowing_strikes"],
@@ -90,18 +91,46 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
       ["son", "son_whirlwind_barrage"],
       ["gam", "gam_water_counter"],
       ["gan", "gan_counter_strike"],
+      ["li", "li_temple_strike"],
     ];
     for (const [stance, technique] of pairs) {
-      expect(
-        getCanonicalCombatFamily(technique),
-        `${technique} family`,
-      ).toBe(baselineFamily);
+      const style = getPunchStyle(technique);
+      expect(style, `${technique} punch style`).toBeDefined();
+      const authored =
+        canonicalPunchStylePose(style!, "peak").pelvisOffset ?? [0, -0.03, 0];
       const delta = TRIGRAM_STANCE_PELVIS_OFFSET[stance];
       expect(delta, `table entry ${stance}`).toBeDefined();
       const pelvis = pelvisAt(technique, 2);
-      expect(pelvis.x - baseline.x, `${technique} dx`).toBeCloseTo(delta[0], 6);
-      expect(pelvis.y - baseline.y, `${technique} dy`).toBeCloseTo(delta[1], 6);
-      expect(pelvis.z - baseline.z, `${technique} dz`).toBeCloseTo(delta[2], 6);
+      expect(pelvis.x, `${technique} dx`).toBeCloseTo(
+        authored[0] + delta[0],
+        6,
+      );
+      expect(pelvis.y, `${technique} dy`).toBeCloseTo(
+        authored[1] + delta[1],
+        6,
+      );
+      expect(pelvis.z, `${technique} dz`).toBeCloseTo(
+        authored[2] + delta[2],
+        6,
+      );
+    }
+  });
+
+  it("keeps every stance-resolved punch on its declared style", () => {
+    // Regression guard for the style table: the technique IDs pinned above must
+    // keep resolving to the same style, so a data edit cannot silently flatten
+    // two stances back onto one pose.
+    const expected: ReadonlyArray<readonly [string, string]> = [
+      ["geon_heavenly_fist", "uppercut"],
+      ["tae_flowing_strikes", "knife_hand"],
+      ["jin_lightning_flash", "lead_straight"],
+      ["son_whirlwind_barrage", "flurry"],
+      ["gam_water_counter", "counter"],
+      ["gan_counter_strike", "counter"],
+      ["li_temple_strike", "backfist"],
+    ];
+    for (const [id, style] of expected) {
+      expect(PUNCH_STYLE_BY_TECHNIQUE_ID[id], id).toBe(style);
     }
   });
 
@@ -328,6 +357,66 @@ describe("canonical punch & elbow uniqueness (고유 기법)", () => {
     ).toEqual([]);
     // 71 punch + 11 elbow canonical clips in the registry universe.
     expect(seen.size).toBeGreaterThanOrEqual(70); // runtime punch+elbow universe
+  });
+
+  it("gives every canonical hand strike its own windup, impact, and retract motion", () => {
+    // Regression guard for the "every punch looks the same" defect: technique
+    // clips are keyed per style and per technique, so no two hand strikes may
+    // share a whole-clip motion fingerprint (all three pose keyframes).
+    const handStrikeNames = [...CANONICAL_TECHNIQUE_ID_ANIMATIONS.keys()].filter(
+      (id) => getPunchStyle(id) !== undefined,
+    );
+    expect(handStrikeNames.length).toBeGreaterThanOrEqual(40);
+
+    const fingerprints = new Map<string, string>();
+    const collisions: string[] = [];
+    for (const name of handStrikeNames) {
+      const clip = getClip(name);
+      const parts: string[] = [];
+      for (const index of [1, 2, 3]) {
+        const kf = clip.keyframes[index] as {
+          boneRotations: Map<BoneName, { x: number; y: number; z: number }>;
+          leftHandPose?: string;
+          rightHandPose?: string;
+        };
+        for (const bone of [
+          BoneName.PELVIS,
+          BoneName.SPINE_UPPER,
+          BoneName.HEAD,
+          BoneName.SHOULDER_L,
+          BoneName.SHOULDER_R,
+          BoneName.UPPER_ARM_L,
+          BoneName.ELBOW_L,
+          BoneName.UPPER_ARM_R,
+          BoneName.ELBOW_R,
+        ]) {
+          const r = kf.boneRotations.get(bone);
+          parts.push(
+            r ? `${r.x.toFixed(4)},${r.y.toFixed(4)},${r.z.toFixed(4)}` : "-",
+          );
+        }
+        parts.push(kf.leftHandPose ?? "-", kf.rightHandPose ?? "-");
+      }
+      const fp = parts.join("|");
+      const prev = fingerprints.get(fp);
+      if (prev) collisions.push(`${prev} == ${name}`);
+      else fingerprints.set(fp, name);
+    }
+    expect(collisions, `duplicate hand-strike motions:\n${collisions.join("\n")}`).toEqual(
+      [],
+    );
+  });
+
+  it("reports a hand pose for every punch-family impact frame", () => {
+    for (const [name, clip] of CANONICAL_TECHNIQUE_ID_ANIMATIONS) {
+      const style = getPunchStyle(name);
+      if (!style) continue;
+      const peak = clip.keyframes[2];
+      expect(
+        peak.rightHandPose ?? peak.leftHandPose,
+        `${name} impact hand pose`,
+      ).toBeDefined();
+    }
   });
 
   it("keeps trigram-prefixed punch pelvises owned by the flavor table only", () => {
