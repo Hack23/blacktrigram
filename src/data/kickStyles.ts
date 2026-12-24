@@ -21,6 +21,14 @@
  * @korean 발차기유형
  */
 
+import {
+  type KoreanArt,
+  bilingualStyleLabel,
+  indexTechniqueIdsByStyle,
+  isDefenseKey,
+  normalizeStyleKey,
+} from "./styleCore";
+
 /**
  * Biomechanical family a kick style renders through.
  *
@@ -67,6 +75,10 @@ export const KICK_STYLES = [
   "push", // 밀차기
   "roundhouse", // 돌려차기
   "low", // 하단돌려차기
+  "low_achilles", // 아킬레스차기
+  "low_kneecap", // 무릎뼈차기
+  "low_femoral", // 허벅지차기
+  "low_sciatic", // 좌골차기
   "side", // 옆차기
   "back", // 뒤차기
   "axe", // 내려차기
@@ -79,7 +91,11 @@ export const KICK_STYLES = [
   "sweep", // 다리걸기
   "stomp", // 짓밟기
   "footwork", // 발놀림
-  "knee", // 무릎차기
+  "knee", // 무릎차기 (generic knee)
+  "knee_clinch", // 클린치무릎
+  "knee_kidney", // 신장무릎
+  "knee_femoral", // 허벅지무릎
+  "knee_flying", // 날아무릎
 ] as const;
 
 /** One authoritative kick style. */
@@ -94,13 +110,7 @@ export interface KickStyleInfo {
   /** Revised Romanization of the Korean name. */
   readonly romanized: string;
   /** Korean art that authored the mechanics. */
-  readonly sourceArt:
-    | "Taekwondo"
-    | "Taekkyon"
-    | "Tang Soo Do"
-    | "Hapkido"
-    | "Ssireum"
-    | "Gongkwon Yusul";
+  readonly sourceArt: KoreanArt;
   /** Kicking leg. */
   readonly leg: KickLeg;
   /** Striking surface. */
@@ -209,6 +219,82 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
         "허벅지와 종아리를 노려 다리 움직임을 끊는 낮은 돌려차기.",
       english:
         "Low roundhouse into the thigh or calf that cuts the opponent's base out from under them.",
+    },
+  },
+  low_achilles: {
+    english: "Achilles Kick",
+    korean: "아킬레스차기",
+    romanized: "akilleseu-chagi",
+    sourceArt: "Gongkwon Yusul",
+    leg: "right",
+    foot: "heel",
+    height: "low",
+    arc: "lateral",
+    family: "low_kick",
+    aerial: false,
+    spin: 0,
+    principle: {
+      korean:
+        "발뒤꿈치를 세워 아킬레스건을 옆에서 끊어 서 있는 다리를 무너뜨린다.",
+      english:
+        "Turn the heel into the Achilles tendon from the side to cut the planted leg.",
+    },
+  },
+  low_kneecap: {
+    english: "Kneecap Snap",
+    korean: "무릎뼈차기",
+    romanized: "mureuppyeo-chagi",
+    sourceArt: "Taekwondo",
+    leg: "right",
+    foot: "ball",
+    height: "low",
+    arc: "linear",
+    family: "low_kick",
+    aerial: false,
+    spin: 0,
+    principle: {
+      korean:
+        "발볼로 무릎뼈를 정면에서 걷어차 다리를 뒤로 꺾는다.",
+      english:
+        "Snap the ball of the foot straight into the kneecap so the leg buckles backwards.",
+    },
+  },
+  low_femoral: {
+    english: "Femoral Kick",
+    korean: "허벅지차기",
+    romanized: "heobeokji-chagi",
+    sourceArt: "Taekwondo",
+    leg: "right",
+    foot: "instep",
+    height: "low",
+    arc: "lateral",
+    family: "low_kick",
+    aerial: false,
+    spin: 0,
+    principle: {
+      korean:
+        "발등으로 허벅지 안쪽 신경다발을 위에서 아래로 내리친다.",
+      english:
+        "Chop the instep down through the femoral nerve bundle on the inside thigh.",
+    },
+  },
+  low_sciatic: {
+    english: "Sciatic Kick",
+    korean: "좌골차기",
+    romanized: "jwago-chagi",
+    sourceArt: "Gongkwon Yusul",
+    leg: "right",
+    foot: "shin",
+    height: "low",
+    arc: "lateral",
+    family: "low_kick",
+    aerial: false,
+    spin: 0,
+    principle: {
+      korean:
+        "정강이로 허벅지 뒤 좌골신경을 후방에서 걷어 찬다.",
+      english:
+        "Swing the shin across the back of the thigh to catch the sciatic nerve.",
     },
   },
   side: {
@@ -458,6 +544,82 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
         "From the clinch, turn the hips and drive the knee up into the solar plexus.",
     },
   },
+  knee_clinch: {
+    english: "Clinch Knee",
+    korean: "클린치무릎",
+    romanized: "kullinchi-mureup",
+    sourceArt: "Taekwondo",
+    leg: "right",
+    foot: "knee",
+    height: "mid",
+    arc: "rising",
+    family: "knee",
+    aerial: false,
+    spin: 0,
+    principle: {
+      korean:
+        "목덜미와 팔을 붙잡아 끌어내리며 무릎을 연달아 올리는 클린치 무릎.",
+      english:
+        "Grip the collar and arm, pull the opponent down, and drive repeated knees up into the body.",
+    },
+  },
+  knee_kidney: {
+    english: "Kidney Knee",
+    korean: "신장무릎",
+    romanized: "sinjang-mureup",
+    sourceArt: "Taekwondo",
+    leg: "right",
+    foot: "knee",
+    height: "mid",
+    arc: "lateral",
+    family: "knee",
+    aerial: false,
+    spin: 0,
+    principle: {
+      korean:
+        "옆에서 허리를 붙잡고 옆구리를 향해 비스듬히 올리는 신장 타격 무릎.",
+      english:
+        "From a side body lock, angle the knee up into the kidney instead of straight ahead.",
+    },
+  },
+  knee_femoral: {
+    english: "Femoral Knee",
+    korean: "허벅지무릎",
+    romanized: "heobeokji-mureup",
+    sourceArt: "Taekwondo",
+    leg: "right",
+    foot: "knee",
+    height: "low",
+    arc: "rising",
+    family: "knee",
+    aerial: false,
+    spin: 0,
+    principle: {
+      korean:
+        "상대 다리를 붙잡고 허벅지 신경다발을 향해 낮게 찍어 올리는 무릎.",
+      english:
+        "With the leg trapped, chop the knee low into the femoral nerve bundle of the thigh.",
+    },
+  },
+  knee_flying: {
+    english: "Flying Knee",
+    korean: "날아무릎",
+    romanized: "nara-mureup",
+    sourceArt: "Taekwondo",
+    leg: "right",
+    foot: "knee",
+    height: "mid",
+    arc: "rising",
+    family: "knee",
+    aerial: true,
+    spin: 0,
+    principle: {
+      korean:
+        "도약해 몸을 띄운 채 무릎을 턱까지 끌어올려 내지르는 날아무릎.",
+      english:
+        "Leap off the floor and spear the knee up to chin height in flight.",
+    },
+  },
 };
 
 /**
@@ -479,8 +641,8 @@ export const KICK_STYLE_BY_TECHNIQUE_ID: Readonly<Record<string, KickStyle>> = {
   son_sweeping_low_kick: "low",
   son_rapid_footwork: "footwork",
   gon_leg_sweep: "sweep",
-  darkops_femoral_nerve_strike: "low",
-  darkops_achilles_sever: "low",
+  darkops_femoral_nerve_strike: "low_femoral",
+  darkops_achilles_sever: "low_achilles",
 };
 
 /**
@@ -498,9 +660,10 @@ export const KICK_STYLE_BY_ANIMATION_KEY: Readonly<Record<string, KickStyle>> = 
   geon_roundhouse_kick: "roundhouse",
   low_kick: "low",
   son_sweeping_low_kick: "low",
-  femoral_nerve: "low",
-  sciatic_nerve_strike: "low",
-  kneecap_strike: "low",
+  femoral_nerve: "low_femoral",
+  sciatic_nerve_strike: "low_sciatic",
+  kneecap_strike: "low_kneecap",
+  achilles_attack: "low_achilles",
   side_kick: "side",
   li_sidekick: "side",
   jin_flying_sidekick: "flying_side",
@@ -526,24 +689,12 @@ export const KICK_STYLE_BY_ANIMATION_KEY: Readonly<Record<string, KickStyle>> = 
   stomp: "stomp",
   knee_kick: "knee",
   knee_strike: "knee",
-  flying_knee: "knee",
-  clinch_knee: "knee",
-  kidney_knee: "knee",
-  femoral_knee: "knee",
+  flying_knee: "knee_flying",
+  clinch_knee: "knee_clinch",
+  kidney_knee: "knee_kidney",
+  femoral_knee: "knee_femoral",
   explosive_knee: "knee",
 };
-
-/**
- * Normalize a technique ID or animation key for lookup.
- *
- * @korean 발차기키정규화
- */
-function normalizeKickKey(key: string): string {
-  return key
-    .trim()
-    .toLowerCase()
-    .replace(/[\s-]+/g, "_");
-}
 
 /**
  * Conservative keyword rules used when a key is not in the explicit tables.
@@ -554,7 +705,7 @@ function normalizeKickKey(key: string): string {
  * @korean 발차기키워드분류
  */
 const KICK_KEYWORD_STYLES: ReadonlyArray<readonly [RegExp, KickStyle]> = [
-  [/kneecap/, "low"],
+  [/kneecap/, "low_kneecap"],
   [/tornado|hoeori/, "tornado"],
   [/spinning_?heel|dwi_?dollyo/, "spinning_heel"],
   [/spinning_?hook|dwi_?huryeo/, "spinning_hook"],
@@ -569,20 +720,20 @@ const KICK_KEYWORD_STYLES: ReadonlyArray<readonly [RegExp, KickStyle]> = [
   [/back_?kick|dwi_?chagi/, "back"],
   [/jumping|flying|nara_?|ttwieo_?/, "jumping_front"],
   [/front_?kick|ap_?chagi/, "front"],
+  [/flying_?knee|nara_?mureup/, "knee_flying"],
+  [/clinch_?knee/, "knee_clinch"],
+  [/kidney_?knee/, "knee_kidney"],
+  [/femoral_?knee/, "knee_femoral"],
   [/knee|mureup/, "knee"],
-  [/low_kick|low_?roundhouse|femoral|sciatic|hadan|achilles/, "low"],
+  [/achilles/, "low_achilles"],
+  [/femoral/, "low_femoral"],
+  [/sciatic/, "low_sciatic"],
+  [/low_kick|low_?roundhouse|hadan/, "low"],
 ];
 
 /** Cached reverse index: style → technique IDs authored with that style. */
-const TECHNIQUE_IDS_BY_KICK_STYLE: Readonly<Record<KickStyle, string[]>> = (() => {
-  const index = Object.fromEntries(
-    KICK_STYLES.map((style) => [style, [] as string[]]),
-  ) as Record<KickStyle, string[]>;
-  for (const [id, style] of Object.entries(KICK_STYLE_BY_TECHNIQUE_ID)) {
-    index[style].push(id);
-  }
-  return index;
-})();
+const TECHNIQUE_IDS_BY_KICK_STYLE: Readonly<Record<KickStyle, readonly string[]>> =
+  indexTechniqueIdsByStyle(KICK_STYLES, KICK_STYLE_BY_TECHNIQUE_ID);
 
 /**
  * Resolve the kick style of a technique ID or animation key.
@@ -596,10 +747,10 @@ const TECHNIQUE_IDS_BY_KICK_STYLE: Readonly<Record<KickStyle, string[]>> = (() =
  * @korean 발차기유형판별
  */
 export function getKickStyle(key: string): KickStyle | null {
-  const normalized = normalizeKickKey(key);
+  const normalized = normalizeStyleKey(key);
   // Defences carry kick keywords but are not kicks ("sweep_defense" blocks a
   // sweep; it does not throw one).
-  if (/(^|_)(defense|defence)(_|$)/.test(normalized)) return null;
+  if (isDefenseKey(normalized)) return null;
   const direct =
     KICK_STYLE_BY_TECHNIQUE_ID[normalized] ??
     KICK_STYLE_BY_ANIMATION_KEY[normalized];
@@ -630,7 +781,7 @@ export function getKickFamily(key: string): KickFamily | null {
  */
 export function getKickStyleLabel(style: KickStyle): string {
   const info = KICK_STYLE_INFO[style];
-  return `${info.korean} · ${info.english}`;
+  return bilingualStyleLabel(info.korean, info.english);
 }
 
 /** Whether a kick style leaves the floor (도약). */

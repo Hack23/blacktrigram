@@ -32,8 +32,8 @@ import { getCanonicalCombatFamily } from "@/systems/animation/catalogs/StanceAtt
 const ALL_TECHNIQUES = [...getAllTechniques(), ...DARK_OPS_TECHNIQUES];
 
 describe("kick style taxonomy (발차기 유형)", () => {
-  it("covers 17 distinct styles", () => {
-    expect(KICK_STYLES).toHaveLength(17);
+  it("covers 25 distinct styles", () => {
+    expect(KICK_STYLES).toHaveLength(25);
     expect(new Set(KICK_STYLES).size).toBe(KICK_STYLES.length);
     expect(Object.keys(KICK_STYLE_INFO)).toHaveLength(KICK_STYLES.length);
   });
@@ -78,7 +78,7 @@ describe("kick style taxonomy (발차기 유형)", () => {
     }
     const aerial = KICK_STYLES.filter(isAerialKickStyle);
     expect(aerial.sort()).toEqual(
-      ["flying_side", "jumping_front", "tornado"].sort(),
+      ["flying_side", "jumping_front", "tornado", "knee_flying"].sort(),
     );
     for (const style of KICK_STYLES) {
       if (!spinning.includes(style)) expect(getKickSpin(style)).toBe(0);
@@ -181,10 +181,15 @@ describe("kick style resolution", () => {
     expect(getKickStyleLabel("axe")).toBe("내려차기 · Axe Kick");
     expect(getTechniqueIdsForKickStyle("tornado")).toEqual(["jin_tornado_kick"]);
     expect(getTechniqueIdsForKickStyle("axe")).toEqual(["geon_axe_kick"]);
-    expect([...getTechniqueIdsForKickStyle("low")].sort()).toEqual([
-      "darkops_achilles_sever",
-      "darkops_femoral_nerve_strike",
+    expect(getTechniqueIdsForKickStyle("low")).toEqual([
       "son_sweeping_low_kick",
+    ]);
+    // Low kicks target four different surfaces, so each keeps its own style.
+    expect(getTechniqueIdsForKickStyle("low_achilles")).toEqual([
+      "darkops_achilles_sever",
+    ]);
+    expect(getTechniqueIdsForKickStyle("low_femoral")).toEqual([
+      "darkops_femoral_nerve_strike",
     ]);
   });
 });

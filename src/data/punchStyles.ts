@@ -19,6 +19,13 @@
  * @korean 주먹기법유형
  */
 
+import {
+  type KoreanArt,
+  indexTechniqueIdsByStyle,
+  isDefenseKey,
+  normalizeStyleKey,
+} from "./styleCore";
+
 /**
  * Biomechanical family a punch style renders through.
  *
@@ -107,12 +114,7 @@ export interface PunchStyleInfo {
   /** English meaning */
   readonly english: string;
   /** Martial art the style is drawn from */
-  readonly sourceArt:
-    | "Taekwondo"
-    | "Hapkido"
-    | "Taekkyon"
-    | "Tang Soo Do"
-    | "Gongkwon Yusul";
+  readonly sourceArt: KoreanArt;
   /** Canonical animation family */
   readonly family: PunchFamily;
   /** Hand that delivers the strike */
@@ -498,7 +500,43 @@ export const PUNCH_STYLE_BY_ANIMATION_KEY: Readonly<Record<string, PunchStyle>> 
     tidal_wave_palm: PunchStyle.PALM_HEEL,
     stone_wall_thrust: PunchStyle.PALM_HEEL,
     geon_palm_strike: PunchStyle.PALM_HEEL,
+    // 급소 타격 — nerve and vital-point strikes read as the hand shape that
+    // delivers them: a one-knuckle press, a spear-hand thrust, or a hammer blow.
+    jugular_strike: PunchStyle.SPEAR_HAND,
+    larynx_crush: PunchStyle.SPEAR_HAND,
+    occipital_strike: PunchStyle.HAMMER,
+    spleen_rupture: PunchStyle.HOOK,
+    brachial_plexus: PunchStyle.KNUCKLE,
+    // AI / dark-ops generic attack keys: each is authored onto the punch style
+    // its name describes instead of falling through to a plain straight punch.
+    lightning_straight: PunchStyle.LEAD_STRAIGHT,
+    thunder_strike: PunchStyle.HAMMER,
+    electric_shock: PunchStyle.KNUCKLE,
+    cyber_overdrive: PunchStyle.FLURRY,
+    data_strike: PunchStyle.SPEAR_HAND,
+    system_crash: PunchStyle.HAMMER,
+    intelligence_strike: PunchStyle.KNUCKLE,
+    psychological_warfare: PunchStyle.COUNTER,
+    tactical_strike: PunchStyle.PALM_HEEL,
+    ruthless_assault: PunchStyle.FLURRY,
+    street_brawl: PunchStyle.HOOK,
+    improvised_weapon: PunchStyle.OVERHAND,
+    deadly_precision: PunchStyle.SPEAR_HAND,
+    shadow_strike: PunchStyle.BACKFIST,
+    silent_death: PunchStyle.KNIFE_HAND,
+    gan_reversal_technique: PunchStyle.COUNTER,
+    // 반격 계열 — every stance's counter answers with a timed straight.
+    geon_counter: PunchStyle.COUNTER,
+    fortress_counter_strike: PunchStyle.COUNTER,
+    redirection_counter: PunchStyle.COUNTER,
+    whirlpool_counter: PunchStyle.COUNTER,
+    counter_intelligence: PunchStyle.COUNTER,
+    flowing_river_strike: PunchStyle.FLURRY,
   };
+
+/** Reverse index: punch style → technique IDs authored with it (sorted). */
+const PUNCH_STYLE_INDEX: Readonly<Record<PunchStyle, readonly string[]>> =
+  indexTechniqueIdsByStyle(Object.values(PunchStyle), PUNCH_STYLE_BY_TECHNIQUE_ID);
 
 /**
  * Resolve the punch style for a technique ID or generic animation key.
@@ -515,9 +553,11 @@ export function getPunchStyle(
   nameOrId: string | null | undefined,
 ): PunchStyle | undefined {
   if (!nameOrId) return undefined;
+  const key = normalizeStyleKey(nameOrId);
+  // Defences borrow technique names (`counter_strike_defense`); they are blocks.
+  if (isDefenseKey(key)) return undefined;
   return (
-    PUNCH_STYLE_BY_TECHNIQUE_ID[nameOrId] ??
-    PUNCH_STYLE_BY_ANIMATION_KEY[nameOrId]
+    PUNCH_STYLE_BY_TECHNIQUE_ID[key] ?? PUNCH_STYLE_BY_ANIMATION_KEY[key]
   );
 }
 
@@ -564,8 +604,5 @@ export function getPunchStyleLabel(style: PunchStyle): {
 export function getTechniqueIdsForPunchStyle(
   style: PunchStyle,
 ): readonly string[] {
-  return Object.entries(PUNCH_STYLE_BY_TECHNIQUE_ID)
-    .filter(([, value]) => value === style)
-    .map(([id]) => id)
-    .sort((a, b) => a.localeCompare(b));
+  return PUNCH_STYLE_INDEX[style];
 }

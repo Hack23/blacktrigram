@@ -14,7 +14,10 @@ import {
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
   canonicalIsOneLegged,
   getCanonicalCombatFamily,
+  resolveCanonicalKickStyle,
 } from "../../../../../systems/animation/catalogs/StanceAttackAnimations";
+import { getElbowStyle } from "../../../../../data/elbowStyles";
+import { KICK_STYLE_INFO } from "../../../../../data/kickStyles";
 import {
   prepareSkeletalPose,
   SkeletalPosePlayback,
@@ -241,10 +244,17 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
           inst.pb.apply(prep, pkKf.time);
           updateFighterCostume(inst.mesh, inst.rig, open, open);
           inst.mesh.updateMatrixWorld(true);
-          if (
-            (family === "kick" || family === "low_kick") &&
-            /jump|flying|tornado/.test(name)
-          ) {
+          // Airborne status comes from the kick taxonomy (도약), so a flying
+          // knee is judged by the same rule as a flying side kick.
+          const kickStyle = resolveCanonicalKickStyle(name);
+          const airborne =
+            (family === "kick" ||
+              family === "low_kick" ||
+              family === "knee") &&
+            (kickStyle
+              ? KICK_STYLE_INFO[kickStyle].aerial
+              : /jump|flying|tornado/.test(name));
+          if (airborne) {
             expect(
               getBootSupportHeight(footL, point),
               `${name} peak ${inst.arch} airborne support sole`,
@@ -274,7 +284,7 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
     }
   });
 
-  it("strikes elbow clips horizontally forward with elbow_R ahead of hand_R at peak on all 5 archetypes", () => {
+  it("drives every elbow style along its authored path at peak on all 5 archetypes", () => {
     const elbowClips = [
       ...[...CANONICAL_COMBAT_ANIMATIONS].filter(([k]) => getCanonicalCombatFamily(k) === "elbow"),
       ...[...CANONICAL_TECHNIQUE_ID_ANIMATIONS].filter(([k]) => getCanonicalCombatFamily(k) === "elbow"),
@@ -290,8 +300,12 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
 
     try {
       for (const [name, clip] of elbowClips) {
+        const style = getElbowStyle(name);
+        expect(style, `${name} elbow style`).not.toBeNull();
         const prep = prepareSkeletalPose(clip);
         const pkTime = clip.keyframes[2].time;
+        const pelvisYaw =
+          clip.keyframes[2].boneRotations.get(BoneName.PELVIS)?.y ?? 0;
         for (const inst of instances) {
           inst.pb.apply(prep, pkTime);
           updateFighterCostume(inst.mesh, inst.rig, open, open);
@@ -304,13 +318,47 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
           const shoulderR = pos("shoulder_R");
           const elbowR = pos("elbow_R");
           const handR = pos("hand_R");
+          const label = `${name} (${style}) ${inst.arch}`;
 
-          expect(elbowR.z - handR.z, `${name} ${inst.arch} elbow ahead of hand`).toBeGreaterThan(0.2);
-          expect(elbowR.z, `${name} ${inst.arch} elbow forward`).toBeGreaterThan(0.5);
-          expect(
-            Math.abs(elbowR.y - shoulderR.y),
-            `${name} ${inst.arch} elbow level with shoulder`,
-          ).toBeLessThan(0.05);
+          switch (style) {
+            case "horizontal":
+              // Elbow point leads the hand straight through the centre line at
+              // shoulder height.
+              expect(elbowR.z - handR.z, `${label} elbow ahead of hand`).toBeGreaterThan(0.2);
+              expect(elbowR.z, `${label} elbow forward`).toBeGreaterThan(0.5);
+              expect(
+                Math.abs(elbowR.y - shoulderR.y),
+                `${label} elbow level with shoulder`,
+              ).toBeLessThan(0.05);
+              break;
+            case "uppercut":
+              // Elbow climbs above the shoulder and above the hand.
+              expect(elbowR.y - shoulderR.y, `${label} elbow rises`).toBeGreaterThan(0.12);
+              expect(elbowR.y - handR.y, `${label} elbow above hand`).toBeGreaterThan(0.05);
+              expect(elbowR.z, `${label} elbow forward`).toBeGreaterThan(0.4);
+              break;
+            case "spinning":
+              // Hips and shoulders turn through the strike (돌려팔꿈치) while
+              // the elbow still leads the hand.
+              expect(pelvisYaw, `${label} pelvis turns through`).toBeLessThan(-0.7);
+              expect(elbowR.z - handR.z, `${label} elbow ahead of hand`).toBeGreaterThan(0.2);
+              expect(elbowR.z, `${label} elbow forward`).toBeGreaterThan(0.5);
+              break;
+            case "back":
+              // Torso turns away and the elbow is thrown behind the hand.
+              expect(pelvisYaw, `${label} pelvis turns away`).toBeGreaterThan(0.5);
+              expect(elbowR.z - handR.z, `${label} elbow behind hand`).toBeLessThan(-0.1);
+              expect(elbowR.z, `${label} elbow behind the torso plane`).toBeLessThan(0.35);
+              break;
+            case "downward":
+              // Elbow is cocked high and driven down past the hand.
+              expect(elbowR.y - handR.y, `${label} elbow above hand`).toBeGreaterThan(0.2);
+              expect(handR.y, `${label} hand drops`).toBeLessThan(1.4);
+              expect(elbowR.z, `${label} elbow forward`).toBeGreaterThan(0.4);
+              break;
+            default:
+              throw new Error(`unhandled elbow style ${style}`);
+          }
         }
       }
     } finally {
