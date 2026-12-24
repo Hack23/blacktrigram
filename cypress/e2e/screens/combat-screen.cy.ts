@@ -4,6 +4,7 @@ import {
   cleanupThreeJSResources,
   forceMemoryCleanup,
   verifyCombatScreenReady,
+  verifyCombatScreenOrMatchEnd,
   verifyCombatHUD,
   verifyCanvasPresent,
   testAllTrigramStances
@@ -126,22 +127,30 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
           cy.wait(200);
         }
 
-        // Wait for health to update — in headless the game loop may be
-        // slower, so we allow more time and check if health changed at all.
-        cy.get('[data-testid="health-bar-player_2"]', { timeout: 8000 })
-          .invoke("attr", "aria-valuenow")
-          .then((updatedHealth) => {
-            const updatedHealthValue = parseFloat(updatedHealth as string);
-            if (updatedHealthValue < initialHealth) {
-              cy.log(
-                `✅ Damage verified: ${initialHealth - updatedHealthValue} HP lost`
-              );
-            } else {
-              cy.log(
-                "⚠️ Opponent health unchanged — attack may not register in headless/mocked WebGL"
-              );
-            }
-          });
+        // Read the post-attack health from the current DOM (no retry): a KO
+        // during the burst may unmount the HUD along with the health bar, in
+        // which case verification is skipped instead of timing out.
+        cy.get("body").then(($after) => {
+          const healthBar = $after.find('[data-testid="health-bar-player_2"]');
+          if (healthBar.length === 0) {
+            cy.log(
+              "⚠️ Health bar gone after attacks (match may have ended by KO) — skipping damage verification"
+            );
+            return;
+          }
+          const updatedHealthValue = parseFloat(
+            healthBar.attr("aria-valuenow") ?? "",
+          );
+          if (updatedHealthValue < initialHealth) {
+            cy.log(
+              `✅ Damage verified: ${initialHealth - updatedHealthValue} HP lost`
+            );
+          } else {
+            cy.log(
+              "⚠️ Opponent health unchanged — attack may not register in headless/mocked WebGL"
+            );
+          }
+        });
       });
     }); // End health bar conditional
 
@@ -163,21 +172,27 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
         cy.wait(300);
         cy.get("body").type(" ");
 
-        // Wait for health to update — best-effort in headless
-        cy.get('[data-testid="health-bar-player_2"]', { timeout: 3000 })
-          .invoke("attr", "aria-valuenow")
-          .then((newHealth) => {
-            const afterAttack = parseFloat(newHealth as string);
-            if (afterAttack < beforeAttack) {
-              cy.log(
-                `✅ Second attack executed (Health: ${beforeAttack} → ${afterAttack})`
-              );
-            } else {
-              cy.log(
-                `⚠️ Second attack didn't register (Health: ${beforeAttack} → ${afterAttack}) — headless/mocked WebGL`
-              );
-            }
-          });
+        // Best-effort read from the current DOM — tolerate a KO unmounting
+        // the HUD mid-sequence instead of timing out on a vanished element.
+        cy.get("body").then(($after) => {
+          const healthBar = $after.find('[data-testid="health-bar-player_2"]');
+          if (healthBar.length === 0) {
+            cy.log(
+              "⚠️ Health bar gone after second attack (match may have ended by KO) — skipping verification"
+            );
+            return;
+          }
+          const afterAttack = parseFloat(healthBar.attr("aria-valuenow") ?? "");
+          if (afterAttack < beforeAttack) {
+            cy.log(
+              `✅ Second attack executed (Health: ${beforeAttack} → ${afterAttack})`
+            );
+          } else {
+            cy.log(
+              `⚠️ Second attack didn't register (Health: ${beforeAttack} → ${afterAttack}) — headless/mocked WebGL`
+            );
+          }
+        });
       });
     }); // End second attack conditional
     // Try using attack button if it exists with health verification
@@ -190,18 +205,24 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
 
             cy.get('[data-testid="attack-button"]').click({ force: true });
 
-            // Best-effort health verification — attack may not register in headless
-            cy.get('[data-testid="health-bar-player_2"]', { timeout: 3000 })
-              .invoke("attr", "aria-valuenow")
-              .then((after) => {
-                const afterValue = parseFloat(after as string);
-                if (afterValue < before) {
-                  cy.log(
-                    `✅ Attack button verified (Health: ${before} → ${afterValue})`
-                  );
-                } else {
-                  cy.log(
-                    `⚠️ Attack button didn't register (Health: ${before} → ${afterValue}) — headless/mocked WebGL`
+            // Best-effort verification from the current DOM — tolerate a KO
+            // unmounting the HUD instead of timing out on a vanished element.
+            cy.get("body").then(($after) => {
+              const healthBar = $after.find('[data-testid="health-bar-player_2"]');
+              if (healthBar.length === 0) {
+                cy.log(
+                  "⚠️ Health bar gone after attack-button click (match may have ended by KO) — skipping verification"
+                );
+                return;
+              }
+              const afterValue = parseFloat(healthBar.attr("aria-valuenow") ?? "");
+              if (afterValue < before) {
+                cy.log(
+                  `✅ Attack button verified (Health: ${before} → ${afterValue})`
+                );
+              } else {
+                cy.log(
+                  `⚠️ Attack button didn't register (Health: ${before} → ${afterValue}) — headless/mocked WebGL`
                   );
                 }
               });
@@ -234,7 +255,7 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
 
     // Test guard/block with B key
     cy.get("body").type("b", { release: false });
-    cy.get('[data-testid="combat-screen"]', { timeout: 1000 }).should("exist");
+    verifyCombatScreenOrMatchEnd();
     cy.get("body").type("b", { release: true });
     cy.log("✅ Guard/block tested");
 
@@ -242,7 +263,7 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
     cy.get("body").then(($body) => {
       if ($body.find('[data-testid="defend-button"]').length > 0) {
         cy.get('[data-testid="defend-button"]').click({ force: true });
-        cy.get('[data-testid="combat-screen"]', { timeout: 1000 }).should("exist");
+        verifyCombatScreenOrMatchEnd();
         cy.log("✅ Defend button clicked");
       } else {
         cy.log("⚠️ Defend button not found");
@@ -369,7 +390,7 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
 
     // Test canvas click interactions
     cy.get("canvas").click(400, 300);
-    cy.get('[data-testid="combat-screen"]', { timeout: 1000 }).should("exist");
+    verifyCombatScreenOrMatchEnd();
     cy.log("✅ Canvas mouse interaction tested");
 
     // ============================================================
@@ -379,7 +400,7 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
 
     // Move toward then away to test AI response
     cy.gameActions(["d", "d", "a", "a"]);
-    cy.get('[data-testid="combat-screen"]', { timeout: 1000 }).should("exist");
+    verifyCombatScreenOrMatchEnd();
     cy.log("✅ AI movement and state management tested");
 
     // ============================================================

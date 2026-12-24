@@ -4,9 +4,10 @@ import {
   cleanupThreeJSResources,
   forceMemoryCleanup,
   verifyCombatScreenReady,
+  verifyCombatScreenOrMatchEnd,
   changeStance,
   executeCombatAttacks,
-  verifyElementConditional,
+  verifySelectorConditional,
   waitForTransition
 } from "../../support/test-helpers";
 
@@ -53,14 +54,16 @@ describe("Breathing Disruption System - E2E Test (Target: 2-3 min)", () => {
     // ============================================================
     cy.log("2️⃣ Checking Initial State - No Breathing Disruption");
 
-    // Check that breathing indicator is not visible initially (or shows no disruption)
-    verifyElementConditional(
-      'combat-left-hud-breathing-section',
-      'Breathing indicator may be embedded in canvas or not visible when no disruption'
+    // BreathingIndicator renders inside each side HUD's PlayerHUD and only
+    // while a disruption effect is active, so absence here is expected and
+    // presence is verified later in this test.
+    verifySelectorConditional(
+      '[data-testid="combat-left-hud"] [data-testid="breathing-indicator"]',
+      'No active breathing disruption yet — indicator correctly hidden in left HUD'
     );
-    verifyElementConditional(
-      'combat-right-hud-breathing-section',
-      'Right HUD breathing indicator may not be visible'
+    verifySelectorConditional(
+      '[data-testid="combat-right-hud"] [data-testid="breathing-indicator"]',
+      'No active breathing disruption yet — indicator correctly hidden in right HUD'
     );
 
     // ============================================================
@@ -157,11 +160,9 @@ describe("Breathing Disruption System - E2E Test (Target: 2-3 min)", () => {
     // ============================================================
     cy.log("7️⃣ Testing Multiple Respiratory Strikes Accumulation");
 
-    // Execute more torso strikes to test accumulation
-    for (let i = 0; i < 2; i++) {
-      cy.get("body").type(" ");
-      cy.wait(1000);
-    }
+    // Execute more torso strikes to test accumulation.
+    // executeCombatAttacks skips remaining strikes if a KO ended the match.
+    executeCombatAttacks(2, 1000);
     cy.log("✅ Executed additional torso strikes");
 
     // Verify that effects accumulate (indicator should still be visible or intensified)
@@ -172,13 +173,14 @@ describe("Breathing Disruption System - E2E Test (Target: 2-3 min)", () => {
     // ============================================================
     cy.log("8️⃣ Verifying System Performance");
 
-    // Check that the game is still responsive and rendering at good FPS
+    // Check that the game is still responsive and rendering at good FPS.
+    // Both the combat screen and the post-KO end screen render a canvas.
     cy.get("canvas").should("exist");
     cy.log("✅ Canvas still rendering");
 
-    // Check that combat screen is still functional
-    cy.get('[data-testid="combat-screen"]').should("exist");
-    cy.log("✅ Combat screen still responsive");
+    // The match may have been decided by a KO during the strikes above, in
+    // which case CombatScreen3D has unmounted in favour of EndScreen3D.
+    verifyCombatScreenOrMatchEnd();
 
     // ============================================================
     // Final Summary
@@ -196,88 +198,80 @@ describe("Breathing Disruption System - E2E Test (Target: 2-3 min)", () => {
   it("should display breathing indicator in both left and right HUDs", () => {
     cy.annotate("Testing Breathing Indicator UI Integration");
 
+    verifyCombatScreenReady();
     cy.log("Verifying BreathingIndicator in Combat UI");
 
-    // Execute torso strikes to trigger breathing disruption
+    // Switch to Li stance and strike the torso to provoke a disruption.
+    // executeCombatAttacks skips remaining strikes if a KO ended the match.
     cy.log("Executing torso strikes to trigger breathing disruption");
-    
-    // Switch to stance and execute attacks
-    cy.get("body").type("3"); // Li stance
-    cy.wait(500);
-    
-    // Execute multiple attacks to ensure torso damage
-    for (let i = 0; i < 4; i++) {
-      cy.get("body").type(" ");
-      cy.wait(800);
-    }
+    changeStance(3, "Li (Fire) - precise strikes");
+    executeCombatAttacks(4, 800);
     cy.log("✅ Executed torso strikes");
 
-    // Wait for breathing disruption to be applied
+    // Wait for the breathing system to apply the effect
     cy.wait(1000);
 
-    // Check for breathing indicator containers
+    // Structural claim (deterministic): BreathingIndicator mounts inside
+    // each side HUD's PlayerHUD, so both side HUDs must host one.
+    // The old standalone "breathing-indicator-container" wrappers were
+    // removed when the duplicates were deduplicated into PlayerHUD.
+    cy.get('[data-testid="combat-left-hud"] [data-testid^="player-hud-"]')
+      .should("exist");
+    cy.get('[data-testid="combat-right-hud"] [data-testid^="player-hud-"]')
+      .should("exist");
+    cy.log("✅ BreathingIndicator host (PlayerHUD) present in both side HUDs");
+
+    // Behavioural claim (probabilistic — a torso vital point must be hit):
+    // when a disruption is active, assert the indicator's full UI for real
+    // instead of conditionally logging. Each rendered indicator must expose
+    // its bilingual label, countdown timer and icon.
+    const indicatorSelector =
+      '[data-testid="combat-left-hud"] [data-testid="breathing-indicator"], ' +
+      '[data-testid="combat-right-hud"] [data-testid="breathing-indicator"]';
+
     cy.get("body").then(($body) => {
-      // Check for Player 1 breathing indicator container
-      const player1IndicatorExists = $body.find('[data-testid="player1-breathing-indicator-container"]').length > 0;
-      
-      if (player1IndicatorExists) {
-        cy.log("✅ Player 1 breathing indicator container found");
-        
-        // Check for actual breathing indicator component
-        const breathingIndicatorExists = $body.find('[data-testid="breathing-indicator"]').length > 0;
-        if (breathingIndicatorExists) {
-          cy.log("✅ BreathingIndicator component visible");
-          
-          // Check for Korean-English bilingual labels
-          const breathingLabel = $body.find('[data-testid="breathing-label"]');
-          if (breathingLabel.length > 0) {
-            const labelText = breathingLabel.text();
-            // Check for any Korean breathing disruption term
-            const hasKoreanLabel = 
-              labelText.includes("바람맞음") || // Winded
-              labelText.includes("헐떡임") ||   // Gasping
-              labelText.includes("호흡곤란");   // Severely Winded
-            
-            // Check for any English breathing disruption term
-            const hasEnglishLabel = 
-              labelText.includes("Winded") || 
-              labelText.includes("Gasping") || 
-              labelText.includes("Severely Winded");
-            
-            if (hasKoreanLabel) {
-              cy.log("✅ Korean breathing disruption label found");
-            }
-            if (hasEnglishLabel) {
-              cy.log("✅ English breathing disruption label found");
-            }
-          }
-          
-          // Check for timer
-          const breathingTimer = $body.find('[data-testid="breathing-timer"]');
-          if (breathingTimer.length > 0) {
-            cy.log("✅ Breathing disruption timer visible");
-          }
-          
-          // Check for icon
-          const breathingIcon = $body.find('[data-testid="breathing-icon"]');
-          if (breathingIcon.length > 0) {
-            cy.log("✅ Breathing disruption icon (🫁) visible");
-          }
-        } else {
-          cy.log("⚠️ BreathingIndicator may be hidden (no active disruption yet)");
-        }
-      } else {
-        cy.log("⚠️ Player 1 breathing indicator container not found");
+      const indicatorCount = $body.find(indicatorSelector).length;
+
+      if (indicatorCount === 0) {
+        cy.log(
+          "⚠️ No breathing disruption triggered this run — skipping indicator " +
+            "content assertions (torso vital point hit is probabilistic)",
+        );
+        return;
       }
 
-      // Check for Player 2 breathing indicator container
-      const player2IndicatorExists = $body.find('[data-testid="player2-breathing-indicator-container"]').length > 0;
-      
-      if (player2IndicatorExists) {
-        cy.log("✅ Player 2 breathing indicator container found");
-      } else {
-        cy.log("⚠️ Player 2 breathing indicator container not found");
-      }
+      cy.log(`✅ Breathing indicator rendered in ${indicatorCount} side HUD(s)`);
+
+      cy.get(indicatorSelector).each(($indicator) => {
+        // Bilingual label (Korean | English) from BreathingDisruptionSystem
+        const label = $indicator.find('[data-testid="breathing-label"]');
+        expect(label.length, "breathing label rendered").to.be.greaterThan(0);
+
+        const labelText = label.text();
+        const hasKoreanLabel = ["바람맞음", "헐떡임", "호흡곤란"].some((term) =>
+          labelText.includes(term),
+        );
+        const hasEnglishLabel = ["Winded", "Gasping", "Severely Winded"].some(
+          (term) => labelText.includes(term),
+        );
+        expect(hasKoreanLabel, `Korean label in "${labelText}"`).to.equal(true);
+        expect(hasEnglishLabel, `English label in "${labelText}"`).to.equal(true);
+        cy.log(`✅ Bilingual label: ${labelText}`);
+
+        // Countdown timer
+        expect(
+          $indicator.find('[data-testid="breathing-timer"]').length,
+          "breathing timer rendered",
+        ).to.be.greaterThan(0);
+
+        // Lungs icon
+        expect(
+          $indicator.find('[data-testid="breathing-icon"]').length,
+          "breathing icon rendered",
+        ).to.be.greaterThan(0);
+      });
+
+      cy.log("✅ Breathing indicator UI verified (label + timer + icon)");
     });
 
     cy.log("✅ HUD INTEGRATION TEST COMPLETE");

@@ -4,6 +4,7 @@ import {
   cleanupThreeJSResources,
   forceMemoryCleanup,
   verifyCombatScreenReady,
+  verifyCombatScreenOrMatchEnd,
   changeStance,
   executeCombatAttacks,
   waitForTransition,
@@ -209,10 +210,10 @@ describe("Injury Movement System - E2E Test (Target: 2-3 min)", () => {
     // ============================================================
     cy.log("9️⃣ Final Validation");
 
-    // Verify app is still functional (combat screen OR end screen)
+    // Verify app is still functional (combat screen OR post-KO end screen)
     cy.get("canvas").should("exist");
-    cy.get('[data-testid="combat-screen"], [data-testid="end-screen-3d"]').should("exist");
-    
+    verifyCombatScreenOrMatchEnd();
+
     cy.log("✅ Injury movement integration test completed successfully");
   });
 

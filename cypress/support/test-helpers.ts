@@ -226,6 +226,30 @@ export function verifyCombatScreenReady(): void {
 }
 
 /**
+ * Verify the combat session is still on screen — OR that the match legally
+ * ended in a KO and the app routed to the end screen.
+ *
+ * Real-combat E2E specs run long enough for a knockout to end the match:
+ * `CombatScreen3D` unmounts and `EndScreen3D` (which renders its own
+ * Canvas) takes over. Assertions written only against `combat-screen`
+ * therefore fail intermittently under CI load. Any check that runs AFTER
+ * combat has been exchanged should use this helper instead of asserting
+ * `combat-screen` alone.
+ *
+ * @example
+ * ```ts
+ * executeCombatAttacks(3, 800);
+ * verifyCombatScreenOrMatchEnd(); // match may have been decided by KO
+ * ```
+ */
+export function verifyCombatScreenOrMatchEnd(): void {
+  cy.get(
+    '[data-testid="combat-screen"], [data-testid="end-screen-3d"]',
+  ).should("exist");
+  cy.log("✅ Combat session present (combat screen or post-KO end screen)");
+}
+
+/**
  * Execute combat attack sequence
  * Uses Cypress command chaining for better reliability
  * @param count Number of attacks to execute
@@ -440,16 +464,35 @@ export function verifyScreenElement(testId: string, shouldBeVisible = true): voi
 }
 
 /**
- * Verify element with conditional check
+ * Verify element with conditional check (by test ID).
+ * Delegates to {@link verifySelectorConditional} with a testid selector.
  */
 export function verifyElementConditional(
-  testId: string, 
+  testId: string,
+  fallbackMessage: string
+): void {
+  verifySelectorConditional(`[data-testid="${testId}"]`, fallbackMessage);
+}
+
+/**
+ * Verify an arbitrary CSS selector with a conditional check.
+ *
+ * Unlike {@link verifyScreenElement}, a missing element is NOT a failure —
+ * it logs `fallbackMessage` instead. Use for UI that legitimately may not
+ * render (e.g. indicators that only appear while a status effect is active,
+ * or elements scoped inside panels that are hidden on some viewports).
+ *
+ * Supports scoped selectors such as
+ * `[data-testid="combat-left-hud"] [data-testid="breathing-indicator"]`.
+ */
+export function verifySelectorConditional(
+  selector: string,
   fallbackMessage: string
 ): void {
   cy.get("body").then(($body) => {
-    if ($body.find(`[data-testid="${testId}"]`).length > 0) {
-      cy.get(`[data-testid="${testId}"]`).should("exist");
-      cy.log(`✅ Element found: ${testId}`);
+    if ($body.find(selector).length > 0) {
+      cy.get(selector).should("exist");
+      cy.log(`✅ Element found: ${selector}`);
     } else {
       cy.log(`⚠️ ${fallbackMessage}`);
     }
