@@ -3041,6 +3041,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://blacktrigram.com/api/functions/systems_animation.getGuardHandPoses.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getGuardPoseForStance.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -3396,6 +3402,12 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.resolveTechniqueAnimation.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://blacktrigram.com/api/functions/systems_animation.selectHandPosePair.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6120,6 +6132,18 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/interfaces/systems_animation.GuardPosition.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://blacktrigram.com/api/interfaces/systems_animation.HandPoseSelection.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://blacktrigram.com/api/interfaces/systems_animation.HandPoseSelectionOptions.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -16925,6 +16949,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/HandPoseSelection.ts.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/index.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -18516,6 +18546,12 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/systems/animation/builders/HandPoses.ts.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://blacktrigram.com/coverage/systems/animation/builders/HandPoseSelection.ts.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -24017,6 +24053,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/HandPoseSelection.ts.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/index.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -25613,6 +25655,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/HandPoseSelection.ts.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/index.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -27145,79 +27193,79 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_160842.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202429.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_160852.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202439.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_160943.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202530.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161014.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202602.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161053.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202640.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161116.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202703.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161133.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202721.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161139.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202726.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161203.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202750.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161216.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202803.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161221.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202808.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161241.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202827.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_161306.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12242026_202852.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

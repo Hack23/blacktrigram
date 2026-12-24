@@ -796,6 +796,7 @@ src/components/shared/three/models/SkeletalPlayer3D.tsx
 src/components/shared/three/models/__tests__/combat-integration.test.tsx
 src/components/shared/three/models/__tests__/fighterAppearance.test.ts
 src/components/shared/three/models/__tests__/fighterCostume.test.ts
+src/components/shared/three/models/__tests__/fighterGeometryBudget.test.ts
 src/components/shared/three/models/__tests__/skeletal-animation.test.tsx
 src/components/shared/three/models/fighterAtlas.ts
 src/components/shared/three/models/fighterCostume.ts
@@ -1036,6 +1037,8 @@ src/systems/animation/builders/AnimationBuilder.ts
 src/systems/animation/builders/GuardPositionIntegration.test.ts
 src/systems/animation/builders/HandPoseApplicator.test.ts
 src/systems/animation/builders/HandPoseApplicator.ts
+src/systems/animation/builders/HandPoseSelection.test.ts
+src/systems/animation/builders/HandPoseSelection.ts
 src/systems/animation/builders/HandPoses.test.ts
 src/systems/animation/builders/HandPoses.ts
 src/systems/animation/builders/KeyframeConfig.test.ts
