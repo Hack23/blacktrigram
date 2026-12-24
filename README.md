@@ -420,6 +420,7 @@ Built for **combat realism**, **60fps performance**, and **production-grade engi
 ### ⌨️ Desktop (currently implemented)
 
 - **🏃 Movement** — `WASD` / `Arrow Keys` — 8-directional tactical positioning
+- **⚡ Techniques** — `Q` `E` `R` `T` `Y` `F` `G` `Z` `X` `C` (up to 10 archetype techniques; rebindable via `ControlMapper`)
 - **☯️ Stances** — `1`–`8` (Eight Trigrams)
   - `1` ☰ Geon (Heaven) — bone-striking force
   - `2` ☱ Tae (Lake) — joint manipulation
@@ -431,7 +432,10 @@ Built for **combat realism**, **60fps performance**, and **production-grade engi
   - `8` ☷ Gon (Earth) — ground control
 - **🛡️ Guard** — `B` — defensive positioning and blocks
 - **⚡ Attack** — `Space` — execute current stance technique
+- **🦶 Switch Lead Foot** — `H` — swap front foot without changing stance
+- **🥋 Footwork** — `Shift` / `Ctrl` / `Alt` / `Shift+Ctrl` + direction — tactical steps, circular/slide, pivot & shuffle
 - **🎯 Vital Strike** — `V` — toggle 70-point anatomical targeting overlay
+- **💡 Control Hints** — `F1` — toggle on-screen hints
 - **⏸️ Pause** — `ESC` / `M` — pause menu / return to intro
 
 ### 📱 Mobile Touch (auto-displayed on screens < 768px)
@@ -443,7 +447,7 @@ Built for **combat realism**, **60fps performance**, and **production-grade engi
 
 ### 👆 Gesture & Haptic Feedback
 
-- **Swipe →** advance · **← retreat** · **↑ high attack** · **↓ low attack** · **two-finger tap** toggles vital-point mode
+- **Swipe →/←** step right/left · **↑/↓** execute selected technique · **two-finger tap** confirmation cue (`V` toggles vital-point mode)
 - **Haptics:** 10 ms light (movement / stance), 50 ms medium (attack), 100 ms heavy (vital-point hits)
 
 ---

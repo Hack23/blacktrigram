@@ -10,6 +10,7 @@
 
 export * from "./useActionFeedback";
 export * from "./useBalanceAnimations";
+export * from "./useCombatInputRouter";
 export * from "./useCombatTimer";
 export * from "./useDebounce";
 export * from "./useHUDLayout";

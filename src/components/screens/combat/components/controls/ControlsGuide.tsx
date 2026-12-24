@@ -29,16 +29,16 @@ interface ControlMapping {
 const CONTROL_MAPPINGS: ControlMapping[] = [
   { key: "WASD / ←↑↓→", actionKorean: "이동", actionEnglish: "Movement" },
   { key: "1-8", actionKorean: "팔괘 자세", actionEnglish: "Trigram Stances" },
+  { key: "Q E R T Y F G Z X C", actionKorean: "기술 실행", actionEnglish: "Techniques" },
   { key: "Space", actionKorean: "공격", actionEnglish: "Attack" },
   { key: "B", actionKorean: "방어", actionEnglish: "Defend" },
+  { key: "V", actionKorean: "급소 표시", actionEnglish: "Vital Points Overlay" },
   { key: "H", actionKorean: "발 바꿈", actionEnglish: "Switch Lead Foot" },
   { key: "Shift + WASD", actionKorean: "전술보법", actionEnglish: "Tactical Step" },
   { key: "Ctrl + WASD", actionKorean: "보법", actionEnglish: "Circle / Slide" },
   { key: "Alt + WASD", actionKorean: "미끄럼보", actionEnglish: "Slide" },
   { key: "Shift + Ctrl + WASD", actionKorean: "축족회전·섞음보", actionEnglish: "Pivot / Shuffle" },
-  { key: "Tab", actionKorean: "원형 전환", actionEnglish: "Switch Archetype" },
-  { key: "ESC", actionKorean: "일시정지", actionEnglish: "Pause" },
-  { key: "M", actionKorean: "음소거", actionEnglish: "Mute" },
+  { key: "ESC / M", actionKorean: "일시정지", actionEnglish: "Pause" },
 ];
 
 /**

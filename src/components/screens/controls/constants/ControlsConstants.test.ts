@@ -17,6 +17,8 @@ import {
   type KeyCategory,
 } from "./ControlsConstants";
 import { KOREAN_COLORS } from "../../../../types/constants/colors";
+import { DEFAULT_BINDINGS } from "../../../../utils/controlMapping";
+import { COMBAT_CONTROLS } from "../../../../systems/types";
 
 describe("ControlsConstants", () => {
   describe("KEYBOARD_LAYOUT", () => {
@@ -107,7 +109,7 @@ describe("ControlsConstants", () => {
       expect(techniqueCodes).toContain("KeyC");
     });
 
-    it("should include system keys (ESC, M, Tab)", () => {
+    it("should include system keys (ESC, M, F1, F9)", () => {
       const systemKeys = KEYBOARD_LAYOUT.filter(
         (key) => key.category === "system"
       );
@@ -117,7 +119,9 @@ describe("ControlsConstants", () => {
       const systemCodes = systemKeys.map((key) => key.code);
       expect(systemCodes).toContain("Escape");
       expect(systemCodes).toContain("KeyM");
-      expect(systemCodes).toContain("Tab");
+      expect(systemCodes).toContain("F1");
+      expect(systemCodes).toContain("F9");
+      expect(systemCodes).not.toContain("Tab");
     });
 
     it("should include modifier keys (Shift, Ctrl)", () => {
@@ -170,6 +174,45 @@ describe("ControlsConstants", () => {
         (key) => !key.width || key.width === 1
       );
       expect(regularKeys.length).toBeGreaterThan(20);
+    });
+  });
+
+  describe("Implementation alignment", () => {
+    it("matches every DEFAULT_BINDINGS key in KEYBOARD_LAYOUT", () => {
+      const codes = new Set(KEYBOARD_LAYOUT.map((key) => key.code));
+
+      DEFAULT_BINDINGS.stances.forEach((key, index) => {
+        expect(codes.has(`Digit${key}`)).toBe(true);
+        expect(KEYBOARD_LAYOUT.find((k) => k.code === `Digit${key}`)?.category).toBe("stance");
+        expect(index).toBeLessThan(8);
+      });
+      DEFAULT_BINDINGS.techniques.forEach((key) => {
+        expect(codes.has(`Key${key.toUpperCase()}`)).toBe(true);
+      });
+      expect(codes.has("Space")).toBe(true);
+      expect(codes.has(`Key${DEFAULT_BINDINGS.block.toUpperCase()}`)).toBe(true);
+      expect(codes.has(`Key${DEFAULT_BINDINGS.vitalPointsOverlay.toUpperCase()}`)).toBe(true);
+      expect(
+        codes.has(`Key${DEFAULT_BINDINGS.stanceSideSwitch?.toUpperCase()}`),
+      ).toBe(true);
+      DEFAULT_BINDINGS.pause.forEach((key) => {
+        expect(
+          codes.has(key === "escape" ? "Escape" : `Key${key.toUpperCase()}`),
+        ).toBe(true);
+      });
+      expect(codes.has("F1")).toBe(true);
+    });
+
+    it("matches COMBAT_CONTROLS action keys with DEFAULT_BINDINGS", () => {
+      expect(Object.keys(COMBAT_CONTROLS.combat)).toEqual([
+        "SPACE",
+        "B",
+        "V",
+        "H",
+      ]);
+      expect(COMBAT_CONTROLS.combat.B.english).toContain("guard");
+      expect(Object.keys(COMBAT_CONTROLS.system)).toEqual(["ESC", "F1", "M"]);
+      expect(COMBAT_CONTROLS.system.M.english).toBe("Pause menu");
     });
   });
 
@@ -399,7 +442,7 @@ describe("ControlsConstants", () => {
       const codes = filtered.map((key) => key.code);
       expect(codes).toContain("Escape");
       expect(codes).toContain("KeyM");
-      expect(codes).toContain("Tab");
+      expect(codes).toContain("F1");
     });
 
     it("should return empty array for unknown category", () => {

@@ -21,7 +21,7 @@
 - [🦴 Skeletal Animation System – 6/10](#-skeletal-animation-system--610)
 - [🤖 AI System – 5.5/10](#-ai-system--5510)
 - [🎵 Audio System – 7.5/10](#-audio-system--7510)
-- [🎮 Control System – 6/10](#-control-system--610)
+- [🎮 Control System – 8.5/10](#-control-system--8510)
 - [🧪 Testing & Quality Metrics](#-testing--quality-metrics)
 - [🏗 Technical Architecture – 6.5/10](#-technical-architecture--6510)
 - [📂 File Structure Analysis](#-file-structure-analysis)
@@ -38,11 +38,11 @@
 
 | Category | Rating | Status | Key Metrics (measured Dec 22, 2026) |
 |----------|--------|--------|--------------------------------------|
-| **Overall Implementation** | 6/10 | 🟡 Improved prototype — not production-ready | Three major combat-loop barriers resolved in code and unit-tested: hit-timing coverage (`193` combat `AnimationType` clips timed — all except the `14` non-combat locomotion/stance types among `207` registered `AnimationType`s — and `66/66` KT techniques landable by timing), AI engagement dead-zone eliminated in 8-stance sims against real `CombatSystem`, and peak-time strike resolution in player/AI handlers. Held below production-ready by cosmetic blocking (`isBlocked: false` at all non-grapple return sites in `CombatSystem.ts`), limb-exposure counter context never populated (`counterOpportunity` absent from `useAICombat` `buildCombatContext`), no hit-stop, in-place clips with no authored root-motion travel, low-FPS clock drift risks, fragmented keyboard handlers, screen test coverage well below target, and ⛔ unverified live browser feel/FPS |
+| **Overall Implementation** | 6/10 | 🟡 Improved prototype — not production-ready | Three major combat-loop barriers resolved in code and unit-tested: hit-timing coverage (`193` combat `AnimationType` clips timed — all except the `14` non-combat locomotion/stance types among `207` registered `AnimationType`s — and `66/66` KT techniques landable by timing), AI engagement dead-zone eliminated in 8-stance sims against real `CombatSystem`, and peak-time strike resolution in player/AI handlers. Held below production-ready by cosmetic blocking (`isBlocked: false` at all non-grapple return sites in `CombatSystem.ts`), limb-exposure counter context never populated (`counterOpportunity` absent from `useAICombat` `buildCombatContext`), no hit-stop, in-place clips with no authored root-motion travel, low-FPS clock drift risks, screen test coverage well below target, and ⛔ unverified live browser feel/FPS |
 | **Combat System (Backend)** | 7/10 | 🟢 Solid math/anatomy core; blocking still cosmetic | `CombatSystem.ts` (1,585 lines): `resolveAttack` applies pain (`painSystem.applyPain` `:798`), consciousness damage (`:821`), balance disruption (`:853`), and breathing disruption (`:866, :880`) on hit; routes `type === CombatAttackType.GRAPPLE` techniques into `handleGrappleTechnique` (`:388` → `GrappleSystem.attemptGrapple`); returns `isBlocked: false` on strike paths; `src/systems` line coverage 90.42% (measured) |
 | **Hit ↔ Animation Integration** | 6.5/10 | 🟡 Wired & unit-tested (browser feel ⛔ unverified) | `resolveAttack` + `addHitEffect` + bone-impact sound scheduled once per handler call via `scheduleStrikeAtPeak` at `hitWindow.peakTime` in `handleAttack` (`JAB` default), `handleAIAttack` (`JAB` default), and `handleAITechnique` (`SPINNING_HOOK` default); `66/66` KT and `82/82` UI technique IDs play own `name === id` clips (`CANONICAL_TECHNIQUE_ID_ANIMATIONS`, 87 clips) whose impact keyframe (`keyframes[2]`) equals the handler `peakTime`; `playbackKey` incremented on every player and AI strike so repeated attacks restart cleanly |
 | **CombatScreen3D (UI)** | 5/10 | 🟠 Monolithic container, canonical attack playback wired | 2,917 lines (`CombatScreen3D.tsx`); passes canonical `attackAnimation` (`techClip.name`) + `playbackKey` to `Player3DWithTransitions` for player Q/technique/Space strikes and AI `attack`/`counter`/`technique`/`combo`; file coverage **54.27%** / branches **42.82%** on `CombatScreen3D.tsx` (measured Dec 22) |
-| **Control System** | 6/10 | 🟡 Functional, but fragmented across parallel listeners | 3–4 simultaneous `window` `keydown` paths in `CombatScreen3D` (`usePlayerMovement`, `useKeyboardControls`/`ControlMapper`, `useTechniqueSelection`, plus screen-local listeners); `WASD` position movement works via `usePlayerMovement` and mobile D-pad synthetic `w/a/s/d` events; real conflicts verified in code (Space double-handling can schedule two strikes before React state commits `isExecutingTechnique`, `F` is both technique slot 6 and stance-side-switch, `1–8` emits duplicate stance-change messages/VFX, `M` pause binding has no `onAction` case) |
+| **Control System** | 8.5/10 | 🟢 Unified single-router input; aligned controls screen & docs | One `window` listener set in `CombatScreen3D` via `useCombatInputRouter` → pure `resolveCombatInput` → `ControlMapper` bindings; `Space`, `F`, `1–8`, `M`, `V`, grounded `R` each dispatch exactly one intent; custom `localStorage` bindings apply to technique slots live; `ControlsScreen3D`, `KEYBOARD_LAYOUT`, `COMBAT_CONTROLS`, `ControlsGuide` and `CONTROLS.md` aligned and guarded by tests; `TrainingScreen3D` still has its own parallel listeners |
 | **Vital Points** | 9/10 | ✅ Verified data & strike-targeting path | 70/70 vital points (`getTotalVitalPointsCount()` = 70, `VitalPointsData.ts` 1,782 lines, meridian mapping (`MeridianVitalPointMapping.ts`)); AI handlers pass `targetVitalPoint` into `CombatSystem.resolveAttack`; `V` toggles vital-point markers on both fighters (`CombatScreen3D.tsx:382`, `VitalPointMarkers3D` rendered at `:2496+`); now `66/66` KT techniques have hit windows so techniques can reach `peakTime` resolution |
 | **Body Part Health** | 8/10 | 🟢 Wired into injuries & limping | 8 independent body regions (`BodyPart` enum: head, neck, upper/lower torso, left/right arm, left/right leg — `src/systems/bodypart/types.ts:47`); `bodyPartHealth` feeds `injuryMovementModifier.calculateMovementSpeed` in `CombatScreen3D` (`:2221`) driving `isLimping`/`isSevereLimp` movement UI and injury-based speed reduction |
 | **Enhanced Anatomy** | 7/10 | 🟡 Implemented, live perf claim unverified | Polygon/zone vital-point geometry (`VitalPointSystem`), meridian data, and hit-position targeting exist; claims such as `<0.01ms` zone lookup remain ⛔ unverified |
@@ -514,45 +514,90 @@ A subtle registry property worth knowing (measured today, not a live-combat defe
 
 ---
 
-## 🎮 Control System – 6/10
+## 🎮 Control System – 8.5/10
 
-### How Input Works in Live `CombatScreen3D`
+### Unified Input Architecture in Live `CombatScreen3D`
 
-There are **four independent input mechanisms** active during a fight (each registering its own `window` listeners), plus mobile touch controls that synthesize keyboard events:
+A single `window` listener set (`keydown`, `keyup`, `blur`) is owned by
+`useCombatInputRouter` (`src/hooks/useCombatInputRouter.ts`). Every keypress is
+resolved by the pure `resolveCombatInput` function
+(`src/utils/combatInputResolver.ts`) into **at most one** `CombatInputIntent`
+using the active `ControlMapper` bindings (`src/utils/controlMapping.ts`,
+`DEFAULT_BINDINGS` persisted in `localStorage` under `blacktrigram_controls`).
+The single dispatch table lives in `useKeyboardControls.handleIntent`, which
+handles queueing, SFX and callback routing for both standalone and unified use.
 
-| Input Mechanism | Files / Hook Location | Responsibility | `enabled` Condition in `CombatScreen3D` |
-|-----------------|-----------------------|----------------|------------------------------------------|
-| `usePlayerMovement` | `src/utils/inputSystem.ts`, used at `CS3D:835` | Physical player 1 position movement (`w/a/s/d` key state) via `onPositionChange` → `setPlayer1Position` + `onPlayerUpdate(0, { position })`; uses `arenaBounds` (`worldWidthMeters`/`worldDepthMeters`), `maxSpeedOverride`/acceleration modifiers, and `legInjuryFactor` | `!isPaused && roundStarted && !roundEnded && matchCountdownComplete && !showRoundStart` |
-| `useKeyboardControls` | `src/hooks/useKeyboardControls.ts` (uses `ControlMapper` with `DEFAULT_BINDINGS` from `src/utils/controlMapping.ts`, localStorage-persisted), mounted at `CS3D:1592` | Stance keys (`1–8`, latest key wins, rejects switching to current stance with `menu_error` SFX), action dispatch to `onAction(action)` (attack, block, footwork with modifiers, stance side switch, recovery actions when grounded `ground_*` animation state), input queue for hints display, `playSFX` sound effects (`attack_light`, `block`, `stance_change`, `footstep`) | `!isPaused && !showPauseMenu && roundStarted && !roundEnded && matchCountdownComplete && !showRoundStart && !isExecutingTechnique` |
-| `useTechniqueSelection` internal listener | `src/hooks/useTechniqueSelection.ts:285–325` | Hardcoded `Q, E, R, T, Y, F, G, Z, X, C` → technique index `0–9` from `getTechniquesForStanceAndArchetype(currentStance, archetype)`. Checks `e.repeat` and `e.defaultPrevented` (and itself calls `e.preventDefault()` for those letters). Validates `stamina`, `ki`, technique `cooldown` (ms), and `requiredStance` (`validateTechnique`); calls `onTechniqueExecute(tech)` and starts cooldown when accepted | `enabled` prop at `CS3D:1346`: `!isPaused && roundStarted && !roundEnded && matchCountdownComplete && !showRoundStart` (omits `!showPauseMenu`, `!isExecutingTechnique`, and grounded state) |
-| `CombatScreen3D` own `keydown` listener | `handleCombatInput` | `Escape` only (pause/resume, works while paused too) | Always attached |
-| Vital Point Overlay / Dev listener | `CS3D:380–390` | `V` toggles `overlayVisible` (vital-point markers on both fighters) and plays `menu_select` SFX; `F9` in dev builds toggles performance monitor | Always attached (not gated on pause state) |
+| Component | Role | `window` listeners in combat |
+|-----------|------|------------------------------|
+| `useCombatInputRouter` | Owns the only `keydown`/`keyup`/`blur` listener set; resolves intents, tracks held keys for diagonal steps, drives P1 movement state | **3 (1 keydown, 1 keyup, 1 blur)** |
+| `useKeyboardControls` (`listenToKeyboard: false` in CS3D) | Shared intent dispatch table, input queue (`queuedInputs`), F1 hints state | 0 in combat (standalone screens still attach their own) |
+| `usePlayerMovement` (`listenToKeyboard: false` in CS3D) | Physics-based P1 position via `setMovementDirection` / `releaseMovementKeys`; also used by `TrainingScreen3D` with its own listeners | 0 in combat |
+| `useTechniqueSelection` (`keyboardEnabled: false` in CS3D) | Technique resource/cooldown/stance validation, cooldown tracking; invoked via `onTechnique(index)` | 0 in combat |
+| Mobile touch | Virtual D-pad (`useDPadKeys`) synthesizes `w/a/s/d` `KeyboardEvent`s on `window`, handled by the same router; gestures & buttons call screen callbacks directly | 0 extra (synthetic events hit the router) |
+
+Resolution precedence in `resolveCombatInput`:
+1. Text-entry guard (`INPUT`/`TEXTAREA`/`SELECT`/`contentEditable`) and
+   `event.defaultPrevented` / auto-repeat rejection for discrete actions.
+2. System keys active even while paused (`allowSystemKeys: true`): `F1` hints,
+   `F9` dev performance monitor, `Escape` closes hints first otherwise
+   `Escape`/`M` toggles pause, `V` toggles the vital-points overlay.
+3. Grounded recovery (`ground_*` animation): `Space` = `recovery_quick`, `R`/`Enter`
+   = `recovery_roll`, `Shift` = `recovery_defensive`; other keys return null.
+4. Gameplay keys gated by `enabled` (`canControlFighter`): stance slots →
+   technique slots → attack → block → movement/step (with `Shift`/`Ctrl`/`Alt`/
+   `Shift+Ctrl` footwork) → lead-foot switch.
 
 ### Default Bindings (`DEFAULT_BINDINGS` in `src/utils/controlMapping.ts`)
 
-`ControlMapper` loads and saves user bindings in `localStorage` (merging with `DEFAULT_BINDINGS` and running `validateBindings`, tested in `src/utils/controlMapping.test.ts`). Defaults:
+`ControlMapper` validates (no duplicates, 8 stances, 1–10 techniques,
+including optional `stanceSideSwitch`) and persists custom bindings in
+`localStorage`; `getActionForKey` also resolves technique slots, so rebinding
+applies across the router, technique hook and hints. Defaults:
 
-- **Stances**: `1, 2, 3, 4, 5, 6, 7, 8` (`stances` array — maps index `0–7` to Geon, Tae, Li, Jin, Son, Gam, Gan, Gon in order).
-- **Technique slots**: `Q, E, R, T, Y, F, G, Z, X, C` — `DEFAULT_BINDINGS.techniques` also lists these lowercase strings, **but** `getActionForKey` (`controlMapping.ts:256`) does **not** map them to an action name (it returns actions only for stances, attack, block, movement, vital-points overlay, stance-side-switch, and pause). Technique hotkeys therefore fire **solely** through `useTechniqueSelection`'s hardcoded `window` listener — meaning custom `ControlMapper` rebinding of `techniques` does not change which letters trigger techniques!
-- **Attack**: `Space` (`" "`) in `ControlMapper` → `onAction("attack")` → first technique of the current stance, through the same stamina, ki and cooldown checks as `Q`.
-- **Block**: `b` (`B` key) in `ControlMapper` (`useKeyboardControls` → `onAction("block")`). `Shift` is a step modifier only. Blocking plays the defend animation and sound (`playBlockSound(false)` + `isBlocking: true` for 1 s) but does **not** stop `isBlocked: false` damage in `resolveAttack`.
-- **Movement & footwork modifiers**: `w/s/a/d` and the arrow keys move P1 via `usePlayerMovement`, facing the opponent in the current guard. With `Shift`, `Ctrl`, `Alt` or `Shift+Ctrl`, `useKeyboardControls` emits `step_*` or `footwork_*` instead (`FOOTWORK_BY_MODIFIER`).
-  - CS3D passes every such action to `useFighterFootwork.step` (`src/hooks/useFighterFootwork.ts`), which plays the step, carries the body 15–30 cm and charges 2–5 stamina (`STEP_SPECS` in `src/systems/movement/StepMotion.ts`).
-  - `onAction` has **no** `case` for `pause` or `vital_points_overlay`.
-- **Stance side switch**: `h` in `ControlMapper` (`useKeyboardControls` → `onAction("stance_side_switch")`). The animation plays only when the switch is accepted. `F` is technique 6 only.
-- **Vital points overlay**: `v` in `ControlMapper` and `V` in CS3D's overlay listener (`CS3D:382`) — `V` works via CS3D's direct listener (`overlayVisible` toggle + `menu_select` sound); `ControlMapper`'s `vital_points_overlay` action emitted by `useKeyboardControls` has no `case` in `onAction`.
-- **Pause**: `["escape", "m"]` in `ControlMapper` — **`Escape` works** (`CS3D:2140` calls `handlePause`/`handleResume` and runs even while paused); **`M` does not pause** because `useKeyboardControls` emits `onAction("pause")` and CS3D's `onAction` switch lacks `case "pause"`.
-- **Recovery when grounded** (`useKeyboardControls:258–288`): `Space` = `recovery_quick`, `R` or `Enter` = `recovery_roll` (costs stamina via `balanceSystem.applyRecoveryCost`, falling back to `recovery_quick` and `menu_error` SFX if stamina insufficient), `Shift` = `recovery_defensive`; all other `useKeyboardControls` inputs return early while `ground_*` state is active (`if grounded... return` at `:288–290`). Note `useTechniqueSelection`'s listener does **not** check grounded state (only `enabled` prop which omits `isGrounded`), so grounded `R` or `Space` can also attempt a technique via `useTechniqueSelection` in the same keypress unless rejected by `handleAttack` guards.
-- **Mobile Touch**: virtual D-pad dispatches real `new KeyboardEvent("keydown" \| "keyup", ...)` on `window` (`CS3D:1708+`, keys `w/a/s/d` with `code` `KeyW` etc., `bubbles: true, cancelable: true`) so `usePlayerMovement` moves the fighter identically to physical keys (touch gestures `swipe-right`…`two-finger-tap` are also handled at `CS3D:1788`–`1806`).
+- **Stances**: `1, 2, 3, 4, 5, 6, 7, 8` → Geon, Tae, Li, Jin, Son, Gam, Gan, Gon.
+- **Technique slots**: `Q, E, R, T, Y, F, G, Z, X, C` → technique index `0–9` via
+  `getTechniquesForStanceAndArchetype`; stamina/ki/cooldown/stance validated by
+  `useTechniqueSelection.validateTechnique`.
+- **Attack**: `Space` (`" "`) → first technique of the current stance through the
+  same validation and cooldown path as `Q`.
+- **Block**: `B` → `handleDefendWithFeedback()`. `Shift` is never a block; it is a
+  step modifier. Note blocking still plays defend animation/SFX while
+  `resolveAttack` returns `isBlocked: false` (cosmetic block is a combat-system
+  issue, not an input conflict).
+- **Movement & footwork**: `w/s/a/d` and Arrow keys drive `usePlayerMovement`
+  (8-directional walking, auto-run after 300 ms); holding `Shift`, `Ctrl`, `Alt`
+  or `Shift+Ctrl` routes the direction to `useFighterFootwork.step` instead
+  (`FOOTWORK_BY_MODIFIER`, `STEP_SPECS` in `src/systems/movement/StepMotion.ts`).
+  `usePlayerMovement` only calls `preventDefault()` for keys it actually handles,
+  so modified direction keys stay available to footwork listeners.
+- **Lead-foot switch**: `H` → `stance_side_switch`; `F` is technique slot 6 only.
+- **Vital points overlay**: `V` → `overlayVisible` toggle + `menu_select` SFX.
+- **Pause**: `Escape` or `M` → `handlePause`/`handleResume` (works while paused).
+- **Hints / dev**: `F1` toggles `KeyboardHints`; `F9` (dev builds only) toggles
+  the performance monitor.
 
-### Verified Control Conflicts (Why Rating Is 6/10)
+### Conflicts Resolved & Verification
 
-1. **`M` does not pause** and `vital_points_overlay` has no `onAction` case (see above).
-2. **Technique letters ignore rebinding**: `useTechniqueSelection` hardcodes `QERTYFGZXC`.
+All previously verified conflicts are fixed and covered by regression tests
+(`src/utils/combatInputResolver.test.ts`, `src/hooks/useCombatInputRouter.test.ts`,
+`src/components/screens/combat/CombatScreen3D.test.tsx`):
 
-Resolved: `Space` no longer schedules two strikes, `F` no longer flips the stance side, `1–8` no longer double-fire effects, and `Shift` no longer blocks while stepping.
+- `M` and `Escape` both pause/resume; `V` and `vital_points_overlay` resolve once.
+- `Space` dispatches exactly one technique (no double peak-timed strikes).
+- `F` executes technique slot 6 without flipping lead foot (`H` flips it).
+- `1–8` dispatches one stance intent; pressing the active stance plays
+  `menu_error` instead of re-firing messages/VFX.
+- Technique hotkeys follow `ControlMapper` bindings persisted in `localStorage`
+  (verified in live `CombatScreen3D` with custom technique slots).
+- Grounded recovery keys never overlap technique slots in the same keypress.
+- `ControlsScreen3D`, `KEYBOARD_LAYOUT`, `COMBAT_CONTROLS`, `ControlsGuide`,
+  `KeyboardHints`, `CONTROLS.md` and `README.md` are aligned with
+  `DEFAULT_BINDINGS` and guarded by `ControlsConstants.test.ts`.
 
-These keyboard listener overlaps belong to the existing input architecture rather than the animation-timing code — they are documented here with exact code locations so they can be consolidated into one unified input router in a focused follow-up.
+**Remaining scope (why 8.5 rather than 9+)**: `TrainingScreen3D` still uses its
+own parallel keyboard listeners rather than `useCombatInputRouter`; gamepad
+support and a visual in-game rebinding UI remain planned features; live
+browser feel of keyboard latency is ⛔ unverified locally.
 
 ---
 

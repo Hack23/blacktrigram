@@ -145,6 +145,17 @@ describe("ControlMapper", () => {
       expect(mapper.getActionForKey("1")).toBe("stance");
       expect(mapper.getActionForKey("5")).toBe("stance");
     });
+
+    it("should return technique action for bound technique slots", () => {
+      expect(mapper.getActionForKey("q")).toBe("technique");
+      expect(mapper.getActionForKey("F")).toBe("technique");
+      expect(mapper.getActionForKey("c")).toBe("technique");
+    });
+
+    it("should return stance_side_switch for the bound lead-foot key", () => {
+      expect(mapper.getActionForKey("h")).toBe("stance_side_switch");
+      expect(mapper.getActionForKey("H")).toBe("stance_side_switch");
+    });
   });
 
   describe("localStorage Persistence", () => {
@@ -278,6 +289,19 @@ describe("ControlMapper", () => {
       // Should not save invalid bindings, keep defaults
       const bindings = mapper.getBindings();
       expect(bindings.attack).toBe(" "); // Original default
+    });
+
+    it("should reject bindings where stanceSideSwitch duplicates another key", () => {
+      const invalidBindings: ControlBinding = {
+        ...mapper.getDefaultBindings(),
+        stanceSideSwitch: "b", // Already bound to block
+      };
+
+      mapper.saveBindings(invalidBindings);
+      expect(mapper.getBindings().stanceSideSwitch).toBe("h");
+      expect(
+        mapper.getConflicts(invalidBindings).includes("b"),
+      ).toBe(true);
     });
 
     it("should detect conflicts in bindings", () => {

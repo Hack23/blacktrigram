@@ -67,10 +67,12 @@ describe("ControlBindingsOverlayHtml", () => {
     it("should show system keys when system tab is selected", () => {
       render(<ControlBindingsOverlayHtml selectedTab="system" isMobile={false} />);
 
-      // System should include ESC, M, Tab
+      // System should include ESC, M, F1 and dev F9
       expect(screen.getByTestId("binding-Escape")).toBeTruthy();
       expect(screen.getByTestId("binding-KeyM")).toBeTruthy();
-      expect(screen.getByTestId("binding-Tab")).toBeTruthy();
+      expect(screen.getByTestId("binding-F1")).toBeTruthy();
+      expect(screen.getByTestId("binding-F9")).toBeTruthy();
+      expect(screen.queryByTestId("binding-Tab")).toBeNull();
     });
 
     it("should not show movement keys in combat tab", () => {

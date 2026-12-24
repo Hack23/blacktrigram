@@ -19,6 +19,11 @@ import {
   TechniqueCooldown,
   TechniqueValidation,
 } from "../types";
+import {
+  isTypingTarget,
+  resolveCombatInput,
+} from "../utils/combatInputResolver";
+import { ControlMapper } from "../utils/controlMapping";
 
 /**
  * Configuration for technique selection hook.
@@ -29,6 +34,13 @@ export interface UseTechniqueSelectionConfig {
 
   /** Whether technique selection is enabled */
   readonly enabled?: boolean;
+
+  /**
+   * Attach this hook's own technique hotkey listener. Default true. Set to
+   * false when a unified input router dispatches technique intents via
+   * `executeTechnique(index)`.
+   */
+  readonly keyboardEnabled?: boolean;
 
   /** Callback when technique is selected */
   readonly onTechniqueSelected?: (technique: Technique) => void;
@@ -95,9 +107,11 @@ export function useTechniqueSelection(
   const {
     player,
     enabled = true,
+    keyboardEnabled = true,
     onTechniqueSelected,
     onTechniqueExecute,
   } = config;
+  const controlMapperRef = useRef<ControlMapper>(new ControlMapper());
 
   // Get available techniques based on player's current stance and archetype
   const availableTechniques = useMemo(
@@ -256,6 +270,8 @@ export function useTechniqueSelection(
       const technique = availableTechniques[index];
       if (!technique) return;
 
+      if (indexOverride !== undefined) setSelectedIndex(indexOverride);
+
       // Validate technique execution
       const validation = validateTechnique(technique);
       if (!validation.canExecute) {
@@ -285,44 +301,41 @@ export function useTechniqueSelection(
     ]
   );
 
-  // Keyboard shortcuts for technique selection (Q-E-R-T-Y-F-G-Z-X-C)
+  // Keyboard shortcuts resolved through ControlMapper bindings (default
+  // Q-E-R-T-Y-F-G-Z-X-C) so custom rebinding works here too.
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !keyboardEnabled) return;
 
     const handleKeyPress = (e: KeyboardEvent) => {
-      if (e.repeat || e.defaultPrevented) return;
-      // Ignore keypresses when typing in input fields
-      const target = e.target as HTMLElement;
-      if (
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.tagName === "SELECT" ||
-        target.isContentEditable
-      ) {
-        return;
-      }
-
-      const key = e.key.toUpperCase();
-      
-      // Technique keys: Q, E, R, T, Y, F, G, Z, X, C (10 keys around WASD)
-      const techniqueKeys = ["Q", "E", "R", "T", "Y", "F", "G", "Z", "X", "C"];
-
-      // Prevent default for all technique keys during combat
-      if (techniqueKeys.includes(key)) {
-        e.preventDefault();
-      }
-
-      // Map keys to technique indices
-      const techniqueIndex = techniqueKeys.indexOf(key);
-      if (techniqueIndex !== -1 && techniqueIndex < availableTechniques.length) {
-        selectTechnique(techniqueIndex);
-        executeTechnique(techniqueIndex);
-      }
+      if (isTypingTarget(e.target)) return;
+      const intent = resolveCombatInput(
+        e,
+        controlMapperRef.current.getBindings(),
+        {
+          enabled,
+          currentStance: 0,
+          pressedKeys: new Set(),
+          showHints: false,
+          dev: false,
+          allowSystemKeys: false,
+        },
+      );
+      if (intent?.type !== "technique") return;
+      if (intent.index >= availableTechniques.length) return;
+      e.preventDefault();
+      selectTechnique(intent.index);
+      executeTechnique(intent.index);
     };
 
     window.addEventListener("keydown", handleKeyPress);
     return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [enabled, availableTechniques, selectTechnique, executeTechnique]);
+  }, [
+    enabled,
+    keyboardEnabled,
+    availableTechniques,
+    selectTechnique,
+    executeTechnique,
+  ]);
 
   return {
     availableTechniques,

@@ -1142,3 +1142,136 @@ describe("CombatScreen3D guard, steps and movement", () => {
     expect(screen.getAllByText(/Not enough stamina!/).length).toBeGreaterThan(0);
   });
 });
+
+describe("CombatScreen3D unified control routing", () => {
+  const press = (key: string): void => {
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+  };
+
+  const mount = () => {
+    const players = [
+      createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+      createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1),
+    ];
+    const update = vi.fn();
+    render(
+      <CombatScreen3D
+        players={players}
+        onPlayerUpdate={update}
+        currentRound={1}
+        timeRemaining={120}
+        isPaused={false}
+        onReturnToMenu={vi.fn()}
+        onGameEnd={vi.fn()}
+      />,
+    );
+    return { players, update };
+  };
+
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  it("pauses on M and resumes on M or Escape via the unified router", () => {
+    mount();
+    expect(screen.queryByTestId("pause-menu")).toBeNull();
+
+    press("m");
+    expect(screen.getByTestId("pause-menu")).toBeTruthy();
+
+    press("m");
+    expect(screen.queryByTestId("pause-menu")).toBeNull();
+
+    press("Escape");
+    expect(screen.getByTestId("pause-menu")).toBeTruthy();
+
+    press("Escape");
+    expect(screen.queryByTestId("pause-menu")).toBeNull();
+  });
+
+  it("toggles vital points overlay with V exactly once per press", () => {
+    mount();
+    expect(screen.queryByTestId("vital-point-overlay-controls")).toBeNull();
+
+    press("v");
+    expect(screen.getAllByTestId("vital-point-overlay-controls")).toHaveLength(1);
+
+    press("v");
+    expect(screen.queryByTestId("vital-point-overlay-controls")).toBeNull();
+  });
+
+  it("executes technique slot 6 on F without flipping the lead foot", () => {
+    vi.useFakeTimers();
+    const { players } = mount();
+    try {
+      const avail = getTechniquesForStanceAndArchetype(
+        players[0].currentStance,
+        players[0].archetype,
+      );
+      const expected = avail[5];
+      expect(expected).toBeDefined();
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+      const beforeLaterality = screen.getAllByTestId("canonical-player-3d")[0]
+        .getAttribute("data-laterality");
+      press("f");
+      const p1 = screen.getAllByTestId("canonical-player-3d")[0];
+      expect(p1.getAttribute("data-attack-animation")).toBe(expected.id);
+      expect(p1.getAttribute("data-laterality")).toBe(beforeLaterality);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("honours custom technique bindings persisted in localStorage", () => {
+    vi.useFakeTimers();
+    try {
+      const players = [
+        createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+        createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1),
+      ];
+      const avail = getTechniquesForStanceAndArchetype(
+        players[0].currentStance,
+        players[0].archetype,
+      );
+      localStorage.setItem(
+        "blacktrigram_controls",
+        JSON.stringify({
+          stances: ["1", "2", "3", "4", "5", "6", "7", "8"],
+          techniques: ["u", "i", "o", "p", "j", "k", "l", ";", "'", "["],
+          attack: " ",
+          block: "b",
+          movement: { up: "w", down: "s", left: "a", right: "d" },
+          vitalPointsOverlay: "v",
+          stanceSideSwitch: "h",
+          pause: ["escape", "m"],
+        }),
+      );
+      mount();
+      act(() => {
+        vi.advanceTimersByTime(50);
+      });
+      press("q");
+      expect(
+        screen.getAllByTestId("canonical-player-3d")[0].getAttribute("data-current-animation"),
+      ).toBe("stance_geon");
+
+      press("i");
+      expect(
+        screen.getAllByTestId("canonical-player-3d")[0].getAttribute("data-attack-animation"),
+      ).toBe(avail[1].id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

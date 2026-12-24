@@ -57,7 +57,7 @@ const STORAGE_KEY = "blacktrigram_controls";
  * 
  * @see CONTROLS.md for complete documentation
  */
-const DEFAULT_BINDINGS: ControlBinding = {
+export const DEFAULT_BINDINGS: ControlBinding = {
   stances: ["1", "2", "3", "4", "5", "6", "7", "8"],
   techniques: ["q", "e", "r", "t", "y", "f", "g", "z", "x", "c"],
   attack: " ", // Spacebar
@@ -261,6 +261,12 @@ export class ControlMapper {
       return "stance";
     }
 
+    // Technique slots are bound here too: every input path resolves keys
+    // through ControlMapper so rebinding works consistently.
+    if (this.getTechniqueForKey(key) !== null) {
+      return "technique";
+    }
+
     // Check other actions
     if (normalizedKey === this.bindings.attack.toLowerCase()) return "attack";
     if (normalizedKey === this.bindings.block.toLowerCase()) return "block";
@@ -332,6 +338,7 @@ export class ControlMapper {
       bindings.movement.left,
       bindings.movement.right,
       bindings.vitalPointsOverlay,
+      ...(bindings.stanceSideSwitch ? [bindings.stanceSideSwitch] : []),
       ...bindings.pause,
     ];
 
@@ -366,6 +373,7 @@ export class ControlMapper {
       bindings.movement.left,
       bindings.movement.right,
       bindings.vitalPointsOverlay,
+      ...(bindings.stanceSideSwitch ? [bindings.stanceSideSwitch] : []),
       ...bindings.pause,
     ];
 
