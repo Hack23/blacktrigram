@@ -882,8 +882,6 @@ src/components/shared/ui/ErrorBoundary.test.tsx
 src/components/shared/ui/ErrorBoundary.tsx
 src/components/shared/ui/ErrorModal.test.tsx
 src/components/shared/ui/ErrorModal.tsx
-src/components/shared/ui/HUDSection.test.tsx
-src/components/shared/ui/HUDSection.tsx
 src/components/shared/ui/KoreanHeader.test.tsx
 src/components/shared/ui/LoadingState.test.tsx
 src/components/shared/ui/LoadingState.tsx
@@ -893,8 +891,6 @@ src/components/shared/ui/ResponsiveContainer.test.tsx
 src/components/shared/ui/ResponsiveContainer.tsx
 src/components/shared/ui/SplashScreen.test.tsx
 src/components/shared/ui/SplashScreen.tsx
-src/components/shared/ui/StyledHUDPanel.test.tsx
-src/components/shared/ui/StyledHUDPanel.tsx
 src/components/shared/ui/VitalPointOverlayControlsPure.test.tsx
 src/components/shared/ui/VitalPointOverlayControlsPure.tsx
 src/components/shared/ui/VolumeControl.test.tsx
@@ -1019,8 +1015,6 @@ src/systems/animation/AnimationCategory.ts
 src/systems/animation/README.md
 src/systems/animation/builders/AnimationBuilder.test.ts
 src/systems/animation/builders/AnimationBuilder.ts
-src/systems/animation/builders/AnimationFactoryPresets.test.ts
-src/systems/animation/builders/AnimationFactoryPresets.ts
 src/systems/animation/builders/GuardPositionIntegration.test.ts
 src/systems/animation/builders/HandPoseApplicator.test.ts
 src/systems/animation/builders/HandPoseApplicator.ts
@@ -1135,6 +1129,8 @@ src/systems/animation/catalogs/TaeStanceAnimations.ts
 src/systems/animation/catalogs/__tests__/LiAnimations.test.ts
 src/systems/animation/catalogs/__tests__/StanceIdleAnimations.test.ts
 src/systems/animation/catalogs/animation-catalog-validation.test.ts
+src/systems/animation/catalogs/canonicalCombatFamily.test.ts
+src/systems/animation/catalogs/canonicalTechniqueVisuals.test.ts
 src/systems/animation/catalogs/index.ts
 src/systems/animation/catalogs/technique-validation.test.ts
 src/systems/animation/constants/AnatomicalLimits.test.ts
@@ -1165,19 +1161,15 @@ src/systems/animation/core/LateralityTransform.ts
 src/systems/animation/core/RecoveryPhaseEnhancer.test.ts
 src/systems/animation/core/RecoveryPhaseEnhancer.ts
 src/systems/animation/core/SkeletalPosePlayback.ts
-src/systems/animation/core/TechniqueAnimationMapper.enhanced.test.ts
-src/systems/animation/core/TechniqueAnimationMapper.test.ts
-src/systems/animation/core/TechniqueAnimationMapper.ts
 src/systems/animation/core/TechniqueAnimationMapping.test.ts
 src/systems/animation/core/TechniqueAnimationMapping.ts
 src/systems/animation/core/TechniqueAnimationResolution.test.ts
-src/systems/animation/core/TrigramAnimationMapping.test.ts
-src/systems/animation/core/TrigramAnimationMapping.ts
 src/systems/animation/core/TrigramStanceTransitions.test.ts
 src/systems/animation/core/TrigramStanceTransitions.ts
 src/systems/animation/core/WeightTransferAnimations.test.ts
 src/systems/animation/core/__tests__/AnimationRegistryCompleteness.test.ts
 src/systems/animation/core/__tests__/SkeletalPosePlayback.test.ts
+src/systems/animation/core/animationRegistryConsistency.test.ts
 src/systems/animation/core/index.ts
 src/systems/animation/core/types.test.ts
 src/systems/animation/core/types.ts
@@ -1246,7 +1238,6 @@ src/systems/combat/PainResponseSystem.test.ts
 src/systems/combat/PainResponseSystem.ts
 src/systems/combat/SlowMotionController.test.ts
 src/systems/combat/SlowMotionController.ts
-src/systems/combat/TrainingCombatSystem.ts
 src/systems/combat/__tests__/BalanceSystem.comprehensive.test.ts
 src/systems/combat/__tests__/PainConsciousnessIntegration.test.ts
 src/systems/combat/index.ts
@@ -1307,6 +1298,7 @@ src/systems/trigram/__tests__/GeonTechniqueTiming.test.ts
 src/systems/trigram/__tests__/TechniqueAnimationMapping.test.ts
 src/systems/trigram/__tests__/TechniqueVariety.test.ts
 src/systems/trigram/index.ts
+src/systems/trigram/techniqueDataIntegrity.test.ts
 src/systems/trigram/techniques/DarkOpsTechniques.ts
 src/systems/trigram/techniques/GamTechniques.ts
 src/systems/trigram/techniques/GanTechniques.test.ts
@@ -1318,7 +1310,6 @@ src/systems/trigram/techniques/LiTechniques.test.ts
 src/systems/trigram/techniques/LiTechniques.ts
 src/systems/trigram/techniques/SonTechniques.ts
 src/systems/trigram/techniques/TaeTechniques.ts
-src/systems/trigram/techniques/TechniqueConfig.ts
 src/systems/trigram/techniques/index.ts
 src/systems/trigram/types.test.ts
 src/systems/trigram/types.ts
@@ -1383,7 +1374,6 @@ src/utils/EventManager.test.ts
 src/utils/EventManager.ts
 src/utils/__tests__/arenaCoordinateConversion.test.ts
 src/utils/__tests__/arenaWorldDimensions.test.ts
-src/utils/__tests__/cameraShake.test.ts
 src/utils/__tests__/crossScreenPhysicsValidation.test.ts
 src/utils/__tests__/highResMobile.test.ts
 src/utils/__tests__/injectCloudflareAnalytics.test.ts
@@ -1399,8 +1389,8 @@ src/utils/archetypeAssets.test.ts
 src/utils/arenaWorldDimensions.ts
 src/utils/assetConfig.test.ts
 src/utils/assetConfig.ts
+src/utils/attackPresentation.test.ts
 src/utils/attackPresentation.ts
-src/utils/cameraShake.ts
 src/utils/characterScaling.ts
 src/utils/clothingColors.test.ts
 src/utils/clothingColors.ts
@@ -1431,8 +1421,6 @@ src/utils/math.test.ts
 src/utils/math.ts
 src/utils/mobileLayoutHelpers.ts
 src/utils/mobileUIUtils.ts
-src/utils/objectPool.test.ts
-src/utils/objectPool.ts
 src/utils/particlePool.ts
 src/utils/performance/PerformanceMonitor.test.ts
 src/utils/performance/PerformanceMonitor.ts
@@ -1441,7 +1429,6 @@ src/utils/performance/index.ts
 src/utils/performance/usePerformanceMonitor.ts
 src/utils/performanceOptimization.test.ts
 src/utils/performanceOptimization.ts
-src/utils/physicalAttributeValidation.ts
 src/utils/player3DHelpers.test.ts
 src/utils/player3DHelpers.ts
 src/utils/playerUtils.test.ts

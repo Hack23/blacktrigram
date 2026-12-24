@@ -379,28 +379,7 @@
 <a name='L302'></a><a href='#L302'>302</a>
 <a name='L303'></a><a href='#L303'>303</a>
 <a name='L304'></a><a href='#L304'>304</a>
-<a name='L305'></a><a href='#L305'>305</a>
-<a name='L306'></a><a href='#L306'>306</a>
-<a name='L307'></a><a href='#L307'>307</a>
-<a name='L308'></a><a href='#L308'>308</a>
-<a name='L309'></a><a href='#L309'>309</a>
-<a name='L310'></a><a href='#L310'>310</a>
-<a name='L311'></a><a href='#L311'>311</a>
-<a name='L312'></a><a href='#L312'>312</a>
-<a name='L313'></a><a href='#L313'>313</a>
-<a name='L314'></a><a href='#L314'>314</a>
-<a name='L315'></a><a href='#L315'>315</a>
-<a name='L316'></a><a href='#L316'>316</a>
-<a name='L317'></a><a href='#L317'>317</a>
-<a name='L318'></a><a href='#L318'>318</a>
-<a name='L319'></a><a href='#L319'>319</a>
-<a name='L320'></a><a href='#L320'>320</a>
-<a name='L321'></a><a href='#L321'>321</a>
-<a name='L322'></a><a href='#L322'>322</a>
-<a name='L323'></a><a href='#L323'>323</a>
-<a name='L324'></a><a href='#L324'>324</a>
-<a name='L325'></a><a href='#L325'>325</a>
-<a name='L326'></a><a href='#L326'>326</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L305'></a><a href='#L305'>305</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -429,28 +408,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">48x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">50x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -785,16 +743,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.1,
     critMultiplier: 1.5,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "punch", // Type: shared category
     animationId: "geon_heaven_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.HEAVEN_STRIKE,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 1.0,
   },
   {
     id: "geon_heavenly_fist",
@@ -826,16 +781,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1260,
     critChance: 0.12,
     critMultiplier: 1.6,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "punch", // Type: shared category
     animationId: "geon_heavenly_fist", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_HEAVENLY_FIST,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.1,
   },
   {
     id: "geon_frontal_kick",
@@ -867,16 +819,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1400,
     critChance: 0.15,
     critMultiplier: 1.7,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "geon_frontal_kick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_FRONTAL_KICK,
-    animationSpeed: 0.7,
     category: "medium",
     range: "medium",
-    speed: 1.0,
   },
   {
     id: "geon_roundhouse_kick",
@@ -915,16 +864,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1540,
     critChance: 0.18,
     critMultiplier: 1.8,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "geon_roundhouse_kick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_ROUNDHOUSE,
-    animationSpeed: 0.7,
     category: "medium",
     range: "medium",
-    speed: 1.0,
   },
   {
     id: "geon_axe_kick",
@@ -956,16 +902,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.2,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "kick", // Type: shared category
     animationId: "geon_axe_kick", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.AXE_KICK,
-    animationSpeed: 0.65,
     category: "heavy",
     range: "medium",
-    speed: 0.9,
   },
   {
     id: "geon_palm_strike",
@@ -997,16 +940,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.25,
     critMultiplier: 2.0,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "strike", // Type: shared category
     animationId: "geon_palm_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.GEON_PALM_STRIKE,
-    animationSpeed: 0.7,
     category: "special",
     range: "short",
-    speed: 1.0,
   },
   {
     id: "geon_elbow_smash",
@@ -1038,16 +978,13 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1190,
     critChance: 0.16,
     critMultiplier: 1.8,
-    effects: [],
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
     animationCategory: "elbow_strike", // Type: shared category
     animationId: "geon_elbow_smash", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
     animationType: AnimationType.CRUSHING_ELBOW,
-    animationSpeed: 0.75,
     category: "medium",
     range: "short",
-    speed: 1.1,
   },
 ];
 &nbsp;</pre></td></tr></table></pre>
@@ -1057,7 +994,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T17:31:33.792Z
+                at 2026-12-24T00:19:26.092Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

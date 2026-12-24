@@ -450,25 +450,7 @@
 <a name='L373'></a><a href='#L373'>373</a>
 <a name='L374'></a><a href='#L374'>374</a>
 <a name='L375'></a><a href='#L375'>375</a>
-<a name='L376'></a><a href='#L376'>376</a>
-<a name='L377'></a><a href='#L377'>377</a>
-<a name='L378'></a><a href='#L378'>378</a>
-<a name='L379'></a><a href='#L379'>379</a>
-<a name='L380'></a><a href='#L380'>380</a>
-<a name='L381'></a><a href='#L381'>381</a>
-<a name='L382'></a><a href='#L382'>382</a>
-<a name='L383'></a><a href='#L383'>383</a>
-<a name='L384'></a><a href='#L384'>384</a>
-<a name='L385'></a><a href='#L385'>385</a>
-<a name='L386'></a><a href='#L386'>386</a>
-<a name='L387'></a><a href='#L387'>387</a>
-<a name='L388'></a><a href='#L388'>388</a>
-<a name='L389'></a><a href='#L389'>389</a>
-<a name='L390'></a><a href='#L390'>390</a>
-<a name='L391'></a><a href='#L391'>391</a>
-<a name='L392'></a><a href='#L392'>392</a>
-<a name='L393'></a><a href='#L393'>393</a>
-<a name='L394'></a><a href='#L394'>394</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L376'></a><a href='#L376'>376</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -519,7 +501,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">50x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -826,25 +808,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">50x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -944,7 +908,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 700,
     critChance: 0.02,
     critMultiplier: 1.0,
-    effects: [],
     // Combo metadata - Solid defensive base
     comboWindow: 250,
     comboPriority: 1, // Starter - establishes defensive position
@@ -955,10 +918,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Solid blocking stance
     animationType: AnimationType.GAN_ROCK_DEFENSE_BLOCK,
-    animationSpeed: 0.75,
     category: "light",
     range: "short",
-    speed: 1.2,
     // Defensive mechanics for immovable defense
     blockWindow: 300, // 300ms block timing window
     perfectBlockWindow: 80, // 80ms perfect block window
@@ -998,7 +959,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 630,
     critChance: 0.04,
     critMultiplier: 1.1,
-    effects: [],
     // Combo metadata - Rooted defense stance
     comboWindow: 250,
     comboPriority: 1, // Starter - immovable foundation
@@ -1009,10 +969,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Rooted defensive stance
     animationType: AnimationType.GAN_IMMOVABLE_STANCE,
-    animationSpeed: 0.75,
     category: "light",
     range: "short",
-    speed: 1.0,
     // Defensive mechanics for maximum stability
     blockWindow: 350, // 350ms block timing window (longer for stance)
     perfectBlockWindow: 100, // 100ms perfect block window
@@ -1050,7 +1008,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 909,
     critChance: 0.06,
     critMultiplier: 1.2,
-    effects: [],
     // Combo metadata - Powerful blocking technique
     comboWindow: 250,
     comboPriority: 1, // Starter - wall defense
@@ -1061,10 +1018,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Powerful blocking motion (matches TechniqueAnimationMapping)
     animationType: AnimationType.IRON_BLOCK,
-    animationSpeed: 0.65,
     category: "light",
     range: "medium",
-    speed: 0.85,
     // Defensive mechanics for powerful block
     blockWindow: 280, // 280ms block timing window
     perfectBlockWindow: 70, // 70ms perfect block window (tight)
@@ -1104,7 +1059,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1330,
     critChance: 0.26,
     critMultiplier: 2.2,
-    effects: [],
     // Combo metadata - Devastating counter strike
     comboWindow: 250,
     comboPriority: 3, // Finisher - powerful counter blow
@@ -1115,10 +1069,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Powerful counter attack
     animationType: AnimationType.GAN_COUNTER_STRIKE,
-    animationSpeed: 0.75,
     category: "special",
     range: "medium",
-    speed: 1.0,
     // Defensive mechanics for counter timing
     blockWindow: 200, // 200ms block window (tight for counter)
     perfectBlockWindow: 60, // 60ms perfect block window (very tight)
@@ -1156,7 +1108,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1680,
     critChance: 0.18,
     critMultiplier: 1.8,
-    effects: [],
     // Combo metadata - Control reversal technique
     comboWindow: 250,
     comboPriority: 2, // Mid-chain - defensive reversal
@@ -1167,10 +1118,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Reversal motion
     animationType: AnimationType.GAN_REVERSAL_TECHNIQUE,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 0.9,
     // Defensive mechanics for reversal
     blockWindow: 250, // 250ms block window for reversal setup
     perfectBlockWindow: 75, // 75ms perfect reversal window
@@ -1210,7 +1159,6 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     recoveryTime: 1540,
     critChance: 0.14,
     critMultiplier: 1.6,
-    effects: [],
     // Combo metadata - Immobilizing lock
     comboWindow: 250,
     comboPriority: 2, // Mid-chain - position control
@@ -1221,10 +1169,8 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     // Legacy field for backward compatibility
     // Animation: Standing control position
     animationType: AnimationType.GAN_MOUNTAIN_STANCE_LOCK,
-    animationSpeed: 0.7,
     category: "medium",
     range: "short",
-    speed: 0.9,
     // Defensive mechanics for grapple control
     blockWindow: 220, // 220ms block window during grapple setup
     perfectBlockWindow: 65, // 65ms perfect grapple window
@@ -1261,7 +1207,7 @@ export function getGanTechniquesByType(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T17:31:33.522Z
+                at 2026-12-24T00:19:25.826Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
