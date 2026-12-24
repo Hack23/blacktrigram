@@ -656,6 +656,38 @@ describe("CombatScreen3D", () => {
     button.click();
     expect(mockCallback).toHaveBeenCalledTimes(1);
   });
+
+  it("renders the HUD overlay without duplicate standalone breathing indicators", () => {
+    render(
+      <CombatScreen3D
+        players={mockPlayers}
+        onPlayerUpdate={mockOnPlayerUpdate}
+        currentRound={1}
+        timeRemaining={120}
+        isPaused={false}
+        onReturnToMenu={mockOnReturnToMenu}
+        onGameEnd={mockOnGameEnd}
+      />,
+    );
+
+    expect(screen.getByTestId("combat-top-hud")).toBeInTheDocument();
+
+    // The breathing indicator is rendered once inside each side HUD's
+    // PlayerHUD. The old standalone overlay containers (which duplicated it)
+    // must stay removed.
+    expect(
+      screen.queryByTestId("player1-breathing-indicator-container"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("player2-breathing-indicator-container"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("combat-left-hud-breathing-section"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("combat-right-hud-breathing-section"),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("CombatScreen3D canonical technique playback", () => {

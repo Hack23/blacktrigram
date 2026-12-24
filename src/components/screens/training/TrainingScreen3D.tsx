@@ -96,6 +96,7 @@ import { StanceChangeIndicator } from "../../shared/three/indicators/StanceChang
 import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessing";
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { VitalPointOverlayControlsPure } from "../../shared/ui/VitalPointOverlayControlsPure";
+import { HUDScaleProvider } from "../../shared/ui/HUDScaleContext";
 import AnatomyOverlay3D, {
   type AnatomyLayer,
 } from "./components/AnatomyOverlay3D";
@@ -840,158 +841,160 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
       </Canvas>
 
       {/* Html UI Overlays (positioned absolutely over Canvas) - matches CombatScreen pattern */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          pointerEvents: "none",
-          zIndex: Z_INDEX.HUD,
-          overflow: "clip",
-        }}
-        data-testid="training-hud-overlay"
-      >
-        {/* Left HUD - Anatomy Controls, Guard Indicator.
-            Hidden on mobile because the side HUD occludes the compressed
-            arena in both portrait and landscape. Anatomy layer toggles remain
-            available on larger viewports where there is room for side panels. */}
-        {!isMobile && (
-          <TrainingLeftHUD
+      <HUDScaleProvider scale={positionScale}>
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            pointerEvents: "none",
+            zIndex: Z_INDEX.HUD,
+            overflow: "clip",
+          }}
+          data-testid="training-hud-overlay"
+        >
+          {/* Left HUD - Anatomy Controls, Guard Indicator.
+              Hidden on mobile because the side HUD occludes the compressed
+              arena in both portrait and landscape. Anatomy layer toggles remain
+              available on larger viewports where there is room for side panels. */}
+          {!isMobile && (
+            <TrainingLeftHUD
+              width={width}
+              height={height}
+              isMobile={isMobile}
+              positionScale={positionScale}
+              visibleAnatomyLayers={trainingState.visibleAnatomyLayers}
+              onAnatomyLayerToggle={handleAnatomyLayerToggle}
+              currentStanceIndex={trainingState.currentStanceIndex}
+              isInGuard={playerAnimation.isInStanceGuard()}
+            />
+          )}
+
+          {/* Top HUD - Training Controls, Archetype Selector, Return Button. */}
+          <TrainingTopHUD
             width={width}
             height={height}
             isMobile={isMobile}
             positionScale={positionScale}
-            visibleAnatomyLayers={trainingState.visibleAnatomyLayers}
-            onAnatomyLayerToggle={handleAnatomyLayerToggle}
-            currentStanceIndex={trainingState.currentStanceIndex}
-            isInGuard={playerAnimation.isInStanceGuard()}
+            isTraining={trainingState.isTraining}
+            onStartTraining={handleStartTraining}
+            onStopTraining={stopTraining}
+            selectedArchetype={selectedArchetype}
+            onArchetypeSelect={setSelectedArchetype}
+            overlayVisible={overlayVisible}
+            onToggleOverlay={toggleOverlay}
+            onReturnToMenu={onReturnToMenu}
+            onPlaySFX={(sound) => audio.playSFX(sound)}
           />
-        )}
 
-        {/* Top HUD - Training Controls, Archetype Selector, Return Button. */}
-        <TrainingTopHUD
-          width={width}
-          height={height}
-          isMobile={isMobile}
-          positionScale={positionScale}
-          isTraining={trainingState.isTraining}
-          onStartTraining={handleStartTraining}
-          onStopTraining={stopTraining}
-          selectedArchetype={selectedArchetype}
-          onArchetypeSelect={setSelectedArchetype}
-          overlayVisible={overlayVisible}
-          onToggleOverlay={toggleOverlay}
-          onReturnToMenu={onReturnToMenu}
-          onPlaySFX={(sound) => audio.playSFX(sound)}
-        />
-
-        {/* Right HUD - Mode Selector, Stats, Vital Point Selection.
-            Hidden on mobile to keep the training dojang visible and usable.
-            The core start/stop, archetype, vital-point toggle, technique bar,
-            stance wheel, gestures, and touch controls remain available. */}
-        {!isMobile && (
-          <TrainingRightHUD
+          {/* Right HUD - Mode Selector, Stats, Vital Point Selection.
+              Hidden on mobile to keep the training dojang visible and usable.
+              The core start/stop, archetype, vital-point toggle, technique bar,
+              stance wheel, gestures, and touch controls remain available. */}
+          {!isMobile && (
+            <TrainingRightHUD
+              width={width}
+              height={height}
+              isMobile={isMobile}
+              positionScale={positionScale}
+              trainingMode={trainingState.trainingMode}
+              onModeChange={handleModeChange}
+              stats={{
+                ...trainingState.stats,
+                sessionDuration: trainingState.sessionDuration,
+                bestCombo: trainingState.bestCombo,
+                perfectStrikes: trainingState.perfectStrikes,
+              }}
+              distanceToDummy={distanceToDummy}
+              effectiveReach={currentTechniqueReach}
+              selectedVitalPoint={trainingState.selectedVitalPoint}
+              onVitalPointSelect={(pointId) => {
+                trainingActions.setSelectedVitalPoint(pointId);
+                if (pointId) setOverlayVisible(true);
+              }}
+              footworkDrillType={trainingState.footworkDrillType}
+              footworkDrillStep={trainingState.footworkDrillStep}
+              footworkDrillActive={trainingState.footworkDrillActive}
+              onStartFootworkDrill={trainingActions.startFootworkDrill}
+              onStopFootworkDrill={trainingActions.stopFootworkDrill}
+              onAdvanceFootworkStep={trainingActions.advanceFootworkStep}
+            />
+          )}
+          {/* Bottom HUD - Technique Bar, Feedback Messages, Mobile Controls */}
+          <TrainingBottomHUD
             width={width}
             height={height}
             isMobile={isMobile}
             positionScale={positionScale}
-            trainingMode={trainingState.trainingMode}
-            onModeChange={handleModeChange}
-            stats={{
-              ...trainingState.stats,
-              sessionDuration: trainingState.sessionDuration,
-              bestCombo: trainingState.bestCombo,
-              perfectStrikes: trainingState.perfectStrikes,
-            }}
-            distanceToDummy={distanceToDummy}
-            effectiveReach={currentTechniqueReach}
-            selectedVitalPoint={trainingState.selectedVitalPoint}
-            onVitalPointSelect={(pointId) => {
-              trainingActions.setSelectedVitalPoint(pointId);
-              if (pointId) setOverlayVisible(true);
-            }}
-            footworkDrillType={trainingState.footworkDrillType}
-            footworkDrillStep={trainingState.footworkDrillStep}
-            footworkDrillActive={trainingState.footworkDrillActive}
-            onStartFootworkDrill={trainingActions.startFootworkDrill}
-            onStopFootworkDrill={trainingActions.stopFootworkDrill}
-            onAdvanceFootworkStep={trainingActions.advanceFootworkStep}
+            techniques={techniqueSelection.availableTechniques}
+            player={trainingPlayerState}
+            selectedIndex={techniqueSelection.selectedIndex}
+            cooldowns={cooldownsMap}
+            onTechniqueSelect={techniqueSelection.selectTechnique}
+            showFeedback={trainingState.showFeedback}
+            feedbackMessage={trainingState.feedback}
+            selectedArchetype={selectedArchetype}
+            onArchetypeSelect={setSelectedArchetype}
+            onPlaySFX={(sound) => audio.playSFX(sound)}
           />
-        )}
-        {/* Bottom HUD - Technique Bar, Feedback Messages, Mobile Controls */}
-        <TrainingBottomHUD
-          width={width}
-          height={height}
-          isMobile={isMobile}
-          positionScale={positionScale}
-          techniques={techniqueSelection.availableTechniques}
-          player={trainingPlayerState}
-          selectedIndex={techniqueSelection.selectedIndex}
-          cooldowns={cooldownsMap}
-          onTechniqueSelect={techniqueSelection.selectTechnique}
-          showFeedback={trainingState.showFeedback}
-          feedbackMessage={trainingState.feedback}
-          selectedArchetype={selectedArchetype}
-          onArchetypeSelect={setSelectedArchetype}
-          onPlaySFX={(sound) => audio.playSFX(sound)}
-        />
 
-        {/* Vital Point Overlay Controls - Pure DOM overlay (outside Canvas) */}
-        {overlayVisible && (
-          <VitalPointOverlayControlsPure
-            visible={overlayVisible}
-            onVisibleChange={setOverlayVisible}
-            severityFilters={severityFilters}
-            onSeverityFiltersChange={setSeverityFilters}
-            regionFilter={regionFilter}
-            onRegionFilterChange={setRegionFilter}
-            searchQuery={searchQuery}
-            onSearchQueryChange={setSearchQuery}
-            showLabels={showLabels}
-            onShowLabelsChange={setShowLabels}
-            animated={animated}
-            onAnimatedChange={setAnimated}
-            scale={scale}
-            onScaleChange={setScale}
-            screenPosition={{ top: "180px", left: "20px" }}
-            isMobile={isMobile}
-          />
-        )}
-
-        {/* Mobile Controls - Pure DOM overlay (outside Canvas for reliable touch) */}
-        {isMobile && (
-          <>
-            <MobileControlsOverlay
-              onMove={handleMobileMove}
-              onAttack={handleMobileAttack}
-              onBlock={handleMobileBlock}
-              disabled={false}
-              bottom={getMobileControlsBottom(height)}
-              opacity={0.85}
-              viewportWidth={width}
-              viewportHeight={height}
+          {/* Vital Point Overlay Controls - Pure DOM overlay (outside Canvas) */}
+          {overlayVisible && (
+            <VitalPointOverlayControlsPure
+              visible={overlayVisible}
+              onVisibleChange={setOverlayVisible}
+              severityFilters={severityFilters}
+              onSeverityFiltersChange={setSeverityFilters}
+              regionFilter={regionFilter}
+              onRegionFilterChange={setRegionFilter}
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              showLabels={showLabels}
+              onShowLabelsChange={setShowLabels}
+              animated={animated}
+              onAnimatedChange={setAnimated}
+              scale={scale}
+              onScaleChange={setScale}
+              screenPosition={{ top: "180px", left: "20px" }}
+              isMobile={isMobile}
             />
+          )}
 
-            <StanceWheelPure
-              currentStance={trainingState.currentStanceIndex}
-              onStanceChange={handleMobileStanceChange}
-              expanded={trainingState.stanceWheelExpanded}
-              onToggle={trainingActions.toggleStanceWheel}
-              disabled={false}
-              opacity={0.8}
-            />
+          {/* Mobile Controls - Pure DOM overlay (outside Canvas for reliable touch) */}
+          {isMobile && (
+            <>
+              <MobileControlsOverlay
+                onMove={handleMobileMove}
+                onAttack={handleMobileAttack}
+                onBlock={handleMobileBlock}
+                disabled={false}
+                bottom={getMobileControlsBottom(height)}
+                opacity={0.85}
+                viewportWidth={width}
+                viewportHeight={height}
+              />
 
-            <GestureRecognizerPure
-              onGesture={handleMobileGesture}
-              enabled
-              showFeedback={true}
-              minSwipeDistance={50}
-            />
-          </>
-        )}
-      </div>
+              <StanceWheelPure
+                currentStance={trainingState.currentStanceIndex}
+                onStanceChange={handleMobileStanceChange}
+                expanded={trainingState.stanceWheelExpanded}
+                onToggle={trainingActions.toggleStanceWheel}
+                disabled={false}
+                opacity={0.8}
+              />
+
+              <GestureRecognizerPure
+                onGesture={handleMobileGesture}
+                enabled
+                showFeedback={true}
+                minSwipeDistance={50}
+              />
+            </>
+          )}
+        </div>
+      </HUDScaleProvider>
     </div>
   );
 };

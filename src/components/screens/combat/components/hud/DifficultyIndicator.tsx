@@ -16,6 +16,7 @@ import {
   hexToRgbaString,
 } from "../../../../../utils/colorUtils";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
+import { useHUDScale, scalePx } from "../../../../shared/ui/HUDScaleContext";
 
 export interface DifficultyIndicatorProps {
   /** Current difficulty tier (1-5) */
@@ -97,8 +98,12 @@ export const DifficultyIndicator: React.FC<DifficultyIndicatorProps> = ({
     [tierColorValue],
   );
 
-  const fontSize = isMobile ? 11 : 13;
-  const padding = isMobile ? "6px 10px" : "8px 12px";
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  const hudScale = useHUDScale();
+  const fontSize = scalePx(isMobile ? 11 : 13, hudScale);
+  const padding = isMobile
+    ? `${scalePx(6, hudScale)}px ${scalePx(10, hudScale)}px`
+    : `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`;
 
   return (
     <div
@@ -127,7 +132,7 @@ export const DifficultyIndicator: React.FC<DifficultyIndicatorProps> = ({
       <div
         data-testid="difficulty-label"
         style={{
-          fontSize: isMobile ? "9px" : "10px",
+          fontSize: `${scalePx(isMobile ? 9 : 10, hudScale)}px`,
           opacity: 0.8,
           letterSpacing: "0.5px",
         }}

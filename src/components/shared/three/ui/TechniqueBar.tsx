@@ -18,6 +18,7 @@ import {
   HUD_SIDE_CONTROL_RESERVES,
   TECHNIQUE_BAR_MIN_READABLE_SCALE,
 } from "../../../../types/constants/layout";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import { TechniqueCard } from "./TechniqueCard";
 
 /**
@@ -91,10 +92,14 @@ export const TechniqueBar: React.FC<TechniqueBarProps> = ({
   embedded = false,
   containerWidth,
 }) => {
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  // Must match TechniqueCard's own scaled card size so layout math stays exact.
+  const hudScale = useHUDScale();
+
   const layout = useMemo(() => {
-    const cardWidth = isMobile ? 70 : 90;
-    const cardHeight = isMobile ? 80 : 100;
-    const gap = isMobile ? 8 : 12;
+    const cardWidth = scalePx(isMobile ? 70 : 90, hudScale);
+    const cardHeight = scalePx(isMobile ? 80 : 100, hudScale);
+    const gap = scalePx(isMobile ? 8 : 12, hudScale);
     const totalWidth = Math.max(
       0,
       techniques.length * cardWidth + (techniques.length - 1) * gap,
@@ -127,7 +132,7 @@ export const TechniqueBar: React.FC<TechniqueBarProps> = ({
       startX: (screenWidth - totalWidth) / 2,
       startY: screenHeight - cardHeight - (isMobile ? 100 : 120),
     };
-  }, [techniques.length, isMobile, screenWidth, screenHeight, embedded, containerWidth]);
+  }, [techniques.length, isMobile, hudScale, screenWidth, screenHeight, embedded, containerWidth]);
 
   const hasResources = (tech: Technique): boolean => {
     return player.stamina >= tech.staminaCost && player.ki >= tech.kiCost;
@@ -138,7 +143,7 @@ export const TechniqueBar: React.FC<TechniqueBarProps> = ({
     return hasResources(tech) && !onCooldown;
   };
 
-  const bottomOffset = isMobile ? 100 : 120;
+  const bottomOffset = scalePx(isMobile ? 100 : 120, hudScale);
 
   const containerStyle: React.CSSProperties = embedded
     ? {
@@ -228,7 +233,7 @@ export const TechniqueBar: React.FC<TechniqueBarProps> = ({
             transform: embedded ? undefined : "translateX(-50%)",
             width: embedded ? "100%" : `${layout.totalWidth}px`,
             textAlign: "center",
-            fontSize: "11px",
+            fontSize: `${scalePx(11, hudScale)}px`,
             color: "#aaa",
             fontFamily: "monospace",
             pointerEvents: "none",

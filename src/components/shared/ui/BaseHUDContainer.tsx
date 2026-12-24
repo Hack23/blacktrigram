@@ -58,6 +58,7 @@ import React from "react";
 import { Z_INDEX } from "../../../types/LayoutTypes";
 import { KOREAN_COLORS } from "@/types/constants";
 import { hexToRgbaString } from "../../../utils/colorUtils";
+import { useFitToHeight } from "./useFitToHeight";
 
 /**
  * HUD position type
@@ -125,6 +126,14 @@ export const BaseHUDContainer: React.FC<BaseHUDContainerProps> = ({
   children,
   dataTestId,
 }) => {
+  // Side (left/right) HUDs have a fixed pixel height while their content can
+  // be taller on short viewports. Instead of clipping with overflow:hidden,
+  // the inner content column is scaled down just enough to fit.
+  const isSidePosition = position === "left" || position === "right";
+  const { scale: fitScale, ref: fitRef } = useFitToHeight(
+    isSidePosition ? [children] : [],
+  );
+
   const containerStyle = React.useMemo<React.CSSProperties>(() => {
     const baseStyle: React.CSSProperties = {
       position: "absolute",
@@ -148,6 +157,7 @@ export const BaseHUDContainer: React.FC<BaseHUDContainerProps> = ({
           width: `${width}px`,
           height: `${height}px`,
           justifyContent: "flex-start",
+          overflow: "hidden",
           borderRight: `2px solid ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.4)}`,
           background: `linear-gradient(90deg, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.85)} 0%, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.4)} 100%)`,
         };
@@ -160,6 +170,7 @@ export const BaseHUDContainer: React.FC<BaseHUDContainerProps> = ({
           width: `${width}px`,
           height: `${height}px`,
           justifyContent: "flex-start",
+          overflow: "hidden",
           borderLeft: `2px solid ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.4)}`,
           background: `linear-gradient(270deg, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.85)} 0%, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.4)} 100%)`,
         };
@@ -196,7 +207,34 @@ export const BaseHUDContainer: React.FC<BaseHUDContainerProps> = ({
 
   return (
     <div style={{ ...containerStyle, ...style }} data-testid={dataTestId}>
-      {children}
+      {isSidePosition ? (
+        /*
+         * Measured content column for side HUDs. When the content is taller
+         * than the panel, `fitScale` shrinks it (transform, so layout and
+         * pointer-events stay intact) instead of clipping it. The column is
+         * height-constrained so clientHeight = available panel height and
+         * scrollHeight = natural content height.
+         */
+        <div
+          ref={fitRef}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "stretch",
+            justifyContent: "flex-start",
+            gap: `${gap}px`,
+            width: "100%",
+            height: "100%",
+            boxSizing: "border-box",
+            transform: fitScale < 1 ? `scale(${fitScale})` : undefined,
+            transformOrigin: "top center",
+          }}
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 };

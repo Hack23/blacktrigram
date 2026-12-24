@@ -253,6 +253,79 @@ describe('BaseHUDContainer', () => {
     });
   });
 
+  describe('side panel overflow and fit-to-height', () => {
+    it('clips overflow on left/right panels', () => {
+      const { container } = render(
+        <BaseHUDContainer position="left" width={300} height={800}>
+          <div>Content</div>
+        </BaseHUDContainer>
+      );
+      const element = container.firstChild as HTMLElement;
+      expect(element.style.overflow).toBe('hidden');
+    });
+
+    it('does not clip overflow on top/bottom bars', () => {
+      const { container } = render(
+        <BaseHUDContainer position="top" width={1920} height={70}>
+          <div>Content</div>
+        </BaseHUDContainer>
+      );
+      const element = container.firstChild as HTMLElement;
+      expect(element.style.overflow).not.toBe('hidden');
+    });
+
+    it('wraps side panel children in a measured content column', () => {
+      const { container } = render(
+        <BaseHUDContainer position="left" width={300} height={800}>
+          <div>Content</div>
+        </BaseHUDContainer>
+      );
+      const panel = container.firstChild as HTMLElement;
+      const column = panel.firstElementChild as HTMLElement;
+      expect(column).not.toBeNull();
+      expect(column.style.display).toBe('flex');
+      expect(column.style.height).toBe('100%');
+      expect(column.style.transform).toBe(''); // fits by default (scale 1)
+      expect(column.textContent).toContain('Content');
+    });
+
+    it('scales the content column down when content overflows the panel', async () => {
+      const { container } = render(
+        <BaseHUDContainer position="left" width={300} height={400}>
+          <div>Content</div>
+        </BaseHUDContainer>
+      );
+      const panel = container.firstChild as HTMLElement;
+      const column = panel.firstElementChild as HTMLElement;
+
+      Object.defineProperty(column, 'clientHeight', {
+        value: 400,
+        configurable: true,
+      });
+      Object.defineProperty(column, 'scrollHeight', {
+        value: 800,
+        configurable: true,
+      });
+
+      const { act } = await import('@testing-library/react');
+      await act(async () => {
+        window.dispatchEvent(new Event('resize'));
+      });
+
+      expect(column.style.transform).toBe('scale(0.5)');
+    });
+
+    it('does not add a content column wrapper for top/bottom bars', () => {
+      const { container } = render(
+        <BaseHUDContainer position="bottom" width={1920} height={130}>
+          <div>Content</div>
+        </BaseHUDContainer>
+      );
+      const panel = container.firstChild as HTMLElement;
+      expect(panel.textContent).toBe('Content');
+    });
+  });
+
   describe('common styles', () => {
     it('should apply backdrop blur', () => {
       const { container } = render(

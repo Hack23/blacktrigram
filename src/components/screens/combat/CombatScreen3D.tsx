@@ -94,7 +94,7 @@ import { VitalPointMarkers3D } from "../../shared/three/effects/VitalPointMarker
 import { StanceChangeIndicator } from "../../shared/three/indicators/StanceChangeIndicator";
 import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessing";
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
-import { BreathingIndicator } from "../../shared/three/ui/BreathingIndicator";
+import { HUDScaleProvider } from "../../shared/ui/HUDScaleContext";
 import { ComboCounter } from "../../shared/three/ui/ComboCounter";
 import { VitalPointOverlayControlsHtml } from "../../shared/three/ui/VitalPointOverlayControlsHtml";
 import { KeyboardHints } from "./components/controls/KeyboardHints";
@@ -2440,161 +2440,136 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       </Canvas>
 
       {/* Html UI Overlays (positioned absolutely over Canvas) */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          pointerEvents: "none",
-          zIndex: Z_INDEX.HUD,
-          overflow: "clip",
-        }}
-      >
-        {/* Top HUD - Round info, timer, return to menu */}
-        <CombatTopHUD
-          width={width}
-          height={height}
-          isMobile={isMobile}
-          positionScale={positionScale}
-          currentRound={internalRound}
-          totalRounds={3}
-          timerState={timerState}
-          showTimer={
-            combatState.roundStarted &&
-            !combatState.roundEnded &&
-            matchCountdownComplete &&
-            !showRoundStart
-          }
-          onReturnToMenu={onReturnToMenu}
-          isPaused={isPaused || showPauseMenu}
-        />
-
-        {/* Left HUD - Player 1 stats.
-            On mobile, side HUDs occlude the 3D arena in both portrait and
-            landscape; collapse them away so the arena stays fully visible.
-            Player status remains available via CombatPortraitStatusStrip and
-            bottom combat controls. */}
-        {!isMobile && (
-          <CombatLeftHUD
+      <HUDScaleProvider scale={positionScale}>
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            pointerEvents: "none",
+            zIndex: Z_INDEX.HUD,
+            overflow: "clip",
+          }}
+        >
+          {/* Top HUD - Round info, timer, return to menu */}
+          <CombatTopHUD
             width={width}
             height={height}
             isMobile={isMobile}
             positionScale={positionScale}
-            player={validPlayers[0]}
-            laterality={combatState.playerLaterality[0]}
-            isInGuard={player1Animation.isInStanceGuard()}
-            speedModifiers={player1SpeedModifiers}
-          />
-        )}
-
-        {/* Right HUD - Player 2/AI stats with difficulty indicator */}
-        {!isMobile && (
-          <CombatRightHUD
-            width={width}
-            height={height}
-            isMobile={isMobile}
-            positionScale={positionScale}
-            player={validPlayers[1]}
-            laterality={combatState.playerLaterality[1]}
-            speedModifiers={player2SpeedModifiers}
-            difficultyTier={currentDifficultyTier}
-          />
-        )}
-
-        {/* Portrait-mobile HP/stamina strip. Replaces the hidden side HUDs
-            so both players can still see their health at a glance without
-            re-introducing arena occlusion. */}
-        {isMobile && isPortrait && (
-          <CombatPortraitStatusStrip
-            width={width}
-            height={height}
-            player1={validPlayers[0]}
-            player2={validPlayers[1]}
-            positionScale={positionScale}
-            topOffset={combatTopHudHeight}
-          />
-        )}
-
-        {/* Bottom HUD - Technique bar, volume, messages */}
-        <CombatBottomHUD
-          width={width}
-          height={height}
-          isMobile={isMobile}
-          positionScale={positionScale}
-          visible={
-            combatState.roundStarted &&
-            !combatState.roundEnded &&
-            matchCountdownComplete &&
-            !showRoundStart
-          }
-          techniques={techniqueSelection.availableTechniques}
-          player={validPlayers[0]}
-          selectedIndex={techniqueSelection.selectedIndex}
-          cooldowns={cooldownsMap}
-          onTechniqueSelect={techniqueSelection.selectTechnique}
-          combatMessages={combatState.combatMessages}
-        />
-
-        {/* Player State Visual Indicators */}
-        {/* Player 1 State Overlay - includes consciousness blur, pain vignette, etc.
-            In portrait mobile the arena is already rendered in a compressed 3:4
-            aspect ratio, so halve the fullscreen vignette/blur/flash intensity
-            to avoid further obscuring the scene. */}
-        <PlayerStateOverlayHtml
-          pain={validPlayers[0].pain}
-          balanceState={getBalanceState(validPlayers[0].balance)}
-          position="left"
-          consciousness={validPlayers[0].consciousness}
-          bloodLoss={0} // FIXME: bloodLoss property not yet added to PlayerState interface - overlay will not display until implemented
-          stamina={validPlayers[0].stamina}
-          isMobile={isMobile}
-          intensityScale={isMobile && isPortrait ? 0.5 : 1}
-        />
-
-        {/* Note: Player 2 (AI) does not get fullscreen state overlays like consciousness blur */}
-        {/* as those effects would incorrectly affect the player's view */}
-
-        {/* Breathing Disruption Indicators */}
-        {/* Player 1 Breathing Indicator - positioned near left HUD */}
-        <div
-          style={{
-            position: "absolute",
-            left: isMobile ? "10px" : "20px",
-            top: isMobile ? "120px" : "160px",
-            zIndex: Z_INDEX.HUD + 1,
-            pointerEvents: "none",
-          }}
-          data-testid="player1-breathing-indicator-container"
-        >
-          <BreathingIndicator player={validPlayers[0]} isMobile={isMobile} />
-        </div>
-
-        {/* Player 2 Breathing Indicator - positioned near right HUD */}
-        <div
-          style={{
-            position: "absolute",
-            right: isMobile ? "10px" : "20px",
-            top: isMobile ? "120px" : "160px",
-            zIndex: Z_INDEX.HUD + 1,
-            pointerEvents: "none",
-          }}
-          data-testid="player2-breathing-indicator-container"
-        >
-          <BreathingIndicator player={validPlayers[1]} isMobile={isMobile} />
-        </div>
-
-        {/* Pause Menu Overlay */}
-        {(isPaused || showPauseMenu) && (
-          <PauseMenu
-            onResume={handleResume}
-            onRestart={handleRestart}
+            currentRound={internalRound}
+            totalRounds={3}
+            timerState={timerState}
+            showTimer={
+              combatState.roundStarted &&
+              !combatState.roundEnded &&
+              matchCountdownComplete &&
+              !showRoundStart
+            }
             onReturnToMenu={onReturnToMenu}
-            isMobile={isMobile}
+            isPaused={isPaused || showPauseMenu}
           />
-        )}
-      </div>
+
+          {/* Left HUD - Player 1 stats.
+              On mobile, side HUDs occlude the 3D arena in both portrait and
+              landscape; collapse them away so the arena stays fully visible.
+              Player status remains available via CombatPortraitStatusStrip and
+              bottom combat controls. */}
+          {!isMobile && (
+            <CombatLeftHUD
+              width={width}
+              height={height}
+              isMobile={isMobile}
+              positionScale={positionScale}
+              player={validPlayers[0]}
+              laterality={combatState.playerLaterality[0]}
+              isInGuard={player1Animation.isInStanceGuard()}
+              speedModifiers={player1SpeedModifiers}
+            />
+          )}
+
+          {/* Right HUD - Player 2/AI stats with difficulty indicator */}
+          {!isMobile && (
+            <CombatRightHUD
+              width={width}
+              height={height}
+              isMobile={isMobile}
+              positionScale={positionScale}
+              player={validPlayers[1]}
+              laterality={combatState.playerLaterality[1]}
+              speedModifiers={player2SpeedModifiers}
+              difficultyTier={currentDifficultyTier}
+            />
+          )}
+
+          {/* Portrait-mobile HP/stamina strip. Replaces the hidden side HUDs
+              so both players can still see their health at a glance without
+              re-introducing arena occlusion. */}
+          {isMobile && isPortrait && (
+            <CombatPortraitStatusStrip
+              width={width}
+              height={height}
+              player1={validPlayers[0]}
+              player2={validPlayers[1]}
+              positionScale={positionScale}
+              topOffset={combatTopHudHeight}
+            />
+          )}
+
+          {/* Bottom HUD - Technique bar, volume, messages */}
+          <CombatBottomHUD
+            width={width}
+            height={height}
+            isMobile={isMobile}
+            positionScale={positionScale}
+            visible={
+              combatState.roundStarted &&
+              !combatState.roundEnded &&
+              matchCountdownComplete &&
+              !showRoundStart
+            }
+            techniques={techniqueSelection.availableTechniques}
+            player={validPlayers[0]}
+            selectedIndex={techniqueSelection.selectedIndex}
+            cooldowns={cooldownsMap}
+            onTechniqueSelect={techniqueSelection.selectTechnique}
+            combatMessages={combatState.combatMessages}
+          />
+
+          {/* Player State Visual Indicators */}
+          {/* Player 1 State Overlay - includes consciousness blur, pain vignette, etc.
+              In portrait mobile the arena is already rendered in a compressed 3:4
+              aspect ratio, so halve the fullscreen vignette/blur/flash intensity
+              to avoid further obscuring the scene. */}
+          <PlayerStateOverlayHtml
+            pain={validPlayers[0].pain}
+            balanceState={getBalanceState(validPlayers[0].balance)}
+            position="left"
+            consciousness={validPlayers[0].consciousness}
+            bloodLoss={0} // FIXME: bloodLoss property not yet added to PlayerState interface - overlay will not display until implemented
+            stamina={validPlayers[0].stamina}
+            isMobile={isMobile}
+            intensityScale={isMobile && isPortrait ? 0.5 : 1}
+          />
+
+          {/* Note: Player 2 (AI) does not get fullscreen state overlays like consciousness blur */}
+          {/* as those effects would incorrectly affect the player's view */}
+
+          {/* Breathing indicators are rendered inside each side HUD's PlayerHUD */}
+
+          {/* Pause Menu Overlay */}
+          {(isPaused || showPauseMenu) && (
+            <PauseMenu
+              onResume={handleResume}
+              onRestart={handleRestart}
+              onReturnToMenu={onReturnToMenu}
+              isMobile={isMobile}
+            />
+          )}
+        </div>
+      </HUDScaleProvider>
 
       {/* Round Announcement Overlay */}
       {showAnnouncement && roundWinner && (

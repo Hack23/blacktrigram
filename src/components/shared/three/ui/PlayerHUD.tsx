@@ -23,6 +23,7 @@ import {
   KOREAN_COLORS,
 } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import { BreathingIndicator } from "./BreathingIndicator";
 import { CombatReadinessBar } from "./CombatReadinessBar";
 import { HealthBar } from "./HealthBar";
@@ -108,15 +109,19 @@ const PlayerHUDComponent: React.FC<PlayerHUDProps> = ({
   const playerId = player.id;
   const isLeft = position === "left";
 
+  // HUD scale from context (1.0 by default, 1.25/1.5 on large/4K desktops).
+  // Note: context changes re-render this memoized component automatically.
+  const hudScale = useHUDScale();
+
   const layout = useMemo(
     () => ({
-      fontSize: isMobile ? 11 : 13,
-      gap: isMobile ? "6px" : "8px",
-      iconSize: isMobile ? 40 : 50,
+      fontSize: scalePx(isMobile ? 11 : 13, hudScale),
+      gap: `${scalePx(isMobile ? 6 : 8, hudScale)}px`,
+      iconSize: scalePx(isMobile ? 40 : 50, hudScale),
       top: isMobile ? "8px" : "10px",
       horizontal: isMobile ? "8px" : "12px",
     }),
-    [isMobile],
+    [isMobile, hudScale],
   );
 
   const archetypeImagePath = useMemo(() => {
@@ -180,7 +185,7 @@ const PlayerHUDComponent: React.FC<PlayerHUDProps> = ({
   const stanceStyle = useMemo(() => {
     const textAlign = isLeft ? "left" : "right";
     return {
-      fontSize: isMobile ? "10px" : "12px",
+      fontSize: `${scalePx(isMobile ? 10 : 12, hudScale)}px`,
       fontFamily: FONT_FAMILY.KOREAN,
       color: hexToRgbaString(KOREAN_COLORS.ACCENT_CYAN, 1),
       textAlign: textAlign as "left" | "right",
@@ -190,7 +195,7 @@ const PlayerHUDComponent: React.FC<PlayerHUDProps> = ({
       borderRadius: "4px",
       marginTop: "2px",
     };
-  }, [isMobile, isLeft]);
+  }, [isMobile, isLeft, hudScale]);
 
   const handleImageError = useCallback(
     (e: React.SyntheticEvent<HTMLImageElement>) => {

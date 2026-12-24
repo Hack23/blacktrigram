@@ -20,6 +20,7 @@ import React, { useMemo } from "react";
 import { BodyPart, BodyPartHealth } from "../../../../systems/bodypart/types";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 
 export interface BodyPartHealthDisplayProps {
   /** Body part health data */
@@ -78,10 +79,13 @@ export const BodyPartHealthDisplay: React.FC<BodyPartHealthDisplayProps> = ({
 }) => {
   const isLeft = position === "left";
 
-  const barWidth = isMobile ? 100 : 140;
-  const barHeight = isMobile ? 8 : 10;
-  const fontSize = isMobile ? 9 : 10;
-  const gap = isMobile ? "4px" : "5px";
+  // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
+  // Bars fill the container width instead of a fixed px width so they can
+  // never be clipped by the side HUD's bounds.
+  const hudScale = useHUDScale();
+  const barHeight = scalePx(isMobile ? 8 : 10, hudScale);
+  const fontSize = scalePx(isMobile ? 9 : 10, hudScale);
+  const gap = `${scalePx(isMobile ? 4 : 5, hudScale)}px`;
 
   const bodyPartGroups = useMemo(
     () => [
@@ -110,7 +114,6 @@ export const BodyPartHealthDisplay: React.FC<BodyPartHealthDisplayProps> = ({
         gap,
         backgroundColor: hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.9),
         borderRadius: "8px",
-        padding: isMobile ? "6px" : "8px",
         border: `2px solid ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.7)}`,
         boxShadow: `0 0 12px ${hexToRgbaString(
           KOREAN_COLORS.PRIMARY_CYAN,
@@ -119,13 +122,14 @@ export const BodyPartHealthDisplay: React.FC<BodyPartHealthDisplayProps> = ({
         pointerEvents: "none",
         width: "100%",
         boxSizing: "border-box" as const,
-        fontSize: isMobile ? "9px" : "10px",
+        fontSize: `${fontSize}px`,
+        padding: `${scalePx(isMobile ? 6 : 8, hudScale)}px`,
       }}
     >
       {/* Title */}
       <div
         style={{
-          fontSize: isMobile ? "10px" : "11px",
+          fontSize: `${scalePx(isMobile ? 10 : 11, hudScale)}px`,
           fontWeight: "bold",
           fontFamily: FONT_FAMILY.KOREAN,
           color: hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 1),
@@ -197,10 +201,11 @@ export const BodyPartHealthDisplay: React.FC<BodyPartHealthDisplayProps> = ({
                   </span>
                 </div>
 
-                {/* Health bar */}
+                {/* Health bar - fills container width to avoid clipping */}
                 <div
+                  data-testid={`body-part-bar-${playerId}-${part}`}
                   style={{
-                    width: `${barWidth}px`,
+                    width: "100%",
                     height: `${barHeight}px`,
                     backgroundColor: hexToRgbaString(
                       KOREAN_COLORS.UI_BACKGROUND_MEDIUM,

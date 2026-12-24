@@ -20,6 +20,7 @@
 import React, { useMemo } from "react";
 import { KOREAN_COLORS, FONT_FAMILY } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import "./HUDAnimations.css";
 
 export interface HealthBarProps {
@@ -62,12 +63,18 @@ export const HealthBar: React.FC<HealthBarProps> = React.memo(({
   const healthColor = getHealthColor(healthPercent);
   const shouldPulse = healthPercent < 20;
 
+  // Scale all fixed dimensions by the HUD position scale (1.0 on standard
+  // desktops, 1.25/1.5 on large/4K screens) so HUDs stay readable at 4K.
+  const hudScale = useHUDScale();
+
   const layout = useMemo(() => ({
-    barWidth: isMobile ? 180 : 250,
-    barHeight: isMobile ? 16 : 20,
-    fontSize: isMobile ? 11 : 13,
-    padding: isMobile ? "8px 12px" : "12px 16px",
-  }), [isMobile]);
+    barWidth: scalePx(isMobile ? 180 : 250, hudScale),
+    barHeight: scalePx(isMobile ? 16 : 20, hudScale),
+    fontSize: scalePx(isMobile ? 11 : 13, hudScale),
+    padding: isMobile
+      ? `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`
+      : `${scalePx(12, hudScale)}px ${scalePx(16, hudScale)}px`,
+  }), [isMobile, hudScale]);
 
   return (
     <div
@@ -81,6 +88,8 @@ export const HealthBar: React.FC<HealthBarProps> = React.memo(({
       className="hud-animated"
       style={{
         width: `${layout.barWidth}px`,
+        maxWidth: "100%",
+        boxSizing: "border-box" as const,
         padding: layout.padding,
         backgroundColor: hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 1),
         borderRadius: "8px",
