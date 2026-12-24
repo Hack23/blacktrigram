@@ -944,6 +944,8 @@ src/hooks/index.ts
 src/hooks/useActionFeedback.test.ts
 src/hooks/useActionFeedback.ts
 src/hooks/useBalanceAnimations.ts
+src/hooks/useCombatInputRouter.test.ts
+src/hooks/useCombatInputRouter.ts
 src/hooks/useCombatTimer.test.ts
 src/hooks/useCombatTimer.ts
 src/hooks/useDPadKeys.test.ts
@@ -1423,6 +1425,8 @@ src/utils/clothingMaterials.ts
 src/utils/colorHelpers.test.ts
 src/utils/colorHelpers.ts
 src/utils/colorUtils.ts
+src/utils/combatInputResolver.test.ts
+src/utils/combatInputResolver.ts
 src/utils/combatReadiness.test.ts
 src/utils/combatReadiness.ts
 src/utils/controlMapping.test.ts

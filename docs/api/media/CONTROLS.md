@@ -2,9 +2,9 @@
 
 **🔐 ISMS Alignment:** This document follows [Hack23 Secure Development Policy](https://github.com/Hack23/ISMS-PUBLIC/blob/main/Secure_Development_Policy.md) documentation requirements.
 
-**Version**: 0.7.32  
+**Version**: 0.7.160  
 **Last Updated**: 2026-12-24  
-**Status**: ✅ Production-Ready (13/13 combat realism systems · 100%)
+**Status**: ✅ Unified single-router keyboard architecture (13/13 combat realism systems · 100%)
 
 This document is the **single source of truth** for all game controls in Black Trigram. It describes the currently implemented control scheme and clearly marks planned future enhancements.
 
@@ -35,10 +35,19 @@ This document is the **single source of truth** for all game controls in Black T
 | **Attack** | `Space` | 공격 | Execute current stance technique |
 | **Block/Guard** | `B` | 방어 | Defensive positioning and blocks |
 | **Vital Points Overlay** | `V` | 급소 표시 | Toggle anatomical targeting overlay |
+| **Control Hints** | `F1` | 조작법 힌트 | Toggle on-screen keyboard hints |
+| **Performance Monitor** | `F9` (dev builds) | 성능 모니터 | Toggle performance overlay |
 | **Pause Menu** | `ESC` or `M` | 일시정지 | Pause game / Return to menu |
+| **Grounded Recovery** | `Space` / `R` or `Enter` / `Shift` | 기상 | Quick getup / roll getup (stamina cost) / defensive getup |
 
-> ✅ **NEW: Zero-Conflict Control Scheme** (Current Version):
-> 
+> ✅ **Unified Input Router** (Current Version):
+>
+> All keyboard input in `CombatScreen3D` flows through **one** `window` listener set
+> (`useCombatInputRouter` → `resolveCombatInput` → `ControlMapper`). Each keydown
+> resolves to exactly one intent, so `Space`, `F`, `1`–`8`, `V`, `M` and `R` can
+> never double-fire, and custom bindings persisted in `localStorage` apply to
+> stances, techniques, movement, block, attack and overlays alike.
+>
 > In **v0.5.37**, all **currently implemented** controls avoid conflicts: technique keys (Q-E-R-T-Y-F-G-Z-X-C) are positioned around WASD for easy reach with your left hand while keeping WASD free for movement.
 > 
 > - **Techniques (now)**: Use keys around WASD (Q, E, R, T, Y, F, G, Z, X, C)
@@ -64,9 +73,9 @@ This document is the **single source of truth** for all game controls in Black T
 | **Swipe Right →** | Anywhere | 우측면보법 | Side step to the right (stance-scaled) |
 | **Swipe Left ←** | Anywhere | 좌측면보법 | Side step to the left (stance-scaled) |
 | **Switch Foot (⇄)** | Above Block button | 발 바꿈 | Swap lead foot without changing stance |
-| **Swipe Up ↑** | Anywhere | 상단 공격 | High attack execution |
-| **Swipe Down ↓** | Anywhere | 하단 공격 | Low attack execution |
-| **Two-Finger Tap** | Anywhere | 급소 모드 | Toggle vital point targeting mode |
+| **Swipe Up ↑** | Anywhere | 기술 실행 | Execute selected technique |
+| **Swipe Down ↓** | Anywhere | 기술 실행 | Execute selected technique |
+| **Two-Finger Tap** | Anywhere | 선택 확인 | Confirmation cue (`V` toggles vital points) |
 
 > **🆕 Enhanced Mobile Layout (v0.6.15+)**:
 > 
@@ -453,9 +462,9 @@ Black Trigram provides comprehensive touch controls optimized for mobile devices
 #### Gesture Controls (제스처 조작)
 - **Swipe Right** (→): Step right (30cm, 5 stamina)
 - **Swipe Left** (←): Step left (30cm, 5 stamina)
-- **Swipe Up** (↑): High attack/jump attack
-- **Swipe Down** (↓): Low attack/sweep
-- **Two-Finger Tap**: Toggle vital point overlay
+- **Swipe Up** (↑): Execute selected technique
+- **Swipe Down** (↓): Execute selected technique
+- **Two-Finger Tap**: Confirmation cue (use `V` / the vital-points button to toggle the overlay)
 
 #### Mobile Haptic Feedback
 - **Light** (10ms): Menu navigation, D-pad movement
@@ -476,14 +485,9 @@ never swap the lead), and short committed steps are the `Shift` tactical steps
 plus the `Shift`+`Ctrl` shuffle (15cm base). `X` and `Z` remain technique keys.
 
 #### Step & Swap (X + Arrow)
-- **Status**: 🚧 Not Implemented
-- **Keys**: `X` + Direction Arrow
-- **Function**: Mirror foot, then move one cell
-- **Properties**:
-  - Stamina cost: 10
-  - Frames: 14
-  - Changes both position and foot
-  - Full orientation change
+- **Status**: 🚧 Not Implemented (legacy design note)
+- `X` is technique slot 9 and `H` switches the lead foot; the implemented
+  short steps are `Shift+WASD` and `Shift+Ctrl+WASD` (see §3.2–3.3).
 
 ### Advanced Attack System (PLANNED)
 
@@ -513,15 +517,20 @@ plus the `Shift`+`Ctrl` shuffle (15cm base). `X` and `Z` remain technique keys.
 ## ⚙️ Control Customization
 
 ### Current State
-- Controls are **hardcoded** with defaults defined in `src/utils/controlMapping.ts`
-- No in-game customization UI currently available
-- LocalStorage persistence implemented but not exposed to users
+- Defaults are defined once in `DEFAULT_BINDINGS` (`src/utils/controlMapping.ts`) and
+  displayed by `ControlsScreen3D`, `KEYBOARD_LAYOUT`, `COMBAT_CONTROLS`, `ControlsGuide`
+  and `KeyboardHints`
+- `ControlMapper` validates and persists custom bindings under the
+  `blacktrigram_controls` localStorage key (rejecting duplicate or malformed keys)
+- `useCombatInputRouter` + `resolveCombatInput` resolve every keypress through the
+  active `ControlMapper` bindings, so rebinding techniques, stances, block, attack,
+  movement, lead-foot switch, overlay and pause works in live combat
+- No in-game visual customization UI is available yet
 
 ### Planned Customization Features
 - [ ] In-game control remapping UI
 - [ ] Preset control schemes (Classic, FPS-style, Fighting Game)
 - [ ] Gamepad support with customization
-- [ ] Control conflict detection and resolution
 - [ ] Export/import control configurations
 
 ---
@@ -574,7 +583,10 @@ plus the `Shift`+`Ctrl` shuffle (15cm base). `X` and `Z` remain technique keys.
 - [ ] Spacebar executes attacks in all stances
 - [ ] B key activates block in all stances
 - [ ] V key toggles vital points overlay
-- [ ] ESC and M both open pause menu
+- [ ] ESC and M both open/close the pause menu
+- [ ] F1 toggles keyboard hints; F9 toggles dev performance monitor
+- [ ] H swaps lead foot without changing stance
+- [ ] Rebound bindings in localStorage apply to live combat
 - [ ] Mobile D-pad responds to all 8 directions
 - [ ] Mobile attack/block buttons responsive
 - [ ] Mobile stance wheel selects all 8 stances
@@ -582,31 +594,37 @@ plus the `Shift`+`Ctrl` shuffle (15cm base). `X` and `Z` remain technique keys.
 - [ ] Haptic feedback triggers correctly
 
 ### Automated Testing
-- Control mapping tests: `src/utils/controlMapping.test.ts`
-- Keyboard controls tests: `src/hooks/useKeyboardControls.test.ts`
-- Combat controls tests: `src/components/combat/components/CombatControlsPanel.test.tsx`
-- Mobile controls tests: `src/components/mobile/ActionButtons.test.tsx`
+- Pure intent resolution: `src/utils/combatInputResolver.test.ts`
+- Control mapping & validation: `src/utils/controlMapping.test.ts`
+- Unified router integration: `src/hooks/useCombatInputRouter.test.ts`
+- Keyboard controls: `src/hooks/useKeyboardControls.test.ts`, `src/hooks/__tests__/useKeyboardControls.test.ts`
+- Technique selection: `src/hooks/useTechniqueSelection.test.ts`
+- Combat screen input integration: `src/components/screens/combat/CombatScreen3D.test.tsx`
+- Controls screen alignment: `src/components/screens/controls/constants/ControlsConstants.test.ts`
+- In-combat guide: `src/components/screens/combat/components/controls/ControlsGuide.test.tsx`
 
 ---
 
 ## 📖 References
 
 ### Code Implementation
-- **Control Mapping**: `src/utils/controlMapping.ts`
-- **Combat Controls**: `src/systems/types.ts` (line 744: `COMBAT_CONTROLS`)
-- **Keyboard Hooks**: `src/hooks/useKeyboardControls.ts`
-- **Mobile Controls**: `src/components/mobile/*`
+- **Default Bindings & Mapper**: `src/utils/controlMapping.ts` (`DEFAULT_BINDINGS`, `ControlMapper`)
+- **Pure Intent Resolver**: `src/utils/combatInputResolver.ts` (`resolveCombatInput`)
+- **Unified Combat Router**: `src/hooks/useCombatInputRouter.ts` (`useCombatInputRouter`)
+- **Keyboard / Technique Hooks**: `src/hooks/useKeyboardControls.ts`, `src/hooks/useTechniqueSelection.ts`
+- **Movement Hook**: `src/utils/inputSystem.ts` (`usePlayerMovement`, `listenToKeyboard: false` in combat)
+- **Display Constants**: `src/systems/types.ts` (`COMBAT_CONTROLS`), `src/components/screens/controls/constants/ControlsConstants.ts` (`KEYBOARD_LAYOUT`)
 - **Controls Screen**: `src/components/screens/controls/ControlsScreen3D.tsx`
 
 ### Documentation
-- **Game Design**: `game-design.md` (lines 939-1133: Combat Controls & Stamina)
-- **README Controls**: `README.md` (lines 213-287: Combat Controls section)
-- **Game Status**: `game-status.md` (Overall implementation: 7.9/10)
+- **Game Design**: `game-design.md` (Combat Controls & Stamina)
+- **README Controls**: `README.md` (Combat Controls section)
+- **Game Status**: `game-status.md` (Control System section)
 
 ### Testing
 - **E2E Controls Test**: `cypress/e2e/screens/controls-screen.cy.ts`
 - **Combat Screen Test**: `cypress/e2e/screens/combat-screen.cy.ts`
-- **Unit Tests**: Multiple files in `src/` directories
+- **Unit Tests**: `src/utils/combatInputResolver.test.ts`, `src/hooks/useCombatInputRouter.test.ts`, and suites listed above
 
 ---
 
@@ -614,6 +632,7 @@ plus the `Shift`+`Ctrl` shuffle (15cm base). `X` and `Z` remain technique keys.
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 0.7.160 | Dec 2026 | **Unified input router** — single `window` listener set in `CombatScreen3D`, pure `resolveCombatInput`, `M` pause fix, live technique rebinding, aligned controls screen & constants |
 | 0.5.44 | Jan 2026 | **✅ FIXED: Arrow key bug** - ArrowUp now moves UP, ArrowDown moves DOWN (inverted forward mapping). Enhanced ControlsScreen with complete documentation including techniques, movement, and special features. |
 | 0.5.37 | Jan 2026 | **Zero-conflict control redesign**: Technique keys changed from Q-W-E-R-T-Y-U-I-O-P to Q-E-R-T-Y-F-G-Z-X-C to eliminate WASD movement conflicts |
 | 0.5.37 | Jan 2026 | Initial comprehensive controls documentation |
