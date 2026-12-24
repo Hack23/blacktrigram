@@ -59,6 +59,14 @@ export {
   getTechniqueHandPose,
   updateHandAnimationState,
 } from "./HandPoses";
+export {
+  getGuardHandPoses,
+  selectHandPosePair,
+} from "./HandPoseSelection";
+export type {
+  HandPoseSelection,
+  HandPoseSelectionOptions,
+} from "./HandPoseSelection";
 export * from "./KoreanGuardPositions";
 export * from "./MartialArtsConstants";
 
