@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import * as THREE from "three";
 import { mirrorGuardPose } from "../skeletal";
 import type { StanceGuardPose } from "../skeletal";
+import { HandPoseType } from "../hand-animation";
 
 describe("mirrorGuardPose", () => {
   describe("Basic Mirroring", () => {
@@ -172,6 +173,69 @@ describe("mirrorGuardPose", () => {
       expect(doubleMirrored.leftArm.shoulder.x).toBeCloseTo(original.leftArm.shoulder.x);
       expect(doubleMirrored.leftArm.shoulder.y).toBeCloseTo(original.leftArm.shoulder.y);
       expect(doubleMirrored.leftArm.shoulder.z).toBeCloseTo(original.leftArm.shoulder.z);
+    });
+  });
+
+  describe("Hand shape mirroring", () => {
+    const basePose = {
+      leftArm: {
+        shoulder: new THREE.Euler(1.0, 0.5, 0.3),
+        elbow: new THREE.Euler(0.0, 0.8, 0.0),
+        wrist: new THREE.Euler(0.2, 0.0, 0.0),
+      },
+      rightArm: {
+        shoulder: new THREE.Euler(1.0, -0.5, -0.3),
+        elbow: new THREE.Euler(0.0, -0.8, 0.0),
+        wrist: new THREE.Euler(0.2, 0.0, 0.0),
+      },
+      torso: new THREE.Euler(0.1, 0.0, 0.0),
+      leftLeg: {
+        hip: new THREE.Euler(0.1, 0.05, 0.0),
+        knee: new THREE.Euler(0.3, 0.0, 0.0),
+        ankle: new THREE.Euler(-0.1, 0.0, 0.0),
+      },
+      rightLeg: {
+        hip: new THREE.Euler(0.1, -0.05, 0.0),
+        knee: new THREE.Euler(0.3, 0.0, 0.0),
+        ankle: new THREE.Euler(-0.1, 0.0, 0.0),
+      },
+      pelvis: new THREE.Euler(0.05, 0.0, 0.0),
+      stanceWidth: 0.5,
+      weight: "forward",
+      breathingRange: { min: 0.98, max: 1.02 },
+    } as const;
+
+    it("swaps the authored left and right hand shapes", () => {
+      const original: StanceGuardPose = {
+        ...basePose,
+        leftHandPose: HandPoseType.KNIFE_HAND,
+        rightHandPose: HandPoseType.OPEN,
+      };
+
+      const mirrored = mirrorGuardPose(original);
+
+      expect(mirrored.leftHandPose).toBe(HandPoseType.OPEN);
+      expect(mirrored.rightHandPose).toBe(HandPoseType.KNIFE_HAND);
+    });
+
+    it("mirroring twice restores the original hand shapes", () => {
+      const original: StanceGuardPose = {
+        ...basePose,
+        leftHandPose: HandPoseType.FIST,
+        rightHandPose: HandPoseType.SPEAR_HAND,
+      };
+
+      const restored = mirrorGuardPose(mirrorGuardPose(original));
+
+      expect(restored.leftHandPose).toBe(HandPoseType.FIST);
+      expect(restored.rightHandPose).toBe(HandPoseType.SPEAR_HAND);
+    });
+
+    it("keeps hand shapes undefined when the pose omits them", () => {
+      const mirrored = mirrorGuardPose({ ...basePose });
+
+      expect(mirrored.leftHandPose).toBeUndefined();
+      expect(mirrored.rightHandPose).toBeUndefined();
     });
   });
 });

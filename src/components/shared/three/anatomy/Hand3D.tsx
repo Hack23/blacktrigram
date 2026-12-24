@@ -1,13 +1,19 @@
 /**
  * Hand3D component with finger geometry for martial arts techniques
  *
- * Renders detailed hand with palm and 5 fingers, supporting multiple
- * Korean martial arts hand poses (Fist, Knife-hand, Spear-hand, etc.).
+ * Renders a hand with palm, thenar pad, knuckles and five fingers that
+ * support Korean martial arts hand poses (Fist, Knife-hand, Spear-hand…).
+ *
+ * Frame contract: the component aligns itself to the anatomy bone frame
+ * (distal axis ±X, dorsal +Y, palm facing −Y) so the fingers grow along
+ * the forearm no matter which side is rendered. Inside that frame the hand
+ * is modelled palm-up along +Y with the palm facing +Z, and each finger
+ * curls toward +Z through chained MCP → PIP → DIP joints.
  *
  * Implements LOD (Level of Detail) for performance optimization:
- * - High detail (<5 units): Full finger bones (4 segments per finger)
- * - Medium detail (5-15 units): Simplified fingers (3 segments)
- * - Low detail (>15 units): No finger detail (hand as single unit)
+ * - High detail (<5 units): three finger joints (4 segments per finger)
+ * - Medium detail (5-15 units): two finger joints (3 segments)
+ * - Low detail (>15 units): no finger detail (hand as single unit)
  *
  * @module components/three/Hand3D
  * @category 3D Components
@@ -55,7 +61,8 @@ export interface Hand3DProps {
   readonly distanceFromCamera: number;
 
   /**
-   * Wrist rotation
+   * Wrist rotation, applied in the parent bone frame before the hand's
+   * own frame alignment
    * @korean 손목회전
    */
   readonly wristRotation: THREE.Euler;
@@ -92,6 +99,19 @@ export interface Hand3DProps {
 }
 
 /**
+ * Finger joint flexion at full curl (radians): MCP knuckle, PIP middle and
+ * DIP tip joints. The tip keeps bending past the knuckle so a fist tucks
+ * the fingertips against the palm instead of stopping at a right angle.
+ */
+const CURL = { mcp: 1.5, pip: 1.7, dip: 0.9 } as const;
+
+/** Thumb joints: base flexion plus tip flexion (sum ≈ 1.6 rad at full curl). */
+const THUMB_CURL = { base: 0.9, tip: 0.7 } as const;
+
+/** Abduction of the thumb away from the palm at rest (radians, per side). */
+const THUMB_SPLAY = 0.7 as const;
+
+/**
  * Determine LOD config based on camera distance
  *
  * @param distance - Distance from camera
@@ -126,21 +146,19 @@ const getLODConfig = (distance: number): HandLODConfig => {
 /**
  * Finger segment component
  *
- * Renders a single finger segment (proximal, intermediate, or distal phalanx).
+ * Renders a single finger segment (proximal, intermediate, or distal
+ * phalanx). The segment extends along +Y from its joint, so rotating the
+ * parent group flexes the whole chain below it.
  *
  * @korean 손가락세그먼트컴포넌트
  */
 interface FingerSegmentProps {
-  readonly position: [number, number, number];
-  readonly rotation: [number, number, number];
   readonly length: number;
   readonly radius: number;
   readonly color: number;
 }
 
 const FingerSegment: React.FC<FingerSegmentProps> = ({
-  position,
-  rotation,
   length,
   radius,
   color,
@@ -171,7 +189,7 @@ const FingerSegment: React.FC<FingerSegmentProps> = ({
   }, [material]);
 
   return (
-    <mesh position={position} rotation={rotation} castShadow receiveShadow>
+    <mesh position={[0, length / 2, 0]} castShadow receiveShadow>
       <capsuleGeometry args={[radius, length, 4, 8]} />
       <primitive object={material} attach="material" />
     </mesh>
@@ -179,7 +197,10 @@ const FingerSegment: React.FC<FingerSegmentProps> = ({
 };
 
 /**
- * Single finger component with curl animation
+ * Single finger component with chained curl animation
+ *
+ * Joints nest so each level's rotation carries the segments below it:
+ * MCP → PIP → DIP, flexing about X toward the palm (+Z).
  *
  * @korean 손가락컴포넌트
  */
@@ -223,58 +244,55 @@ const Finger: React.FC<FingerProps> = ({
     };
   }, [fingerName]);
 
-  const PROXIMAL_CURL_FACTOR = 0.5; // Proximal joint bends less (0-90 degrees)
-  const INTERMEDIATE_CURL_FACTOR = 0.7; // Middle joint bends moderately (0-126 degrees)
-  const DISTAL_CURL_FACTOR = 1.0; // Distal joint bends most (0-180 degrees)
-
-  const proximalCurl = curl * PROXIMAL_CURL_FACTOR * Math.PI;
-  const intermediateCurl = curl * INTERMEDIATE_CURL_FACTOR * Math.PI;
-  const distalCurl = curl * DISTAL_CURL_FACTOR * Math.PI;
-
   const highlightColor = isHighlighted ? KOREAN_COLORS.ACCENT_RED : skinColor;
+  const hasIntermediate = segments >= 4;
+
+  // Medium LOD folds the middle and tip joints into one so the fingertip
+  // still reaches the same total flexion with fewer groups.
+  const pipFlex = curl * (hasIntermediate ? CURL.pip : CURL.pip + CURL.dip);
 
   return (
     <group position={basePosition}>
-      {/* Proximal phalanx (knuckle joint) */}
-      <FingerSegment
-        position={[0, dimensions.proximalLength / 2, 0]}
-        rotation={[0, 0, proximalCurl]}
-        length={dimensions.proximalLength}
-        radius={dimensions.radius}
-        color={highlightColor}
-      />
-
-      {/* Intermediate phalanx (middle joint) - skip for thumb or low detail */}
-      {segments >= 4 && fingerName !== "thumb" && (
+      {/* Proximal phalanx (knuckle joint) — flexion about X curls toward +Z */}
+      <group rotation={[curl * CURL.mcp, 0, 0]}>
         <FingerSegment
-          position={[
-            0,
-            dimensions.proximalLength + dimensions.intermediateLength / 2,
-            0,
-          ]}
-          rotation={[0, 0, intermediateCurl]}
-          length={dimensions.intermediateLength}
-          radius={dimensions.radius * 0.9}
+          length={dimensions.proximalLength}
+          radius={dimensions.radius}
           color={highlightColor}
         />
-      )}
 
-      {/* Distal phalanx (fingertip) */}
-      <FingerSegment
-        position={[
-          0,
-          dimensions.proximalLength +
-            (fingerName !== "thumb" && segments >= 4
-              ? dimensions.intermediateLength
-              : 0) +
-            dimensions.distalLength / 2,
-          0,
-        ]}
-        rotation={[0, 0, distalCurl]}
-        length={dimensions.distalLength}
-        radius={dimensions.radius * 0.7}
-        color={highlightColor}
-      />
+        <group position={[0, dimensions.proximalLength, 0]}>
+          {/* Intermediate phalanx (middle joint) — skipped for thumb/medium LOD */}
+          <group rotation={[pipFlex, 0, 0]}>
+            {hasIntermediate && (
+              <FingerSegment
+                length={dimensions.intermediateLength}
+                radius={dimensions.radius * 0.9}
+                color={highlightColor}
+              />
+            )}
+
+            <group
+              position={[
+                0,
+                hasIntermediate ? dimensions.intermediateLength : 0,
+                0,
+              ]}
+            >
+              {/* Distal phalanx (fingertip) */}
+              <group
+                rotation={[hasIntermediate ? curl * CURL.dip : 0, 0, 0]}
+              >
+                <FingerSegment
+                  length={dimensions.distalLength}
+                  radius={dimensions.radius * 0.7}
+                  color={highlightColor}
+                />
+              </group>
+            </group>
+          </group>
+        </group>
+      </group>
     </group>
   );
 };
@@ -282,8 +300,8 @@ const Finger: React.FC<FingerProps> = ({
 /**
  * Hand3D Component
  *
- * Complete hand with palm and 5 fingers, supporting Korean martial arts
- * hand poses with LOD optimization for performance.
+ * Complete hand with palm, thenar pad, knuckles and five fingers,
+ * supporting Korean martial arts hand poses with LOD optimization.
  *
  * @example
  * ```tsx
@@ -335,160 +353,231 @@ export const Hand3D: React.FC<Hand3DProps> = ({
   const palmColor =
     isHighlighted && highlightPalm ? KOREAN_COLORS.ACCENT_GOLD : skinColor;
 
+  // Align the model frame (+Y fingers, +Z palm) with the anatomy bone
+  // frame: distal ±X, dorsal +Y, palm −Y. Left mirrors across YZ.
+  const mountRotation: [number, number, number] =
+    side === "left" ? [Math.PI / 2, 0, Math.PI / 2] : [Math.PI / 2, 0, -Math.PI / 2];
+
+  const fingerOffsets: ReadonlyArray<readonly [string, number]> = [
+    ["index", 0.015],
+    ["middle", 0.005],
+    ["ring", -0.005],
+    ["pinky", -0.015],
+  ];
+
   return (
     <group
       rotation={[wristRotation.x, wristRotation.y, wristRotation.z]}
       name={`hand-3d-${side}`}
     >
-      {/* Wrist connector - smooth sphere bridging forearm to palm */}
-      <mesh
-        position={[0, -palmLength * 0.45, 0]}
-        castShadow
-        receiveShadow
-        name={`hand-wrist-bridge-${side}`}
-      >
-        <sphereGeometry args={[palmWidth * 0.35, 8, 8]} />
-        <meshPhysicalMaterial
-          color={skinColor}
-          metalness={0}
-          roughness={0.6}
-          clearcoat={0.3}
-          clearcoatRoughness={0.5}
-          transmission={0}
-          thickness={0.1}
-          ior={1.4}
-          sheen={0.1}
-          sheenRoughness={0.8}
-          emissive={new THREE.Color(0xff6040)}
-          emissiveIntensity={0.02}
-        />
-      </mesh>
-
-      {/* Palm */}
-      <mesh castShadow receiveShadow name={`hand-palm-${side}`}>
-        <boxGeometry args={[palmWidth, palmLength, palmThickness]} />
-        <meshPhysicalMaterial
-          color={palmColor}
-          metalness={0}
-          roughness={0.6}
-          clearcoat={0.3}
-          clearcoatRoughness={0.5}
-          transmission={0}
-          thickness={0.1}
-          ior={1.4} // Index of refraction for skin
-          sheen={0.1} // Subtle skin sheen
-          sheenRoughness={0.8}
-          emissive={new THREE.Color(0xff6040)}
-          emissiveIntensity={0.02}
-        />
-      </mesh>
-
-      {/* Knife edge highlight (pinky side of hand) - emissive highlight for visibility */}
-      {isHighlighted && highlightKnifeEdge && (
+      <group rotation={mountRotation} name={`hand-frame-${side}`}>
+        {/* Wrist connector - smooth sphere bridging forearm to palm */}
         <mesh
-          position={[(-palmWidth / 2) * sideMultiplier, 0, 0]}
+          position={[0, -palmLength * 0.45, 0]}
           castShadow
           receiveShadow
-          name={`hand-knife-edge-${side}`}
+          name={`hand-wrist-bridge-${side}`}
         >
-          <boxGeometry args={[0.005, palmLength, palmThickness]} />
+          <sphereGeometry args={[palmWidth * 0.35, 8, 8]} />
           <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_GOLD}
-            metalness={0.8}
-            roughness={0.2}
-            clearcoat={0.8}
-            clearcoatRoughness={0.1}
-            emissive={KOREAN_COLORS.ACCENT_GOLD}
-            emissiveIntensity={2.0}
+            color={skinColor}
+            metalness={0}
+            roughness={0.6}
+            clearcoat={0.3}
+            clearcoatRoughness={0.5}
             transmission={0}
-            thickness={0.05}
+            thickness={0.1}
+            ior={1.4}
+            sheen={0.1}
+            sheenRoughness={0.8}
+            emissive={new THREE.Color(0xff6040)}
+            emissiveIntensity={0.02}
           />
         </mesh>
-      )}
 
-      {/* Render fingers based on LOD */}
-      {lodConfig.renderFingers && (
-        <>
-          {/* Thumb - offset toward palm center and forward */}
-          <Finger
-            fingerName="thumb"
-            basePosition={[
-              0.015 * sideMultiplier * scale,
-              palmLength / 2,
-              palmThickness / 2,
-            ]}
-            curl={fingerCurl.thumb}
-            segments={3} // Thumb has no intermediate phalanx
-            isHighlighted={isHighlighted && highlightFingertips}
-            skinColor={skinColor}
+        {/* Palm */}
+        <mesh castShadow receiveShadow name={`hand-palm-${side}`}>
+          <boxGeometry args={[palmWidth, palmLength, palmThickness]} />
+          <meshPhysicalMaterial
+            color={palmColor}
+            metalness={0}
+            roughness={0.6}
+            clearcoat={0.3}
+            clearcoatRoughness={0.5}
+            transmission={0}
+            thickness={0.1}
+            ior={1.4} // Index of refraction for skin
+            sheen={0.1} // Subtle skin sheen
+            sheenRoughness={0.8}
+            emissive={new THREE.Color(0xff6040)}
+            emissiveIntensity={0.02}
           />
+        </mesh>
 
-          {/* Index finger */}
-          <Finger
-            fingerName="index"
-            basePosition={[0.015 * sideMultiplier * scale, palmLength / 2, 0]}
-            curl={fingerCurl.index}
-            segments={lodConfig.fingerSegments}
-            isHighlighted={
-              isHighlighted && (highlightFingertips || highlightKnuckles)
-            }
-            skinColor={skinColor}
-          />
-
-          {/* Middle finger */}
-          <Finger
-            fingerName="middle"
-            basePosition={[0.005 * sideMultiplier * scale, palmLength / 2, 0]}
-            curl={fingerCurl.middle}
-            segments={lodConfig.fingerSegments}
-            isHighlighted={
-              isHighlighted && (highlightFingertips || highlightKnuckles)
-            }
-            skinColor={skinColor}
-          />
-
-          {/* Ring finger */}
-          <Finger
-            fingerName="ring"
-            basePosition={[-0.005 * sideMultiplier * scale, palmLength / 2, 0]}
-            curl={fingerCurl.ring}
-            segments={lodConfig.fingerSegments}
-            isHighlighted={
-              isHighlighted && (highlightFingertips || highlightKnuckles)
-            }
-            skinColor={skinColor}
-          />
-
-          {/* Pinky finger */}
-          <Finger
-            fingerName="pinky"
-            basePosition={[-0.015 * sideMultiplier * scale, palmLength / 2, 0]}
-            curl={fingerCurl.pinky}
-            segments={lodConfig.fingerSegments}
-            isHighlighted={
-              isHighlighted && (highlightFingertips || highlightKnuckles)
-            }
-            skinColor={skinColor}
-          />
-        </>
-      )}
-
-      {/* Low detail: just palm, no fingers */}
-      {!lodConfig.renderFingers && (
+        {/* Thenar pad: the thumb muscle bulge on the palmar side */}
         <mesh
-          position={[0, palmLength / 2, 0]}
+          position={[
+            sideMultiplier * palmWidth * 0.3,
+            -palmLength * 0.15,
+            palmThickness * 0.45,
+          ]}
           castShadow
           receiveShadow
-          name={`hand-simple-${side}`}
+          name={`hand-thenar-${side}`}
         >
-          <capsuleGeometry args={[palmWidth / 2, palmLength * 0.3, 4, 8]} />
-          <meshStandardMaterial
+          <sphereGeometry args={[palmWidth * 0.22, 8, 6]} />
+          <meshPhysicalMaterial
             color={skinColor}
-            metalness={0.1}
-            roughness={0.8}
+            metalness={0}
+            roughness={0.6}
+            clearcoat={0.3}
+            clearcoatRoughness={0.5}
+            transmission={0}
+            thickness={0.1}
+            ior={1.4}
+            sheen={0.1}
+            sheenRoughness={0.8}
+            emissive={new THREE.Color(0xff6040)}
+            emissiveIntensity={0.02}
           />
         </mesh>
-      )}
+
+        {/* Knuckle row on the dorsal side of the MCP line */}
+        {lodConfig.renderFingers &&
+          fingerOffsets.map(([name, offset]) => (
+            <mesh
+              key={`knuckle-${name}`}
+              position={[
+                offset * sideMultiplier * scale,
+                palmLength / 2,
+                -palmThickness * 0.4,
+              ]}
+              castShadow
+              receiveShadow
+              name={`hand-knuckle-${name}-${side}`}
+            >
+              <sphereGeometry args={[0.008 * scale, 6, 5]} />
+              <meshPhysicalMaterial
+                color={skinColor}
+                metalness={0}
+                roughness={0.6}
+                clearcoat={0.3}
+                clearcoatRoughness={0.5}
+                transmission={0}
+                thickness={0.1}
+                ior={1.4}
+                sheen={0.1}
+                sheenRoughness={0.8}
+                emissive={new THREE.Color(0xff6040)}
+                emissiveIntensity={0.02}
+              />
+            </mesh>
+          ))}
+
+        {/* Knife edge highlight (pinky side of hand) - emissive highlight for visibility */}
+        {isHighlighted && highlightKnifeEdge && (
+          <mesh
+            position={[(-palmWidth / 2) * sideMultiplier, 0, 0]}
+            castShadow
+            receiveShadow
+            name={`hand-knife-edge-${side}`}
+          >
+            <boxGeometry args={[0.005, palmLength, palmThickness]} />
+            <meshPhysicalMaterial
+              color={KOREAN_COLORS.ACCENT_GOLD}
+              metalness={0.8}
+              roughness={0.2}
+              clearcoat={0.8}
+              clearcoatRoughness={0.1}
+              emissive={KOREAN_COLORS.ACCENT_GOLD}
+              emissiveIntensity={2.0}
+              transmission={0}
+              thickness={0.05}
+            />
+          </mesh>
+        )}
+
+        {/* Render fingers based on LOD */}
+        {lodConfig.renderFingers && (
+          <>
+            {/* Thumb: splayed off the radial-palmar corner, curling across */}
+            <group
+              position={[
+                sideMultiplier * palmWidth * 0.42,
+                -palmLength * 0.35,
+                palmThickness * 0.5,
+              ]}
+              rotation={[
+                fingerCurl.thumb * THUMB_CURL.base,
+                0,
+                -sideMultiplier * THUMB_SPLAY,
+              ]}
+              name={`hand-thumb-${side}`}
+            >
+              <FingerSegment
+                length={0.025 * scale}
+                radius={0.009 * scale}
+                color={
+                  isHighlighted && highlightFingertips
+                    ? KOREAN_COLORS.ACCENT_RED
+                    : skinColor
+                }
+              />
+              <group position={[0, 0.025 * scale, 0]}>
+                <group rotation={[fingerCurl.thumb * THUMB_CURL.tip, 0, 0]}>
+                  <FingerSegment
+                    length={0.014 * scale}
+                    radius={0.007 * scale}
+                    color={
+                      isHighlighted && highlightFingertips
+                        ? KOREAN_COLORS.ACCENT_RED
+                        : skinColor
+                    }
+                  />
+                </group>
+              </group>
+            </group>
+
+            {/* Four fingers along the MCP line, index on the thumb side */}
+            {fingerOffsets.map(([name, offset]) => (
+              <Finger
+                key={name}
+                fingerName={name}
+                basePosition={[
+                  offset * sideMultiplier * scale,
+                  palmLength / 2,
+                  0,
+                ]}
+                curl={
+                  fingerCurl[name as keyof FingerCurl] ?? 0
+                }
+                segments={lodConfig.fingerSegments}
+                isHighlighted={
+                  isHighlighted && (highlightFingertips || highlightKnuckles)
+                }
+                skinColor={skinColor}
+              />
+            ))}
+          </>
+        )}
+
+        {/* Low detail: just palm, no fingers */}
+        {!lodConfig.renderFingers && (
+          <mesh
+            position={[0, palmLength / 2, 0]}
+            castShadow
+            receiveShadow
+            name={`hand-simple-${side}`}
+          >
+            <capsuleGeometry args={[palmWidth / 2, palmLength * 0.3, 4, 8]} />
+            <meshStandardMaterial
+              color={skinColor}
+              metalness={0.1}
+              roughness={0.8}
+            />
+          </mesh>
+        )}
+      </group>
     </group>
   );
 };

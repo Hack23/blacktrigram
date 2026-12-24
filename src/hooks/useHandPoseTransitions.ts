@@ -12,12 +12,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
   createInitialHandAnimationState,
-  getTechniqueHandPose,
+  selectHandPosePair,
   updateHandAnimationState,
 } from "../systems/animation";
 import type { HandAnimationState } from "../types/hand-animation";
 import { HandPoseType } from "../types/hand-animation";
 import type { PlayerAnimation } from "../types/player-visual";
+import type { TrigramStance } from "../types/common";
 
 /**
  * Default transition duration for hand pose changes (in seconds)
@@ -44,6 +45,8 @@ export interface UseHandPoseTransitionsOptions {
   readonly attackAnimation?: string;
   /** Whether player is blocking */
   readonly isBlocking?: boolean;
+  /** Stance whose authored guard decides hand shapes outside attacks */
+  readonly stance?: TrigramStance;
 }
 
 /**
@@ -128,7 +131,8 @@ const updateHandAnimationFrame = (
 export function useHandPoseTransitions(
   options: UseHandPoseTransitionsOptions
 ): UseHandPoseTransitionsReturn {
-  const { currentAnimation, attackAnimation, isBlocking = false } = options;
+  const { currentAnimation, attackAnimation, isBlocking = false, stance } =
+    options;
 
   // Hand animation states
   const [leftHandState, setLeftHandState] = useState<HandAnimationState>(
@@ -153,78 +157,29 @@ export function useHandPoseTransitions(
 
   // Update hand poses based on current animation
   useEffect(() => {
-    if (currentAnimation === "attack" && attackAnimation) {
-      // Attack animation - use technique-specific hand poses
-      const handPose = getTechniqueHandPose(attackAnimation);
-      setLeftHandState((prev) =>
-        updateHandAnimationState(
-          prev,
-          handPose.leftHandPose,
-          0,
-          handPose.transitionDuration
-        )
-      );
-      setRightHandState((prev) =>
-        updateHandAnimationState(
-          prev,
-          handPose.rightHandPose,
-          0,
-          handPose.transitionDuration
-        )
-      );
-    } else if (currentAnimation === "defend" || isBlocking) {
-      // Open hands for blocking
-      setLeftHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.1)
-      );
-      setRightHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.1)
-      );
-    } else if (currentAnimation === "walk") {
-      // Relaxed hands while walking
-      setLeftHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.RELAXED, 0, 0.2)
-      );
-      setRightHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.RELAXED, 0, 0.2)
-      );
-    } else if (currentAnimation === "stance_change") {
-      // Guard hands during stance change
-      setLeftHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.15)
-      );
-      setRightHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.15)
-      );
-    } else if (
-      currentAnimation?.startsWith("step_") ||
-      currentAnimation?.startsWith("footwork_")
-    ) {
-      // Maintain guard hands during steps and footwork
-      setLeftHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.1)
-      );
-      setRightHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.1)
-      );
-    } else if (currentAnimation?.startsWith("stance_guard_")) {
-      // Guard hands in open position
-      setLeftHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.2)
-      );
-      setRightHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.OPEN, 0, 0.2)
-      );
-    } else {
-      // Idle - return to relaxed hand pose
-      setLeftHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.RELAXED, 0, 0.3)
-      );
-      setRightHandState((prev) =>
-        updateHandAnimationState(prev, HandPoseType.RELAXED, 0, 0.3)
-      );
-    }
-  }, [currentAnimation, attackAnimation, isBlocking]);
+    const selection = selectHandPosePair({
+      animation: currentAnimation,
+      attackAnimation,
+      isBlocking,
+      stance,
+    });
+    setLeftHandState((prev) =>
+      updateHandAnimationState(
+        prev,
+        selection.left,
+        0,
+        selection.transitionSeconds
+      )
+    );
+    setRightHandState((prev) =>
+      updateHandAnimationState(
+        prev,
+        selection.right,
+        0,
+        selection.transitionSeconds
+      )
+    );
+  }, [currentAnimation, attackAnimation, isBlocking, stance]);
 
   // Update hand animations at 60fps
   const updateHandAnimations = (delta: number): void => {

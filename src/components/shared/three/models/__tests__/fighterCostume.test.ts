@@ -7,7 +7,7 @@ import { ALL_TRIGRAM_IDLE_ANIMATIONS } from "../../../../../systems/animation/ca
 import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { BoneName } from "../../../../../types/skeletal";
-import { createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "../fighterCostume";
+import { createFighterCostume, disposeFighterCostume, FINGER_CURL_SPLIT, getBootSupportHeight, THUMB_CURL, updateFighterCostume } from "../fighterCostume";
 import { FighterMeshGeometry } from "../fighterMeshGeometry";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
@@ -154,11 +154,76 @@ describe("fighter costumes", () => {
       expect(getBootSupportHeight(foot, point)).toBeGreaterThan(restHeight + 0.1);
       expect(first.mesh.getVertexPosition(bootVertex, point).distanceTo(originalVertex)).toBeGreaterThan(0.1);
       expect(second.mesh.getVertexPosition(bootVertex, point).distanceTo(originalVertex)).toBeCloseTo(0);
-      expect(first.mesh.skeleton.getBoneByName("index_L")?.rotation.z).toBeGreaterThan(1);
-      expect(first.mesh.skeleton.getBoneByName("index_R")?.rotation.z).toBeCloseTo(-open.currentFingerCurl.index * 1.6);
+      // Fingers curl in two stages: knuckle first, distal joint past it.
+      // Left hand holds the fist pose here, the right stays open.
+      expect(first.mesh.skeleton.getBoneByName("index_L")?.rotation.z).toBeCloseTo(
+        fist.currentFingerCurl.index * FINGER_CURL_SPLIT.proximal,
+      );
+      expect(first.mesh.skeleton.getBoneByName("index_R")?.rotation.z).toBeCloseTo(
+        -open.currentFingerCurl.index * FINGER_CURL_SPLIT.proximal,
+      );
+      expect(first.mesh.skeleton.getBoneByName("index2_R")?.rotation.z).toBeCloseTo(
+        -open.currentFingerCurl.index * FINGER_CURL_SPLIT.distal,
+      );
+      // Thumb sweeps across the palm toward the curled fingers.
+      expect(first.mesh.skeleton.getBoneByName("thumb_R")?.rotation.y).toBeCloseTo(
+        -open.currentFingerCurl.thumb * THUMB_CURL.wrap,
+      );
     } finally {
       first.dispose();
       second.dispose();
+    }
+  });
+
+  it("tucks the fingertips inside the palm outline when the hand closes", () => {
+    const { rig, mesh, dispose } = createCostume(PlayerArchetype.MUSA);
+    try {
+      const fist = createInitialHandAnimationState(HandPoseType.FIST);
+      updateFighterCostume(mesh, rig, fist, fist);
+      mesh.updateMatrixWorld(true);
+
+      const skinIndex = mesh.geometry.getAttribute("skinIndex");
+      const skinWeight = mesh.geometry.getAttribute("skinWeight");
+      const bones = mesh.skeleton.bones;
+      const bounds = () => ({
+        minX: Infinity, maxX: -Infinity,
+        minY: Infinity, maxY: -Infinity,
+      });
+      const palm = bounds();
+      const tip = bounds();
+      const point = new Vector3();
+
+      for (let i = 0; i < skinIndex.count; i++) {
+        // The dominant bone tells us which part of the hand this vertex is.
+        let dominant = 0;
+        let weight = -1;
+        for (let channel = 0; channel < 4; channel++) {
+          const w = skinWeight.getComponent(i, channel);
+          if (w > weight) {
+            weight = w;
+            dominant = skinIndex.getComponent(i, channel);
+          }
+        }
+        const name = bones[dominant]?.name;
+        if (name !== "hand_R" && name !== "index2_R") continue;
+        mesh.getVertexPosition(i, point);
+        const box = name === "hand_R" ? palm : tip;
+        box.minX = Math.min(box.minX, point.x);
+        box.maxX = Math.max(box.maxX, point.x);
+        box.minY = Math.min(box.minY, point.y);
+        box.maxY = Math.max(box.maxY, point.y);
+      }
+
+      expect(tip.maxX).toBeLessThan(palm.maxX);
+      expect(tip.minX).toBeGreaterThan(palm.minX);
+      // Past the knuckle the distal phalanx curls onto the palmar half of
+      // the hand instead of stopping at a right angle above it, and its
+      // centre stays pressed against the palm face rather than punching
+      // through it.
+      expect(tip.maxY).toBeLessThan((palm.minY + palm.maxY) / 2);
+      expect((tip.minY + tip.maxY) / 2).toBeGreaterThan(palm.minY - 0.005);
+    } finally {
+      dispose();
     }
   });
 

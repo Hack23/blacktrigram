@@ -146,6 +146,8 @@ export default defineConfig(({ command, mode: _mode }) => ({
     port: 5173,
     hmr: { overlay: false },
     middlewareMode: false,
+    // Arena preview proxies the dev server under a sandbox host name.
+    allowedHosts: true,
   },
 
   // Preview server optimizations

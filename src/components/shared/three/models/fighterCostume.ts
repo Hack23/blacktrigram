@@ -6,7 +6,14 @@ import type { SkeletalRig } from "../../../../types/skeletal";
 import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
 import type { FighterWeave } from "./fighterAtlas";
 import { createFighterHead, getFighterHead, headScale, type FighterCostume } from "./fighterHead";
-import { bindFighterRig, FIGHTER_FINGERS, FighterMeshGeometry, type ShellRow } from "./fighterMeshGeometry";
+import { bindFighterRig, FIGHTER_FINGERS, FINGER_SEGMENTS, FighterMeshGeometry, type ShellRow } from "./fighterMeshGeometry";
+
+/** Shared primitives that `detail()` clones; `small` keeps tiny parts cheap. */
+interface DetailShapes {
+  readonly sphere: THREE.BufferGeometry;
+  readonly small: THREE.BufferGeometry;
+  readonly box: THREE.BufferGeometry;
+}
 
 /** Color plus the atlas column that gives it creases, grain and shine. */
 interface Fabric {
@@ -55,10 +62,142 @@ type Offset = readonly [number, number, number];
 
 const FOOT_OFFSET = { sole: -0.035, heel: -0.068, toe: 0.158 } as const;
 const SOLE_CENTER = (FOOT_OFFSET.heel + FOOT_OFFSET.toe) / 2;
+
+/**
+ * Finger flexion at full curl, split across the proximal and distal bones
+ * (radians). The distal joint keeps bending after the knuckle so the tips
+ * tuck against the palm instead of stopping at a right angle.
+ */
+export const FINGER_CURL_SPLIT = { proximal: 1.55, distal: 1.9 } as const;
+
+/** Thumb motion at full curl (radians): sweep across, tip fold, palmar press. */
+export const THUMB_CURL = { wrap: 1.15, tip: 0.75, palmarTilt: 0.45 } as const;
 const SIDES = [
   { suffix: "L", sign: -1 },
   { suffix: "R", sign: 1 },
 ] as const;
+
+/** Surfaces of one hand: palm face, glove back, exposed tips, thumb. */
+interface HandStyle {
+  readonly palm: Fabric;
+  readonly back: Fabric;
+  readonly tip: Fabric;
+  readonly thumb: Fabric;
+}
+
+/** Gloves, wraps and tape per roster member, resolved against skin tone. */
+function getHandStyle(archetype: PlayerArchetype, skin: number): HandStyle {
+  const bare = fabric(new THREE.Color(skin).multiply(HAND_TINT).getHex(), "skin");
+  switch (archetype) {
+    case PlayerArchetype.MUSA:
+      // Tactical gloves with an armor-weave knuckle plate.
+      return {
+        palm: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
+        back: fabric(COLORS.UI_STEEL_GRAY, "armor"),
+        tip: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
+        thumb: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
+      };
+    case PlayerArchetype.AMSALJA:
+      // Cloth hand wraps (붕대) up the wrist for silent grip work.
+      return {
+        palm: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
+        back: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
+        tip: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
+        thumb: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
+      };
+    case PlayerArchetype.HACKER:
+      // Fingerless gloves: leather palm, tech back, bare fingertips.
+      return {
+        palm: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
+        back: fabric(COLORS.UI_STEEL_GRAY_DARK, "tech"),
+        tip: bare,
+        thumb: bare,
+      };
+    case PlayerArchetype.JEONGBO_YOWON:
+      return { palm: bare, back: bare, tip: bare, thumb: bare };
+    case PlayerArchetype.JOJIK_POKRYEOKBAE:
+    default:
+      // Taped fists (주먹기 탭): red wrap over the knuckles, bare tips.
+      return {
+        palm: bare,
+        back: fabric(COLORS.ACCENT_RED, "cloth"),
+        tip: bare,
+        thumb: bare,
+      };
+  }
+}
+
+/** Footwear per archetype: layered sole, ankle height and reinforcements. */
+interface Footwear {
+  /** Rubber slab that carries the ground contact plane. */
+  readonly outsole: number;
+  /** Stripe between outsole and upper; the read that says "boot". */
+  readonly midsole: number;
+  readonly upper: Fabric;
+  /** Top ring color; doubles as the padded collar. */
+  readonly collar: number;
+  /** Height of the boot collar. Higher boots swallow the pant cuff. */
+  readonly shaft: number;
+  readonly toeCap?: Fabric;
+  /** Rows of laces across the instep (0 = slip-on). */
+  readonly laceRows: number;
+}
+
+const FOOTWEAR: Readonly<Record<PlayerArchetype, Footwear>> = {
+  [PlayerArchetype.MUSA]: {
+    outsole: COLORS.UI_BACKGROUND_DARK,
+    midsole: COLORS.UI_STEEL_GRAY,
+    upper: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
+    collar: COLORS.ACCENT_GOLD,
+    shaft: 0.185,
+    toeCap: fabric(COLORS.UI_STEEL_GRAY_DARK, "armor"),
+    laceRows: 2,
+  },
+  [PlayerArchetype.AMSALJA]: {
+    outsole: COLORS.UI_BACKGROUND_DARK,
+    midsole: COLORS.UI_BACKGROUND_DARK,
+    upper: fabric(COLORS.UI_DISABLED_BORDER, "cloth"),
+    collar: COLORS.UI_DISABLED_BORDER,
+    shaft: 0.14,
+    laceRows: 0,
+  },
+  [PlayerArchetype.HACKER]: {
+    outsole: COLORS.UI_DISABLED_FILL,
+    midsole: COLORS.TRIGRAM_TAE_PRIMARY,
+    upper: fabric(COLORS.UI_DISABLED_BORDER, "cloth"),
+    collar: COLORS.TRIGRAM_TAE_PRIMARY,
+    shaft: 0.17,
+    laceRows: 3,
+  },
+  [PlayerArchetype.JEONGBO_YOWON]: {
+    outsole: COLORS.UI_BACKGROUND_DARK,
+    midsole: COLORS.UI_BACKGROUND_DARK,
+    upper: fabric(COLORS.UI_STEEL_GRAY, "leather"),
+    collar: COLORS.UI_STEEL_GRAY_DARK,
+    shaft: 0.14,
+    toeCap: fabric(COLORS.UI_STEEL_GRAY_DARK, "leather"),
+    laceRows: 0,
+  },
+  [PlayerArchetype.JOJIK_POKRYEOKBAE]: {
+    outsole: COLORS.UI_BACKGROUND_DARK,
+    midsole: COLORS.UI_DISABLED_BORDER,
+    upper: fabric(COLORS.UI_DISABLED_BG, "leather"),
+    collar: COLORS.ACCENT_RED,
+    shaft: 0.17,
+    toeCap: fabric(COLORS.UI_STEEL_GRAY_DARK, "armor"),
+    laceRows: 2,
+  },
+};
+
+/**
+ * Points just proud of the instep face (front curve from the ankle down to
+ * the toe box), ordered ankle → toe, where lace rows sit.
+ */
+const LACE_ROWS: readonly Offset[] = [
+  [0, 0.076, 0.079],
+  [0, 0.064, 0.095],
+  [0, 0.052, 0.111],
+];
 
 function addTorso(body: FighterMeshGeometry, costume: Costume): void {
   const { build, jacket, hem, pants } = costume;
@@ -88,17 +227,100 @@ function addTorso(body: FighterMeshGeometry, costume: Costume): void {
   ] });
 }
 
+/**
+ * Palm, knuckles, thumb and two-segment fingers of one hand.
+ *
+ * The knuckle ridge and thenar pad stay on the hand bone while the fingers
+ * curl on their proximal and distal bones, so a fist closes like a fist:
+ * knuckles out, fingertips tucked against the palm, thumb wrapped over.
+ */
+function addHand(
+  body: FighterMeshGeometry,
+  shapes: DetailShapes,
+  suffix: string,
+  sign: number,
+  style: HandStyle,
+  build: number,
+): void {
+  const hand = `hand_${suffix}`;
+  const thumb = `thumb_${suffix}`;
+  const thumbTip = `thumb2_${suffix}`;
+  // Palm slab; the pads below give the silhouette the two muscle bulges.
+  // `size` is a radius: the palm spans 2x0.052 along the hand axis.
+  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.01, -0.002), size: [0.052, 0.026 * build, 0.047], ...style.palm });
+  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.012, -0.012, -0.023), size: [0.033, 0.016, 0.021], ...style.palm });
+  // Knuckle ridge rides the hand just proud of the back; it must not travel
+  // with the fingers, so it stays a hand-bone detail at the MCP line.
+  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.047, 0.026 * build - 0.01, 0), size: [0.016, 0.014, 0.055], ...style.back });
+  // Thumb metacarpal and tip ride their own bones for the wrap over a fist.
+  body.detail({ joint: thumb, geometry: shapes.sphere, at: body.at(thumb, sign * 0.011, -0.001, 0), size: [0.015, 0.016, 0.015], ...style.thumb });
+  body.detail({ joint: thumbTip, geometry: shapes.sphere, at: body.at(thumbTip, sign * 0.008, 0, 0), size: [0.017, 0.013, 0.012], ...style.thumb });
+  FIGHTER_FINGERS.forEach((finger, index) => {
+    const { total, proximal } = FINGER_SEGMENTS[index];
+    const knuckle = `${finger}_${suffix}`;
+    const joint = `${finger}2_${suffix}`;
+    body.detail({ joint: knuckle, geometry: shapes.small, at: body.at(knuckle, sign * (proximal * 0.5 + 0.003)), size: [proximal * 0.5 + 0.004, 0.011, 0.01], ...style.back });
+    const distal = total - proximal;
+    body.detail({ joint, geometry: shapes.small, at: body.at(joint, sign * (distal * 0.5 + 0.002)), size: [distal * 0.5 + 0.004, 0.01, 0.009], ...style.tip });
+  });
+}
+
+/**
+ * Layered boot: contact slab, midsole stripe, upper, collar, then the
+ * archetype's reinforcements. The bottom ring stays coplanar at
+ * `FOOT_OFFSET.sole` so ground contact logic and rendered sole agree.
+ */
+function addFoot(
+  body: FighterMeshGeometry,
+  shapes: DetailShapes,
+  footwear: Footwear,
+  suffix: string,
+  build: number,
+): void {
+  const foot = `foot_${suffix}`;
+  const shin = `shin_${suffix}`;
+  const { outsole, midsole, upper, collar, shaft } = footwear;
+  const mid = SOLE_CENTER;
+  const length = FOOT_OFFSET.toe - mid;
+  body.tube({ joints: [foot, shin], axis: "y", color: upper.color, weave: upper.weave, capped: true, profile: 0.66, rings: [
+    // Contact ring: keep center, radii and plane exactly as authored.
+    { center: body.at(foot, 0, FOOT_OFFSET.sole, mid), radius: [0.064 * build, length], blend: 0, color: outsole },
+    { center: body.at(foot, 0, -0.016, mid), radius: [0.067 * build, length + 0.003], blend: 0, color: outsole },
+    { center: body.at(foot, 0, -0.01, mid), radius: [0.065 * build, length], blend: 0, color: midsole, shade: 1.25 },
+    { center: body.at(foot, 0, 0.024, mid), radius: [0.062 * build, length - 0.007], blend: 0 },
+    { center: body.at(foot, 0, 0.042, 0.029), radius: [0.057 * build, 0.091], blend: 0 },
+    { center: body.at(foot, 0, 0.087, -0.012), radius: [0.059 * build, 0.068], blend: 0.52 },
+    { center: body.at(foot, 0, shaft - 0.015, -0.023), radius: [0.069 * build, 0.072 * build], blend: 1, shade: 0.82 },
+    { center: body.at(foot, 0, shaft, -0.023), radius: [0.07 * build, 0.073 * build], blend: 1, color: collar, shade: 1.1 },
+  ] });
+  if (footwear.toeCap) {
+    body.detail({ joint: foot, geometry: shapes.sphere, at: body.at(foot, 0, 0.028, 0.11), size: [0.056 * build, 0.024, 0.05], ...footwear.toeCap });
+  }
+  LACE_ROWS.slice(0, footwear.laceRows).forEach((offset) => {
+    body.detail({
+      joint: foot,
+      geometry: shapes.box,
+      at: body.at(foot, offset[0], offset[1], offset[2]),
+      size: [0.012, 0.006, 0.02],
+      color: COLORS.UI_DISABLED_TEXT,
+      weave: "cloth",
+      // Lay the lace along the instep slope rather than flat.
+      rotation: [-0.65, 0, 0],
+    });
+  });
+}
+
 function addLimbs(
   body: FighterMeshGeometry,
   costume: Costume,
-  shape: THREE.BufferGeometry,
-  skin: number,
-  bareHands: boolean,
+  handStyle: HandStyle,
+  footwear: Footwear,
+  shapes: DetailShapes,
 ): void {
   const { build, jacket, pants, panels, accent } = costume;
   for (const { suffix, sign } of SIDES) {
     const upper = `upper_arm_${suffix}`, elbow = `elbow_${suffix}`;
-    const forearm = `forearm_${suffix}`, wrist = `wrist_${suffix}`, hand = `hand_${suffix}`;
+    const forearm = `forearm_${suffix}`, wrist = `wrist_${suffix}`;
     const hip = `hip_${suffix}`, thigh = `thigh_${suffix}`, knee = `knee_${suffix}`;
     const shin = `shin_${suffix}`, foot = `foot_${suffix}`;
     body.tube({ joints: [upper, elbow], axis: "x", ...jacket, rings: [
@@ -125,14 +347,7 @@ function addLimbs(
       { center: body.at(wrist, -sign * 0.01), radius: [0.046 * build, 0.048 * build], blend: 1, color: accent },
       { center: body.at(wrist, sign * 0.012), radius: [0.035 * build, 0.039 * build], blend: 1, color: COLORS.UI_BACKGROUND_MEDIUM },
     ] });
-    const palm: Fabric = bareHands ? fabric(new THREE.Color(skin).multiply(HAND_TINT).getHex(), "skin") : fabric(COLORS.UI_DISABLED_BORDER, "leather");
-    body.detail({ joint: hand, geometry: shape, at: body.at(hand, sign * 0.012), size: [0.053, 0.027 * build, 0.046], ...palm });
-    body.detail({ joint: hand, geometry: shape, at: body.at(hand, sign * 0.02, -0.014, -0.037), size: [0.036, 0.017, 0.016], ...palm });
-    FIGHTER_FINGERS.forEach((finger, index) => {
-      const joint = `${finger}_${suffix}`;
-      const length = [0.028, 0.032, 0.029, 0.022][index];
-      body.detail({ joint, geometry: shape, at: body.at(joint, sign * length * 0.62), size: [length, 0.013, 0.011], ...palm });
-    });
+    addHand(body, shapes, suffix, sign, handStyle, build);
 
     body.tube({ joints: [hip, thigh], axis: "y", ...pants, rings: [
       { center: body.at(hip, -sign * 0.057, 0.042), radius: [0.072 * build, 0.085 * build], joints: ["pelvis", hip], blend: 0 },
@@ -155,18 +370,7 @@ function addLimbs(
       { center: body.at(foot, 0, 0.153, -0.025), radius: [0.064 * build, 0.067 * build], blend: 1 },
       { center: body.at(foot, 0, 0.08, -0.02), radius: [0.05 * build, 0.052 * build], joints: [shin, foot], blend: 0.6, shade: 0.75 },
     ] });
-    const mid = SOLE_CENTER;
-    const length = FOOT_OFFSET.toe - mid;
-    body.tube({ joints: [foot, shin], axis: "y", color: COLORS.UI_BACKGROUND_MEDIUM, weave: "leather", capped: true, profile: 0.66, rings: [
-      { center: body.at(foot, 0, FOOT_OFFSET.sole, mid), radius: [0.064 * build, length], blend: 0 },
-      { center: body.at(foot, 0, -0.016, mid), radius: [0.067 * build, length + 0.003], blend: 0 },
-      { center: body.at(foot, 0, -0.01, mid), radius: [0.065 * build, length], blend: 0, color: panels.color },
-      { center: body.at(foot, 0, 0.024, mid), radius: [0.062 * build, length - 0.007], blend: 0, color: panels.color, shade: 0.66 },
-      { center: body.at(foot, 0, 0.042, 0.029), radius: [0.057 * build, 0.091], blend: 0 },
-      { center: body.at(foot, 0, 0.087, -0.012), radius: [0.059 * build, 0.068], blend: 0.52 },
-      { center: body.at(foot, 0, 0.145, -0.023), radius: [0.069 * build, 0.072 * build], blend: 1, color: panels.color, shade: 0.62 },
-      { center: body.at(foot, 0, 0.16, -0.023), radius: [0.07 * build, 0.073 * build], blend: 1 },
-    ] });
+    addFoot(body, shapes, footwear, suffix, build);
   }
 }
 
@@ -340,11 +544,19 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
   const bind = bindFighterRig(rig);
   const body = new FighterMeshGeometry(bind.indices, bind.positions, mobile ? 8 : 16);
   const shape = new THREE.SphereGeometry(1, mobile ? 8 : 12, mobile ? 6 : 8);
+  // Small parts (fingers, laces) drop a subdivision: same silhouette, less fill.
+  const small = new THREE.SphereGeometry(1, mobile ? 6 : 10, mobile ? 4 : 7);
   const box = new THREE.BoxGeometry(1, 1, 1);
   const skin = getArchetypeSkinTone(archetype);
   try {
     addTorso(body, COSTUMES[archetype]);
-    addLimbs(body, COSTUMES[archetype], shape, skin, archetype === PlayerArchetype.JEONGBO_YOWON || archetype === PlayerArchetype.JOJIK_POKRYEOKBAE);
+    addLimbs(
+      body,
+      COSTUMES[archetype],
+      getHandStyle(archetype, skin),
+      FOOTWEAR[archetype],
+      { sphere: shape, small, box },
+    );
     addHeadgear(body, shape, archetype);
     addCollar(body, box, archetype);
     addTailoring(body, box, archetype);
@@ -362,6 +574,7 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
     return mesh;
   } finally {
     shape.dispose();
+    small.dispose();
     box.dispose();
   }
 }
@@ -411,10 +624,34 @@ export function updateFighterCostume(
   for (const { suffix, sign } of SIDES) {
     const { currentFingerCurl, currentFingerSpread } = suffix === "L" ? leftHand : rightHand;
     FIGHTER_FINGERS.forEach((finger, index) => {
-      const bone = mesh.skeleton.getBoneByName(`${finger}_${suffix}`);
-      if (!bone) return;
+      const curl = currentFingerCurl[finger];
       const spread = index < 2 ? currentFingerSpread.indexMiddle : currentFingerSpread.ringPinky;
-      bone.rotation.set(0, -sign * (index - 1.5) * 0.23 * spread, -sign * currentFingerCurl[finger] * 1.6);
+      const knuckle = mesh.skeleton.getBoneByName(`${finger}_${suffix}`);
+      if (knuckle) {
+        // Knuckle flexes first; spread only abducts at the MCP joint.
+        knuckle.rotation.set(
+          0,
+          -sign * (index - 1.5) * 0.23 * spread,
+          -sign * curl * FINGER_CURL_SPLIT.proximal,
+        );
+      }
+      const distal = mesh.skeleton.getBoneByName(`${finger}2_${suffix}`);
+      if (distal) {
+        distal.rotation.set(0, 0, -sign * curl * FINGER_CURL_SPLIT.distal);
+      }
     });
+    const thumb = mesh.skeleton.getBoneByName(`thumb_${suffix}`);
+    if (thumb) {
+      // Sweep toward the ulnar side, then press onto the curled fingers.
+      thumb.rotation.set(
+        currentFingerCurl.thumb * THUMB_CURL.palmarTilt,
+        -sign * currentFingerCurl.thumb * THUMB_CURL.wrap,
+        0,
+      );
+    }
+    const thumbTip = mesh.skeleton.getBoneByName(`thumb2_${suffix}`);
+    if (thumbTip) {
+      thumbTip.rotation.set(0, -sign * currentFingerCurl.thumb * THUMB_CURL.tip, 0);
+    }
   }
 }

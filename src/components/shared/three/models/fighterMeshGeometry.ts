@@ -7,6 +7,24 @@ type Pair = readonly [first: number, second: number];
 
 export const FIGHTER_FINGERS = ["index", "middle", "ring", "pinky"] as const;
 
+/**
+ * Finger segment lengths (index..pinky) in meters, measured from the knuckle.
+ * The distal bone sits at `proximal` from the MCP so a fist closes in two
+ * stages like a real finger instead of hinging once like a doll.
+ */
+export const FINGER_SEGMENTS = [
+  { total: 0.064, proximal: 0.035 },
+  { total: 0.07, proximal: 0.038 },
+  { total: 0.065, proximal: 0.036 },
+  { total: 0.052, proximal: 0.03 },
+] as const;
+
+/** Thumb bones: metacarpal base at the palm's radial corner, then the tip. */
+export const THUMB_BIND = {
+  base: { x: 0.006, y: -0.008, z: -0.03 },
+  tip: { x: 0.023, y: -0.004, z: -0.004 },
+} as const;
+
 export interface CostumeRing {
   readonly center: THREE.Vector3;
   readonly radius: Pair;
@@ -48,6 +66,7 @@ export class FighterMeshGeometry {
   private readonly surfaces: THREE.BufferGeometry[] = [];
   private readonly color = new THREE.Color();
   private readonly transform = new THREE.Quaternion();
+  private readonly euler = new THREE.Euler();
   private readonly axisU = new THREE.Vector3();
   private readonly axisV = new THREE.Vector3();
 
@@ -236,13 +255,16 @@ export class FighterMeshGeometry {
     readonly size: readonly [number, number, number];
     readonly color: number;
     readonly weave?: FighterWeave;
+    /** Euler XYZ applied before placement; `roll` is shorthand for its Z. */
+    readonly rotation?: readonly [number, number, number];
     readonly roll?: number;
   }): void {
     const { joint, geometry, at, size, color, weave = "leather", roll = 0 } = options;
+    const [rx, ry, rz] = options.rotation ?? [0, 0, roll];
     const surface = geometry.clone();
     surface.scale(...size);
-    if (roll !== 0) {
-      this.transform.setFromAxisAngle(this.axisV.set(0, 0, 1), roll);
+    if (rx !== 0 || ry !== 0 || rz !== 0) {
+      this.transform.setFromEuler(this.euler.set(rx, ry, rz));
       surface.applyQuaternion(this.transform);
     }
     surface.translate(at.x, at.y, at.z);
@@ -319,16 +341,33 @@ export function bindFighterRig(rig: SkeletalRig): {
   }
   const root = byName.get(rig.root.name);
   if (!root) throw new Error("Fighter rig has no root");
+  const addBone = (name: string, parent: THREE.Bone, position: readonly [number, number, number]) => {
+    const joint = new THREE.Bone();
+    joint.name = name;
+    joint.position.set(position[0], position[1], position[2]);
+    parent.add(joint);
+    indices.set(name, bones.length);
+    bones.push(joint);
+    return joint;
+  };
   for (const [suffix, sign] of [["L", -1], ["R", 1]] as const) {
     const hand = byName.get(`hand_${suffix}`);
     if (!hand) throw new Error(`Fighter rig has no ${suffix} hand`);
+    // Thumb: base at the palm's radial corner, tip bone for the wrap across
+    // the curled fingers (주먹 should show the thumb lying over the fist).
+    const thumb = addBone(`thumb_${suffix}`, hand, [
+      sign * THUMB_BIND.base.x, THUMB_BIND.base.y, THUMB_BIND.base.z,
+    ]);
+    addBone(`thumb2_${suffix}`, thumb, [
+      sign * THUMB_BIND.tip.x, THUMB_BIND.tip.y, THUMB_BIND.tip.z,
+    ]);
     FIGHTER_FINGERS.forEach((finger, index) => {
-      const joint = new THREE.Bone();
-      joint.name = `${finger}_${suffix}`;
-      joint.position.set(sign * 0.049, 0, (index - 1.5) * 0.02);
-      hand.add(joint);
-      indices.set(joint.name, bones.length);
-      bones.push(joint);
+      const joint = addBone(`${finger}_${suffix}`, hand, [
+        sign * 0.049, 0, (index - 1.5) * 0.02,
+      ]);
+      addBone(`${finger}2_${suffix}`, joint, [
+        sign * FINGER_SEGMENTS[index].proximal, 0, 0,
+      ]);
     });
   }
   root.updateMatrixWorld(true);

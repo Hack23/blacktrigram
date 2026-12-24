@@ -21,6 +21,7 @@
  */
 
 import { TrigramStance } from "@/types/common";
+import { HandPoseType } from "@/types/hand-animation";
 import type {
   StanceGuardAnimationConfig,
   StanceGuardPose,
@@ -72,6 +73,9 @@ export const GEON_HIGH_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.08), // Tight elbow ~119° within anatomical guard limit
     wrist: new THREE.Euler(0.22, -0.1, 0), // Rear fist at cheekbone (광대뼈)
   },
+  // Vertical fists (세로주먹) on both hands
+  leftHandPose: HandPoseType.FIST,
+  rightHandPose: HandPoseType.FIST,
   torso: new THREE.Euler(0.12, -0.35, 0.05), // Forward lean 12° + 20° rotation for bladed profile
 
   // Ap Seogi (앞서기) - Forward Walking Stance
@@ -144,6 +148,9 @@ export const TAE_FLUID_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.1), // Chambered elbow ~120° at ribs
     wrist: new THREE.Euler(0.1, -0.25, 0.15), // Open palm ready for 관절기 (joint lock)
   },
+  // Both palms open for 관절기 grips
+  leftHandPose: HandPoseType.OPEN,
+  rightHandPose: HandPoseType.OPEN,
   torso: new THREE.Euler(0.08, -0.55, 0.08), // Slight forward lean + strong bladed profile (~35°)
 
   // Beom Seogi (범서기) - Cat/Tiger Stance
@@ -216,6 +223,9 @@ export const LI_FIRE_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.10), // Tight ~120° flexion within anatomical guard limit
     wrist: new THREE.Euler(0.35, -0.18, -0.05), // Vertical fist near right temple (관자놀이)
   },
+  // Peekaboo fists at the temples
+  leftHandPose: HandPoseType.FIST,
+  rightHandPose: HandPoseType.FIST,
   torso: new THREE.Euler(0.18, 0, 0), // Forward lean 18°, SQUARE facing (정면) - no rotation
 
   // Gyeorugi Junbi (겨루기 준비) - Fighting Ready Stance
@@ -287,6 +297,9 @@ export const JIN_THUNDER_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.10), // Tight ~120° maximum chamber within anatomical limits
     wrist: new THREE.Euler(0.38, -0.08, 0), // Rear fist touching ribs (갈비뼈) - explosive potential
   },
+  // Chambered fists for the thunder strike
+  leftHandPose: HandPoseType.FIST,
+  rightHandPose: HandPoseType.FIST,
   torso: new THREE.Euler(-0.05, -0.38, 0.06), // Slight back lean (coiled) + rotation
 
   // Juchum Seogi (주춤서기) - Horse Riding Stance
@@ -358,6 +371,9 @@ export const SON_WIND_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.15), // Chambered elbow ~125° guarding ribs
     wrist: new THREE.Euler(0.18, -0.22, 0.08), // Open palm ready for circular deflection
   },
+  // Lead 손날 knife hand, rear open palm
+  leftHandPose: HandPoseType.KNIFE_HAND,
+  rightHandPose: HandPoseType.OPEN,
   torso: new THREE.Euler(0.06, -0.52, 0.12), // Slight forward + strong bladed rotation (30°)
 
   // Hakdari Seogi (학다리서기) - Crane Stance
@@ -429,6 +445,9 @@ export const GAM_WATER_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.08), // Tight elbow ~118° guarding right ribs
     wrist: new THREE.Euler(-0.09, -0.32, -0.28), // Open palm ready for counter technique
   },
+  // Both palms open for 막기 redirection
+  leftHandPose: HandPoseType.OPEN,
+  rightHandPose: HandPoseType.OPEN,
   torso: new THREE.Euler(0.09, -0.42, 0.11), // Slight forward lean + bladed rotation (24°)
 
   // Dwitbal Seogi (뒷발서기) - Back Weighted Stance
@@ -501,6 +520,9 @@ export const GAN_MOUNTAIN_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.10), // Tight ~120° flexion within anatomical guard limit
     wrist: new THREE.Euler(0.48, -0.4, -0.32), // Right fist at LEFT shoulder (교차)
   },
+  // Crossed fists shield the face
+  leftHandPose: HandPoseType.FIST,
+  rightHandPose: HandPoseType.FIST,
   torso: new THREE.Euler(0.16, 0, 0), // Forward lean 16° chin down, SQUARE facing (정면)
 
   // Moa Seogi (모아서기) - Closed Feet Stance
@@ -572,6 +594,9 @@ export const GON_EARTH_GUARD_POSE: StanceGuardPose = {
     elbow: new THREE.Euler(0, 0, 2.05), // Tight elbow ~115° protecting ribs
     wrist: new THREE.Euler(-0.08, -0.22, -0.35), // Open palm ready for belt/thigh control
   },
+  // Both palms open for 샅바 grappling
+  leftHandPose: HandPoseType.OPEN,
+  rightHandPose: HandPoseType.OPEN,
   torso: new THREE.Euler(0.32, 0, 0), // Forward lean 32° - grappling pressure (그래플링 압박)
 
   // Ssireum Deep Squat (씨름 쪼그리기) - Ultra-Wide Sumo Position

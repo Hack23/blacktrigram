@@ -16,6 +16,7 @@ export default tseslint.config(
       "cypress/results",
       "node_modules",
       "scripts",
+      ".scratch",
     ],
   },
   {

@@ -10,6 +10,7 @@
  */
 
 import * as THREE from "three";
+import type { HandPoseType } from "./hand-animation";
 
 /**
  * Bone in skeletal rig hierarchy
@@ -615,6 +616,20 @@ export interface StanceGuardPose {
   };
 
   /**
+   * Hand shape held by the lead (left) hand of this guard, so the fingers
+   * match the authored arm pose instead of a blanket default. Absent means
+   * the guard assumes fists (주먹), the neutral martial-arts default.
+   * @korean 왼손모양
+   */
+  readonly leftHandPose?: HandPoseType;
+
+  /**
+   * Hand shape held by the rear (right) hand of this guard.
+   * @korean 오른손모양
+   */
+  readonly rightHandPose?: HandPoseType;
+
+  /**
    * Torso rotation (spine upper bone)
    * @korean 몸통회전
    */
@@ -828,6 +843,9 @@ export function mirrorGuardPose(pose: StanceGuardPose): StanceGuardPose {
       elbow: mirrorEuler(pose.leftArm.elbow),
       wrist: mirrorEuler(pose.leftArm.wrist),
     },
+    // Hand shapes travel with their arm across the mirror
+    leftHandPose: pose.rightHandPose,
+    rightHandPose: pose.leftHandPose,
     // Mirror torso rotation
     torso: mirrorEuler(pose.torso),
     // NEW: Swap and mirror leg positions

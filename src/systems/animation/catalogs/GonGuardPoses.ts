@@ -16,6 +16,7 @@
 
 import * as THREE from "three";
 import type { StanceGuardPose } from "@/types/skeletal";
+import { HandPoseType } from "@/types/hand-animation";
 
 /**
  * Gon Low Grappling Guard Pose - OVERHAULED
@@ -85,6 +86,9 @@ export const GON_LOW_GRAPPLING_GUARD: StanceGuardPose = {
       0       // 0°
     ),
   },
+  // Posted grappling hands (손바닥) for base and control
+  leftHandPose: HandPoseType.OPEN,
+  rightHandPose: HandPoseType.OPEN,
 
   // Torso - Forward lean for grappling engagement
   torso: new THREE.Euler(
@@ -210,6 +214,9 @@ export const GON_DEFENSIVE_SPRAWL_GUARD: StanceGuardPose = {
       0       // 0°
     ),
   },
+  // Posted grappling hands (손바닥) for base and control
+  leftHandPose: HandPoseType.OPEN,
+  rightHandPose: HandPoseType.OPEN,
 
   // Torso - Forward and down (sprawling)
   torso: new THREE.Euler(
