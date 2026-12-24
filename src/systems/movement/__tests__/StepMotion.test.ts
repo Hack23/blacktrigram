@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { AnimationState } from "../../animation/core/types";
+import { TrigramStance } from "@/types/common";
 import {
   fighterToWorld,
   getMoveDirection,
+  getStanceStepRange,
   getStepSpec,
   MOVE_DIRECTION_VECTORS,
   planStep,
+  stepArcOffset,
   stepProgress,
   StepMotionTracker,
   worldToFighter,
@@ -91,6 +94,64 @@ describe("StepMotion", () => {
         expect(x).toBeCloseTo(0.3, 6);
         expect(tracker.active).toBe(false);
       }
+    });
+
+    it("scales the distance by stance: deep guards step shorter", () => {
+      // 곤 Gon's horse stance travels 0.75x, 리 Li's light stance 1.1x.
+      expect(getStanceStepRange(TrigramStance.GON)).toBe(0.75);
+      expect(getStanceStepRange(TrigramStance.LI)).toBe(1.1);
+      expect(getStanceStepRange()).toBe(1);
+      expect(
+        planStep("step_forward", 0, TrigramStance.GON)?.displacement.y,
+      ).toBeCloseTo(-0.225);
+      expect(
+        planStep("step_forward", 0, TrigramStance.LI)?.displacement.y,
+      ).toBeCloseTo(-0.33);
+      expect(planStep("step_forward", 0)?.stance).toBeUndefined();
+    });
+
+    it("arcs circular steps around the opponent instead of translating", () => {
+      const plan = planStep("footwork_circular_left", FACING_RIGHT)!;
+      expect(plan.arcAngle).toBe(0.6);
+      // The arc bows toward the opponent (+X world for a right-facing fighter).
+      expect(plan.arcBulge?.x).toBeCloseTo(1);
+      expect(plan.arcBulge?.z).toBeCloseTo(0);
+      expect(plan.displacement.x).toBeCloseTo(0);
+      expect(plan.displacement.y).toBeCloseTo(-0.3);
+
+      const tracker = new StepMotionTracker();
+      tracker.start(plan);
+      let x = 0;
+      let y = 0;
+      const at = (drop: { x: number; y: number } | undefined) => {
+        if (drop) {
+          x += drop.x;
+          y += drop.y;
+        }
+      };
+      // Eased midpoint: bowed toward the opponent, halfway along the chord.
+      at(tracker.advance(plan.state, 0.5));
+      expect(x).toBeGreaterThan(0.015);
+      expect(y).toBeCloseTo(-0.15);
+      at(tracker.advance(AnimationState.STANCE_GUARD_GEON, 0));
+      expect(x).toBeCloseTo(0);
+      expect(y).toBeCloseTo(-0.3);
+    });
+
+    it("keeps arc endpoints exact so steps land where they always did", () => {
+      const chord = { x: -0.3, z: 0 };
+      const bulge = { x: 0, z: 1 };
+      const start = stepArcOffset(chord, bulge, 0.6, 0);
+      expect(start.x).toBeCloseTo(0);
+      expect(start.z).toBeCloseTo(0);
+      const end = stepArcOffset(chord, bulge, 0.6, 1);
+      expect(end.x).toBeCloseTo(-0.3);
+      expect(end.z).toBeCloseTo(0);
+      // Midpoints bow toward the bulge side.
+      expect(stepArcOffset(chord, bulge, 0.6, 0.5).z).toBeGreaterThan(0.015);
+      expect(stepArcOffset(chord, bulge, 1.2, 0.5).z).toBeGreaterThan(
+        stepArcOffset(chord, bulge, 0.6, 0.5).z,
+      );
     });
 
     it("stops where it is when another action interrupts it", () => {

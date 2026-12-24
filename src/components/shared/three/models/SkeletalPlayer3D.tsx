@@ -21,6 +21,7 @@ import { useSkeletalAnimation } from "../../../../hooks/useSkeletalAnimation";
 import {
   createDefaultFacialDamage,
   createScaledHumanoidRig,
+  getLegGeometryForAttributes,
   MAX_VISUAL_FRAME_DELTA_SECONDS,
   getExpressionFromCombatState,
   getHeadAngleRadians,
@@ -188,6 +189,10 @@ export const SkeletalPlayer3D: React.FC<
   }, [costume]);
   useFighterAppearance(costume, archetype, isMobile, injuries);
 
+  const legGeometry = useMemo(
+    () => getLegGeometryForAttributes(physicalAttributes),
+    [physicalAttributes],
+  );
   const { updateRigAnimation, diagonalRotationY } = useSkeletalAnimation({
     currentAnimation,
     playbackKey,
@@ -196,6 +201,7 @@ export const SkeletalPlayer3D: React.FC<
     stance,
     laterality: effectiveLaterality, // Pass laterality for animation mirroring
     moveDirection,
+    legGeometry,
     onAnimationComplete,
   });
 

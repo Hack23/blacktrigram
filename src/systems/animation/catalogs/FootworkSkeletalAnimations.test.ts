@@ -176,14 +176,13 @@ describe('Footwork Skeletal Animation System', () => {
       expect(FOOTWORK_SHUFFLE_ANIMATION).toBeDefined();
       expect(FOOTWORK_SHUFFLE_ANIMATION.name).toBe('footwork_shuffle');
       expect(FOOTWORK_SHUFFLE_ANIMATION.koreanName).toBe('섞음보');
-      expect(FOOTWORK_SHUFFLE_ANIMATION.duration).toBe(0.1);
+      expect(FOOTWORK_SHUFFLE_ANIMATION.duration).toBe(0.25);
       expect(FOOTWORK_SHUFFLE_ANIMATION.keyframes.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('should be fastest footwork animation', () => {
+    it('should be quicker than circular steps and no slower than pivots', () => {
       const allAnimations = [
         FOOTWORK_CIRCULAR_LEFT_ANIMATION,
-        FOOTWORK_SLIDE_FORWARD_ANIMATION,
         FOOTWORK_PIVOT_LEFT_ANIMATION,
         FOOTWORK_SHUFFLE_ANIMATION,
       ];
@@ -191,7 +190,7 @@ describe('Footwork Skeletal Animation System', () => {
       const shuffleDuration = FOOTWORK_SHUFFLE_ANIMATION.duration;
       allAnimations.forEach(anim => {
         if (anim !== FOOTWORK_SHUFFLE_ANIMATION) {
-          expect(shuffleDuration).toBeLessThan(anim.duration);
+          expect(shuffleDuration).toBeLessThanOrEqual(anim.duration);
         }
       });
     });
@@ -288,16 +287,16 @@ describe('Footwork Skeletal Animation System', () => {
 
   describe('Duration Requirements', () => {
     it('should meet frame timing requirements', () => {
-      // Circular: 300ms, Slide: 200ms, Pivot: 250ms, Shuffle: 100ms
+      // Circular: 300ms, Slide: 200ms, Pivot: 250ms, Shuffle: 250ms
       expect(FOOTWORK_CIRCULAR_LEFT_ANIMATION.duration).toBe(0.3);
       expect(FOOTWORK_SLIDE_FORWARD_ANIMATION.duration).toBe(0.2);
       expect(FOOTWORK_PIVOT_LEFT_ANIMATION.duration).toBe(0.25);
-      expect(FOOTWORK_SHUFFLE_ANIMATION.duration).toBe(0.1);
+      expect(FOOTWORK_SHUFFLE_ANIMATION.duration).toBe(0.25);
     });
 
-    it('should have appropriate duration range (100-300ms)', () => {
+    it('should have appropriate duration range (200-300ms)', () => {
       FOOTWORK_ANIMATIONS.forEach(animation => {
-        expect(animation.duration).toBeGreaterThanOrEqual(0.1);
+        expect(animation.duration).toBeGreaterThanOrEqual(0.2);
         expect(animation.duration).toBeLessThanOrEqual(0.3);
       });
     });
@@ -322,7 +321,7 @@ describe('Footwork Skeletal Animation System', () => {
       // Different patterns have different timing requirements
       FOOTWORK_ANIMATIONS.forEach((animation, name) => {
         if (name === 'footwork_shuffle') {
-          expect(animation.duration).toBe(0.1); // Fastest
+          expect(animation.duration).toBe(0.25); // Quick, readable micro-adjustment
         } else if (name.includes('slide')) {
           expect(animation.duration).toBe(0.2); // Medium
         } else if (name.includes('pivot')) {

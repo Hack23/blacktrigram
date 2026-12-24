@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import type { PlayerAnimation } from "@/types/player-visual";
 import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
 import {
+  getStanceStepRange,
   getStepSpec,
   MOVE_DIRECTION_VECTORS,
   STEP_SPECS,
+  stepArcOffset,
   stepProgress,
   type MoveDirection,
 } from "../../movement/StepMotion";
@@ -15,6 +17,7 @@ import {
   createHumanoidRig,
   createScaledHumanoidRig,
   getBoneWorldPosition,
+  getLegGeometryForAttributes,
 } from "../builders/SkeletonRig";
 import { getAnimation } from "../core/AnimationRegistry";
 import { TRIGRAM_STANCES_ORDER } from "../core/AnimationTransitions";
@@ -169,7 +172,8 @@ describe("resolveGuardedClip", () => {
         const clip = resolve("step_forward", { ...guard, moveDirection });
         const samples = Array.from({ length: 11 }, (_, i) => {
           const t = i / 10;
-          const covered = stepProgress(t) * spec.distance;
+          const covered =
+            stepProgress(t) * spec.distance * getStanceStepRange(guard.stance);
           return poseAt(clip, clip.duration * t, FEET).map((foot) =>
             foot.add(new Vector3(travel.x * covered, 0, travel.z * covered)),
           );
@@ -274,5 +278,89 @@ describe("clip helpers", () => {
     expect(cycle.duration).toBeGreaterThan(stride.duration * 2);
     expect(loopWalk(stride)).toBe(cycle);
     expect(loopWalk(cycle)).toBe(cycle);
+  });
+});
+
+describe("arc steps and per-archetype solving", () => {
+  /**
+   * World foot positions: clip feet plus the body travel the tracker owns.
+   * Probed on the scaled Musa rig the clip rotations were solved for (the
+   * unscaled probe rig compresses foot targets toward the pelvis).
+   */
+  const worldFeetAt = (
+    clip: SkeletalAnimation,
+    t: number,
+    offset: (u: number) => { x: number; z: number },
+  ): Vector3[] => {
+    const rig = createScaledHumanoidRig(
+      getArchetypePhysicalAttributes(PlayerArchetype.MUSA),
+    );
+    new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), clip.duration * t);
+    const body = offset(stepProgress(t));
+    return FEET.map((name) =>
+      getBoneWorldPosition(rig.bones.get(name)!).add(
+        new Vector3(body.x, 0, body.z),
+      ),
+    );
+  };
+
+  it("bows circular steps toward the opponent in the world", () => {
+    const guard: GuardContext = {
+      stance: TrigramStance.GEON,
+      laterality: "right",
+      moveDirection: "left",
+    };
+    const clip = resolve("footwork_circular_left", guard);
+    const spec = getStepSpec("footwork_circular_left")!;
+    const travel = MOVE_DIRECTION_VECTORS.left;
+    const chord = { x: travel.x * spec.distance, z: travel.z * spec.distance };
+    const offset = (u: number) =>
+      stepArcOffset(chord, { x: 0, z: 1 }, spec.arcAngle!, u);
+    const start = worldFeetAt(clip, 0, offset);
+    // The leading (left) foot's world path bows forward (+Z, toward the
+    // opponent) instead of running straight along -X.
+    let maxBow = 0;
+    for (let t = 0.15; t <= 0.55; t += 0.05) {
+      const feet = worldFeetAt(clip, t, offset);
+      maxBow = Math.max(maxBow, feet[0].z - start[0].z);
+      expect(feet[0].x).toBeLessThan(start[0].x + 0.001);
+    }
+    expect(maxBow).toBeGreaterThan(0.015);
+  });
+
+  it("travels further from light stances than from deep ones", () => {
+    const travelOf = (stance: TrigramStance): number => {
+      const guard: GuardContext = { stance, laterality: "right" };
+      const clip = resolve("step_forward", guard);
+      const spec = getStepSpec("step_forward")!;
+      const travel = MOVE_DIRECTION_VECTORS.forward;
+      const distance = spec.distance * getStanceStepRange(stance);
+      const offset = (u: number) => ({
+        x: travel.x * distance * u,
+        z: travel.z * distance * u,
+      });
+      const start = worldFeetAt(clip, 0, offset);
+      const end = worldFeetAt(clip, 1, offset);
+      return Math.max(...end.map((foot, i) => foot.distanceTo(start[i])));
+    };
+    expect(travelOf(TrigramStance.LI)).toBeCloseTo(0.33, 1);
+    expect(travelOf(TrigramStance.GEON)).toBeCloseTo(0.3, 1);
+    expect(travelOf(TrigramStance.GON)).toBeCloseTo(0.225, 1);
+  });
+
+  it("solves step legs for the archetype body when geometry is given", () => {
+    const attributes = getArchetypePhysicalAttributes(PlayerArchetype.AMSALJA);
+    const geometry = getLegGeometryForAttributes(attributes);
+    const guard: GuardContext = {
+      stance: TrigramStance.GEON,
+      laterality: "right",
+      legGeometry: geometry,
+    };
+    const clip = resolve("step_forward", guard);
+    const rig = createScaledHumanoidRig(attributes);
+    new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), 0);
+    const feet = FEET.map((name) => getBoneWorldPosition(rig.bones.get(name)!));
+    // Both feet stand on the ground of the taller body.
+    feet.forEach((foot) => expect(foot.y).toBeLessThan(0.12));
   });
 });

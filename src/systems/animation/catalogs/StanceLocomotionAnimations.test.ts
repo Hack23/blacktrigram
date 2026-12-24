@@ -12,7 +12,7 @@ import { applyLaterality } from "@/systems/animation/core/LateralityTransform";
 import { createInitialHandAnimationState } from "@/systems/animation/builders/HandPoses";
 import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttributes";
 import { createScaledHumanoidRig } from "@/systems/animation";
-import { PlayerArchetype } from "@/types/common";
+import { PlayerArchetype, TrigramStance } from "@/types/common";
 import { HandPoseType } from "@/types/hand-animation";
 import { BoneName } from "@/types/skeletal";
 import { Vector3 } from "three";
@@ -22,7 +22,11 @@ import {
   updateFighterCostume,
 } from "@/components/shared/three/models/fighterCostume";
 import { describe, expect, it } from "vitest";
-import { createHumanoidRig, getBoneWorldPosition } from "../builders/SkeletonRig";
+import {
+  createHumanoidRig,
+  getBoneWorldPosition,
+  getLegGeometryForAttributes,
+} from "../builders/SkeletonRig";
 import { ALL_ANIMATIONS, getAnimation } from "../core/AnimationRegistry";
 import { prepareSkeletalPose, SkeletalPosePlayback } from "../core/SkeletalPosePlayback";
 import {
@@ -45,6 +49,7 @@ import {
   STANCE_WALK_ANIMATIONS,
   TAE_RUN_ANIMATION,
   TAE_WALK_ANIMATION,
+  getDirectionalGait,
   getStanceRunAnimation,
   getStanceWalkAnimation,
 } from "./StanceLocomotionAnimations";
@@ -424,10 +429,20 @@ describe("StanceLocomotionAnimations", () => {
       const open = createInitialHandAnimationState(HandPoseType.OPEN);
       const archetypes = Object.values(PlayerArchetype);
       expect(archetypes.length).toBe(5);
-      for (const walk of allWalks) {
-        const prep = prepareSkeletalPose(walk);
+      for (const registered of allWalks) {
         for (const arch of archetypes) {
-          const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(arch));
+          const attributes = getArchetypePhysicalAttributes(arch);
+          const rig = createScaledHumanoidRig(attributes);
+          // Production resolves the walk solved for this body, not the
+          // default-geometry registered clip (see getDirectionalGait).
+          const stance = registered.name.split("_")[1] as TrigramStance;
+          const walk = getDirectionalGait(
+            "walk",
+            stance,
+            "forward",
+            getLegGeometryForAttributes(attributes),
+          );
+          const prep = prepareSkeletalPose(walk);
           const mesh = createFighterCostume(rig, arch, false);
           const pb = new SkeletalPosePlayback(rig);
           try {

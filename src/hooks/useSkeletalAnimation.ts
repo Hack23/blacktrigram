@@ -16,6 +16,7 @@ import {
   getStepAnimation,
   performanceMonitor,
 } from "../systems/animation";
+import type { LegGeometry } from "../systems/animation/builders/SkeletonRig";
 import { resolveGuardedClip } from "../systems/animation/catalogs/GuardedMotion";
 import { PLAYER_PLAYBACK_CLIPS } from "../systems/animation/catalogs/PlayerPlaybackClips";
 import {
@@ -36,6 +37,8 @@ export interface UseSkeletalAnimationOptions {
   readonly laterality?: "left" | "right";
   /** Travel relative to the fighter, for walking, running and steps. */
   readonly moveDirection?: MoveDirection;
+  /** Body proportions to solve guard feet/steps/gaits for (per archetype). */
+  readonly legGeometry?: LegGeometry;
   /** Change to replay the same action and clip. */
   readonly playbackKey?: string | number;
   /** Visual completion only; do not use to schedule combat events. */
@@ -156,6 +159,7 @@ export function useSkeletalAnimation(
     stance,
     laterality = "right",
     moveDirection,
+    legGeometry,
     playbackKey,
     onAnimationComplete,
   }: UseSkeletalAnimationOptions,
@@ -171,10 +175,15 @@ export function useSkeletalAnimation(
     return resolveGuardedClip(
       state,
       neutral,
-      { stance: stance ?? fallbackStance(state), laterality, moveDirection },
+      {
+        stance: stance ?? fallbackStance(state),
+        laterality,
+        moveDirection,
+        legGeometry,
+      },
       holding,
     );
-  }, [state, name, stance, laterality, moveDirection, isBlocking]);
+  }, [state, name, stance, laterality, moveDirection, legGeometry, isBlocking]);
   // A stance change plays the new guard itself, so it settles without a cut.
   const inGuard = state !== "defend" && (passive || (state === "stance_change" && !!stance));
   const speed = inGuard ? 0.5 : state === "stance_change" ? 1.2 : 1;

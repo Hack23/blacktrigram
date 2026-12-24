@@ -357,19 +357,23 @@ export class MartialArtsAnimationBuilder {
   stance(): this {
     const guard = MARTIAL_POSES.GUARD;
     this.addKeyframe(0, "linear", (kf) => {
-      // Legs in neutral stance
-      kf.rotate(BoneName.HIP_R, 0, 0, 0);
-      kf.rotate(BoneName.HIP_L, 0, 0, 0);
-      kf.rotate(BoneName.KNEE_R, -0.2, 0, 0);
-      kf.rotate(BoneName.KNEE_L, -0.2, 0, 0);
-      kf.rotate(BoneName.FOOT_R, 0, 0, 0);
-      kf.rotate(BoneName.FOOT_L, 0, 0, 0);
+      // Guard-true base (기본자세): the soft ready crouch every IK-solved
+      // guard starts from — pelvis dropped 3cm with bent knees and a bladed
+      // pelvis — instead of standing bolt-upright on straight legs. Runtime
+      // guard fitting replaces this frame with the stance's own guard, but
+      // catalogs played raw (previews, probes) now start in a real guard.
+      kf.rotate(BoneName.HIP_R, -0.2, 0, 0.06);
+      kf.rotate(BoneName.HIP_L, -0.2, 0, -0.06);
+      kf.rotate(BoneName.KNEE_R, -0.35, 0, 0);
+      kf.rotate(BoneName.KNEE_L, -0.35, 0, 0);
+      kf.rotate(BoneName.FOOT_R, 0, -0.12, 0);
+      kf.rotate(BoneName.FOOT_L, 0, 0.1, 0);
 
-      // Spine neutral
-      kf.rotate(BoneName.PELVIS, 0, 0, 0);
-      kf.rotate(BoneName.SPINE_LOWER, 0, 0, 0);
-      kf.rotate(BoneName.SPINE_UPPER, 0, 0, 0);
-      kf.rotate(BoneName.HEAD, 0, 0, 0);
+      // Torso: DEFAULT_GUARD_POSE pelvis/spine/head rotations
+      kf.rotate(BoneName.PELVIS, 0.08, 0.22, 0);
+      kf.rotate(BoneName.SPINE_LOWER, 0.04, 0.04, 0);
+      kf.rotate(BoneName.SPINE_UPPER, 0.06, 0.08, 0);
+      kf.rotate(BoneName.HEAD, -0.06, -0.08, 0);
 
       // Arms in guard position
       kf.rotate(BoneName.SHOULDER_L, ...guard.leftShoulder);
@@ -377,8 +381,8 @@ export class MartialArtsAnimationBuilder {
       kf.rotate(BoneName.SHOULDER_R, ...guard.rightShoulder);
       kf.rotate(BoneName.ELBOW_R, ...guard.rightElbow);
 
-      // Neutral positions
-      kf.position(BoneName.PELVIS, 0, 0, 0);
+      // Guard pelvis drop (DEFAULT_GUARD_POSE pelvisOffset); feet rest
+      kf.position(BoneName.PELVIS, 0, -0.03, 0);
       kf.position(BoneName.FOOT_R, 0, 0, 0);
       kf.position(BoneName.FOOT_L, 0, 0, 0);
 

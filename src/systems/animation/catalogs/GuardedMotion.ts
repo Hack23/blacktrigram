@@ -25,7 +25,9 @@ import {
 } from "@/types/skeletal";
 import {
   getStepSpec,
+  getStanceStepRange,
   MOVE_DIRECTION_VECTORS,
+  stepArcOffset,
   stepProgress,
   type MoveDirection,
   type StepSpec,
@@ -34,6 +36,7 @@ import {
   createHumanoidRig,
   getBoneWorldPosition,
   solveLegRotations,
+  type LegGeometry,
   type LegTargets,
 } from "../builders/SkeletonRig";
 import { applyLaterality } from "../core/LateralityTransform";
@@ -54,6 +57,11 @@ export interface GuardContext {
   readonly laterality: Laterality;
   /** Travel relative to the fighter; defaults to the clip's own direction. */
   readonly moveDirection?: MoveDirection;
+  /**
+   * Leg geometry of the body playing the clip. When given, leg IK is solved
+   * for that archetype's proportions instead of the default Musa rig.
+   */
+  readonly legGeometry?: LegGeometry;
 }
 
 const LOWER_BODY: ReadonlySet<string> = new Set([
@@ -128,7 +136,7 @@ const getGuardFrame = (
 function fit(
   clip: SkeletalAnimation,
   kind: string,
-  { stance, laterality }: GuardContext,
+  { stance, laterality, legGeometry }: GuardContext,
   build: () => SkeletalAnimation,
 ): SkeletalAnimation {
   let variants = fitted.get(clip);
@@ -136,7 +144,7 @@ function fit(
     variants = new Map();
     fitted.set(clip, variants);
   }
-  const key = `${kind}|${stance}|${laterality}`;
+  const key = `${kind}|${stance}|${laterality}|${legGeometry?.id ?? "default"}`;
   const cached = variants.get(key);
   if (cached) return cached;
   const result = build();
@@ -206,10 +214,13 @@ function probeFootPositions(clip: SkeletalAnimation): Vector3[][] {
  * written pelvis position is rewritten to the anchored offset so the IK legs
  * are solved for the pelvis that is actually rendered.
  */
-function plantInStance(clip: SkeletalAnimation, stance: TrigramStance): SkeletalAnimation {
-  return fit(clip, "plant", { stance, laterality: "right" }, () => {
+function plantInStance(
+  clip: SkeletalAnimation,
+  { stance, legGeometry }: GuardContext,
+): SkeletalAnimation {
+  return fit(clip, "plant", { stance, laterality: "right", legGeometry }, () => {
     const guard = getGuardFootPlacement(STANCE_GUARD_CONFIGS[stance].guardPose);
-    if (!keepsFeetPlanted(clip)) return pinSupportFoot(clip, guard);
+    if (!keepsFeetPlanted(clip)) return pinSupportFoot(clip, guard, legGeometry);
     const first = clip.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
     const base: Vec3 = first ? [first.x, first.y, first.z] : guard.pelvisOffset;
     return {
@@ -222,11 +233,14 @@ function plantInStance(clip: SkeletalAnimation, stance: TrigramStance): Skeletal
           guard.pelvisOffset[2] + (offset ? offset.z - base[2] : 0),
         ];
         const turn = key.boneRotations.get(BoneName.PELVIS);
-        const legs = solveLegRotations({
-          ...guard,
-          pelvisOffset: anchored,
-          pelvisRot: turn ? [turn.x, turn.y, turn.z] : guard.pelvisRot,
-        });
+        const legs = solveLegRotations(
+          {
+            ...guard,
+            pelvisOffset: anchored,
+            pelvisRot: turn ? [turn.x, turn.y, turn.z] : guard.pelvisRot,
+          },
+          legGeometry,
+        );
         return {
           ...key,
           boneRotations: new Map([...key.boneRotations, ...legs]),
@@ -258,6 +272,7 @@ const SWING_MIN_RISE = 0.25;
 function pinSupportFoot(
   clip: SkeletalAnimation,
   guard: ReturnType<typeof getGuardFootPlacement>,
+  geometry?: LegGeometry,
 ): SkeletalAnimation {
   if (clip.keyframes.length < 2) return clip;
   const frames = probeFootPositions(clip);
@@ -296,16 +311,19 @@ function pinSupportFoot(
       const offset = key.bonePositions.get(BoneName.PELVIS);
       const turn = key.boneRotations.get(BoneName.PELVIS);
       const swing = frames[index][1 - support];
-      const legs = solveLegRotations({
-        pelvisOffset: offset
-          ? [offset.x, offset.y, offset.z]
-          : guard.pelvisOffset,
-        pelvisRot: turn ? [turn.x, turn.y, turn.z] : guard.pelvisRot,
-        leftFoot: support === 0 ? supportFoot : [swing.x, swing.y, swing.z],
-        rightFoot: support === 1 ? supportFoot : [swing.x, swing.y, swing.z],
-        leftFootYaw: support === 0 ? supportYaw : swingYaw,
-        rightFootYaw: support === 1 ? supportYaw : swingYaw,
-      });
+      const legs = solveLegRotations(
+        {
+          pelvisOffset: offset
+            ? [offset.x, offset.y, offset.z]
+            : guard.pelvisOffset,
+          pelvisRot: turn ? [turn.x, turn.y, turn.z] : guard.pelvisRot,
+          leftFoot: support === 0 ? supportFoot : [swing.x, swing.y, swing.z],
+          rightFoot: support === 1 ? supportFoot : [swing.x, swing.y, swing.z],
+          leftFootYaw: support === 0 ? supportYaw : swingYaw,
+          rightFootYaw: support === 1 ? supportYaw : swingYaw,
+        },
+        geometry,
+      );
       return {
         ...key,
         boneRotations: new Map([
@@ -364,7 +382,7 @@ function reactFromGuard(clip: SkeletalAnimation, guard: GuardContext): SkeletalA
  */
 function getGait(kind: "walk" | "run", guard: GuardContext): SkeletalAnimation {
   const { stance, laterality, moveDirection = "forward" } = guard;
-  const gait = getDirectionalGait(kind, stance, moveDirection);
+  const gait = getDirectionalGait(kind, stance, moveDirection, guard.legGeometry);
   return fit(gait, "gait", guard, () => {
     const leftLead = gait.loop === true || laterality === "left";
     const cycle = loopWalk(leftLead ? gait : mirrorClip(gait));
@@ -390,13 +408,17 @@ const windowed = (time: number, from: number, to: number): number =>
   Math.min(1, Math.max(0, (time - from) / (to - from)));
 
 /** One frame with planted or travelling feet; the upper body stays unkeyed. */
-function legFrame(time: number, targets: LegTargets): AnimationKeyframe {
+function legFrame(
+  time: number,
+  targets: LegTargets,
+  geometry?: LegGeometry,
+): AnimationKeyframe {
   return {
     time,
     easing: "linear",
     boneRotations: new Map([
       [BoneName.PELVIS, new Euler(...targets.pelvisRot)],
-      ...solveLegRotations(targets),
+      ...solveLegRotations(targets, geometry),
     ]),
     bonePositions: new Map([
       [BoneName.PELVIS, new Vector3(...targets.pelvisOffset)],
@@ -417,21 +439,37 @@ function buildStep(
   spec: StepSpec,
   direction: MoveDirection,
   duration: number,
+  geometry?: LegGeometry,
 ): SkeletalAnimation {
   const guard = getGuardFootPlacement(STANCE_GUARD_CONFIGS[stance].guardPose);
   const travel = MOVE_DIRECTION_VECTORS[direction];
   const reach = ([x, , z]: Vec3): number => x * travel.x + z * travel.z;
   const rightLeads = reach(guard.rightFoot) >= reach(guard.leftFoot);
 
+  // Same stance-scaled distance the world plan uses, so clip and tracker
+  // travel together. Circling steps (원형보·축발회전) bow toward the opponent
+  // (+Z in clip space) instead of translating in a straight line.
+  const chord = {
+    x: travel.x * spec.distance * getStanceStepRange(stance),
+    z: travel.z * spec.distance * getStanceStepRange(stance),
+  };
+  let bulge = { x: -travel.z, z: travel.x };
+  if (bulge.z < 0) bulge = { x: -bulge.x, z: -bulge.z };
+  const offsetAt = (u: number) =>
+    spec.arcAngle
+      ? stepArcOffset(chord, bulge, spec.arcAngle, u)
+      : { x: chord.x * u, z: chord.z * u };
+
   const placeFoot = (home: Vec3, leads: boolean, t: number): Vec3 => {
     const swing = leads
       ? windowed(t, 0, LEAD_FOOT_END)
       : windowed(t, TRAIL_FOOT_START, 1);
-    const ahead = (stepProgress(swing) - stepProgress(t)) * spec.distance;
+    const ahead = offsetAt(stepProgress(swing));
+    const now = offsetAt(stepProgress(t));
     return [
-      home[0] + travel.x * ahead,
+      home[0] + ahead.x - now.x,
       home[1] + spec.lift * Math.sin(Math.PI * swing),
-      home[2] + travel.z * ahead,
+      home[2] + ahead.z - now.z,
     ];
   };
 
@@ -444,12 +482,19 @@ function buildStep(
     type: "movement",
     keyframes: Array.from({ length: STEP_SAMPLES + 1 }, (_, index) => {
       const t = index / STEP_SAMPLES;
-      return legFrame(duration * t, {
-        ...guard,
-        pelvisOffset: [px, py - 0.02 * Math.sin(Math.PI * t), pz],
-        leftFoot: placeFoot(guard.leftFoot, !rightLeads, t),
-        rightFoot: placeFoot(guard.rightFoot, rightLeads, t),
-      });
+      // The pelvis stays at the guard in clip space; the tracker carries the
+      // body along the same arc in the world, and the feet are placed
+      // relative to that moving body so planted feet stay planted.
+      return legFrame(
+        duration * t,
+        {
+          ...guard,
+          pelvisOffset: [px, py - 0.02 * Math.sin(Math.PI * t), pz],
+          leftFoot: placeFoot(guard.leftFoot, !rightLeads, t),
+          rightFoot: placeFoot(guard.rightFoot, rightLeads, t),
+        },
+        geometry,
+      );
     }),
   };
 }
@@ -463,10 +508,17 @@ function getStep(
   const travel = guard.moveDirection ?? spec.direction;
   // Steps are built right-lead; mirror the travel so it survives the mirroring.
   const direction = laterality === "left" ? flipSide(travel) : travel;
-  const key = `${state}|${stance}|${direction}`;
+  const key = `${state}|${stance}|${direction}|${guard.legGeometry?.id ?? "default"}`;
   let step = built.get(key);
   if (!step) {
-    step = buildStep(state, stance, spec, direction, getStateDuration(state));
+    step = buildStep(
+      state,
+      stance,
+      spec,
+      direction,
+      getStateDuration(state),
+      guard.legGeometry,
+    );
     built.set(key, step);
   }
   return wearGuard(orient(step, laterality), guard);
@@ -484,8 +536,8 @@ function getStateDuration(state: PlayerAnimation): number {
 }
 
 /** Hop from the opposite lead into the current one. @korean 발바꿈 */
-function getSideSwitch({ stance, laterality }: GuardContext): SkeletalAnimation {
-  const key = `side_switch|${stance}`;
+function getSideSwitch({ stance, laterality, legGeometry }: GuardContext): SkeletalAnimation {
+  const key = `side_switch|${stance}|${legGeometry?.id ?? "default"}`;
   let clip = built.get(key);
   if (!clip) {
     const duration = getStateDuration("stance_side_switch");
@@ -500,13 +552,17 @@ function getSideSwitch({ stance, laterality }: GuardContext): SkeletalAnimation 
       type: "movement",
       keyframes: [
         { ...getGuardFrame({ stance, laterality: "left" }), time: 0 },
-        legFrame(duration * 0.5, {
-          ...guard,
-          pelvisOffset: [px, py + SIDE_SWITCH_HOP / 2, pz],
-          pelvisRot: [0, 0, 0],
-          leftFoot: passing(guard.leftFoot),
-          rightFoot: passing(guard.rightFoot),
-        }),
+        legFrame(
+          duration * 0.5,
+          {
+            ...guard,
+            pelvisOffset: [px, py + SIDE_SWITCH_HOP / 2, pz],
+            pelvisRot: [0, 0, 0],
+            leftFoot: passing(guard.leftFoot),
+            rightFoot: passing(guard.rightFoot),
+          },
+          legGeometry,
+        ),
         {
           ...getGuardFrame({ stance, laterality: "right" }),
           time: duration,
@@ -555,6 +611,6 @@ export function resolveGuardedClip(
     return settleIntoGuard(orient(clip, laterality), guard, false);
   }
 
-  const oriented = orient(plantInStance(clip, stance), laterality);
+  const oriented = orient(plantInStance(clip, guard), laterality);
   return holding ? holdBlock(oriented, guard) : settleIntoGuard(oriented, guard);
 }

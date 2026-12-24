@@ -1443,9 +1443,83 @@ const L1_LEG = 0.618;
 /** Knee-to-foot local vector in KNEE frame (SHIN 0.045 + FOOT 0.432 along -Y, +0.025 Z). */
 const L2_LEG_VEC = v3(0, -0.477, 0.025);
 const L2_LEG = lenV3(L2_LEG_VEC);
-const BIND_SHIN_DIR = normV3(L2_LEG_VEC);
 /** Ground height of FOOT_* target for a level sole at Y = 0 on fighter costumes. */
 export const GROUND_FOOT_Y = 0.046;
+
+/**
+ * Leg segment geometry the IK solver plans against.
+ *
+ * The constants above were measured from the Musa (무사) scaled rig, so feet
+ * solved with them land exactly only on that body: on a taller archetype the
+ * same rotations overshoot/undershoot by the segment-length ratio and the
+ * playback sole clamp has to absorb the error. `getLegGeometryForAttributes`
+ * derives the same measurements from any archetype's physical attributes
+ * using the rig builder's own formulas, so guard feet, steps and gaits can
+ * be solved for the body that actually wears them.
+ *
+ * @korean 다리골격치수
+ */
+export interface LegGeometry {
+  /** Cache key distinguishing this geometry from the default. */
+  readonly id: string;
+  /** Rest height of the pelvis root (dims.pelvisHeight). */
+  readonly pelvisRestY: number;
+  /** Lateral offset of each hip joint from the pelvis origin. */
+  readonly hipHalfWidth: number;
+  /** Hip joint drop below the pelvis origin. */
+  readonly hipDrop: number;
+  /** Hip origin to knee origin distance along the thigh chain. */
+  readonly l1: number;
+  /** Knee origin to foot origin vector in the knee (bind) frame. */
+  readonly l2Vec: Vec3Tuple;
+  /** Length of `l2Vec`. */
+  readonly l2: number;
+  /** Unit shin direction in the knee bind frame. */
+  readonly bindShinDir: Vec3Tuple;
+}
+
+const bindShinTuple = (v: V3): Vec3Tuple => {
+  const n = normV3(v);
+  return [n.x, n.y, n.z];
+};
+
+/** Musa-scaled geometry the authored catalog was solved with. */
+export const DEFAULT_LEG_GEOMETRY: LegGeometry = {
+  id: "default",
+  pelvisRestY: 1.01,
+  hipHalfWidth: 0.161,
+  hipDrop: 0.045,
+  l1: L1_LEG,
+  l2Vec: [0, -0.477, 0.025],
+  l2: L2_LEG,
+  bindShinDir: bindShinTuple(L2_LEG_VEC),
+};
+
+/**
+ * Leg geometry for one archetype, derived with the scaled-rig builder's own
+ * formulas (`calculateSkeletonDimensions`, hip offset = 35% of shoulder
+ * width) so the solver plans for the rig that will play the clip. For Musa
+ * attributes this reproduces `DEFAULT_LEG_GEOMETRY` exactly.
+ *
+ * @korean 체형별다리치수
+ */
+export function getLegGeometryForAttributes(
+  attributes: PhysicalAttributes,
+): LegGeometry {
+  const dims = calculateSkeletonDimensions(attributes);
+  const l2Vec: Vec3Tuple = [0, -(dims.knee + dims.shin), dims.foot * 0.5];
+  const l2V = tupleToV3(l2Vec);
+  return {
+    id: `leg-${attributes.legLength}-${attributes.shoulderWidth}-${attributes.totalHeight}`,
+    pelvisRestY: dims.pelvisHeight,
+    hipHalfWidth: cmToMeters(attributes.shoulderWidth) * 0.35,
+    hipDrop: dims.hip * 0.5,
+    l1: dims.hip + dims.thigh,
+    l2Vec,
+    l2: lenV3(l2V),
+    bindShinDir: bindShinTuple(l2V),
+  };
+}
 
 export interface CanonicalPose {
   /**
@@ -1578,6 +1652,7 @@ function solveLeg(options: {
   pelvisPos: V3;
   qPelvis: Q;
   footYaw: number;
+  geometry: LegGeometry;
 }): { hip: THREE.Euler; knee: THREE.Euler; foot: THREE.Euler } {
   const s = options.sideSign;
   const pHipWorld = addV3(options.pelvisPos, applyQuat(options.hipRest, options.qPelvis));
@@ -1588,8 +1663,8 @@ function solveLeg(options: {
   const polePelvis = normV3(v3(s * 0.12, 0.15, 1));
   const { u, d, a, h } = solveTwoBoneBend(
     toFoot,
-    L1_LEG,
-    L2_LEG,
+    options.geometry.l1,
+    options.geometry.l2,
     0.35,
   );
   const perpRaw = addV3(polePelvis, scaleV3(u, -dotV3(polePelvis, u)));
@@ -1601,7 +1676,10 @@ function solveLeg(options: {
   const shinDirPelvisRaw = subV3(scaleV3(u, d), kneeFromHip);
   const shinDirPelvis = normV3(lenSqV3(shinDirPelvisRaw) < 1e-10 ? v3(0, -1, 0) : shinDirPelvisRaw);
   const shinDirInHip = applyQuat(shinDirPelvis, invQ(qHip));
-  const qKnee = quatFromUnitVectors(BIND_SHIN_DIR, shinDirInHip);
+  const qKnee = quatFromUnitVectors(
+    tupleToV3(options.geometry.bindShinDir),
+    shinDirInHip,
+  );
 
   const qHipKnee = mulQ(qHip, qKnee);
   const qDesiredFoot = eulerToQuat([0, options.footYaw, 0]);
@@ -1632,24 +1710,32 @@ export interface LegTargets {
  *
  * @korean 다리역운동학
  */
-export function solveLegRotations(targets: LegTargets): [BoneName, THREE.Euler][] {
+export function solveLegRotations(
+  targets: LegTargets,
+  geometry: LegGeometry = DEFAULT_LEG_GEOMETRY,
+): [BoneName, THREE.Euler][] {
   const qPelvis = eulerToQuat(targets.pelvisRot);
-  const pelvisPos = addV3(REST.pelvis, tupleToV3(targets.pelvisOffset));
+  const pelvisPos = addV3(
+    v3(0, geometry.pelvisRestY, 0),
+    tupleToV3(targets.pelvisOffset),
+  );
   const left = solveLeg({
     sideSign: -1,
-    hipRest: v3(-0.161, -0.045, 0),
+    hipRest: v3(-geometry.hipHalfWidth, -geometry.hipDrop, 0),
     footTarget: tupleToV3(targets.leftFoot),
     pelvisPos,
     qPelvis,
     footYaw: targets.leftFootYaw ?? 0.1,
+    geometry,
   });
   const right = solveLeg({
     sideSign: 1,
-    hipRest: v3(0.161, -0.045, 0),
+    hipRest: v3(geometry.hipHalfWidth, -geometry.hipDrop, 0),
     footTarget: tupleToV3(targets.rightFoot),
     pelvisPos,
     qPelvis,
     footYaw: targets.rightFootYaw ?? -0.12,
+    geometry,
   });
   return [
     [BoneName.HIP_L, left.hip],
@@ -1688,6 +1774,7 @@ export function canonicalPoseToKeyframe(
   time: number,
   partial: CanonicalPose,
   easing: KeyframeEasing = "ease-out",
+  legGeometry: LegGeometry = DEFAULT_LEG_GEOMETRY,
 ): AnimationKeyframe {
   const pelvisOffset = partial.pelvisOffset ?? [0, -0.03, 0];
   const pelvisRotTuple = partial.pelvisRot ?? [0.08, 0.22, 0];
@@ -1720,7 +1807,10 @@ export function canonicalPoseToKeyframe(
   const qSL = eulerToQuat(slTuple);
   const qSM = eulerToQuat(smTuple);
   const qSU = eulerToQuat(suTuple);
-  const pelvisPos = addV3(REST.pelvis, tupleToV3(pelvisOffset));
+  const pelvisPos = addV3(
+    v3(0, legGeometry.pelvisRestY, 0),
+    tupleToV3(pelvisOffset),
+  );
 
   const leftArm = solveArm({
     sideSign: -1,
@@ -1749,14 +1839,17 @@ export function canonicalPoseToKeyframe(
     poleDirection: toSpun(partial.rightElbowPole ?? [0.45, -1, -0.15]),
   });
 
-  const legs = solveLegRotations({
-    pelvisOffset,
-    pelvisRot: pelvisRotWorld,
-    leftFoot: toSpunTuple(partial.leftFoot),
-    rightFoot: toSpunTuple(partial.rightFoot),
-    leftFootYaw: partial.leftFootYaw,
-    rightFootYaw: partial.rightFootYaw,
-  });
+  const legs = solveLegRotations(
+    {
+      pelvisOffset,
+      pelvisRot: pelvisRotWorld,
+      leftFoot: toSpunTuple(partial.leftFoot),
+      rightFoot: toSpunTuple(partial.rightFoot),
+      leftFootYaw: partial.leftFootYaw,
+      rightFootYaw: partial.rightFootYaw,
+    },
+    legGeometry,
+  );
 
   const boneRotations = new Map<string, THREE.Euler>([
     [BoneName.PELVIS, toEuler(pelvisRotWorld)],

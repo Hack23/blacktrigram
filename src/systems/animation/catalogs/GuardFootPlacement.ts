@@ -50,6 +50,44 @@ const RAISED_FOOT_Z = 0.24;
 
 type Vec3 = LegTargets["leftFoot"];
 
+/**
+ * Locomotion envelope for gaits: a fighter cannot walk or run while holding
+ * the deepest/widest guard geometry verbatim — 곤 Gon's 1.35 m horse stance
+ * would split-step at every stride and its pelvis drop (-0.51 m) overreaches
+ * the leg solver mid-swing. Gaits therefore clamp the guard placement to a
+ * traveling envelope: deep guards rise to a walking crouch, extreme widths
+ * narrow, and the narrowest guard (간 Gan) widens to a stable traveling base.
+ * Steps and idles still use the verbatim guard placement.
+ */
+const GAIT_MAX_HALF_WIDTH = 0.36;
+const GAIT_MIN_HALF_WIDTH = 0.13;
+const GAIT_MAX_HALF_DEPTH = 0.3;
+const GAIT_MIN_PELVIS_Y = -0.28;
+
+/** Guard placement clamped to the locomotion envelope (see above). */
+export function getGaitFootPlacement(
+  pose: StanceGuardPose,
+  sink = 0,
+): LegTargets {
+  const full = getGuardFootPlacement(pose, sink);
+  const clampFoot = (foot: Vec3): Vec3 => [
+    Math.sign(foot[0]) *
+      clamp(Math.abs(foot[0]), GAIT_MIN_HALF_WIDTH, GAIT_MAX_HALF_WIDTH),
+    foot[1],
+    clamp(foot[2], -GAIT_MAX_HALF_DEPTH, GAIT_MAX_HALF_DEPTH),
+  ];
+  return {
+    ...full,
+    pelvisOffset: [
+      full.pelvisOffset[0],
+      Math.max(full.pelvisOffset[1], GAIT_MIN_PELVIS_Y),
+      clamp(full.pelvisOffset[2], -GAIT_MAX_HALF_DEPTH, GAIT_MAX_HALF_DEPTH),
+    ],
+    leftFoot: clampFoot(full.leftFoot),
+    rightFoot: clampFoot(full.rightFoot),
+  };
+}
+
 /** Share of weight on the front foot when a pose gives only the coarse enum. */
 const WEIGHT_FRONT_SHARE: Readonly<Record<StanceGuardPose["weight"], number>> = {
   forward: 0.65,

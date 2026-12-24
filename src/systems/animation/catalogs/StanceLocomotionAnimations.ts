@@ -31,8 +31,11 @@ import {
   GROUND_FOOT_Y,
   canonicalPoseToKeyframe,
   type CanonicalPose,
+  type LegGeometry,
 } from "../builders/SkeletonRig";
 import { buildGaitClip, type Gait } from "./GaitClips";
+import { getGaitFootPlacement } from "./GuardFootPlacement";
+import { STANCE_GUARD_CONFIGS } from "./StanceGuardPoses";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // SINGLE STEP WALK DESIGN (단일 보행 설계)
@@ -83,20 +86,51 @@ import { buildGaitClip, type Gait } from "./GaitClips";
  * duration + 0.05s, so the last keyframe MUST mirror the first keyframe (no
  * left-forward -> left-forward double stride, which made loopWalk snap feet).
  */
+interface StanceWalkParams {
+  duration: number;
+  pitchX: number;
+  rollBase: number;
+  stepLength: number;
+  liftHeight: number;
+  ease: "linear" | "ease-in" | "ease-out" | "ease-in-out";
+}
+
+/**
+ * Per-stance stride character. Foot width, pelvis depth and weight depth are
+ * NOT here: they come from the stance's guard placement
+ * (`getGuardFootPlacement`), so a walk starts and ends in the guard it
+ * belongs to instead of a generic wide base.
+ *
+ * @korean 자세별보행특성
+ */
+const STANCE_WALK_PARAMS: Readonly<Record<TrigramStance, StanceWalkParams>> = {
+  [TrigramStance.GEON]: { duration: 0.5, pitchX: 0.14, rollBase: 0.0, stepLength: 0.2, liftHeight: 0.11, ease: "ease-out" },
+  [TrigramStance.TAE]: { duration: 0.54, pitchX: 0.08, rollBase: 0.03, stepLength: 0.19, liftHeight: 0.1, ease: "ease-in-out" },
+  [TrigramStance.LI]: { duration: 0.44, pitchX: 0.12, rollBase: 0.0, stepLength: 0.17, liftHeight: 0.12, ease: "ease-out" },
+  [TrigramStance.JIN]: { duration: 0.47, pitchX: 0.15, rollBase: 0.02, stepLength: 0.22, liftHeight: 0.13, ease: "ease-out" },
+  [TrigramStance.SON]: { duration: 0.56, pitchX: 0.09, rollBase: 0.04, stepLength: 0.19, liftHeight: 0.1, ease: "ease-in-out" },
+  [TrigramStance.GAM]: { duration: 0.58, pitchX: 0.08, rollBase: 0.14, stepLength: 0.17, liftHeight: 0.1, ease: "ease-in-out" },
+  [TrigramStance.GAN]: { duration: 0.62, pitchX: 0.06, rollBase: 0.0, stepLength: 0.17, liftHeight: 0.09, ease: "ease-in-out" },
+  [TrigramStance.GON]: { duration: 0.68, pitchX: 0.07, rollBase: 0.0, stepLength: 0.15, liftHeight: 0.08, ease: "ease-in-out" },
+};
+
 function buildStanceWalkClip(
   name: string,
   koreanName: string,
-  duration: number,
-  opts: {
-    basePelvisY: number;
-    pitchX: number;
-    rollBase: number;
-    width: number;
-    stepLength: number;
-    liftHeight: number;
-    ease: "linear" | "ease-in" | "ease-out" | "ease-in-out";
-  },
+  stance: TrigramStance,
+  legGeometry?: LegGeometry,
 ): SkeletalAnimation {
+  const opts = STANCE_WALK_PARAMS[stance];
+  const duration = opts.duration;
+  const placement = getGaitFootPlacement(
+    STANCE_GUARD_CONFIGS[stance].guardPose,
+  );
+  // Guard foot width (symmetric, so the mirror stitch in loopWalk stays
+  // continuous) and guard pelvis depth/weight depth carry the walk.
+  const guardWidth = Math.max(
+    Math.abs(placement.leftFoot[0]),
+    Math.abs(placement.rightFoot[0]),
+  );
   const fractions = [0, 0.15, 0.3, 0.5, 0.7, 0.85, 1];
   const keyframes = fractions.map((f) => {
     const strideAngle = Math.PI * f;
@@ -105,14 +139,18 @@ function buildStanceWalkClip(
     const lFootY = GROUND_FOOT_Y;
     const rFootY = GROUND_FOOT_Y + opts.liftHeight * Math.sin(strideAngle);
     // Vertical bob: highest at mid-stride passing, same height at both endpoints
-    const bob = opts.basePelvisY + 0.016 * Math.sin(strideAngle);
+    const bob = placement.pelvisOffset[1] + 0.016 * Math.sin(strideAngle);
     const yaw = 0.05 * Math.cos(strideAngle);
     const roll = opts.rollBase * Math.cos(strideAngle) + 0.02 * Math.sin(2 * Math.PI * f);
     const handBob = 0.018 * Math.cos(strideAngle);
     const handFwd = 0.02 * Math.cos(strideAngle);
-    const w = opts.width;
+    const w = guardWidth;
     const pose: CanonicalPose = {
-      pelvisOffset: [0, Number(bob.toFixed(4)), 0],
+      pelvisOffset: [
+        0,
+        Number(bob.toFixed(4)),
+        Number(placement.pelvisOffset[2].toFixed(4)),
+      ],
       pelvisRot: [
         opts.pitchX,
         Number(yaw.toFixed(4)),
@@ -143,7 +181,7 @@ function buildStanceWalkClip(
     };
     const time =
       f === 0 ? 0 : f === 1 ? duration : Number((duration * f).toFixed(5));
-    return canonicalPoseToKeyframe(time, pose, opts.ease);
+    return canonicalPoseToKeyframe(time, pose, opts.ease, legGeometry);
   });
   return {
     name,
@@ -176,8 +214,12 @@ function buildStanceRunClip(
   name: string,
   koreanName: string,
   stance: TrigramStance,
+  legGeometry?: LegGeometry,
 ): SkeletalAnimation {
-  return buildGaitClip(name, koreanName, RUN_GAITS[stance]);
+  return buildGaitClip(name, koreanName, RUN_GAITS[stance], "forward", {
+    pose: STANCE_GUARD_CONFIGS[stance].guardPose,
+    legGeometry,
+  });
 }
 
 /**
@@ -192,20 +234,7 @@ function buildStanceRunClip(
 /**
  * Geon Walk - 건보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const GEON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_geon",
-  "건보법",
-  0.5,
-  {
-    basePelvisY: -0.04,
-    pitchX: 0.14,
-    rollBase: 0.0,
-    width: 0.28,
-    stepLength: 0.2,
-    liftHeight: 0.11,
-    ease: "ease-out",
-  },
-);
+export const GEON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_geon", "건보법", TrigramStance.GEON);
 
 
 export const GEON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -230,20 +259,7 @@ export const GEON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
 /**
  * Tae Walk - 태보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const TAE_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_tae",
-  "태보법",
-  0.54,
-  {
-    basePelvisY: -0.03,
-    pitchX: 0.08,
-    rollBase: 0.03,
-    width: 0.27,
-    stepLength: 0.19,
-    liftHeight: 0.1,
-    ease: "ease-in-out",
-  },
-);
+export const TAE_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_tae", "태보법", TrigramStance.TAE);
 
 
 export const TAE_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -268,20 +284,7 @@ export const TAE_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
 /**
  * Li Walk - 리보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const LI_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_li",
-  "리보법",
-  0.44,
-  {
-    basePelvisY: -0.02,
-    pitchX: 0.12,
-    rollBase: 0.0,
-    width: 0.26,
-    stepLength: 0.17,
-    liftHeight: 0.12,
-    ease: "ease-out",
-  },
-);
+export const LI_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_li", "리보법", TrigramStance.LI);
 
 
 export const LI_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -303,20 +306,7 @@ export const LI_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
 /**
  * Jin Walk - 진보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const JIN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_jin",
-  "진보법",
-  0.47,
-  {
-    basePelvisY: -0.05,
-    pitchX: 0.15,
-    rollBase: 0.02,
-    width: 0.29,
-    stepLength: 0.22,
-    liftHeight: 0.13,
-    ease: "ease-out",
-  },
-);
+export const JIN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_jin", "진보법", TrigramStance.JIN);
 
 
 export const JIN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -339,20 +329,7 @@ export const JIN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
 /**
  * Son Walk - 손보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const SON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_son",
-  "손보법",
-  0.56,
-  {
-    basePelvisY: -0.03,
-    pitchX: 0.09,
-    rollBase: 0.04,
-    width: 0.28,
-    stepLength: 0.19,
-    liftHeight: 0.1,
-    ease: "ease-in-out",
-  },
-);
+export const SON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_son", "손보법", TrigramStance.SON);
 
 
 export const SON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -375,20 +352,7 @@ export const SON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
 /**
  * Gam Walk - 감보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const GAM_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_gam",
-  "감보법",
-  0.58,
-  {
-    basePelvisY: -0.04,
-    pitchX: 0.08,
-    rollBase: 0.14,
-    width: 0.28,
-    stepLength: 0.17,
-    liftHeight: 0.1,
-    ease: "ease-in-out",
-  },
-);
+export const GAM_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_gam", "감보법", TrigramStance.GAM);
 
 
 export const GAM_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -411,20 +375,7 @@ export const GAM_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
 /**
  * Gan Walk - 간보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const GAN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_gan",
-  "간보법",
-  0.62,
-  {
-    basePelvisY: -0.075,
-    pitchX: 0.06,
-    rollBase: 0.0,
-    width: 0.31,
-    stepLength: 0.17,
-    liftHeight: 0.09,
-    ease: "ease-in-out",
-  },
-);
+export const GAN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_gan", "간보법", TrigramStance.GAN);
 
 
 export const GAN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -447,20 +398,7 @@ export const GAN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
 /**
  * Gon Walk - 곤보법 (IK-grounded half stride, loops via laterality stitch)
  */
-export const GON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip(
-  "walk_gon",
-  "곤보법",
-  0.68,
-  {
-    basePelvisY: -0.095,
-    pitchX: 0.07,
-    rollBase: 0.0,
-    width: 0.31,
-    stepLength: 0.15,
-    liftHeight: 0.08,
-    ease: "ease-in-out",
-  },
-);
+export const GON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_gon", "곤보법", TrigramStance.GON);
 
 
 export const GON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
@@ -550,30 +488,48 @@ export function getDirectionalGait(
   kind: "walk" | "run",
   stance: TrigramStance,
   direction: MoveDirection,
+  legGeometry?: LegGeometry,
 ): SkeletalAnimation {
+  const geometryId = legGeometry?.id ?? "default";
   const registered = STANCE_LOCOMOTION_ANIMATIONS.get(`${kind}_${stance}`);
-  if (direction === "forward" && registered) return registered;
+  if (direction === "forward" && geometryId === "default" && registered) {
+    return registered;
+  }
   const name = `${kind}_${stance}_${direction}`;
-  const cached = directionalGaits.get(name);
+  const cacheKey = `${name}|${geometryId}`;
+  const cached = directionalGaits.get(cacheKey);
   if (cached) return cached;
 
-  const run = RUN_GAITS[stance];
-  const gait: Gait = kind === "run"
-    ? run
-    : {
-        ...run,
-        // A walk clip is one stride; a gait cycle holds two.
-        duration: (registered?.duration ?? 0.5) * 2,
-        pitch: run.pitch * 0.5,
-        stride: 0.2,
-        lift: 0.1,
-      };
-  const clip = buildGaitClip(
-    name,
-    registered?.koreanName ?? (kind === "run" ? "질주" : "보법"),
-    gait,
-    direction,
-  );
-  directionalGaits.set(name, clip);
+  const pose = STANCE_GUARD_CONFIGS[stance].guardPose;
+  let clip: SkeletalAnimation;
+  if (kind === "walk" && direction === "forward") {
+    // Authored forward stride, solved for this body when one is given.
+    clip = buildStanceWalkClip(
+      `${kind}_${stance}`,
+      registered?.koreanName ?? "보법",
+      stance,
+      legGeometry,
+    );
+  } else {
+    const run = RUN_GAITS[stance];
+    const gait: Gait = kind === "run"
+      ? run
+      : {
+          ...run,
+          // A walk clip is one stride; a gait cycle holds two.
+          duration: (registered?.duration ?? 0.5) * 2,
+          pitch: run.pitch * 0.5,
+          stride: 0.2,
+          lift: 0.1,
+        };
+    clip = buildGaitClip(
+      name,
+      registered?.koreanName ?? (kind === "run" ? "질주" : "보법"),
+      gait,
+      direction,
+      { pose, legGeometry },
+    );
+  }
+  directionalGaits.set(cacheKey, clip);
   return clip;
 }

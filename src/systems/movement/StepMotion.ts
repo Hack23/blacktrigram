@@ -10,7 +10,7 @@
  * @korean 보법이동
  */
 
-import type { Position } from "@/types/common";
+import { TrigramStance, type Position } from "@/types/common";
 import type { PlayerAnimation } from "@/types/player-visual";
 import { isPostureState } from "../animation/core/AnimationTransitions";
 import { AnimationState } from "../animation/core/types";
@@ -65,6 +65,12 @@ export interface StepSpec {
   readonly lift: number;
   /** Stamina cost of the step. */
   readonly stamina: number;
+  /**
+   * Root-path arc angle in radians for circling steps (원형보·축발회전): the
+   * body orbits the opponent instead of translating in a straight line. The
+   * chord endpoints are unchanged; the path bows toward the opponent.
+   */
+  readonly arcAngle?: number;
 }
 
 const tactical = (direction: MoveDirection): StepSpec => ({
@@ -90,17 +96,17 @@ export const STEP_SPECS: Readonly<Partial<Record<string, StepSpec>>> = {
   [AnimationState.STEP_FORWARD_RIGHT]: tactical("forward_right"),
   [AnimationState.STEP_BACK_LEFT]: tactical("back_left"),
   [AnimationState.STEP_BACK_RIGHT]: tactical("back_right"),
-  [AnimationState.FOOTWORK_CIRCULAR_LEFT]: tactical("left"),
-  [AnimationState.FOOTWORK_CIRCULAR_RIGHT]: tactical("right"),
+  [AnimationState.FOOTWORK_CIRCULAR_LEFT]: { ...tactical("left"), arcAngle: 0.6 },
+  [AnimationState.FOOTWORK_CIRCULAR_RIGHT]: { ...tactical("right"), arcAngle: 0.6 },
   [AnimationState.FOOTWORK_SLIDE_FORWARD]: slide("forward"),
   [AnimationState.FOOTWORK_SLIDE_BACK]: slide("back"),
   [AnimationState.FOOTWORK_SLIDE_LEFT]: slide("left"),
   [AnimationState.FOOTWORK_SLIDE_RIGHT]: slide("right"),
   [AnimationState.FOOTWORK_PIVOT_LEFT]: {
-    direction: "left", distance: 0.2, lift: 0.04, stamina: 5,
+    direction: "left", distance: 0.2, lift: 0.04, stamina: 5, arcAngle: 1.2,
   },
   [AnimationState.FOOTWORK_PIVOT_RIGHT]: {
-    direction: "right", distance: 0.2, lift: 0.04, stamina: 5,
+    direction: "right", distance: 0.2, lift: 0.04, stamina: 5, arcAngle: 1.2,
   },
   [AnimationState.FOOTWORK_SHUFFLE]: {
     direction: "forward", distance: 0.15, lift: 0.02, stamina: 2,
@@ -112,6 +118,64 @@ export function getStepSpec(
   state: PlayerAnimation | AnimationState,
 ): StepSpec | undefined {
   return STEP_SPECS[state];
+}
+
+/**
+ * How far a step travels from each stance, as a multiplier of the spec
+ * distance. Deep, wide guards (곤 Gon's horse stance, 간 Gan) cannot step as
+ * far without leaving the stance, so they take shorter steps; light, narrow
+ * guards (리 Li, 태 Tae) travel further. The same factor scales the world
+ * displacement in `planStep` and the clip travel in `GuardedMotion.buildStep`,
+ * so the rendered feet and the body position always agree.
+ *
+ * @korean 자세별보폭
+ */
+export const STANCE_STEP_RANGE: Readonly<Record<TrigramStance, number>> = {
+  [TrigramStance.GEON]: 1.0,
+  [TrigramStance.TAE]: 1.05,
+  [TrigramStance.LI]: 1.1,
+  [TrigramStance.JIN]: 0.85,
+  [TrigramStance.SON]: 1.0,
+  [TrigramStance.GAM]: 1.05,
+  [TrigramStance.GAN]: 0.8,
+  [TrigramStance.GON]: 0.75,
+};
+
+/** Step-distance multiplier for a stance (1 when the stance is unknown). */
+export function getStanceStepRange(stance?: TrigramStance): number {
+  return stance ? (STANCE_STEP_RANGE[stance] ?? 1) : 1;
+}
+
+/**
+ * Point at fraction `t` of the circular arc whose chord is `chord` and whose
+ * midpoint bows toward the unit vector `bulge` (perpendicular to the chord).
+ * `angle` is the swept arc angle in radians. At t=0/1 this returns the chord
+ * endpoints exactly, so arc steps land where straight steps landed.
+ *
+ * @korean 원호보법위치
+ */
+export function stepArcOffset(
+  chord: GroundVector,
+  bulge: GroundVector,
+  angle: number,
+  t: number,
+): GroundVector {
+  const length = Math.hypot(chord.x, chord.z);
+  if (length < 1e-9 || Math.abs(angle) < 1e-6) {
+    return { x: chord.x * t, z: chord.z * t };
+  }
+  const half = Math.abs(angle) / 2;
+  const radius = length / (2 * Math.sin(half));
+  const centerDist = radius * Math.cos(half);
+  const cx = chord.x / 2 - bulge.x * centerDist;
+  const cz = chord.z / 2 - bulge.z * centerDist;
+  const a0 = Math.atan2(-cz, -cx);
+  const a1 = Math.atan2(chord.z - cz, chord.x - cx);
+  let sweep = a1 - a0;
+  while (sweep > Math.PI) sweep -= 2 * Math.PI;
+  while (sweep < -Math.PI) sweep += 2 * Math.PI;
+  const a = a0 + sweep * t;
+  return { x: cx + radius * Math.cos(a), z: cz + radius * Math.sin(a) };
 }
 
 /** Fraction of the distance covered at a fraction of the time (0-1). */
@@ -166,6 +230,12 @@ export interface StepPlan {
   /** Total world displacement in meters (y = depth, as in `Position`). */
   readonly displacement: Position;
   readonly stamina: number;
+  /** Stance whose step range scaled the displacement, when given. */
+  readonly stance?: TrigramStance;
+  /** Swept arc angle for circling steps (원형보·축발회전); see `StepSpec.arcAngle`. */
+  readonly arcAngle?: number;
+  /** Unit perpendicular the arc bows toward (the opponent's side), world frame. */
+  readonly arcBulge?: GroundVector;
 }
 
 /**
@@ -177,10 +247,15 @@ export interface StepPlan {
  *
  * @param action - Action name from the keyboard, e.g. `step_left`
  * @param facing - Fighter yaw in radians (0 = +Z)
+ * @param stance - Current stance; scales the distance (see `STANCE_STEP_RANGE`)
  * @returns The plan, or undefined when the action is not a step
  * @korean 보법계획수립
  */
-export function planStep(action: string, facing: number): StepPlan | undefined {
+export function planStep(
+  action: string,
+  facing: number,
+  stance?: TrigramStance,
+): StepPlan | undefined {
   const retreating = action === "footwork_shuffle_back";
   const state = retreating ? AnimationState.FOOTWORK_SHUFFLE : action;
   const spec = STEP_SPECS[state];
@@ -192,11 +267,26 @@ export function planStep(action: string, facing: number): StepPlan | undefined {
   const world = action.startsWith("step_")
     ? { x: vector.x, z: -vector.z }
     : fighterToWorld({ x: -vector.x, z: vector.z }, facing);
+  const distance = spec.distance * getStanceStepRange(stance);
+  // Circling steps bow toward the opponent: pick the chord perpendicular
+  // whose dot with the facing direction is positive.
+  let arcBulge: GroundVector | undefined;
+  if (spec.arcAngle) {
+    let perp: GroundVector = { x: -world.z, z: world.x };
+    const facingDir: GroundVector = { x: Math.sin(facing), z: Math.cos(facing) };
+    if (perp.x * facingDir.x + perp.z * facingDir.z < 0) {
+      perp = { x: -perp.x, z: -perp.z };
+    }
+    arcBulge = perp;
+  }
   return {
     state: state as AnimationState,
     direction: getMoveDirection(world, facing) ?? spec.direction,
-    displacement: { x: world.x * spec.distance, y: world.z * spec.distance },
+    displacement: { x: world.x * distance, y: world.z * distance },
     stamina: spec.stamina,
+    stance,
+    arcAngle: spec.arcAngle,
+    arcBulge,
   };
 }
 
@@ -242,10 +332,26 @@ export class StepMotionTracker {
     }
     const target = running ? stepProgress(progress) : 1;
     const delta = target - this.covered;
+    const from = this.pointAt(plan, this.covered);
     this.covered = target;
     if (!running) this.cancel();
-    return delta > 0
-      ? { x: plan.displacement.x * delta, y: plan.displacement.y * delta }
-      : undefined;
+    if (delta <= 0) return undefined;
+    const to = this.pointAt(plan, target);
+    return { x: to.x - from.x, y: to.y - from.y };
+  }
+
+  /** Position along the plan at eased progress `t` (arc-aware). */
+  private pointAt(plan: StepPlan, t: number): { x: number; y: number } {
+    const { displacement } = plan;
+    if (!plan.arcAngle || !plan.arcBulge) {
+      return { x: displacement.x * t, y: displacement.y * t };
+    }
+    const point = stepArcOffset(
+      { x: displacement.x, z: displacement.y },
+      plan.arcBulge,
+      plan.arcAngle,
+      t,
+    );
+    return { x: point.x, y: point.z };
   }
 }
