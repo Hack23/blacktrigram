@@ -3,7 +3,7 @@
 **🔐 ISMS Alignment:** This document follows [Hack23 Secure Development Policy](https://github.com/Hack23/ISMS-PUBLIC/blob/main/Secure_Development_Policy.md) documentation requirements.
 
 **Version**: 0.7.32  
-**Last Updated**: 2026-04-21  
+**Last Updated**: 2026-12-24  
 **Status**: ✅ Production-Ready (13/13 combat realism systems · 100%)
 
 This document is the **single source of truth** for all game controls in Black Trigram. It describes the currently implemented control scheme and clearly marks planned future enhancements.
@@ -25,7 +25,13 @@ This document is the **single source of truth** for all game controls in Black T
 | **Stance 7 - ☶ Gan** | `7` | 간 (Mountain) | Defensive mastery |
 | **Stance 8 - ☷ Gon** | `8` | 곤 (Earth) | Grounding techniques |
 | **Technique 1-10** | `Q` `E` `R` `T` `Y` `F` `G` `Z` `X` `C` | 기술 실행 | Execute archetype techniques (3-10 available) |
-| **Movement** | `W` `A` `S` `D` or Arrow Keys | 이동 | 8-directional tactical positioning |
+| **Movement** | `W` `A` `S` `D` or Arrow Keys | 이동 | 8-directional walking; hold ~0.3s to run |
+| **Tactical Step** | `Shift` + direction (two keys = diagonal) | 전술보법 | Committed 30cm-class step (stance-scaled) |
+| **Slide** | `Alt` + direction (also `Ctrl`+`W`/`S`) | 미끄럼보 | Quick 30cm slide relative to the opponent |
+| **Circular Step** | `Ctrl` + `A` / `D` | 원형보 | Orbit around the opponent, guard facing them |
+| **Pivot** | `Shift`+`Ctrl` + `A` / `D` | 축족회전 | Turn around the opponent for a new angle |
+| **Shuffle** | `Shift`+`Ctrl` + `W` / `S` | 섞음보 | 15cm-class micro-adjustment in/out |
+| **Switch Lead Foot** | `H` | 발 바꿈 | Swap front foot (발바꿈) without changing stance |
 | **Attack** | `Space` | 공격 | Execute current stance technique |
 | **Block/Guard** | `B` | 방어 | Defensive positioning and blocks |
 | **Vital Points Overlay** | `V` | 급소 표시 | Toggle anatomical targeting overlay |
@@ -36,10 +42,16 @@ This document is the **single source of truth** for all game controls in Black T
 > In **v0.5.37**, all **currently implemented** controls avoid conflicts: technique keys (Q-E-R-T-Y-F-G-Z-X-C) are positioned around WASD for easy reach with your left hand while keeping WASD free for movement.
 > 
 > - **Techniques (now)**: Use keys around WASD (Q, E, R, T, Y, F, G, Z, X, C)
-> - **Movement**: WASD remains fully functional
-> - **No browser conflicts**: No function keys or Ctrl shortcuts
+> - **Movement**: WASD remains fully functional; modifiers turn a direction
+>   key into a step instead of a walk (see §3.2–§3.3)
+> - **Browser note**: `Ctrl`+`W` closes the tab in some browsers and cannot be
+>   intercepted — use `Alt`+`W` for the forward slide there (see §3.3)
 > - **Ergonomic**: All keys within easy reach of left hand
-> - **⚠️ Future Note**: The planned **Advanced Footwork System** (NOT YET IMPLEMENTED) proposes using `X` for **Swap Front Foot** and `Z` for **Short Step**. In that future update, technique bindings for `Z`/`X` may be remapped to avoid conflicts; refer to this document's version header for the active scheme.
+> - **Advanced Footwork (보법 체계) is implemented** (§3.3). Step distances
+>   scale by stance — deep guards (곤 Gon 0.75×, 간 Gan 0.8×) step shorter than
+>   light guards (리 Li 1.1×) — and every step starts and ends in the current
+>   guard and lead side. Swapping the lead foot is `H` (발바꿈), not `X`;
+>   `X`/`Z` remain technique keys
 
 ### Mobile Controls (Touch Screen)
 
@@ -49,8 +61,9 @@ This document is the **single source of truth** for all game controls in Black T
 | **Attack Button** | Bottom-Right (200px from bottom) | 공격 버튼 | Gold ⚡ button (80x80px) |
 | **Block Button** | Bottom-Right (200px from bottom) | 방어 버튼 | Blue 🛡️ button (70x70px) |
 | **Stance Wheel** | Right-Center | 자세 선택 | Circular 8-trigram selector (200px) |
-| **Swipe Right →** | Anywhere | 우측면보법 | 30cm step to the right |
-| **Swipe Left ←** | Anywhere | 좌측면보법 | 30cm step to the left |
+| **Swipe Right →** | Anywhere | 우측면보법 | Side step to the right (stance-scaled) |
+| **Swipe Left ←** | Anywhere | 좌측면보법 | Side step to the left (stance-scaled) |
+| **Switch Foot (⇄)** | Above Block button | 발 바꿈 | Swap lead foot without changing stance |
 | **Swipe Up ↑** | Anywhere | 상단 공격 | High attack execution |
 | **Swipe Down ↓** | Anywhere | 하단 공격 | Low attack execution |
 | **Two-Finger Tap** | Anywhere | 급소 모드 | Toggle vital point targeting mode |
@@ -217,10 +230,14 @@ Each player archetype has unique techniques that reflect their combat philosophy
 - **A / ←**: Left | 좌 (Jwa)
 - **D / →**: Right | 우 (U)
 - **Diagonals**: Combine keys for 45° angles | 대각선 이동 (Daegakseon Idong)
+- **Run**: Hold a direction for ~0.3s and the walk breaks into a run (질주)
+- **Modifiers**: Holding `Shift`, `Ctrl` or `Alt` with a direction performs a
+  step instead of walking (§3.2–§3.3); arrows work like WASD with every modifier
+- **Lead foot**: Walking never swaps the lead foot — press `H` (발바꿈) for that
 
 #### 3.2 Tactical Steps (전술보법 - Shift+WASD)
 
-**Shift + WASD** - Precise 30cm tactical repositioning (18 frames, 300ms)
+**Shift + WASD** - Precise tactical repositioning (18 frames, 300ms). Base distance 30cm, scaled by stance (곤 Gon 0.75× … 리 Li 1.1×)
 
 Tactical steps execute committed footwork movements for positional advantage:
 
@@ -239,7 +256,7 @@ Tactical steps execute committed footwork movements for positional advantage:
 - ✅ **Non-interruptible**: Committed movement (Priority 5)
 - ✅ **Guard maintained**: Fighting stance preserved
 - ✅ **Stamina cost**: 5 stamina per step
-- ✅ **Precise distance**: Exactly 30cm (one foot width)
+- ✅ **Precise distance**: Base 30cm × stance range (22.5cm–33cm; see `STANCE_STEP_RANGE`)
 
 #### 3.3 Advanced Footwork Patterns (보법 체계 - Ctrl+WASD)
 
@@ -292,11 +309,11 @@ Quick 15cm micro-adjustment for fine positioning.
 
 | **Input** | **Pattern** | **Korean** | **Distance** | **Duration** |
 |-----------|-------------|------------|--------------|--------------|
-| `Shift+Ctrl+W` | Shuffle In | 섞음보 | 15cm toward opponent | 100ms (6 frames) |
-| `Shift+Ctrl+S` | Shuffle Out | 섞음보 후 | 15cm away from opponent | 100ms (6 frames) |
+| `Shift+Ctrl+W` | Shuffle In | 섞음보 | 15cm toward opponent | 250ms (15 frames) |
+| `Shift+Ctrl+S` | Shuffle Out | 섞음보 후 | 15cm away from opponent | 250ms (15 frames) |
 
 **Shuffle Properties:**
-- ⚡ **Fastest footwork**: Only 100ms (6 frames)
+- ⚡ **Quick but readable**: 250ms (15 frames) — ties the pivot as quickest committed pattern
 - 🔄 **Fully interruptible**: Can cancel anytime (Priority 3)
 
 ##### Side Slides (미끄럼보 - Alt+WASD) ✅ IMPLEMENTED
@@ -306,6 +323,8 @@ Quick 15cm micro-adjustment for fine positioning.
 ##### Shared Rules
 
 - **Stance and guard**: Every step starts and ends in the current trigram guard and lead side
+- **Distances**: All base distances scale by stance (`STANCE_STEP_RANGE`: 곤 Gon 0.75×, 간 Gan 0.8×, 진 Jin 0.85×, 건 Geon·손 Son 1.0×, 태 Tae·감 Gam 1.05×, 리 Li 1.1×) — tables above show base values
+- **Switch lead foot**: `H` (발바꿈) hops to the opposite lead without changing stance; walking never swaps the lead foot
 - **Directions**: `Shift` steps follow the screen like walking; `Ctrl`, `Alt` and `Shift+Ctrl` are relative to the opponent
 - **Stamina**: 5 tactical, circular and pivot; 4 slide; 2 shuffle. Without enough stamina the step is refused
 - **Arrow keys** work like WASD with every modifier
@@ -319,7 +338,9 @@ Quick 15cm micro-adjustment for fine positioning.
 | **Circular** | 원형보 | 18 | 300ms | 30cm | 5 | ❌ | Lateral while maintaining guard |
 | **Pivot** | 축족회전 | 15 | 250ms | 20cm | 5 | ❌ | Fast angle changes |
 | **Slide** | 미끄럼보 | 12 | 200ms | 30cm | 4 | ✅ | Quick in/out spacing |
-| **Shuffle** | 섞음보 | 6 | 100ms | 15cm | 3 | ✅ | Micro-adjustments |
+| **Shuffle** | 섞음보 | 15 | 250ms | 15cm | 3 | ✅ | Micro-adjustments |
+
+Distances are base values before stance scaling (see Shared Rules).
 
 **Movement Control Philosophy:**
 - **Regular WASD**: Continuous movement, no commitment
@@ -332,24 +353,15 @@ Quick 15cm micro-adjustment for fine positioning.
 
 ---
 
-**Current Implementation**: Simple 8-directional movement on arena grid
-
-| **Keys** | **Action** | **Description** |
-|----------|------------|-----------------|
-| `W` or `↑` | Move Up/North | Move one grid cell north |
-| `A` or `←` | Move Left/West | Move one grid cell west |
-| `S` or `↓` | Move Down/South | Move one grid cell south |
-| `D` or `→` | Move Right/East | Move one grid cell east |
-| `W+A` or `↖` | Move Northwest | Diagonal movement northwest |
-| `W+D` or `↗` | Move Northeast | Diagonal movement northeast |
-| `S+A` or `↙` | Move Southwest | Diagonal movement southwest |
-| `S+D` or `↘` | Move Southeast | Diagonal movement southeast |
+**Current Implementation**: Continuous physics movement (§3.1) with committed
+footwork steps (§3.2–§3.3) layered on top.
 
 **Movement Properties**:
-- Speed varies by stance (fast stances: Geon/Son, slow stances: Gon/Jin)
-- Stamina cost: 5-7 per cell moved
-- Animation: 8-10 frames per movement
-- Boundaries: Octagonal arena with out-of-bounds detection
+- Walk/run cycles play from the current guard; locomotion never swaps the lead foot
+- Speed and acceleration are modified by stance, archetype, stamina and leg
+  injury (`SpeedModifierSystem`); holding a direction ~0.3s breaks walk into run
+- Steps cost stamina (§3.3 Shared Rules) and are refused when exhausted
+- Positions clamp to the arena bounds; fighters cannot overlap (0.65m minimum separation)
 
 ---
 
@@ -456,27 +468,12 @@ Black Trigram provides comprehensive touch controls optimized for mobile devices
 
 The following controls are documented in `game-design.md` but **NOT YET IMPLEMENTED**. They are planned for future releases.
 
-### Advanced Footwork System (PLANNED)
+### Advanced Footwork System (IMPLEMENTED — see §3.3)
 
-#### Swap Front Foot (X)
-- **Status**: 🚧 Not Implemented
-- **Key**: `X`
-- **Function**: Mirror stance by swapping which foot is forward
-- **Properties**:
-  - Stamina cost: 2
-  - Frames: 6
-  - No position change
-  - Changes attack/defense angles
-
-#### Short Step (Z + Arrow)
-- **Status**: 🚧 Not Implemented
-- **Keys**: `Z` + Direction Arrow
-- **Function**: Move one cell while keeping current front foot forward
-- **Properties**:
-  - Stamina cost: 5
-  - Frames: 10
-  - No auto-pivot
-  - Maintains attack angle
+Swap Front Foot and short steps shipped with different bindings than originally
+planned: lead-foot swap is `H` (발바꿈, 400ms hop, no stamina cost; walk/run
+never swap the lead), and short committed steps are the `Shift` tactical steps
+plus the `Shift`+`Ctrl` shuffle (15cm base). `X` and `Z` remain technique keys.
 
 #### Step & Swap (X + Arrow)
 - **Status**: 🚧 Not Implemented

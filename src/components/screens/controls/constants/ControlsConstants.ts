@@ -115,6 +115,7 @@ export const KEYBOARD_LAYOUT: readonly KeyData[] = [
   
   { code: 'ShiftLeft', label: 'Shift', labelKorean: '전술', row: 3, col: -1, width: 1, category: 'modifier', description: 'Tactical Step', descriptionKorean: '전술 보법' },
   { code: 'ControlLeft', label: 'Ctrl', labelKorean: '보법', row: 4, col: -1, width: 1, category: 'modifier', description: 'Advanced Footwork', descriptionKorean: '고급 보법' },
+  { code: 'AltLeft', label: 'Alt', labelKorean: '미끄럼', row: 4, col: 0, width: 1, category: 'modifier', description: 'Slide Footwork', descriptionKorean: '미끄럼보' },
   
   { code: 'ArrowUp', label: '↑', labelKorean: '전진', row: 1, col: 10, category: 'movement', description: 'Move Forward', descriptionKorean: '전진' },
   { code: 'ArrowLeft', label: '←', labelKorean: '좌', row: 2, col: 9, category: 'movement', description: 'Move Left', descriptionKorean: '좌측 이동' },

@@ -43,6 +43,11 @@ export interface MobileControlsOverlayProps {
   readonly onAttack: () => void;
   /** Callback when block is pressed/released */
   readonly onBlock: (eventType: ButtonEventType) => void;
+  /**
+   * Callback when the lead-foot switch (발바꿈) button is pressed.
+   * Optional: the button only renders when a handler is provided.
+   */
+  readonly onSwitchSide?: () => void;
   /** Whether controls are disabled */
   readonly disabled?: boolean;
   /** Bottom offset in pixels (default: 160 to clear BottomHUD) */
@@ -106,6 +111,7 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
       onMove,
       onAttack,
       onBlock,
+      onSwitchSide,
       disabled = false,
       bottom = 160,
       opacity = 0.85,
@@ -117,6 +123,7 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
       );
       const [attackPressed, setAttackPressed] = useState(false);
       const [blockPressed, setBlockPressed] = useState(false);
+      const [switchPressed, setSwitchPressed] = useState(false);
 
       const controlLayout = useMemo(() => {
         const shortestSide = Math.min(viewportWidth, viewportHeight);
@@ -134,6 +141,7 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
         const blockSize = Math.round(
           Math.max(54, Math.min(65, dpadSize * 0.47)),
         );
+        const switchSize = Math.round(blockSize * 0.85);
         const sidePadding = Math.round(
           Math.max(12, Math.min(20, viewportWidth * 0.04)),
         );
@@ -144,6 +152,7 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
           buttonPlacementRadius,
           attackSize,
           blockSize,
+          switchSize,
           sidePadding,
           overlayHeight: dpadSize + 32,
           actionGap: Math.max(8, Math.round(dpadSize * 0.08)),
@@ -214,6 +223,27 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
           onBlock("end");
         },
         [onBlock],
+      );
+
+      const handleSwitchStart = useCallback(
+        (e: React.TouchEvent | React.MouseEvent) => {
+          if (disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setSwitchPressed(true);
+          triggerHaptic("light");
+          onSwitchSide?.();
+        },
+        [disabled, onSwitchSide],
+      );
+
+      const handleSwitchEnd = useCallback(
+        (e: React.TouchEvent | React.MouseEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setSwitchPressed(false);
+        },
+        [],
       );
 
       const glowStyle = useMemo(
@@ -427,6 +457,48 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
             >
               🛡️
             </button>
+
+            {/* Switch Lead Foot Button (발바꿈) - only when wired */}
+            {onSwitchSide && (
+              <button
+                onTouchStart={handleSwitchStart}
+                onTouchEnd={handleSwitchEnd}
+                onTouchCancel={handleSwitchEnd}
+                onMouseDown={handleSwitchStart}
+                onMouseUp={handleSwitchEnd}
+                onMouseLeave={handleSwitchEnd}
+                style={{
+                  width: `${controlLayout.switchSize}px`,
+                  height: `${controlLayout.switchSize}px`,
+                  borderRadius: "50%",
+                  marginLeft: "auto",
+                  background: switchPressed
+                    ? `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 1)} 0%, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.7)} 100%)`
+                    : `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.85)} 0%, ${hexToRgbaString(KOREAN_COLORS.KI_LOW, 0.85)} 100%)`,
+                  border: `3px solid ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 1)}`,
+                  fontSize: "20px",
+                  color: hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY, 1),
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  touchAction: "none",
+                  transform: switchPressed ? "scale(0.92)" : "scale(1)",
+                  transition: "transform 0.1s ease",
+                  boxShadow: switchPressed
+                    ? `0 0 20px ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.9)}`
+                    : `0 0 10px ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.4)}`,
+                  outline: "none",
+                  WebkitTapHighlightColor: "transparent",
+                  fontWeight: "bold",
+                  fontFamily: FONT_FAMILY.KOREAN,
+                }}
+                aria-label="발 바꿈 | Switch Lead Foot"
+                data-testid="mobile-switch-side-button"
+              >
+                ⇄
+              </button>
+            )}
           </div>
         </div>
       );

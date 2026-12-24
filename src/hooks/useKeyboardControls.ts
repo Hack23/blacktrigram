@@ -392,7 +392,9 @@ export function useKeyboardControls({
             break;
 
           case "stance_side_switch":
-            // H key: Switch front foot (stance side switch)
+            // H key: Switch front foot (stance side switch). A held key must
+            // not toggle back and forth once the hop finishes.
+            if (e.repeat) break;
             onAction("stance_side_switch");
             addToQueue("발 바꿈 (Switch Stance Side)", e.key);
             if (playSFX) playSFX("stance_change");

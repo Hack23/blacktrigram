@@ -113,9 +113,9 @@ export const STEP_SPECS: Readonly<Partial<Record<string, StepSpec>>> = {
   },
 };
 
-/** Look up the step specification of an animation or state name. */
+/** Look up the step specification of an animation, state or action name. */
 export function getStepSpec(
-  state: PlayerAnimation | AnimationState,
+  state: PlayerAnimation | AnimationState | string,
 ): StepSpec | undefined {
   return STEP_SPECS[state];
 }
