@@ -844,6 +844,7 @@ src/components/shared/three/ui/CombatReadinessBar.tsx
 src/components/shared/three/ui/ComboCounter.test.tsx
 src/components/shared/three/ui/ComboCounter.tsx
 src/components/shared/three/ui/HUDAnimations.css
+src/components/shared/three/ui/HUDScaling.test.tsx
 src/components/shared/three/ui/HealthBar.test.tsx
 src/components/shared/three/ui/HealthBar.tsx
 src/components/shared/three/ui/KoreanButton.test.tsx
@@ -882,6 +883,8 @@ src/components/shared/ui/ErrorBoundary.test.tsx
 src/components/shared/ui/ErrorBoundary.tsx
 src/components/shared/ui/ErrorModal.test.tsx
 src/components/shared/ui/ErrorModal.tsx
+src/components/shared/ui/HUDScaleContext.test.tsx
+src/components/shared/ui/HUDScaleContext.tsx
 src/components/shared/ui/KoreanHeader.test.tsx
 src/components/shared/ui/LoadingState.test.tsx
 src/components/shared/ui/LoadingState.tsx
@@ -897,6 +900,8 @@ src/components/shared/ui/VolumeControl.test.tsx
 src/components/shared/ui/VolumeControl.tsx
 src/components/shared/ui/shared/ConfirmDialog.test.tsx
 src/components/shared/ui/shared/ConfirmDialog.tsx
+src/components/shared/ui/useFitToHeight.test.tsx
+src/components/shared/ui/useFitToHeight.ts
 src/components/test/Hello3D.test.tsx
 src/components/test/Hello3D.tsx
 src/components/ui/combat/BalanceIndicatorOverlayHtml.tsx
