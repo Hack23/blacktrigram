@@ -39,11 +39,12 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Lightning Flash",
     romanized: "byeokryeok_ilseom",
     description: {
-      korean: "번개처럼 빠른 일격",
-      english: "Swift strike like lightning",
+      korean: "번개처럼 빠른 앞손 정권지르기. 상대가 반응하기 전에 명치에 꽂힌다",
+      english:
+        "Lightning-fast lead straight punch that lands on the solar plexus before the guard reacts",
     },
     stance: TrigramStance.JIN,
-    type: CombatAttackType.STRIKE,
+    type: CombatAttackType.PUNCH,
     damageType: DamageType.BLUNT,
     damage: 24,
     kiCost: 10,
@@ -62,7 +63,7 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     animationCategory: "punch", // Type: shared category
     animationId: "jin_lightning_flash", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
-    animationType: AnimationType.LIGHTNING_STRIKE,
+    animationType: AnimationType.JAB,
     category: "light",
     range: "short",
   },

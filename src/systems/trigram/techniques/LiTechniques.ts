@@ -77,30 +77,30 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Temple Strike",
     romanized: "gwanja-nori-tagyeok",
     description: {
-      korean: "태권도 역권으로 관자놀이를 정확히 타격",
-      english: "Taekwondo back fist precisely targeting temple",
+      korean: "태권도 등주먹치기로 관자놀이를 정확히 타격",
+      english: "Taekwondo backfist precisely striking the temple",
     },
     stance: TrigramStance.LI,
-    type: CombatAttackType.STRIKE,
+    type: CombatAttackType.PUNCH,
     damageType: DamageType.NERVE,
-    damage: 32,
+    damage: 30,
     kiCost: 16,
     staminaCost: 18,
     accuracy: 0.92,
     reachConfig: {
       bodyPart: "arm",
-      techniqueType: "elbow",
-      baseExtension: 0.5,
+      techniqueType: "punch",
+      baseExtension: 0.9,
     },
     executionTime: 909,
     recoveryTime: 1330,
     critChance: 0.22,
     critMultiplier: 2.0,
     // NEW ARCHITECTURE: Separate type (category) from ID (unique)
-    animationCategory: "elbow_strike", // Type: shared category
+    animationCategory: "punch", // Type: shared category
     animationId: "li_temple_strike", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
-    animationType: AnimationType.TEMPLE_ELBOW,
+    animationType: AnimationType.BACKFIST,
     category: "special",
     range: "short",
   },

@@ -86,6 +86,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Silent choking motion
     animationType: AnimationType.GRAPPLE,
     animationCategory: "grapple", // Type: shared category
+    category: "medium",
+    range: "short",
     animationId: "darkops_silent_carotid", // ID: unique 1-1 mapping
   },
   {
@@ -120,8 +122,10 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     critChance: 0.3,
     critMultiplier: 2.2,
     // Animation: Precision nerve strike
-    animationType: AnimationType.JAB,
+    animationType: AnimationType.NERVE_STRIKE,
     animationCategory: "strike", // Type: shared category
+    category: "medium",
+    range: "short",
     animationId: "darkops_nerve_paralysis", // ID: unique 1-1 mapping
   },
 
@@ -161,6 +165,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Powerful body hook
     animationType: AnimationType.HOOK,
     animationCategory: "strike", // Type: shared category
+    category: "heavy",
+    range: "short",
     animationId: "darkops_liver_disruption", // ID: unique 1-1 mapping
   },
   {
@@ -198,6 +204,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Short hook to kidney
     animationType: AnimationType.HOOK,
     animationCategory: "strike", // Type: shared category
+    category: "heavy",
+    range: "short",
     animationId: "darkops_kidney_strike", // ID: unique 1-1 mapping
   },
 
@@ -235,8 +243,10 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     critChance: 0.24,
     critMultiplier: 2.1,
     // Animation: Throat strike
-    animationType: AnimationType.JAB,
+    animationType: AnimationType.THROAT_STRIKE,
     animationCategory: "strike", // Type: shared category
+    category: "medium",
+    range: "short",
     animationId: "darkops_throat_strike", // ID: unique 1-1 mapping
   },
   {
@@ -272,8 +282,10 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     critChance: 0.26,
     critMultiplier: 2.2,
     // Animation: Precision thrust
-    animationType: AnimationType.JAB,
+    animationType: AnimationType.SOLAR_PLEXUS_STRIKE,
     animationCategory: "strike", // Type: shared category
+    category: "medium",
+    range: "short",
     animationId: "darkops_solar_plexus_paralyze", // ID: unique 1-1 mapping
   },
 
@@ -311,8 +323,10 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     critChance: 0.28,
     critMultiplier: 2.3,
     // Animation: Arm strike
-    animationType: AnimationType.JAB,
+    animationType: AnimationType.BRACHIAL_PLEXUS,
     animationCategory: "strike", // Type: shared category
+    category: "medium",
+    range: "short",
     animationId: "darkops_brachial_plexus_strike", // ID: unique 1-1 mapping
   },
   {
@@ -349,6 +363,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Low kick to thigh
     animationType: AnimationType.LOW_KICK,
     animationCategory: "kick", // Type: shared category
+    category: "medium",
+    range: "medium",
     animationId: "darkops_femoral_nerve_strike", // ID: unique 1-1 mapping
   },
 
@@ -388,6 +404,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Rear choke hold
     animationType: AnimationType.GRAPPLE,
     animationCategory: "grapple", // Type: shared category
+    category: "heavy",
+    range: "short",
     animationId: "darkops_rear_choke", // ID: unique 1-1 mapping
   },
   {
@@ -423,8 +441,10 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     critChance: 0.3,
     critMultiplier: 2.5,
     // Animation: Powerful back strike
-    animationType: AnimationType.CROSS,
+    animationType: AnimationType.HAMMER_FIST,
     animationCategory: "strike", // Type: shared category
+    category: "heavy",
+    range: "short",
     animationId: "darkops_spinal_strike", // ID: unique 1-1 mapping
   },
 
@@ -463,6 +483,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Jaw manipulation (grapple-based dislocation)
     animationType: AnimationType.GRAPPLE,
     animationCategory: "grapple", // Type: shared category
+    category: "medium",
+    range: "short",
     animationId: "darkops_jaw_dislocation", // ID: unique 1-1 mapping
   },
   {
@@ -499,6 +521,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Temple strike
     animationType: AnimationType.HOOK,
     animationCategory: "strike", // Type: shared category
+    category: "heavy",
+    range: "short",
     animationId: "darkops_temple_strike", // ID: unique 1-1 mapping
   },
   {
@@ -535,6 +559,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Low cutting kick
     animationType: AnimationType.LOW_KICK,
     animationCategory: "kick", // Type: shared category
+    category: "heavy",
+    range: "medium",
     animationId: "darkops_achilles_sever", // ID: unique 1-1 mapping
   },
   {
@@ -572,6 +598,8 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     // Animation: Double palm strike
     animationType: AnimationType.PALM_STRIKE,
     animationCategory: "strike", // Type: shared category
+    category: "medium",
+    range: "short",
     animationId: "darkops_ear_strike", // ID: unique 1-1 mapping
   },
   {
@@ -607,8 +635,10 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
     critChance: 0.3,
     critMultiplier: 2.4,
     // Animation: Precision finger thrust
-    animationType: AnimationType.JAB,
+    animationType: AnimationType.EYE_GOUGE,
     animationCategory: "strike", // Type: shared category
+    category: "light",
+    range: "short",
     animationId: "darkops_eye_gouge", // ID: unique 1-1 mapping
   },
 ] as const;

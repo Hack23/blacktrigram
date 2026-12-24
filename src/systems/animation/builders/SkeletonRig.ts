@@ -1448,6 +1448,18 @@ const BIND_SHIN_DIR = normV3(L2_LEG_VEC);
 export const GROUND_FOOT_Y = 0.046;
 
 export interface CanonicalPose {
+  /**
+   * Whole-body rotation about +Y in fighter space (radians).
+   *
+   * Unlike `pelvisRot.y` — which turns the hips *under* a planted stance — this
+   * rotates the entire fighter, including both foot targets, so a spinning kick
+   * (회오리차기·뒤후려차기) actually turns a full circle instead of looking like
+   * a wide roundhouse. Author it as a continuous angle (0 → 2π) so the keys
+   * interpolate forwards; a final value of 2π is orientation-identical to 0.
+   *
+   * @korean 몸통회전
+   */
+  readonly bodyYaw?: number;
   /** Pelvis offset from rest height (default [0, -0.03, 0]). */
   readonly pelvisOffset?: Vec3Tuple;
   readonly pelvisRot?: Vec3Tuple;
@@ -1686,7 +1698,25 @@ export function canonicalPoseToKeyframe(
   const shLTuple = partial.shoulderLRot ?? [-0.5, 0, -0.05];
   const shRTuple = partial.shoulderRRot ?? [-0.5, 0, 0.05];
 
-  const qPelvis = eulerToQuat(pelvisRotTuple);
+  // Whole-body yaw (몸통회전): rotates the pelvis *and* every absolute target
+  // into the same spun frame, so a spinning kick turns the planted support foot
+  // with the body instead of winding the leg around a fixed target.
+  const bodyYaw = partial.bodyYaw ?? 0;
+  const qBodyYaw = eulerToQuat([0, bodyYaw, 0]);
+  // Additive yaw keeps the PELVIS track continuous (0 → 2π) so the keys
+  // interpolate forwards; the local tilt is small enough that composing it in
+  // world axes is visually identical to rotating it with the body.
+  const pelvisRotWorld: Vec3Tuple = bodyYaw
+    ? [pelvisRotTuple[0], pelvisRotTuple[1] + bodyYaw, pelvisRotTuple[2]]
+    : pelvisRotTuple;
+  const qPelvis = eulerToQuat(pelvisRotWorld);
+  const toSpun = (v: Vec3Tuple): V3 =>
+    bodyYaw ? applyQuat(tupleToV3(v), qBodyYaw) : tupleToV3(v);
+  const toSpunTuple = (v: Vec3Tuple): Vec3Tuple => {
+    const p = toSpun(v);
+    return [p.x, p.y, p.z] as Vec3Tuple;
+  };
+
   const qSL = eulerToQuat(slTuple);
   const qSM = eulerToQuat(smTuple);
   const qSU = eulerToQuat(suTuple);
@@ -1702,8 +1732,8 @@ export function canonicalPoseToKeyframe(
     qShoulder: eulerToQuat(shLTuple),
     shoulderRest: REST.shoulderL,
     upperArmRest: REST.upperArmL,
-    handTarget: tupleToV3(partial.leftHand),
-    poleDirection: tupleToV3(partial.leftElbowPole ?? [-0.45, -1, -0.15]),
+    handTarget: toSpun(partial.leftHand),
+    poleDirection: toSpun(partial.leftElbowPole ?? [-0.45, -1, -0.15]),
   });
   const rightArm = solveArm({
     sideSign: 1,
@@ -1715,21 +1745,21 @@ export function canonicalPoseToKeyframe(
     qShoulder: eulerToQuat(shRTuple),
     shoulderRest: REST.shoulderR,
     upperArmRest: REST.upperArmR,
-    handTarget: tupleToV3(partial.rightHand),
-    poleDirection: tupleToV3(partial.rightElbowPole ?? [0.45, -1, -0.15]),
+    handTarget: toSpun(partial.rightHand),
+    poleDirection: toSpun(partial.rightElbowPole ?? [0.45, -1, -0.15]),
   });
 
   const legs = solveLegRotations({
     pelvisOffset,
-    pelvisRot: pelvisRotTuple,
-    leftFoot: partial.leftFoot,
-    rightFoot: partial.rightFoot,
+    pelvisRot: pelvisRotWorld,
+    leftFoot: toSpunTuple(partial.leftFoot),
+    rightFoot: toSpunTuple(partial.rightFoot),
     leftFootYaw: partial.leftFootYaw,
     rightFootYaw: partial.rightFootYaw,
   });
 
   const boneRotations = new Map<string, THREE.Euler>([
-    [BoneName.PELVIS, toEuler(pelvisRotTuple)],
+    [BoneName.PELVIS, toEuler(pelvisRotWorld)],
     [BoneName.SPINE_LOWER, toEuler(slTuple)],
     [BoneName.SPINE_MIDDLE, toEuler(smTuple)],
     [BoneName.SPINE_UPPER, toEuler(suTuple)],

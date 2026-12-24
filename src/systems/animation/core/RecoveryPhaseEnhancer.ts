@@ -17,6 +17,7 @@ import type {
   AnimationKeyframe,
   SkeletalAnimation,
 } from "@/types/skeletal";
+import { BoneName } from "@/types/skeletal";
 
 /**
  * Recovery phase configuration options
@@ -330,14 +331,21 @@ export function validateRecoveryPhase(
     );
   }
 
-  // Validate return to neutral
+  // Validate return to neutral. A whole-turn pelvis yaw (2π, 회전 발차기) is
+  // the same orientation as 0 — spinning clips end there so the turn unwinds
+  // forwards instead of snapping back — so it counts as neutral.
+  const isNeutralRotation = (bone: string, rotation: { x: number; y: number; z: number }) => {
+    const isFullTurn =
+      bone === BoneName.PELVIS &&
+      Math.abs(Math.abs(rotation.y) - Math.PI * 2) <= 0.05;
+    if (Math.abs(rotation.x) > 0.01) return false;
+    if (Math.abs(rotation.z) > 0.01) return false;
+    if (Math.abs(rotation.y) <= 0.01) return true;
+    return isFullTurn;
+  };
   let hasNonZeroRotation = false;
-  lastKeyframe.boneRotations.forEach((rotation) => {
-    if (
-      Math.abs(rotation.x) > 0.01 ||
-      Math.abs(rotation.y) > 0.01 ||
-      Math.abs(rotation.z) > 0.01
-    ) {
+  lastKeyframe.boneRotations.forEach((rotation, bone) => {
+    if (!isNeutralRotation(bone, rotation)) {
       hasNonZeroRotation = true;
     }
   });

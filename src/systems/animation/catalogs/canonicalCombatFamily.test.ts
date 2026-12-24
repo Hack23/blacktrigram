@@ -81,8 +81,9 @@ describe("regression: techniques that previously rendered the wrong family", () 
   const pins: Array<[string, CanonicalCombatFamily]> = [
     // Hapkido small-circle joint lock rendered as a straight punch.
     ["tae_small_circle", "grapple"],
-    // Elbow-range temple strike rendered as a straight punch.
-    ["li_temple_strike", "elbow"],
+    // Taekwondo backfist (등주먹치기) mislabelled as an elbow strike: it is a
+    // closed-hand punch thrown from the shoulder line, at punch reach.
+    ["li_temple_strike", "punch"],
     // Spear-hand thrust rendered as a punch.
     ["li_flame_spear", "pressure"],
     // SLAM/throw rendered as a punch.

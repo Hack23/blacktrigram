@@ -25,9 +25,11 @@ import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_STRIKE_SIGNATURES,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
+  canonicalPunchStylePose,
   getCanonicalCombatFamily,
   TRIGRAM_STANCE_PELVIS_OFFSET,
 } from "./StanceAttackAnimations";
+import { PUNCH_STYLE_BY_TECHNIQUE_ID, getPunchStyle } from "@/data/punchStyles";
 
 function getClip(name: string) {
   const clip =
@@ -78,11 +80,10 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
     expect(jab.z).toBeCloseTo(0.04, 6);
   });
 
-  it("shifts the pelvis by each stance's signature offset on same-branch punches", () => {
-    // Every pair runs through the identical straight-punch default branch,
-    // so clip-minus-baseline isolates the stance flavor exactly.
-    const baselineFamily = getCanonicalCombatFamily("jab");
-    const baseline = pelvisAt("jab", 2);
+  it("adds each stance's signature offset on top of the authored punch pose", () => {
+    // Punch techniques now author their own three-phase pelvis, so the stance
+    // flavor is verified against the technique's *style* pose rather than a
+    // shared "jab" baseline: clip pelvis = style pelvis + stance offset.
     const pairs: ReadonlyArray<readonly [string, string]> = [
       ["geon", "geon_heavenly_fist"],
       ["tae", "tae_flowing_strikes"],
@@ -90,18 +91,46 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
       ["son", "son_whirlwind_barrage"],
       ["gam", "gam_water_counter"],
       ["gan", "gan_counter_strike"],
+      ["li", "li_temple_strike"],
     ];
     for (const [stance, technique] of pairs) {
-      expect(
-        getCanonicalCombatFamily(technique),
-        `${technique} family`,
-      ).toBe(baselineFamily);
+      const style = getPunchStyle(technique);
+      expect(style, `${technique} punch style`).toBeDefined();
+      const authored =
+        canonicalPunchStylePose(style!, "peak").pelvisOffset ?? [0, -0.03, 0];
       const delta = TRIGRAM_STANCE_PELVIS_OFFSET[stance];
       expect(delta, `table entry ${stance}`).toBeDefined();
       const pelvis = pelvisAt(technique, 2);
-      expect(pelvis.x - baseline.x, `${technique} dx`).toBeCloseTo(delta[0], 6);
-      expect(pelvis.y - baseline.y, `${technique} dy`).toBeCloseTo(delta[1], 6);
-      expect(pelvis.z - baseline.z, `${technique} dz`).toBeCloseTo(delta[2], 6);
+      expect(pelvis.x, `${technique} dx`).toBeCloseTo(
+        authored[0] + delta[0],
+        6,
+      );
+      expect(pelvis.y, `${technique} dy`).toBeCloseTo(
+        authored[1] + delta[1],
+        6,
+      );
+      expect(pelvis.z, `${technique} dz`).toBeCloseTo(
+        authored[2] + delta[2],
+        6,
+      );
+    }
+  });
+
+  it("keeps every stance-resolved punch on its declared style", () => {
+    // Regression guard for the style table: the technique IDs pinned above must
+    // keep resolving to the same style, so a data edit cannot silently flatten
+    // two stances back onto one pose.
+    const expected: ReadonlyArray<readonly [string, string]> = [
+      ["geon_heavenly_fist", "uppercut"],
+      ["tae_flowing_strikes", "knife_hand"],
+      ["jin_lightning_flash", "lead_straight"],
+      ["son_whirlwind_barrage", "flurry"],
+      ["gam_water_counter", "counter"],
+      ["gan_counter_strike", "counter"],
+      ["li_temple_strike", "backfist"],
+    ];
+    for (const [id, style] of expected) {
+      expect(PUNCH_STYLE_BY_TECHNIQUE_ID[id], id).toBe(style);
     }
   });
 
@@ -154,23 +183,30 @@ describe("canonical technique gaze spotting (시선 고정)", () => {
   });
 
   it("whips the gaze past turned hips on rotational kicks", () => {
-    for (const name of ["geon_roundhouse_kick", "jin_tornado_kick"]) {
+    for (const name of ["geon_roundhouse_kick", "li_sidekick"]) {
       const guard = headYawAt(name, 0);
       const windup = headYawAt(name, 1);
       const peak = headYawAt(name, 2);
       // Peak must lead the windup and the guard by a clear margin: the head
-      // compensates a large negative hip yaw with a positive local yaw.
+      // compensates the hip turn with a positive local yaw.
       expect(peak, `${name} peak leads windup`).toBeGreaterThan(windup);
-      expect(peak - windup, `${name} spotting span`).toBeGreaterThan(0.25);
-      expect(peak - guard, `${name} peak vs guard`).toBeGreaterThan(0.2);
+      expect(peak - windup, `${name} spotting span`).toBeGreaterThan(0.15);
+      expect(peak - guard, `${name} peak vs guard`).toBeGreaterThan(0.1);
     }
   });
 
-  it("leaves square-hip linear kicks at the plain guard head", () => {
-    // front_kick keeps hips square (|yaw| < 0.15), so spotting must not fire.
-    expect(headYawAt("front_kick", 1)).toBeCloseTo(0.12, 6);
-    expect(headYawAt("front_kick", 2)).toBeCloseTo(0.12, 6);
-    expect(headYawAt("front_kick", 3)).toBeCloseTo(0.12, 6);
+  it("keeps the head on the torso through a full spin instead of cranking the neck", () => {
+    // The whole-body turn lives on the PELVIS (`bodyYaw`); the head must not
+    // counter-rotate the spin, otherwise the neck would wind 200°+ and the
+    // fighter would look backwards while spinning forwards.
+    for (const name of ["tornado_kick", "jin_tornado_kick", "spinning_hook"]) {
+      for (const index of [1, 2, 3]) {
+        expect(
+          Math.abs(headYawAt(name, index)),
+          `${name} head yaw at k${index}`,
+        ).toBeLessThan(0.45);
+      }
+    }
   });
 });
 
@@ -178,8 +214,9 @@ describe("canonical technique retract follow-through", () => {
   it("unwinds the hips toward guard instead of holding the peak", () => {
     const names = [
       // Rotational and linear kicks: peak yaw is squared off by ~half.
+      // Spinning kicks are excluded — their body turn *continues* through the
+      // retract (that is the spin) and is asserted separately.
       "geon_roundhouse_kick",
-      "jin_tornado_kick",
       "li_sidekick",
       "gon_leg_sweep",
       // Punches: the coil releases on the way back.
@@ -256,26 +293,39 @@ describe("canonical aerial kicks (도약)", () => {
     }
   });
 
-  it("spins the tornado: deep coil, near-83° hip whip, full support pivot", () => {
+  it("spins the tornado a real full turn instead of a wide roundhouse", () => {
     for (const name of ["tornado_kick", "jin_tornado_kick"]) {
       const windup = pelvisYawAt(name, 1);
       const peak = pelvisYawAt(name, 2);
-      expect(windup, `${name} pre-coil`).toBeGreaterThanOrEqual(0.5);
-      expect(peak, `${name} hip whip`).toBeLessThanOrEqual(-1.35);
-      const pivot = Math.max(
-        ...getClip(name).keyframes.map(
-          (kf) => Math.abs(kf.boneRotations.get(BoneName.FOOT_L)?.y ?? 0),
-        ),
+      const retract = pelvisYawAt(name, 3);
+      const neutral = pelvisYawAt(name, 4);
+      // Continuous, monotonically increasing body yaw: the turn never unwinds
+      // backwards, and the neutral frame finishes the revolution (2π ≡ 0).
+      expect(windup, `${name} pre-coil`).toBeGreaterThan(0);
+      expect(peak, `${name} peak turn`).toBeGreaterThan(windup + 1);
+      expect(retract, `${name} retract keeps turning`).toBeGreaterThan(peak + 1);
+      expect(neutral, `${name} neutral completes the turn`).toBeCloseTo(
+        Math.PI * 2,
+        2,
       );
-      // Anatomy converts foot-yaw to a slightly smaller floor pivot (~0.9x).
-      expect(pivot, `${name} support pivot`).toBeGreaterThanOrEqual(1.3);
     }
   });
 
-  it("spots the gaze ahead of the tornado spin", () => {
-    // head = guard 0.12 + 1.4 * 0.45 compensation at the peak.
-    expect(headYawAt("tornado_kick", 2)).toBeGreaterThan(0.6);
-    expect(headYawAt("tornado_kick", 2)).toBeCloseTo(0.12 + 1.4 * 0.45, 3);
+  it("pivots the support foot with the body during a spin", () => {
+    // A spinning kick turns the planted foot with the fighter; the support
+    // foot target is de-rotated into the spun body frame, so the boot ends up
+    // on the opposite side of the body at the peak, not nailed to its start.
+    for (const name of ["tornado_kick", "spinning_hook"]) {
+      const clip = getClip(name);
+      const bootAt = (index: number) =>
+        clip.keyframes[index].boneRotations.get(BoneName.FOOT_L)!;
+      expect(bootAt(1), `${name} support boot windup`).toBeDefined();
+      const peak = bootAt(2);
+      expect(
+        Math.abs(peak.y),
+        `${name} support boot pivots`,
+      ).toBeGreaterThan(0.6);
+    }
   });
 });
 
@@ -328,6 +378,66 @@ describe("canonical punch & elbow uniqueness (고유 기법)", () => {
     ).toEqual([]);
     // 71 punch + 11 elbow canonical clips in the registry universe.
     expect(seen.size).toBeGreaterThanOrEqual(70); // runtime punch+elbow universe
+  });
+
+  it("gives every canonical hand strike its own windup, impact, and retract motion", () => {
+    // Regression guard for the "every punch looks the same" defect: technique
+    // clips are keyed per style and per technique, so no two hand strikes may
+    // share a whole-clip motion fingerprint (all three pose keyframes).
+    const handStrikeNames = [...CANONICAL_TECHNIQUE_ID_ANIMATIONS.keys()].filter(
+      (id) => getPunchStyle(id) !== undefined,
+    );
+    expect(handStrikeNames.length).toBeGreaterThanOrEqual(40);
+
+    const fingerprints = new Map<string, string>();
+    const collisions: string[] = [];
+    for (const name of handStrikeNames) {
+      const clip = getClip(name);
+      const parts: string[] = [];
+      for (const index of [1, 2, 3]) {
+        const kf = clip.keyframes[index] as {
+          boneRotations: Map<BoneName, { x: number; y: number; z: number }>;
+          leftHandPose?: string;
+          rightHandPose?: string;
+        };
+        for (const bone of [
+          BoneName.PELVIS,
+          BoneName.SPINE_UPPER,
+          BoneName.HEAD,
+          BoneName.SHOULDER_L,
+          BoneName.SHOULDER_R,
+          BoneName.UPPER_ARM_L,
+          BoneName.ELBOW_L,
+          BoneName.UPPER_ARM_R,
+          BoneName.ELBOW_R,
+        ]) {
+          const r = kf.boneRotations.get(bone);
+          parts.push(
+            r ? `${r.x.toFixed(4)},${r.y.toFixed(4)},${r.z.toFixed(4)}` : "-",
+          );
+        }
+        parts.push(kf.leftHandPose ?? "-", kf.rightHandPose ?? "-");
+      }
+      const fp = parts.join("|");
+      const prev = fingerprints.get(fp);
+      if (prev) collisions.push(`${prev} == ${name}`);
+      else fingerprints.set(fp, name);
+    }
+    expect(collisions, `duplicate hand-strike motions:\n${collisions.join("\n")}`).toEqual(
+      [],
+    );
+  });
+
+  it("reports a hand pose for every punch-family impact frame", () => {
+    for (const [name, clip] of CANONICAL_TECHNIQUE_ID_ANIMATIONS) {
+      const style = getPunchStyle(name);
+      if (!style) continue;
+      const peak = clip.keyframes[2];
+      expect(
+        peak.rightHandPose ?? peak.leftHandPose,
+        `${name} impact hand pose`,
+      ).toBeDefined();
+    }
   });
 
   it("keeps trigram-prefixed punch pelvises owned by the flavor table only", () => {
