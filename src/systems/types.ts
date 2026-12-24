@@ -950,39 +950,39 @@ export const COMBAT_CONTROLS = {
     },
   },
 
-  // Combat actions with realistic descriptions
+  // Combat actions matching DEFAULT_BINDINGS / unified input router
   combat: {
     SPACE: {
-      korean: "현재 자세의 기법 실행",
-      english: "Execute current stance technique",
+      korean: "현재 자세의 첫 기법 실행",
+      english: "Execute first technique of current stance",
     },
-    SHIFT: {
+    B: {
       korean: "방어 자세/차단 위치",
       english: "Defensive guard/block position",
     },
-    CTRL: {
-      korean: "정밀 급소 타격 모드",
-      english: "Precision vital point targeting mode",
+    V: {
+      korean: "급소 표시 전환",
+      english: "Toggle vital points overlay",
     },
-    TAB: {
-      korean: "무술 원형 순환",
-      english: "Cycle through martial archetypes",
+    H: {
+      korean: "발 바꿈 (앞발 전환)",
+      english: "Switch lead foot",
     },
   },
 
-  // System controls
+  // System controls matching DEFAULT_BINDINGS / unified input router
   system: {
     ESC: {
-      korean: "일시정지 메뉴 / 인트로로 돌아가기",
-      english: "Pause menu / Return to intro",
+      korean: "일시정지 메뉴",
+      english: "Pause menu",
     },
     F1: {
-      korean: "도움말 / 조작법 가이드",
-      english: "Help / Controls guide",
+      korean: "조작법 힌트 전환",
+      english: "Toggle control hints",
     },
     M: {
-      korean: "음소거 / 오디오 설정",
-      english: "Mute / Audio settings",
+      korean: "일시정지 메뉴",
+      english: "Pause menu",
     },
   },
 } as const;

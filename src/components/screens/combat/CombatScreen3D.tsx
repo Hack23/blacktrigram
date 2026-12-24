@@ -18,7 +18,7 @@ import React, {
 import { useAudio } from "../../../audio/AudioProvider";
 import { useActionFeedback } from "../../../hooks/useActionFeedback";
 import { useCombatTimer } from "../../../hooks/useCombatTimer";
-import { useKeyboardControls } from "../../../hooks/useKeyboardControls";
+import { useCombatInputRouter } from "../../../hooks/useCombatInputRouter";
 import { usePlayerAnimation } from "../../../hooks/usePlayerAnimation";
 import { useDPadKeys } from "../../../hooks/useDPadKeys";
 import {
@@ -380,23 +380,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const [scale, setScale] = useState(1.2); // Larger scale for better visibility in combat
   const [showPerformanceMonitor, setShowPerformanceMonitor] = useState(false);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "v" || e.key === "V") {
-        setOverlayVisible((prev) => !prev);
-        audio.playSFX("menu_select");
-      }
-      if (e.key === "F9" && import.meta.env.DEV) {
-        e.preventDefault();
-        setShowPerformanceMonitor((prev) => !prev);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [audio]);
+  // V overlay and dev F9 are routed by useCombatInputRouter (single listener).
 
   const { state: feedbackState, actions: feedbackActions } = useActionFeedback({
     damageNumberDuration: 1500,
@@ -891,6 +875,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     velocity: player1Velocity,
     movementState: player1Movement,
     moveBy: movePlayer1By,
+    setMovementDirection: setPlayer1MovementDirection,
+    releaseMovementKeys: releasePlayer1MovementKeys,
   } = usePlayerMovement({
     enabled:
       !isPaused &&
@@ -910,6 +896,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     locked: isCommitted(player1Animation.currentState),
     avoid: player2Position,
     spawnKey: player1SpawnKey,
+    listenToKeyboard: false,
   });
 
   const player1Footwork = useFighterFootwork({
@@ -1291,6 +1278,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       !combatState.roundEnded &&
       matchCountdownComplete &&
       !showRoundStart,
+    keyboardEnabled: false,
     onTechniqueExecute: useCallback(
       (technique: Technique): boolean => {
         // A strike without its animation would land unseen and never end.
@@ -1537,7 +1525,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     !showRoundStart &&
     !combatState.isExecutingTechnique;
 
-  const { queuedInputs, showHints } = useKeyboardControls({
+  const { queuedInputs, showHints } = useCombatInputRouter({
     onStanceChange: useCallback(
       (stanceIndex: number) => {
         const stance = TRIGRAM_STANCES_ORDER[stanceIndex];
@@ -1547,13 +1535,33 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       },
       [handleStanceChangeWithAnimation],
     ),
+    onTechnique: useCallback(
+      (index: number) => {
+        // Resolved through ControlMapper bindings (default Q-E-R-T-Y-F-G-Z-X-C).
+        techniqueSelection.executeTechnique(index);
+      },
+      [techniqueSelection],
+    ),
+    onPauseToggle: useCallback(() => {
+      if (showPauseMenu) {
+        handleResume();
+      } else {
+        handlePause();
+      }
+    }, [showPauseMenu, handlePause, handleResume]),
+    onOverlayToggle: useCallback(() => {
+      setOverlayVisible((prev) => !prev);
+    }, []),
+    onPerformanceMonitorToggle: useCallback(() => {
+      setShowPerformanceMonitor((prev) => !prev);
+    }, []),
+    onMovementKey: setPlayer1MovementDirection,
+    onReleaseMovementKeys: releasePlayer1MovementKeys,
+    techniqueCount: techniqueSelection.availableTechniques.length,
+    dev: import.meta.env.DEV,
     onAction: useCallback(
       (action: string) => {
         switch (action) {
-          case "attack":
-            // Space always strikes with the first technique of the stance.
-            techniqueSelection.executeTechnique(0);
-            break;
           case "block":
             handleDefendWithFeedback();
             break;
@@ -1605,7 +1613,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         }
       },
       [
-        techniqueSelection,
         handleDefendWithFeedback,
         executeFallbackRecovery,
         balanceSystem,
@@ -2005,23 +2012,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   useEffect(() => {
     checkGameEnd();
   }, [player1Health, player2Health, checkGameEnd]);
-
-  useEffect(() => {
-    const handleCombatInput = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        if (showPauseMenu) {
-          handleResume();
-        } else {
-          handlePause();
-        }
-      }
-
-    };
-
-    window.addEventListener("keydown", handleCombatInput);
-    return () => window.removeEventListener("keydown", handleCombatInput);
-  }, [showPauseMenu, handlePause, handleResume]);
 
   const player1MovementState = useMemo(() => {
     if (!validPlayers[0]?.bodyPartHealth) {

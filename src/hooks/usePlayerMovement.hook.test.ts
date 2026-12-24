@@ -107,4 +107,29 @@ describe("usePlayerMovement", () => {
     change({ enabled: true });
     expect(result.current.isMoving).toBe(false);
   });
+
+  it("does not claim modified direction keys so footwork listeners can handle them", () => {
+    setup();
+    const event = new KeyboardEvent("keydown", {
+      key: "a",
+      shiftKey: true,
+      cancelable: true,
+    });
+    act(() => window.dispatchEvent(event));
+    expect(event.defaultPrevented).toBe(false);
+
+    const plain = new KeyboardEvent("keydown", { key: "a", cancelable: true });
+    act(() => window.dispatchEvent(plain));
+    expect(plain.defaultPrevented).toBe(true);
+  });
+
+  it("supports externally driven movement without window listeners", () => {
+    const { result } = setup({ listenToKeyboard: false });
+    key("keydown", "d");
+    expect(result.current.isMoving).toBe(false);
+    act(() => result.current.setMovementDirection("right", true));
+    expect(result.current.movementState.right).toBe(true);
+    act(() => result.current.releaseMovementKeys());
+    expect(result.current.movementState.right).toBe(false);
+  });
 });

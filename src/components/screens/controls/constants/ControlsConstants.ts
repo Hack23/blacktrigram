@@ -113,9 +113,9 @@ export const KEYBOARD_LAYOUT: readonly KeyData[] = [
   
   { code: 'Space', label: 'Space', labelKorean: '공격', row: 4, col: 2, width: 3, category: 'combat', description: 'Attack', descriptionKorean: '공격' },
   
-  { code: 'ShiftLeft', label: 'Shift', labelKorean: '전술', row: 3, col: -1, width: 1, category: 'modifier', description: 'Tactical Step', descriptionKorean: '전술 보법' },
-  { code: 'ControlLeft', label: 'Ctrl', labelKorean: '보법', row: 4, col: -1, width: 1, category: 'modifier', description: 'Advanced Footwork', descriptionKorean: '고급 보법' },
-  { code: 'AltLeft', label: 'Alt', labelKorean: '미끄럼', row: 4, col: 0, width: 1, category: 'modifier', description: 'Slide Footwork', descriptionKorean: '미끄럼보' },
+  { code: 'ShiftLeft', label: 'Shift', labelKorean: '전술', row: 3, col: -1, width: 1, category: 'modifier', description: 'Shift + WASD: Tactical Step', descriptionKorean: '전술 보법' },
+  { code: 'ControlLeft', label: 'Ctrl', labelKorean: '보법', row: 4, col: -1, width: 1, category: 'modifier', description: 'Ctrl + WASD: Circular / Slide', descriptionKorean: '원형보 / 미끄럼보' },
+  { code: 'AltLeft', label: 'Alt', labelKorean: '미끄럼', row: 4, col: 0, width: 1, category: 'modifier', description: 'Alt + WASD: Slide Footwork', descriptionKorean: '미끄럼보' },
   
   { code: 'ArrowUp', label: '↑', labelKorean: '전진', row: 1, col: 10, category: 'movement', description: 'Move Forward', descriptionKorean: '전진' },
   { code: 'ArrowLeft', label: '←', labelKorean: '좌', row: 2, col: 9, category: 'movement', description: 'Move Left', descriptionKorean: '좌측 이동' },
@@ -123,8 +123,9 @@ export const KEYBOARD_LAYOUT: readonly KeyData[] = [
   { code: 'ArrowRight', label: '→', labelKorean: '우', row: 2, col: 11, category: 'movement', description: 'Move Right', descriptionKorean: '우측 이동' },
   
   { code: 'Escape', label: 'ESC', labelKorean: '일시정지', row: 0, col: -2, category: 'system', description: 'Pause Menu', descriptionKorean: '일시정지' },
-  { code: 'KeyM', label: 'M', labelKorean: '메뉴', row: 2, col: 6, category: 'system', description: 'Menu', descriptionKorean: '메뉴' },
-  { code: 'Tab', label: 'Tab', labelKorean: '전환', row: 1, col: -1, width: 1, category: 'system', description: 'Switch Archetype', descriptionKorean: '전환' },
+  { code: 'KeyM', label: 'M', labelKorean: '일시정지', row: 2, col: 6, category: 'system', description: 'Pause Menu', descriptionKorean: '일시정지' },
+  { code: 'F1', label: 'F1', labelKorean: '힌트', row: 0, col: -1, category: 'system', description: 'Toggle Control Hints', descriptionKorean: '조작법 힌트 전환' },
+  { code: 'F9', label: 'F9', labelKorean: '성능', row: 0, col: 8, category: 'system', description: 'Toggle Performance Monitor (Dev)', descriptionKorean: '성능 모니터 전환 (개발)' },
 ] as const;
 
 /**

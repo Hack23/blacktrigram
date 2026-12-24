@@ -8,6 +8,7 @@ import { FONT_FAMILY } from "@/types/constants";
 import { Z_INDEX } from "../../../types/LayoutTypes";
 import { hexToRgbaString } from "../../../utils/colorUtils";
 import { shouldUseMobileControls } from "../../../utils/deviceDetection";
+import { DEFAULT_BINDINGS } from "../../../utils/controlMapping";
 import { getLayoutConstants } from "../../../utils/responsiveLayoutHelpers";
 import { useKoreanTheme } from "../../shared/base/useKoreanTheme";
 import { BackgroundScene3D } from "../../shared/three";
@@ -1320,8 +1321,7 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                   gap: isMobile ? "6px" : "8px",
                 }}
               >
-                {["Q", "E", "R", "T", "Y", "F", "G", "Z", "X", "C"].map(
-                  (key, index) => (
+                {DEFAULT_BINDINGS.techniques.map((key, index) => (
                     <div
                       key={key}
                       style={{
@@ -1342,7 +1342,7 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                           color: colors.accentGold,
                         }}
                       >
-                        {key}
+                        {key.toUpperCase()}
                       </div>
                       <div
                         style={{
@@ -1424,9 +1424,19 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                     english: "Defensive guard position",
                   },
                   {
+                    key: "H",
+                    korean: "발 바꿈",
+                    english: "Switch lead foot",
+                  },
+                  {
                     key: "F1",
                     korean: "조작법 힌트",
-                    english: "Show control hints",
+                    english: "Toggle control hints",
+                  },
+                  {
+                    key: "F9",
+                    korean: "성능 모니터 (개발)",
+                    english: "Toggle performance monitor (dev build)",
                   },
                   {
                     key: "ESC / M",

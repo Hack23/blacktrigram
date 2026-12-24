@@ -1,5 +1,6 @@
 import { COMBAT_CONTROLS } from "@/systems/types";
 import type { Position } from "@/types/common";
+import type { MovementDirection } from "./combatInputResolver";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { MovementInput } from "../systems/physics/MovementPhysics";
@@ -99,6 +100,12 @@ export interface InputSystemConfig {
 
   /** Change to place the player at `initialPositionMeters` again. */
   readonly spawnKey?: number;
+
+  /**
+   * Attach this hook's own window listeners. Default true. Set to false when a
+   * unified input router feeds movement via `setMovementDirection`.
+   */
+  readonly listenToKeyboard?: boolean;
 }
 
 export interface MovementState {
@@ -122,9 +129,16 @@ export interface PlayerMovementResult {
   readonly speed?: number;
   /** Displace the player in meters, kept inside the arena. */
   readonly moveBy: (delta: Position) => void;
+  /** Externally drive movement key state (used by the unified input router). */
+  readonly setMovementDirection: (
+    direction: MovementDirection,
+    pressed: boolean,
+  ) => void;
+  /** Release all held movement directions (e.g. on window blur). */
+  readonly releaseMovementKeys: () => void;
 }
 
-type MovementKey = "up" | "down" | "left" | "right";
+type MovementKey = MovementDirection;
 
 const NO_KEYS: Readonly<Record<MovementKey, boolean>> = {
   up: false,
@@ -195,6 +209,7 @@ export function usePlayerMovement(
     locked = false,
     avoid,
     spawnKey = 0,
+    listenToKeyboard = true,
   } = config;
 
   // Position in METERS (x = lateral position, y = forward/backward position)
@@ -406,9 +421,11 @@ export function usePlayerMovement(
       pressedKeys.current.add(key);
       const direction = MOVEMENT_KEYS[key];
       if (!direction) return;
-      event.preventDefault();
       // Shift, Ctrl and Alt turn a direction into a step, not a walk.
+      // Do not claim the event when this hook is not handling it: downstream
+      // listeners (footwork) need it and honour defaultPrevented.
       if (event.shiftKey || event.ctrlKey || event.altKey) return;
+      event.preventDefault();
       setDirection(direction, true);
     },
     [setDirection],
@@ -621,7 +638,7 @@ export function usePlayerMovement(
 
   // Handle keyboard input
   useEffect(() => {
-    if (!enabled) return;
+    if (!listenToKeyboard || !enabled) return;
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
@@ -637,7 +654,7 @@ export function usePlayerMovement(
         cancelAnimationFrame(animationFrameId.current);
       }
     };
-  }, [enabled, handleKeyDown, handleKeyUp, releaseAll]);
+  }, [enabled, handleKeyDown, handleKeyUp, listenToKeyboard, releaseAll]);
 
   // Start animation loop when movement begins
   useEffect(() => {
@@ -669,6 +686,8 @@ export function usePlayerMovement(
     velocity,
     speed,
     moveBy,
+    setMovementDirection: setDirection,
+    releaseMovementKeys: releaseAll,
   };
 }
 
@@ -811,7 +830,7 @@ export function processCombatInput(event: KeyboardEvent): CombatInput | null {
         attack: true,
         timestamp,
       };
-    case "shift":
+    case "b": // B blocks; Shift is a footwork modifier
       return {
         block: true,
         timestamp,
