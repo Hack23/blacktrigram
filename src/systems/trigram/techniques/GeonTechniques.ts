@@ -30,6 +30,7 @@ import { AnimationType } from "../../animation";
 export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   {
     id: "geon_heaven_strike",
+    targetVitalPointIds: ["head_temple", "head_crown", "head_jaw"],
     name: {
       korean: "천둥벽력",
       english: "Thunder Strike",
@@ -70,6 +71,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "geon_heavenly_fist",
+    targetVitalPointIds: ["head_throat", "head_jaw", "torso_heart"],
     name: {
       korean: "천권",
       english: "Heavenly Fist",
@@ -110,6 +112,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "geon_frontal_kick",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_abs_center", "torso_bladder"],
     name: {
       korean: "앞차기",
       english: "Front Kick",
@@ -148,6 +151,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "geon_roundhouse_kick",
+    targetVitalPointIds: ["torso_side_ribs_right", "torso_abs_center", "torso_navel"],
     name: {
       korean: "돌려차기",
       english: "Roundhouse Kick",
@@ -193,6 +197,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "geon_axe_kick",
+    targetVitalPointIds: ["head_crown", "head_temple"],
     name: {
       korean: "내려차기",
       english: "Axe Kick",
@@ -231,6 +236,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "geon_palm_strike",
+    targetVitalPointIds: ["head_jaw", "head_chin", "torso_sternum"],
     name: {
       korean: "장권",
       english: "Palm Strike",
@@ -269,6 +275,7 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "geon_elbow_smash",
+    targetVitalPointIds: ["head_jaw", "torso_sternum", "torso_collarbone_left"],
     name: {
       korean: "팔꿈치치기",
       english: "Elbow Smash",

@@ -69,7 +69,11 @@ import {
 import { getPerformanceSettings, getPerformanceTier } from "../../../types/constants";
 import { getMobileControlsBottom } from "../../../types/constants/layout";
 import { Z_INDEX } from "../../../types/LayoutTypes";
-import { DEFAULT_BODY_RADIUS_METERS } from "../../../types/physicsConstants";
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+  DEFAULT_BODY_RADIUS_METERS,
+} from "../../../types/physicsConstants";
 import { usePlayerMovement } from "../../../utils/inputSystem";
 import { calculateDistance3D } from "../../../utils/math";
 import { getHUDPositionScale } from "../../../utils/responsiveLayoutHelpers";
@@ -202,14 +206,14 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
   const speedModifierSystem = useMemo(() => new SpeedModifierSystem(), []);
 
   const [speedModifiers, setSpeedModifiers] = useState({
-    finalSpeed: 6.0, // BASE_WALK_SPEED (6.0 m/s for responsive combat)
+    finalSpeed: BASE_WALK_SPEED_MPS, // Canonical walk speed
     baseSpeed: 6.0,
     finalAcceleration: 12.0, // BASE_ACCELERATION (12.0 m/s² for quick response)
   });
 
   const [walkRunSpeeds, setWalkRunSpeeds] = useState({
-    walkSpeed: 6.0,
-    runSpeed: 10.0,
+    walkSpeed: BASE_WALK_SPEED_MPS,
+    runSpeed: BASE_RUN_SPEED_MPS,
   });
 
 
@@ -759,7 +763,8 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           runSpeed={walkRunSpeeds.runSpeed}
         />
 
-        {/* Training dummy at fixed position */}
+        {/* Training dummy at fixed position. The vital-point overlay is
+            rendered inside the dummy's fighter so markers bone-track. */}
         <TrainingDummy3D
           position={dummyPosition}
           selectedVitalPoint={trainingState.selectedVitalPoint}
@@ -770,7 +775,24 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           isMobile={isMobile}
           archetype={selectedArchetype}
           opponentPosition={player3DPosition}
-        />
+        >
+          {overlayVisible && (
+            <VitalPointMarkers3D
+              visible={overlayVisible}
+              severityFilter={severityFilters}
+              regionFilter={regionFilter}
+              searchQuery={searchQuery}
+              showLabels={showLabels}
+              scale={scale}
+              animated={animated}
+              physicalAttributes={getArchetypePhysicalAttributes(
+                selectedArchetype,
+              )}
+              selectedPoint={trainingState.selectedVitalPoint}
+              onPointClick={handleVitalPointClick}
+            />
+          )}
+        </TrainingDummy3D>
 
         {/* Anatomy overlay for educational visualization */}
         {trainingState.visibleAnatomyLayers.length > 0 && (
@@ -779,25 +801,6 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
             visibleLayers={trainingState.visibleAnatomyLayers}
             opacity={0.6}
             isMobile={isMobile}
-          />
-        )}
-
-        {/* Vital Point Overlay - Show all 70 points on dummy */}
-        {overlayVisible && (
-          <VitalPointMarkers3D
-            position={dummyPosition}
-            visible={overlayVisible}
-            severityFilter={severityFilters}
-            regionFilter={regionFilter}
-            searchQuery={searchQuery}
-            showLabels={showLabels}
-            scale={scale}
-            animated={animated}
-            physicalAttributes={getArchetypePhysicalAttributes(
-              selectedArchetype,
-            )}
-            selectedPoint={trainingState.selectedVitalPoint}
-            onPointClick={handleVitalPointClick}
           />
         )}
 
@@ -820,6 +823,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           playbackKey={attack?.key}
           laterality={currentLaterality}
           moveDirection={footwork.moveDirection}
+          movementSpeed={velocity ? Math.hypot(velocity.x, velocity.y) : 0}
           enableTransitionEffects={!isMobile}
           enableStanceSymbol={false}
           enableStanceAudio={true}

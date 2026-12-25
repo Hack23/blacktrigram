@@ -39,6 +39,7 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Primary Technique =============
   {
     id: "gam_water_counter",
+    targetVitalPointIds: ["head_jaw", "head_temple", "head_side_neck"],
     name: {
       korean: "수류반격",
       english: "Water Counter",
@@ -84,6 +85,7 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Throwing Techniques =============
   {
     id: "gam_redirect_throw",
+    targetVitalPointIds: ["torso_spine_mid", "torso_lower_back", "arm_right_shoulder"],
     name: {
       korean: "유도던지기",
       english: "Redirect Throw",
@@ -127,6 +129,7 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "gam_hip_throw",
+    targetVitalPointIds: ["torso_lower_back", "torso_spine_mid", "torso_kidney_left"],
     name: {
       korean: "허리던지기",
       english: "Hip Throw",
@@ -172,6 +175,7 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Blocking & Parry Techniques =============
   {
     id: "gam_flowing_block",
+    targetVitalPointIds: [],
     name: {
       korean: "유수막기",
       english: "Flowing Block",
@@ -215,6 +219,7 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "gam_circular_parry",
+    targetVitalPointIds: [],
     name: {
       korean: "원형받기",
       english: "Circular Parry",
@@ -260,6 +265,7 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Joint Control Counter =============
   {
     id: "gam_wrist_twist_counter",
+    targetVitalPointIds: ["arm_right_wrist", "arm_left_wrist", "arm_right_forearm"],
     name: {
       korean: "손목비틀기반격",
       english: "Wrist Twist Counter",

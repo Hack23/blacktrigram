@@ -24,6 +24,7 @@
  */
 
 import { PhysicalAttributes } from "@/types";
+import { BoneName } from "@/types/skeletal";
 import { TrigramStance } from "../../types/common";
 import { 
   STANCE_REACH_MODIFIERS, 
@@ -36,6 +37,11 @@ import {
   getCurrentReachMultiplier,
   isWithinHitWindow,
 } from "../animation";
+import {
+  getStrikeProfile,
+  getTechniqueStrikeProfile,
+  scaleStrikeReach,
+} from "../animation/core/StrikeProfile";
 
 /**
  * Physical reach calculation result.
@@ -192,6 +198,7 @@ export class PhysicalReachCalculator {
     animationTime: number,
     stance: TrigramStance,
     reachConfig?: PhysicalReachConfig,
+    techniqueId?: string,
   ): PhysicalReachResult {
     // Prefer technique-specific reach configuration classification over
     // animation-name inference when available (e.g. a kick-named or generic
@@ -256,6 +263,70 @@ export class PhysicalReachCalculator {
     // Calculate final effective reach
     // Convert cm to meters for consistency with physics system
     const baseLimbLengthMeters = baseLimbLength / 100;
+
+    // FK-ground-truth path: when the canonical clip has a measured strike
+    // profile, peak reach is the striker's actual FK reach at the peak
+    // (limb-scaled), shaped over time by the authored reach curve. The
+    // legacy limb×multiplier estimate overestimated true reach by ~1.6×
+    // median (hits registering with empty air between fist and target), so
+    // it now serves only as a fallback for animations without profiles.
+    // Striker candidacy follows the technique's declared reach config (the
+    // same restriction the audit applies): a knee strike's contact surface
+    // is the knee, not the foot trailing below it, and a punch's is the hand.
+    const preferredBones: readonly BoneName[] | undefined =
+      reachConfig === undefined
+        ? undefined
+        : reachConfig.techniqueType === "knee"
+          ? [BoneName.KNEE_L, BoneName.KNEE_R]
+          : reachConfig.techniqueType === "elbow"
+            ? [BoneName.ELBOW_L, BoneName.ELBOW_R]
+            : reachConfig.bodyPart === "leg"
+              ? [BoneName.FOOT_L, BoneName.FOOT_R]
+              : [BoneName.HAND_L, BoneName.HAND_R];
+    const strikeProfile =
+      (techniqueId !== undefined
+        ? getTechniqueStrikeProfile(
+            techniqueId,
+            stance,
+            animationType,
+            preferredBones ?? [
+              BoneName.HAND_L,
+              BoneName.HAND_R,
+              BoneName.ELBOW_L,
+              BoneName.ELBOW_R,
+              BoneName.FOOT_L,
+              BoneName.FOOT_R,
+              BoneName.KNEE_L,
+              BoneName.KNEE_R,
+            ],
+          )
+        : undefined) ?? getStrikeProfile(animationType);
+    if (strikeProfile && peakMultiplier > 0) {
+      const measuredPeakReach = scaleStrikeReach(
+        strikeProfile,
+        physicalAttributes,
+      );
+      // Stance reach flavor retained at half strength: FK reach is measured
+      // in a neutral guard, so the full ±20% table would overshoot again.
+      const stanceReachFactor = 1 + (stanceModifier - 1) * 0.5;
+      const fkEffectiveReach =
+        measuredPeakReach * curveFactor * stanceReachFactor;
+      return {
+        baseLimbLength: baseLimbLengthMeters,
+        bodyPivotContribution: Math.max(
+          0,
+          measuredPeakReach - baseLimbLengthMeters,
+        ),
+        techniqueType,
+        animationTime,
+        animationReachMultiplier,
+        baseExtension,
+        finalExtensionMultiplier: curveFactor * stanceReachFactor,
+        stanceModifier,
+        effectiveReach: fkEffectiveReach,
+        canHit,
+      };
+    }
 
     // Add body pivot/offset contribution based on technique type
     // This accounts for the fact that limbs extend from the body surface,
@@ -352,6 +423,7 @@ export class PhysicalReachCalculator {
     animationType: AnimationType,
     stance: TrigramStance,
     reachConfig?: PhysicalReachConfig,
+    techniqueId?: string,
   ): number {
     const hitTiming = getAnimationHitTiming(animationType);
     
@@ -370,10 +442,11 @@ export class PhysicalReachCalculator {
         fallbackTime,
         stance,
         reachConfig,
+        techniqueId,
       );
       return result.effectiveReach;
     }
-    
+
     const peakTime = hitTiming.hitWindow.peakTime;
 
     const result = this.calculateReach(
@@ -382,6 +455,7 @@ export class PhysicalReachCalculator {
       peakTime,
       stance,
       reachConfig,
+      techniqueId,
     );
 
     return result.effectiveReach;

@@ -3070,11 +3070,17 @@ export class MartialArtsAnimationBuilder {
    */
   jump(timeOffset: number = 0.15, easing: string = "ease-out"): this {
     this.addKeyframe(this.currentTime + timeOffset, easing, (kf) => {
-      kf.rotate(BoneName.KNEE_L, -0.4, 0, 0);
-      kf.rotate(BoneName.KNEE_R, -0.4, 0, 0);
-      kf.rotate(BoneName.FOOT_L, 0.3, 0, 0);
-      kf.rotate(BoneName.FOOT_R, 0.3, 0, 0);
-      kf.position(BoneName.PELVIS, 0, 0.15, 0);
+      // Takeoff tuck (도약 오므림): pelvis rises 35 cm and both knees fold
+      // so the feet clear the floor. Pelvis position is track-sampled, so
+      // the lift HOLDS through following strike keys that don't set pelvis
+      // position (chamber/extend) until recover() lands the fighter.
+      kf.rotate(BoneName.HIP_L, 0.25, 0, 0);
+      kf.rotate(BoneName.HIP_R, 0.25, 0, 0);
+      kf.rotate(BoneName.KNEE_L, -0.85, 0, 0);
+      kf.rotate(BoneName.KNEE_R, -0.85, 0, 0);
+      kf.rotate(BoneName.FOOT_L, 0.5, 0, 0);
+      kf.rotate(BoneName.FOOT_R, 0.5, 0, 0);
+      kf.position(BoneName.PELVIS, 0, 0.35, 0);
     });
     this.currentTime += timeOffset;
     return this;

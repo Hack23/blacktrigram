@@ -9,6 +9,10 @@
 
 import type { PlayerState } from "@/systems/player";
 import { CombatState, TrigramStance } from "@/types/common";
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from "@/types/physicsConstants";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MovementType, SpeedModifierSystem } from "./SpeedModifierSystem";
 
@@ -101,7 +105,7 @@ describe("SpeedModifierSystem", () => {
         false,
       );
 
-      expect(modifiers.baseSpeed).toBe(6.0); // BASE_WALKING_SPEED
+      expect(modifiers.baseSpeed).toBe(BASE_WALK_SPEED_MPS); // BASE_WALKING_SPEED (canonical)
     });
 
     it("should calculate correct running speed", () => {
@@ -111,7 +115,7 @@ describe("SpeedModifierSystem", () => {
         false,
       );
 
-      expect(modifiers.baseSpeed).toBe(10.0); // BASE_RUNNING_SPEED
+      expect(modifiers.baseSpeed).toBe(BASE_RUN_SPEED_MPS); // BASE_RUNNING_SPEED (canonical)
     });
 
     it("should calculate correct backward speed (75% of walking)", () => {
@@ -121,7 +125,7 @@ describe("SpeedModifierSystem", () => {
         false,
       );
 
-      expect(modifiers.baseSpeed).toBe(4.5); // 6.0 * 0.75
+      expect(modifiers.baseSpeed).toBe(BASE_WALK_SPEED_MPS * 0.75); // 1.8 * 0.75
     });
 
     it("should calculate correct lateral speed", () => {
@@ -131,7 +135,7 @@ describe("SpeedModifierSystem", () => {
         false,
       );
 
-      expect(modifiers.baseSpeed).toBe(5.0); // LATERAL_SPEED
+      expect(modifiers.baseSpeed).toBe(BASE_WALK_SPEED_MPS * (5 / 6)); // LATERAL_SPEED (5/6 of walk)
     });
 
     it("should calculate correct crouching speed", () => {
@@ -141,7 +145,7 @@ describe("SpeedModifierSystem", () => {
         true, // isCrouching
       );
 
-      expect(modifiers.baseSpeed).toBe(3.0); // CROUCHING_SPEED
+      expect(modifiers.baseSpeed).toBe(BASE_WALK_SPEED_MPS * 0.5); // CROUCHING_SPEED (half walk)
     });
 
     it("should override movement type when crouching", () => {
@@ -151,7 +155,7 @@ describe("SpeedModifierSystem", () => {
         true, // isCrouching overrides running
       );
 
-      expect(modifiers.baseSpeed).toBe(3.0); // CROUCHING_SPEED
+      expect(modifiers.baseSpeed).toBe(BASE_WALK_SPEED_MPS * 0.5); // CROUCHING_SPEED (half walk)
     });
   });
 
@@ -163,7 +167,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(1.0);
-      expect(modifiers.finalSpeed).toBeCloseTo(6.0, 5); // 6.0 * 1.00
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.0, 5); // 1.8 * 1.00
     });
 
     it("should apply Tae (Lake) stance modifier (110%)", () => {
@@ -173,7 +177,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(1.1);
-      expect(modifiers.finalSpeed).toBeCloseTo(6.6, 5); // 6.0 * 1.10
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.1, 5); // 1.8 * 1.10
     });
 
     it("should apply Li (Fire) stance modifier (120%)", () => {
@@ -183,7 +187,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(1.2);
-      expect(modifiers.finalSpeed).toBeCloseTo(7.2, 5); // 6.0 * 1.20
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.2, 5); // 1.8 * 1.20
     });
 
     it("should apply Jin (Thunder) stance modifier (115%)", () => {
@@ -193,7 +197,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(1.15);
-      expect(modifiers.finalSpeed).toBeCloseTo(6.9, 5); // 6.0 * 1.15
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.15, 5); // 1.8 * 1.15
     });
 
     it("should apply Son (Wind) stance modifier (125% - fastest)", () => {
@@ -203,7 +207,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(1.25);
-      expect(modifiers.finalSpeed).toBeCloseTo(7.5, 5); // 6.0 * 1.25
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.25, 5); // 1.8 * 1.25
     });
 
     it("should apply Gam (Water) stance modifier (105%)", () => {
@@ -213,7 +217,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(1.05);
-      expect(modifiers.finalSpeed).toBeCloseTo(6.3, 5); // 6.0 * 1.05
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.05, 5); // 1.8 * 1.05
     });
 
     it("should apply Gan (Mountain) stance modifier (80% - defensive)", () => {
@@ -223,7 +227,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(0.8);
-      expect(modifiers.finalSpeed).toBeCloseTo(4.8, 5); // 6.0 * 0.80
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.8, 5); // 1.8 * 0.80
     });
 
     it("should apply Gon (Earth) stance modifier (85%)", () => {
@@ -233,7 +237,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.stanceModifier).toBe(0.85);
-      expect(modifiers.finalSpeed).toBeCloseTo(5.1, 5); // 6.0 * 0.85
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.85, 5); // 1.8 * 0.85
     });
   });
 
@@ -245,7 +249,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.injuryPenalty).toBe(0.0);
-      expect(modifiers.finalSpeed).toBeCloseTo(6.0, 5);
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS, 5);
     });
 
     it("should apply light penalty with light leg damage (20% damage)", () => {
@@ -360,7 +364,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.injuryPenalty).toBe(0.0);
-      expect(modifiers.finalSpeed).toBe(6.0);
+      expect(modifiers.finalSpeed).toBe(BASE_WALK_SPEED_MPS);
     });
   });
 
@@ -459,7 +463,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.combatStatePenalty).toBe(0.0);
-      expect(modifiers.finalSpeed).toBeCloseTo(6.0, 5);
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS, 5);
     });
 
     it("should apply 30% penalty when attacking", () => {
@@ -474,7 +478,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.combatStatePenalty).toBe(0.3);
-      expect(modifiers.finalSpeed).toBeCloseTo(4.2, 5); // 6.0 * (1 - 0.30)
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.7, 5); // 1.8 * (1 - 0.30)
     });
 
     it("should apply 20% penalty when defending", () => {
@@ -489,7 +493,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.combatStatePenalty).toBe(0.2);
-      expect(modifiers.finalSpeed).toBeCloseTo(4.8, 5); // 6.0 * (1 - 0.20)
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.8, 5); // 1.8 * (1 - 0.20)
     });
 
     it("should apply 100% penalty when stunned (cannot move)", () => {
@@ -501,7 +505,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.combatStatePenalty).toBe(1.0);
-      expect(modifiers.finalSpeed).toBe(0.0); // 6.0 * (1 - 1.0)
+      expect(modifiers.finalSpeed).toBe(0.0); // 1.8 * (1 - 1.0)
     });
 
     it("should apply 40% penalty when recovering", () => {
@@ -516,7 +520,7 @@ describe("SpeedModifierSystem", () => {
       );
 
       expect(modifiers.combatStatePenalty).toBe(0.4);
-      expect(modifiers.finalSpeed).toBeCloseTo(3.6, 5); // 6.0 * (1 - 0.40)
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.6, 5); // 1.8 * (1 - 0.40)
     });
   });
 
@@ -537,10 +541,10 @@ describe("SpeedModifierSystem", () => {
         MovementType.WALKING,
       );
 
-      // Expected: 6.0 * 1.25 * (1 - injuryPenalty)
-      // With moderate injury, should be significantly reduced from 7.5
-      expect(modifiers.finalSpeed).toBeGreaterThan(3.0);
-      expect(modifiers.finalSpeed).toBeLessThan(7.5);
+      // Expected: 1.8 * 1.25 * (1 - injuryPenalty)
+      // With moderate injury, should be significantly reduced from 2.25
+      expect(modifiers.finalSpeed).toBeGreaterThan(BASE_WALK_SPEED_MPS * 0.9);
+      expect(modifiers.finalSpeed).toBeLessThan(BASE_WALK_SPEED_MPS * 1.25);
     });
 
     it("should combine all penalties in complex scenario", () => {

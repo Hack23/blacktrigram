@@ -21,7 +21,11 @@
  */
 
 import { TrigramStance } from "@/types/common";
-import { BASE_MOVEMENT_ACCELERATION } from "@/types/physicsConstants";
+import {
+  BASE_MOVEMENT_ACCELERATION,
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from "@/types/physicsConstants";
 import type { MovementArenaBounds } from "@/types/PhysicsTypes";
 import * as THREE from "three";
 
@@ -183,20 +187,20 @@ export class MovementPhysics {
   private readonly STEP_SIZE = 0.3;
 
   /**
-   * Base walking speed (m/s)
-   * Optimized for responsive combat movement - crosses 14m arena in ~2.3s
+   * Base walking speed (m/s) — the shared canonical standard
+   * (see BASE_WALK_SPEED_MPS): gait stride × cadence is tuned to this, so
+   * the feet stay planted under the moving body instead of skating.
    *
    * **Korean**: 기본 걷기 속도 (Base Walking Speed)
    */
-  private readonly BASE_WALK_SPEED = 6.0;
+  private readonly BASE_WALK_SPEED = BASE_WALK_SPEED_MPS;
 
   /**
-   * Base running speed (m/s)
-   * Sprint speed for rapid repositioning - crosses 14m arena in ~1.4s
+   * Base running speed (m/s) — see BASE_RUN_SPEED_MPS.
    *
    * **Korean**: 기본 달리기 속도 (Base Running Speed)
    */
-  private readonly BASE_RUN_SPEED = 10.0;
+  private readonly BASE_RUN_SPEED = BASE_RUN_SPEED_MPS;
 
   /**
    * Reference arena size for speed calibration (meters).

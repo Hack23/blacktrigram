@@ -564,8 +564,9 @@ export const MOVEMENT_RISE_UP_ANIMATION: SkeletalAnimation =
 export const MOVEMENT_JUMP_BACK_ANIMATION: SkeletalAnimation =
   MartialArtsAnimationBuilder.create("movement_jump_back", "점프백")
     .asMovement(0.45)
-    .jump(0.2)
-    .recover(0.25)
+    .jump(0.18) // Takeoff tuck - pelvis +35cm
+    .backwardStep(0.14) // Travel backward while descending (pelvis track lands)
+    .recover(0.13) // Settle into guard
     .build();
 
 /**
@@ -579,8 +580,9 @@ export const MOVEMENT_JUMP_BACK_ANIMATION: SkeletalAnimation =
 export const MOVEMENT_JUMP_IN_ANIMATION: SkeletalAnimation =
   MartialArtsAnimationBuilder.create("movement_jump_in", "점프인")
     .asMovement(0.45)
-    .jump(0.2)
-    .recover(0.25)
+    .jump(0.18) // Takeoff tuck - pelvis +35cm
+    .forwardStep(0.14) // Travel forward while descending (pelvis track lands)
+    .recover(0.13) // Settle into guard
     .build();
 
 /**
@@ -594,9 +596,9 @@ export const MOVEMENT_JUMP_IN_ANIMATION: SkeletalAnimation =
 export const MOVEMENT_JUMP_ASIDE_ANIMATION: SkeletalAnimation =
   MartialArtsAnimationBuilder.create("movement_jump_aside", "점프사이드")
     .asMovement(0.42)
-    .jump(0.18)
-    .shift(0.1)
-    .recover(0.14)
+    .jump(0.16) // Takeoff tuck - pelvis +35cm
+    .sideStepLeft(0.13) // Hop sideways while descending (pelvis track lands)
+    .recover(0.13) // Settle into guard
     .build();
 
 // ═══════════════════════════════════════════════════════════════════════════

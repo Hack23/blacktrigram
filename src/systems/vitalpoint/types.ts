@@ -92,6 +92,20 @@ export interface KoreanTechnique {
   critMultiplier: number;
 
   /**
+   * Vital point IDs this technique is designed to strike, primary first.
+   *
+   * A vital hit only lands when the technique's measured strike height
+   * (FK profile at the hit peak) is within tolerance of the point's height
+   * on the defender, scaled by the point's targeting difficulty — see
+   * CombatSystem.processVitalPointHit. Leg techniques must declare leg
+   * points (e.g. gon_leg_sweep → shin/ankle), head strikes head points.
+   * Techniques with no vital intent (pure blocks/parries) omit this field.
+   *
+   * @korean 목표급소
+   */
+  targetVitalPointIds?: readonly string[];
+
+  /**
    * Animation category for this technique
    * Represents the TYPE/CATEGORY of animation (e.g., "punch", "kick", "throw")
    * Multiple techniques can share the same category.

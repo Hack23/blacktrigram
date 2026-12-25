@@ -152,7 +152,7 @@ export const ELBOW_STYLE_BY_ANIMATION_KEY: Readonly<
 export const ELBOW_STYLE_BY_TECHNIQUE_ID: Readonly<
   Record<string, ElbowStyle>
 > = {
-  geon_elbow_smash: ElbowStyle.DOWNWARD,
+  geon_elbow_smash: ElbowStyle.UPPERCUT, // rising smash to the jaw line
   son_spinning_elbow: ElbowStyle.SPINNING,
 };
 

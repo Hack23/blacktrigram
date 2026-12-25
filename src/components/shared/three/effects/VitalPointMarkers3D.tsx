@@ -17,10 +17,15 @@ import React, { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
 import {
+  getLiveVitalPointPosition,
+  getVitalPointAttachment,
   getVitalPointBodyPosition,
   getVitalPointMarkerRadius,
   getVitalPointSeverityColor,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import type { VitalPointAttachment } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { useSkeletalRigContext } from "../models/SkeletalRigContext";
+import type { SkeletalRig } from "../../../../types/skeletal";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
 import type { PhysicalAttributes } from "../../../../types/common";
 import { VitalPointSeverity } from "../../../../types/common";
@@ -90,6 +95,10 @@ const colorToRgbaHex = (color: number, alpha: string = "ff"): string => {
 interface VitalPointMarkerProps {
   readonly vitalPoint: VitalPoint;
   readonly position3D: [number, number, number];
+  /** Live rig to track when bone-attached; null = static bind pose. */
+  readonly rig?: SkeletalRig | null;
+  /** Bone attachment (anchor bone + bone-local offset) for live tracking. */
+  readonly attachment?: VitalPointAttachment | null;
   readonly selected: boolean;
   readonly hovered: boolean;
   readonly showLabel: boolean;
@@ -103,6 +112,8 @@ interface VitalPointMarkerProps {
 const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
   vitalPoint,
   position3D,
+  rig,
+  attachment,
   selected,
   hovered,
   showLabel,
@@ -114,8 +125,16 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
 }) => {
   const coreRef = useRef<THREE.Mesh>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
+  const livePosRef = useRef(new THREE.Vector3());
 
   useFrame((state) => {
+    // Bone tracking runs every frame (independent of the pulse animation)
+    // so the marker rides its anchor bone through the rendered pose.
+    if (rig && attachment && groupRef.current) {
+      const live = getLiveVitalPointPosition(attachment, rig, livePosRef.current);
+      groupRef.current.position.set(live.x, live.y, live.z);
+    }
     if (!animated && !selected && !hovered) return;
 
     // Gentle breathing pulse around 1.0 — never compounds with `scale`
@@ -256,6 +275,9 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
   physicalAttributes,
 }) => {
   const [hoveredPoint, setHoveredPoint] = useState<string | null>(null);
+  // Inside a SkeletalPlayer3D the live rig drives bone-attached tracking;
+  // `position`/`physicalAttributes` props only apply to the static fallback.
+  const rigContext = useSkeletalRigContext();
 
   const visiblePoints = useMemo(() => {
     let points = [...KOREAN_VITAL_POINTS];
@@ -308,19 +330,26 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
   if (!visible) return null;
 
   return (
-    <group position={position}>
+    <group position={rigContext ? [0, 0, 0] : position}>
       {visiblePoints.map((vitalPoint) => {
-        const position3D = getVitalPointBodyPosition(
-          vitalPoint.id,
-          vitalPoint.position,
-          { physicalAttributes }
-        );
+        const attachment = rigContext
+          ? getVitalPointAttachment(vitalPoint, {
+              physicalAttributes: rigContext.physicalAttributes,
+            })
+          : null;
+        const position3D: [number, number, number] = attachment
+          ? [...attachment.desired]
+          : getVitalPointBodyPosition(vitalPoint.id, vitalPoint.position, {
+              physicalAttributes,
+            });
 
         return (
           <VitalPointMarker
             key={vitalPoint.id}
             vitalPoint={vitalPoint}
             position3D={position3D}
+            rig={rigContext?.rig ?? null}
+            attachment={attachment}
             selected={selectedPoint === vitalPoint.id}
             hovered={hoveredPoint === vitalPoint.id}
             showLabel={showLabels}

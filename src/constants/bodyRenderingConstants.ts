@@ -199,9 +199,9 @@ export const REFERENCE_ATTRIBUTES = {
   muscleMass: 35, // kg
   fatMass: 12, // kg
   age: 30,
-  walkSpeed: 6.0, // m/s
-  runSpeed: 9.5, // m/s
-  acceleration: 12.0, // m/s²
+  walkSpeed: 1.8, // m/s (canonical BASE_WALK_SPEED_MPS)
+  runSpeed: 3.42, // m/s (reference archetype run pace)
+  acceleration: 30.0, // m/s² (BASE_MOVEMENT_ACCELERATION)
 } as const;
 
 // ============================================================================

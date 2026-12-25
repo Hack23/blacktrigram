@@ -316,7 +316,9 @@ describe("useSkeletalAnimation", () => {
         const cycle = result.current.animState.currentAnimation;
         if (!cycle) throw new Error("Missing walk cycle");
         expect(cycle.loop).toBe(true);
-        expect(cycle.name).toBe("walk_geon");
+        // Forward walk is rebuilt by the directional gait builder (see
+        // getDirectionalGait), so the stitched cycle carries its name.
+        expect(cycle.name).toBe("walk_geon_forward");
         act(() => result.current.updateRigAnimation(testRig, 0, cycle.duration - 0.001));
         const endYaw = testRig.root.rotation.y;
         act(() => result.current.updateRigAnimation(testRig, 0, cycle.duration + 0.001));

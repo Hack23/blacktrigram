@@ -452,6 +452,11 @@ interface StepMechanics {
   readonly lean: number;
   /** Ball-of-foot rotation of the pivot/support foot (rad). */
   readonly pivotYaw: number;
+  /**
+   * Ball-of-foot yaw of the ANCHOR foot after it plants (rad, pivots only):
+   * the 축발 rotates under the body as the fighter turns around it.
+   */
+  readonly anchorYaw?: number;
   /** Multiplier of the spec's peak foot lift. */
   readonly liftScale: number;
 }
@@ -511,13 +516,19 @@ const CIRCULAR_MECHANICS: StepMechanics = {
   followPitch: 0,
   sink: 0.02,
   weightShift: 0.018,
-  hipTurn: 0.18,
+  // Hips turn visibly toward the travel side (~29°) while the support foot
+  // rotates on its ball (~32°), so the step reads as circling, not sliding.
+  hipTurn: 0.5,
   lean: 0.012,
-  pivotYaw: 0.24,
+  pivotYaw: 0.55,
   liftScale: 0.8,
 };
 
-/** 미끄럼보 (Mikkeureombo): both feet glide together, no weight transfer. */
+/**
+ * 미끄럼보 (Mikkeureombo): BOTH feet glide together as one unit — no
+ * alternating lift, stance width never changes, feet stay within a scuff
+ * of the floor. (A sequenced lead/rear glide reads as a step, not a slide.)
+ */
 const SLIDE_MECHANICS: StepMechanics = {
   koreanName: "미끄럼보",
   firstWindow: [0, 1],
@@ -526,25 +537,36 @@ const SLIDE_MECHANICS: StepMechanics = {
   followPitch: 0,
   sink: 0.012,
   weightShift: 0.005,
-  hipTurn: 0.02,
+  hipTurn: 0.05,
   lean: 0.008,
   pivotYaw: 0,
-  liftScale: 0.4,
+  liftScale: 0.9,
 };
 
-/** 축족회전 (Chukjok Hoejeon): one foot anchors on its ball, the other sweeps. */
+/**
+ * 축족회전 (Chukjok Hoejeon): the support foot (축발) anchors on its ball and
+ * rotates under the body while the travel-side foot sweeps around it and
+ * the hips turn a quarter-turn over the anchored ball. Hip yaw peaks at
+ * ~77° mid-pivot; the anchor foot's world-space IK target stays planted
+ * (its window opens only at the end) while the pelvis rotates over it.
+ */
 const PIVOT_MECHANICS: StepMechanics = {
   koreanName: "축족회전",
+  // Sweep foot glides around the anchor through the whole arc.
   firstWindow: [0, 1],
-  // Anchor the pivot foot on its ball, then bring it around into the guard.
+  // Anchor foot stays planted through the turn, then steps into the guard.
   secondWindow: [0.68, 1],
   leadPitch: 0,
   followPitch: 0,
   sink: 0.018,
   weightShift: 0.012,
-  hipTurn: 0.24,
+  // Hips swing ~77° through the turn (envelope peak) on top of the anchor
+  // foot's ~57° ball rotation — the body visibly rotates a quarter-turn
+  // around the opponent instead of just translating sideways.
+  hipTurn: 1.35,
   lean: 0.01,
-  pivotYaw: 0.26,
+  pivotYaw: 0.15,
+  anchorYaw: 1.0,
   liftScale: 0.35,
 };
 
@@ -563,10 +585,32 @@ const SHUFFLE_MECHANICS: StepMechanics = {
   liftScale: 0.8,
 };
 
+/**
+ * L자 미끄럼보 (L-slide): glide forward as a unit (front foot sets the pace),
+ * then, once the corner is reached at mid-clip, glide sideways as a unit.
+ * Both feet skim throughout; the offset path turns the corner in buildStep.
+ */
+const L_SLIDE_MECHANICS: StepMechanics = {
+  koreanName: "L미끄럼보",
+  firstWindow: [0, 0.5],
+  secondWindow: [0.12, 0.6],
+  leadPitch: 0,
+  followPitch: 0,
+  sink: 0.012,
+  weightShift: 0.005,
+  hipTurn: 0.05,
+  lean: 0.008,
+  pivotYaw: 0,
+  liftScale: 0.9,
+};
+
 function stepMechanics(
   state: PlayerAnimation,
   direction: MoveDirection,
 ): StepMechanics {
+  // L-slides must be checked before the generic slide prefix (note the
+  // trailing underscore: "footwork_slide_left" must NOT match).
+  if (state.startsWith("footwork_slide_l_")) return L_SLIDE_MECHANICS;
   if (state.startsWith("footwork_slide")) return SLIDE_MECHANICS;
   if (state.startsWith("footwork_circular")) return CIRCULAR_MECHANICS;
   if (state.startsWith("footwork_pivot")) return PIVOT_MECHANICS;
@@ -583,18 +627,22 @@ function firstMovingFoot(
   guard: LegTargets,
 ): 0 | 1 {
   const mechanics = stepMechanics(state, direction);
+  const pureLateral = direction === "left" || direction === "right";
   if (
     mechanics === CIRCULAR_MECHANICS ||
     mechanics === PIVOT_MECHANICS ||
-    mechanics === LATERAL_MECHANICS
+    mechanics === LATERAL_MECHANICS ||
+    // A lateral slide (미끄럼보 sideways) also leads with the near-side foot.
+    (mechanics === SLIDE_MECHANICS && pureLateral)
   ) {
     // The foot on the side of travel leads; the opposite foot is the 축발.
     return direction.includes("left") ? 0 : 1;
   }
-  if (mechanics === RETREAT_MECHANICS) {
+  if (direction.startsWith("back")) {
+    // Retreat, slide-back and shuffle-back: the rear foot leads out first.
     return guard.leftFoot[2] <= guard.rightFoot[2] ? 0 : 1;
   }
-  // Advance, slide and shuffle: the forward foot sets the distance first.
+  // Advance and forward slide/shuffle: the forward foot sets the distance.
   return guard.rightFoot[2] >= guard.leftFoot[2] ? 1 : 0;
 }
 
@@ -621,16 +669,41 @@ function buildStep(
   // Same stance-scaled distance the world plan uses, so clip and tracker
   // travel together. Circling steps (원형보·축발회전) bow toward the opponent
   // (+Z in clip space) instead of translating in a straight line.
+  const range = getStanceStepRange(stance);
   const chord = {
-    x: travel.x * spec.distance * getStanceStepRange(stance),
-    z: travel.z * spec.distance * getStanceStepRange(stance),
+    x: travel.x * spec.distance * range,
+    z: travel.z * spec.distance * range,
   };
   let bulge = { x: -travel.z, z: travel.x };
   if (bulge.z < 0) bulge = { x: -bulge.x, z: -bulge.z };
-  const offsetAt = (u: number) =>
-    spec.arcAngle
+  // Two-leg L path (L자 미끄럼보): the offset turns the corner at mid-clip —
+  // first leg forward, then the sideways leg — mirroring the tracker plan.
+  const legOffsets = spec.legs?.map((leg) => {
+    const v = MOVE_DIRECTION_VECTORS[leg.direction];
+    return { x: v.x * leg.distance * range, z: v.z * leg.distance * range };
+  });
+  const offsetAt = (u: number) => {
+    if (legOffsets?.length === 2) {
+      const [first, second] = legOffsets;
+      return u < 0.5
+        ? { x: first.x * (u * 2), z: first.z * (u * 2) }
+        : {
+            x: first.x + second.x * ((u - 0.5) * 2),
+            z: first.z + second.z * ((u - 0.5) * 2),
+          };
+    }
+    return spec.arcAngle
       ? stepArcOffset(chord, bulge, spec.arcAngle, u)
       : { x: chord.x * u, z: chord.z * u };
+  };
+
+  const turnSign = direction.includes("left")
+    ? -1
+    : direction.includes("right")
+      ? 1
+      : first === 0
+        ? -1
+        : 1;
 
   const placeFoot = (home: Vec3, side: 0 | 1, t: number): Vec3 => {
     const isFirst = side === first;
@@ -638,6 +711,10 @@ function buildStep(
     const swing = windowed(t, window[0], window[1]);
     const ahead = offsetAt(stepProgress(swing));
     const now = offsetAt(stepProgress(t));
+    // Foot targets are world-space IK targets (see legFrame): the pelvis
+    // yaw does not drag a planted target with it, so the anchor foot stays
+    // fixed simply by holding its target (swing = 0 until its window opens)
+    // while the hips rotate over it.
     return [
       home[0] + ahead.x - now.x,
       home[1] + spec.lift * mechanics.liftScale * Math.sin(Math.PI * swing),
@@ -653,23 +730,23 @@ function buildStep(
       Math.sin(Math.PI * swing);
   };
 
-  const footYaw = (side: 0 | 1, t: number, base: number): number =>
-    side === first
-      ? base
-      : base - Math.sign(base || 1) * mechanics.pivotYaw * Math.sin(Math.PI * t);
+  const footYaw = (side: 0 | 1, t: number, base: number): number => {
+    // Pivot (축족회전): the ANCHOR foot (second foot) rotates on its ball in
+    // the direction of the turn through the middle of the pivot, then
+    // re-plants square at the end.
+    if (mechanics.anchorYaw && side !== first) {
+      const anchorTurn = windowed(t, 0.2, 0.85);
+      return base + turnSign * mechanics.anchorYaw * Math.sin(Math.PI * anchorTurn);
+    }
+    if (side === first) return base;
+    return base - Math.sign(base || 1) * mechanics.pivotYaw * Math.sin(Math.PI * t);
+  };
 
   const [px, py, pz] = guard.pelvisOffset;
   // Center of mass loads the support foot first (준비), then follows the
   // stepping foot (체중이동); both offsets vanish at the guard boundaries.
   const support = first === 0 ? guard.rightFoot : guard.leftFoot;
   const supportLen = Math.hypot(support[0] - px, support[2] - pz) || 1;
-  const turnSign = direction.includes("left")
-    ? -1
-    : direction.includes("right")
-      ? 1
-      : first === 0
-        ? -1
-        : 1;
 
   return {
     name: state,
@@ -724,7 +801,10 @@ function addStepTorsoDynamics(
       ...clip,
       keyframes: clip.keyframes.map((key, index) => {
         const t = last > 0 ? index / last : 0;
-        const counter = -((key.boneRotations.get(BoneName.PELVIS)?.y ?? 0) - basePelvisY) * 0.5;
+        // Counter-rotation (상하분리): shares below sum to 1.5×, so 0.67
+        // keeps the chest (and guard hands) facing the opponent even when
+        // the hips make a large turn (pivot ~77°).
+        const counter = -((key.boneRotations.get(BoneName.PELVIS)?.y ?? 0) - basePelvisY) * 0.67;
         const bow = lean * Math.sin(Math.PI * t);
         const adjust = (bone: BoneName, share: number): [BoneName, Euler] => {
           const base = key.boneRotations.get(bone) ?? new Euler();

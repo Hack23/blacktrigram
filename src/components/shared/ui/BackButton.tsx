@@ -120,4 +120,3 @@ export const LinkButton: React.FC<LinkButtonProps> = ({
   );
 };
 
-export default { BackButton, LinkButton };

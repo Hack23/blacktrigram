@@ -36,8 +36,18 @@ export interface Gait {
 }
 
 const SAMPLES = 12;
-/** Sideways travel is shorter so the feet never cross. */
-const LATERAL_STRIDE_SCALE = 0.4;
+
+/**
+ * Stride scale for travel with a lateral component: the feet must not cross,
+ * so sideways steps are shorter. The scale applies UNIFORMLY along the whole
+ * travel vector (direction is preserved — diagonals stay diagonal) and the
+ * cycle duration shrinks by the same factor, so ground speed
+ * (4 × stride / duration) is identical in every direction while the cadence
+ * quickens sideways, like a fighter's lateral shuffle.
+ */
+export function gaitDirectionScale(direction: MoveDirection): number {
+  return 1 - 0.5 * Math.abs(MOVE_DIRECTION_VECTORS[direction].x);
+}
 
 /**
  * Foot offset along the travel direction at a phase of the cycle.
@@ -77,6 +87,8 @@ export function buildGaitClip(
     ? getGaitFootPlacement(options.pose)
     : undefined;
   const vector = MOVE_DIRECTION_VECTORS[direction];
+  const scale = gaitDirectionScale(direction);
+  const duration = gait.duration * scale;
   const keyframes = Array.from({ length: SAMPLES + 1 }, (_, index) => {
     const phase = index / SAMPLES;
     const left = footAt(phase, gait);
@@ -91,16 +103,15 @@ export function buildGaitClip(
           : placement.rightFoot
         : undefined;
       return [
-        (base ? base[0] : side * gait.width) +
-          vector.x * foot.along * LATERAL_STRIDE_SCALE,
+        (base ? base[0] : side * gait.width) + vector.x * foot.along * scale,
         GROUND_FOOT_Y + foot.up,
-        (base ? base[2] : 0) + vector.z * foot.along,
+        (base ? base[2] : 0) + vector.z * foot.along * scale,
       ];
     };
     const swing = Math.cos(2 * Math.PI * phase);
     const guardOffset = placement?.pelvisOffset;
     return canonicalPoseToKeyframe(
-      gait.duration * phase,
+      duration * phase,
       {
         ...DEFAULT_GUARD_POSE,
         // Leaning into the travel direction; backpedalling stays upright.
@@ -131,8 +142,11 @@ export function buildGaitClip(
     name,
     koreanName,
     keyframes,
-    duration: gait.duration,
+    duration,
     loop: true,
     type: "movement",
+    // Planted-foot ground speed: 4 × stride amplitude per cycle, invariant
+    // across directions (stride and duration scale together).
+    groundSpeed: (4 * gait.stride) / gait.duration,
   };
 }

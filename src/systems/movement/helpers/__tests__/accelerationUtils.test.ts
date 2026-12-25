@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from '@/types/physicsConstants';
+import {
   calculateRunThreshold,
   isDirectionConsistent,
   calculateAcceleratedSpeed,
@@ -10,7 +14,7 @@ import {
 describe('Acceleration Utilities', () => {
   describe('calculateRunThreshold', () => {
     it('should return 90% of run speed', () => {
-      expect(calculateRunThreshold()).toBe(9.0);
+      expect(calculateRunThreshold()).toBe(BASE_RUN_SPEED_MPS * 0.9);
     });
   });
 
@@ -34,39 +38,39 @@ describe('Acceleration Utilities', () => {
 
   describe('calculateAcceleratedSpeed', () => {
     it('should return walk speed at 0 seconds', () => {
-      expect(calculateAcceleratedSpeed(0)).toBe(6.0);
+      expect(calculateAcceleratedSpeed(0)).toBe(BASE_WALK_SPEED_MPS);
     });
 
     it('should return run speed at TIME_TO_RUN seconds', () => {
-      expect(calculateAcceleratedSpeed(1.5)).toBe(10.0);
+      expect(calculateAcceleratedSpeed(1.5)).toBe(BASE_RUN_SPEED_MPS);
     });
 
     it('should interpolate linearly', () => {
-      expect(calculateAcceleratedSpeed(0.75)).toBe(8.0);
+      expect(calculateAcceleratedSpeed(0.75)).toBeCloseTo((BASE_WALK_SPEED_MPS + BASE_RUN_SPEED_MPS) / 2);
     });
   });
 
   describe('isSpeedChangeMeaningful', () => {
     it('should return true for changes >= epsilon', () => {
-      expect(isSpeedChangeMeaningful(6.0, 6.06)).toBe(true);
+      expect(isSpeedChangeMeaningful(BASE_WALK_SPEED_MPS, BASE_WALK_SPEED_MPS + 0.06)).toBe(true);
     });
 
     it('should return false for changes < epsilon', () => {
-      expect(isSpeedChangeMeaningful(6.0, 6.01)).toBe(false);
+      expect(isSpeedChangeMeaningful(BASE_WALK_SPEED_MPS, BASE_WALK_SPEED_MPS + 0.01)).toBe(false);
     });
   });
 
   describe('isRunningSpeed', () => {
     it('should return false for walk speed', () => {
-      expect(isRunningSpeed(6.0)).toBe(false);
+      expect(isRunningSpeed(BASE_WALK_SPEED_MPS)).toBe(false);
     });
 
     it('should return true at threshold', () => {
-      expect(isRunningSpeed(9.0)).toBe(true);
+      expect(isRunningSpeed(BASE_RUN_SPEED_MPS * 0.9)).toBe(true);
     });
 
     it('should return true for run speed', () => {
-      expect(isRunningSpeed(10.0)).toBe(true);
+      expect(isRunningSpeed(BASE_RUN_SPEED_MPS)).toBe(true);
     });
   });
 });

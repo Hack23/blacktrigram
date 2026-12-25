@@ -43,6 +43,8 @@ import { TrigramSystem } from "./TrigramSystem";
 import { StatusEffect } from "./types";
 import { KoreanTechnique, VitalPointHitResult } from "./vitalpoint/types";
 import { VitalPointSystem } from "./VitalPointSystem";
+import { calculateVitalQuality } from "./vitalpoint/VitalTargeting";
+import { resolveTechniqueCombatAnimationType } from "../data/techniqueMappings";
 import { GrappleSystem } from "./combat/GrappleSystem";
 
 /**
@@ -276,6 +278,11 @@ export class CombatSystem implements CombatSystemInterface {
       };
     }
 
+    // How comfortably inside max reach the strike lands (1 = point blank).
+    // Feeds vital-point quality: a strike that barely clips max reach is a
+    // glancing blow even if its height band matches the target point.
+    let reachMargin01 = 0.7;
+
     if (animationContext) {
       const { animationType, currentTime } = animationContext;
 
@@ -305,6 +312,7 @@ export class CombatSystem implements CombatSystemInterface {
         currentTime,
         attacker.currentStance,
         technique.reachConfig, // Pass reachConfig for hybrid reach calculation
+        technique.id, // FK profile of the rendered technique clip
       );
 
       // Physics-first: Position type is 2D in METERS
@@ -344,6 +352,11 @@ export class CombatSystem implements CombatSystemInterface {
           isBlocked: false,
         };
       }
+
+      reachMargin01 = Math.min(
+        1,
+        Math.max(0, (reachResult.effectiveReach - distance) / 0.35),
+      );
     }
 
     // Fix: Use correct method signature
@@ -374,6 +387,11 @@ export class CombatSystem implements CombatSystemInterface {
       };
     }
 
+    // Vital target: explicit caller choice (e.g. training selection) wins;
+    // otherwise the technique's declared primary target is attempted.
+    const effectiveVitalPointId =
+      targetedVitalPointId ?? technique.targetVitalPointIds?.[0];
+
     // Special handling for grapple techniques
     if (technique.type === CombatAttackType.GRAPPLE) {
       const grappleResult = this.handleGrappleTechnique(
@@ -383,36 +401,51 @@ export class CombatSystem implements CombatSystemInterface {
         timestamp
       );
 
+      // A secured grapple exposes joint/nerve points: attempt the declared
+      // vital target (band check skipped for control techniques).
+      const grappleVital =
+        grappleResult.grappleSuccess && effectiveVitalPointId
+          ? this.processVitalPointHit(
+              effectiveVitalPointId,
+              technique,
+              attacker,
+              defender,
+              reachMargin01,
+            )
+          : null;
+
       // Grapples don't deal immediate damage, they establish control
       // Small damage on successful grapple to represent the initial impact
       const grappleDamage = grappleResult.grappleSuccess
-        ? technique.damage * 0.3
+        ? technique.damage * 0.3 + (grappleVital?.hit ? grappleVital.damage : 0)
         : 0;
 
       return {
         hit: grappleResult.grappleSuccess,
         damage: grappleDamage,
         criticalHit: false,
-        vitalPointHit: false,
-        effects: [],
+        vitalPointHit: grappleVital?.hit ?? false,
+        effects: grappleVital?.effects ?? [],
         timestamp,
         technique,
         attacker: grappleResult.updatedAttacker,
         defender: grappleResult.updatedDefender,
         success: grappleResult.grappleSuccess,
-        isCritical: false,
+        isCritical: grappleVital?.hit ?? false,
         isBlocked: false,
+        targetedVitalPointId: effectiveVitalPointId,
       };
     }
 
     // Process vital point hit if targeted (with archetype parameters)
     let vitalPointResult: VitalPointHitResult | null = null;
-    if (targetedVitalPointId) {
+    if (effectiveVitalPointId) {
       vitalPointResult = this.processVitalPointHit(
-        targetedVitalPointId,
-        technique.damage ?? 15,
+        effectiveVitalPointId,
+        technique,
         attacker,
         defender,
+        reachMargin01,
       );
     }
 
@@ -451,7 +484,7 @@ export class CombatSystem implements CombatSystemInterface {
       success: true,
       isCritical: vitalPointResult?.hit ?? false,
       isBlocked: false,
-      targetedVitalPointId, // Pass through the targeted vital point ID
+      targetedVitalPointId: effectiveVitalPointId, // Pass through the attempted vital point ID
       knockback: knockbackInfo, // Add knockback information
     };
   }
@@ -1264,30 +1297,59 @@ export class CombatSystem implements CombatSystemInterface {
   /**
    * Fix: Integrate processVitalPointHit into the combat system with archetype parameters
    */
+  /**
+   * Resolve a targeted vital point attempt against real strike geometry.
+   *
+   * The strike's height is the FK-measured striker height of the technique's
+   * canonical clip at its hit peak (see StrikeProfile), scaled to the
+   * attacker's build. The target point's height comes from the anatomical
+   * body mapping on the defender's build. A vital hit can only land when
+   * the strike actually travels through the point's height band — quality
+   * falls off with band error, targeting difficulty, and reach margin.
+   * (This replaces a previous tautology that tested the point against its
+   * own position, guaranteeing a hit.)
+   *
+   * Grapple/control techniques skip the height band: once control is
+   * secured, joint/nerve targets depend on the lock, not strike height.
+   */
   private processVitalPointHit(
     vitalPointId: string,
-    _baseDamage: number, // Unused but kept for interface compatibility
+    technique: KoreanTechnique,
     attacker: PlayerState,
     defender: PlayerState,
+    reachMargin01: number,
   ): VitalPointHitResult {
+    const miss: VitalPointHitResult = {
+      hit: false,
+      damage: 0,
+      effects: [],
+      severity: VitalPointSeverity.MINOR,
+    };
     const vitalPoint = this.vitalPointSystem.getVitalPointById(vitalPointId);
+    if (!vitalPoint) return miss;
 
-    if (!vitalPoint) {
-      return {
-        hit: false,
-        damage: 0,
-        effects: [],
-        severity: VitalPointSeverity.MINOR,
-      };
+    const animationType =
+      resolveTechniqueCombatAnimationType(technique) ??
+      (technique.animationType as AnimationType | undefined);
+    const quality = calculateVitalQuality({
+      vitalPoint,
+      technique,
+      animationType,
+      attackerAttributes: getArchetypePhysicalAttributes(attacker.archetype),
+      defenderAttributes: getArchetypePhysicalAttributes(defender.archetype),
+      reachMargin01,
+    });
+
+    if (quality <= 0.02 || Math.random() >= quality) {
+      return miss;
     }
 
-    return this.vitalPointSystem.processHit(
-      vitalPoint.position, // Use vital point position for hit calculation
-      { width: 10, height: 10 }, // Standard hit box
-      vitalPointId, // Targeted vital point
-      undefined, // Use current hour from system
-      attacker.archetype, // Attacker archetype for offensive modifiers
-      defender.archetype, // Defender archetype for defensive modifiers
+    return this.vitalPointSystem.processTargetedHit(
+      vitalPointId,
+      quality,
+      attacker.archetype,
+      defender.archetype,
+      defender.currentStance,
     );
   }
 
@@ -1437,7 +1499,13 @@ export class CombatSystem implements CombatSystemInterface {
     effectsApplied: readonly StatusEffect[];
     finalDefenderState?: Partial<PlayerState>;
   } {
-    const baseDamage = technique.damage || 15;
+    // A landed vital strike deals point-derived damage (its base damage
+    // through distance/meridian/vulnerability falloff) when that exceeds
+    // the technique's plain damage — never less than the technique itself.
+    const baseDamage =
+      hitResult.hit && hitResult.vitalPointHit
+        ? Math.max(technique.damage || 15, hitResult.damage)
+        : technique.damage || 15;
 
     const attackerBonus = attacker.attackPower * 0.1;
 

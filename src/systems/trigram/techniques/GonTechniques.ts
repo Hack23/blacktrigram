@@ -46,6 +46,7 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
   // ============= Primary Technique =============
   {
     id: "gon_earth_embrace",
+    targetVitalPointIds: ["torso_spine_mid", "arm_right_shoulder", "torso_lower_back"],
     name: {
       korean: "대지포옹",
       english: "Earth Embrace",
@@ -100,6 +101,7 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
   // ============= Leg Techniques =============
   {
     id: "gon_leg_sweep",
+    targetVitalPointIds: ["leg_left_shin", "leg_right_shin", "leg_left_ankle", "leg_right_ankle"],
     name: {
       korean: "다리걸기",
       english: "Leg Sweep",
@@ -153,6 +155,7 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
   },
   {
     id: "gon_ankle_pick",
+    targetVitalPointIds: ["leg_left_ankle", "leg_right_ankle", "leg_left_achilles"],
     name: {
       korean: "발목잡기",
       english: "Ankle Pick",
@@ -208,6 +211,7 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
   // ============= Ssireum Throwing Techniques =============
   {
     id: "gon_ssireum_throw",
+    targetVitalPointIds: ["torso_lower_back", "torso_spine_mid", "torso_kidney_right"],
     name: {
       korean: "씨름던지기",
       english: "Ssireum Throw",
@@ -263,6 +267,7 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
   },
   {
     id: "gon_ground_pound",
+    targetVitalPointIds: ["torso_abs_center", "torso_navel", "torso_bladder"],
     name: {
       korean: "대지강타",
       english: "Ground Pound",
@@ -319,6 +324,7 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
   },
   {
     id: "gon_body_lock_takedown",
+    targetVitalPointIds: ["torso_spine_mid", "torso_lower_back", "arm_right_shoulder"],
     name: {
       korean: "몸통잡기넘어뜨리기",
       english: "Body Lock Takedown",
@@ -373,6 +379,7 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
   },
   {
     id: "gon_sacrifice_throw",
+    targetVitalPointIds: ["torso_spine_upper", "torso_lower_back", "head_side_neck"],
     name: {
       korean: "희생던지기",
       english: "Sacrifice Throw",

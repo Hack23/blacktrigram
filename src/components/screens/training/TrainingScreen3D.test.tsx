@@ -106,7 +106,22 @@ vi.mock("three", () => ({
       return new MockVector3(this.x, this.y, this.z);
     }
     add(v: MockVector3) {
-      return new MockVector3(this.x + v.x, this.y + v.y, this.z + v.z);
+      this.x += v.x;
+      this.y += v.y;
+      this.z += v.z;
+      return this;
+    }
+    lerpVectors(a: MockVector3, b: MockVector3, t: number) {
+      this.x = a.x + (b.x - a.x) * t;
+      this.y = a.y + (b.y - a.y) * t;
+      this.z = a.z + (b.z - a.z) * t;
+      return this;
+    }
+    lerp(v: MockVector3, t: number) {
+      this.x += (v.x - this.x) * t;
+      this.y += (v.y - this.y) * t;
+      this.z += (v.z - this.z) * t;
+      return this;
     }
     sub(v: MockVector3) {
       return new MockVector3(this.x - v.x, this.y - v.y, this.z - v.z);
@@ -161,6 +176,9 @@ vi.mock("three", () => ({
       return this;
     }
     makeRotationFromEuler() {
+      return this;
+    }
+    compose() {
       return this;
     }
   },

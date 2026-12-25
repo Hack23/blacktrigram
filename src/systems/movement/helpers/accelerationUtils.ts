@@ -9,6 +9,11 @@
  * @korean 가속 유틸리티
  */
 
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from "@/types/physicsConstants";
+
 /**
  * Step distance thresholds for foot laterality alternation
  * 발 측면성 교대를 위한 걸음 거리 임계값
@@ -32,9 +37,9 @@ export const STEP_DISTANCE_THRESHOLDS = {
  */
 export const ACCELERATION_CONSTANTS = {
   /** Default walking speed in m/s (when no archetype speed provided) */
-  DEFAULT_WALK_SPEED: 6.0,
+  DEFAULT_WALK_SPEED: BASE_WALK_SPEED_MPS,
   /** Default running speed in m/s (when no archetype speed provided) */
-  DEFAULT_RUN_SPEED: 10.0,
+  DEFAULT_RUN_SPEED: BASE_RUN_SPEED_MPS,
   /** Time to reach running speed in seconds */
   TIME_TO_RUN: 1.5,
   /** Threshold for considering direction "same" (cos(45°) = √2/2) */

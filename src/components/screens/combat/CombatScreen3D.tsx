@@ -60,7 +60,12 @@ import {
   Position,
   TrigramStance,
 } from "../../../types";
-import { BASE_STAMINA_REGEN_RATE } from "../../../types/physicsConstants";
+import {
+  BASE_MOVEMENT_ACCELERATION,
+  BASE_RUN_SPEED_MPS,
+  BASE_STAMINA_REGEN_RATE,
+  BASE_WALK_SPEED_MPS,
+} from "../../../types/physicsConstants";
 import { Injury, InjuryType } from "../../../types/injury";
 import { Z_INDEX } from "../../../types/LayoutTypes";
 import {
@@ -600,20 +605,28 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
   const speedModifierSystem = useMemo(() => new SpeedModifierSystem(), []);
 
-  const [player1SpeedModifiers, setPlayer1SpeedModifiers] = useState({
-    finalSpeed: 6.0, // BASE_WALK_SPEED (6.0 m/s)
-    baseSpeed: 6.0,
-    finalAcceleration: 12.0, // BASE_ACCELERATION (12.0 m/s²)
+  const [player1SpeedModifiers, setPlayer1SpeedModifiers] = useState<{
+    finalSpeed: number;
+    baseSpeed: number;
+    finalAcceleration: number;
+  }>({
+    finalSpeed: BASE_WALK_SPEED_MPS, // Canonical walk speed
+    baseSpeed: BASE_WALK_SPEED_MPS,
+    finalAcceleration: BASE_MOVEMENT_ACCELERATION, // Reach walk speed in ~60ms
   });
-  const [player2SpeedModifiers, setPlayer2SpeedModifiers] = useState({
-    finalSpeed: 6.0, // BASE_WALK_SPEED (6.0 m/s)
-    baseSpeed: 6.0,
-    finalAcceleration: 12.0, // BASE_ACCELERATION (12.0 m/s²)
+  const [player2SpeedModifiers, setPlayer2SpeedModifiers] = useState<{
+    finalSpeed: number;
+    baseSpeed: number;
+    finalAcceleration: number;
+  }>({
+    finalSpeed: BASE_WALK_SPEED_MPS, // Canonical walk speed
+    baseSpeed: BASE_WALK_SPEED_MPS,
+    finalAcceleration: BASE_MOVEMENT_ACCELERATION, // Reach walk speed in ~60ms
   });
 
   const [player1WalkRunSpeeds, setPlayer1WalkRunSpeeds] = useState({
-    walkSpeed: 6.0,
-    runSpeed: 10.0,
+    walkSpeed: BASE_WALK_SPEED_MPS,
+    runSpeed: BASE_RUN_SPEED_MPS,
   });
 
   useEffect(() => {
@@ -2162,11 +2175,32 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             playbackKey={player1PlaybackKey}
             laterality={combatState.playerLaterality[0]}
             moveDirection={player1Footwork.moveDirection}
+            movementSpeed={
+              player1Velocity
+                ? Math.hypot(player1Velocity.x, player1Velocity.y)
+                : 0
+            }
             injuries={player1Injuries}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
-          />
+          >
+            {/* Vital-point overlay bone-tracks inside the fighter */}
+            {overlayVisible && (
+              <VitalPointMarkers3D
+                visible={overlayVisible}
+                severityFilter={severityFilters}
+                regionFilter={regionFilter}
+                searchQuery={searchQuery}
+                showLabels={showLabels}
+                scale={scale}
+                animated={animated}
+                physicalAttributes={validPlayers[0].physicalAttributes}
+                onPointClick={() => {
+                }}
+              />
+            )}
+          </Player3DWithTransitions>
 
           {/* Player 2 (AI) */}
           <Player3DWithTransitions
@@ -2188,6 +2222,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             playbackKey={player2PlaybackKey}
             laterality={combatState.playerLaterality[1]}
             moveDirection={player2Footwork.moveDirection}
+            movementSpeed={player2Glide.speed}
             injuries={player2Injuries}
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
@@ -2296,39 +2331,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             isMobile={isMobile}
           />
 
-          {/* Vital Point Overlay - Show on both players when V is pressed */}
+          {/* Vital Point Overlay - markers render inside each fighter (see
+              Player3DWithTransitions children) so they bone-track; only the
+              overlay controls remain as siblings here */}
           {overlayVisible && (
             <>
-              {/* Player 1 Vital Points */}
-              <VitalPointMarkers3D
-                position={player1Position3D}
-                visible={overlayVisible}
-                severityFilter={severityFilters}
-                regionFilter={regionFilter}
-                searchQuery={searchQuery}
-                showLabels={showLabels}
-                scale={scale}
-                animated={animated}
-                physicalAttributes={validPlayers[0].physicalAttributes}
-                onPointClick={() => {
-                }}
-              />
-
-              {/* Player 2 Vital Points */}
-              <VitalPointMarkers3D
-                position={player2Position3D}
-                visible={overlayVisible}
-                severityFilter={severityFilters}
-                regionFilter={regionFilter}
-                searchQuery={searchQuery}
-                showLabels={showLabels}
-                scale={scale}
-                animated={animated}
-                physicalAttributes={validPlayers[1].physicalAttributes}
-                onPointClick={() => {
-                }}
-              />
-
               {/* Vital Point Overlay Controls - only visible when overlay is active */}
               <VitalPointOverlayControlsHtml
                 screenPosition={{

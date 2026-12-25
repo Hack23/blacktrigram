@@ -31,6 +31,7 @@ import { AttackAnimationType } from "../types/skeletal";
 export const MUSA_TECHNIQUES: readonly Technique[] = [
   {
     id: "musa_thunder_strike",
+    targetVitalPointIds: ["head_temple", "head_jaw", "torso_heart"],
     name: {
       korean: "천둥벽력",
       english: "Thunder Strike",
@@ -54,6 +55,7 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "musa_iron_defense",
+    targetVitalPointIds: [],
     name: {
       korean: "철벽방어",
       english: "Iron Defense",
@@ -77,6 +79,7 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "musa_dragon_fist",
+    targetVitalPointIds: ["head_jaw", "torso_heart", "head_throat"],
     name: {
       korean: "용권",
       english: "Dragon Fist",
@@ -100,6 +103,7 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "musa_mountain_breaker",
+    targetVitalPointIds: ["torso_sternum", "torso_heart", "head_jaw"],
     name: {
       korean: "파산격",
       english: "Mountain Breaker",
@@ -133,6 +137,7 @@ export const MUSA_TECHNIQUES: readonly Technique[] = [
 export const AMSALJA_TECHNIQUES: readonly Technique[] = [
   {
     id: "amsalja_shadow_strike",
+    targetVitalPointIds: ["head_side_neck", "head_throat", "head_temple"],
     name: {
       korean: "암영격",
       english: "Shadow Strike",
@@ -157,6 +162,7 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "amsalja_nerve_strike",
+    targetVitalPointIds: ["torso_armpit_nerve", "head_side_neck", "arm_left_radial_nerve"],
     name: {
       korean: "신경타",
       english: "Nerve Strike",
@@ -180,6 +186,7 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "amsalja_deadly_precision",
+    targetVitalPointIds: ["head_eye", "head_temple", "head_throat"],
     name: {
       korean: "치명정밀",
       english: "Deadly Precision",
@@ -204,6 +211,7 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "amsalja_silent_death",
+    targetVitalPointIds: ["head_side_neck", "head_throat"],
     name: {
       korean: "무음살",
       english: "Silent Death",
@@ -237,6 +245,7 @@ export const AMSALJA_TECHNIQUES: readonly Technique[] = [
 export const HACKER_TECHNIQUES: readonly Technique[] = [
   {
     id: "hacker_electric_shock",
+    targetVitalPointIds: ["torso_heart", "torso_solar_plexus", "head_side_neck"],
     name: {
       korean: "전격",
       english: "Electric Shock",
@@ -260,6 +269,7 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "hacker_data_strike",
+    targetVitalPointIds: ["head_temple", "torso_heart", "head_jaw"],
     name: {
       korean: "데이터 타격",
       english: "Data Strike",
@@ -283,6 +293,7 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "hacker_cyber_overdrive",
+    targetVitalPointIds: ["head_temple", "head_jaw", "torso_sternum"],
     name: {
       korean: "사이버 가속",
       english: "Cyber Overdrive",
@@ -306,6 +317,7 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "hacker_system_crash",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_heart", "head_jaw"],
     name: {
       korean: "시스템 크래시",
       english: "System Crash",
@@ -338,6 +350,7 @@ export const HACKER_TECHNIQUES: readonly Technique[] = [
 export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
   {
     id: "jeongbo_tactical_strike",
+    targetVitalPointIds: ["torso_sternum", "torso_heart", "head_jaw"],
     name: {
       korean: "전술타격",
       english: "Tactical Strike",
@@ -362,6 +375,7 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "jeongbo_counter_intelligence",
+    targetVitalPointIds: ["head_side_neck", "torso_armpit_nerve"],
     name: {
       korean: "역정보공작",
       english: "Counter Intelligence",
@@ -384,6 +398,7 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "jeongbo_psychological_warfare",
+    targetVitalPointIds: ["head_temple", "head_eye"],
     name: {
       korean: "심리전",
       english: "Psychological Warfare",
@@ -406,6 +421,7 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "jeongbo_intelligence_strike",
+    targetVitalPointIds: ["head_throat", "head_side_neck"],
     name: {
       korean: "정보타격",
       english: "Intelligence Strike",
@@ -430,6 +446,7 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "jeongbo_precision_takedown",
+    targetVitalPointIds: ["arm_right_shoulder", "torso_spine_mid", "arm_right_elbow"],
     name: {
       korean: "정밀제압",
       english: "Precision Takedown",
@@ -464,6 +481,7 @@ export const JEONGBO_YOWON_TECHNIQUES: readonly Technique[] = [
 export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
   {
     id: "jojik_street_brawl",
+    targetVitalPointIds: ["head_jaw", "torso_heart", "head_temple"],
     name: {
       korean: "거리싸움",
       english: "Street Brawl",
@@ -487,6 +505,7 @@ export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "jojik_brutal_takedown",
+    targetVitalPointIds: ["torso_spine_mid", "torso_lower_back", "arm_right_shoulder"],
     name: {
       korean: "잔혹제압",
       english: "Brutal Takedown",
@@ -509,6 +528,7 @@ export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "jojik_improvised_weapon",
+    targetVitalPointIds: ["torso_abs_center", "torso_heart", "head_jaw"],
     name: {
       korean: "즉석무기",
       english: "Improvised Weapon",
@@ -533,6 +553,7 @@ export const JOJIK_POKRYEOKBAE_TECHNIQUES: readonly Technique[] = [
   },
   {
     id: "jojik_ruthless_assault",
+    targetVitalPointIds: ["head_temple", "head_jaw", "torso_sternum"],
     name: {
       korean: "무자비공격",
       english: "Ruthless Assault",

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import type { MovementInput } from "../systems/physics/MovementPhysics";
 import { MovementPhysics } from "../systems/physics/MovementPhysics";
 import { TrigramStance } from "../types/common";
+import { BASE_WALK_SPEED_MPS } from "../types/physicsConstants";
 import { calculateArenaBounds, DEFAULT_PHYSICS_ARENA_BOUNDS } from "../types/PhysicsTypes";
 import type { MovementArenaBounds } from "../types/PhysicsTypes";
 
@@ -260,7 +261,7 @@ export function usePlayerMovement(
         ),
         velocity: new THREE.Vector3(0, 0, 0),
         acceleration: 0,
-        maxSpeed: 6.0, // Default to BASE_WALK_SPEED (6.0 m/s for responsive combat)
+        maxSpeed: BASE_WALK_SPEED_MPS, // Canonical walk speed (gait-matched)
         currentStance,
         legInjuryFactor: legInjuryFactor ?? 0,
       };

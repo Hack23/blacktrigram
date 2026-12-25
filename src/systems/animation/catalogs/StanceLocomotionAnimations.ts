@@ -104,14 +104,17 @@ interface StanceWalkParams {
  * @korean 자세별보행특성
  */
 const STANCE_WALK_PARAMS: Readonly<Record<TrigramStance, StanceWalkParams>> = {
-  [TrigramStance.GEON]: { duration: 0.5, pitchX: 0.14, rollBase: 0.0, stepLength: 0.2, liftHeight: 0.11, ease: "ease-out" },
-  [TrigramStance.TAE]: { duration: 0.54, pitchX: 0.08, rollBase: 0.03, stepLength: 0.19, liftHeight: 0.1, ease: "ease-in-out" },
-  [TrigramStance.LI]: { duration: 0.44, pitchX: 0.12, rollBase: 0.0, stepLength: 0.17, liftHeight: 0.12, ease: "ease-out" },
-  [TrigramStance.JIN]: { duration: 0.47, pitchX: 0.15, rollBase: 0.02, stepLength: 0.22, liftHeight: 0.13, ease: "ease-out" },
-  [TrigramStance.SON]: { duration: 0.56, pitchX: 0.09, rollBase: 0.04, stepLength: 0.19, liftHeight: 0.1, ease: "ease-in-out" },
-  [TrigramStance.GAM]: { duration: 0.58, pitchX: 0.08, rollBase: 0.14, stepLength: 0.17, liftHeight: 0.1, ease: "ease-in-out" },
-  [TrigramStance.GAN]: { duration: 0.62, pitchX: 0.06, rollBase: 0.0, stepLength: 0.17, liftHeight: 0.09, ease: "ease-in-out" },
-  [TrigramStance.GON]: { duration: 0.68, pitchX: 0.07, rollBase: 0.0, stepLength: 0.15, liftHeight: 0.08, ease: "ease-in-out" },
+  // Ground speed (2 × stepLength / duration) ≈ BASE_WALK_SPEED_MPS (1.8) ×
+  // the stance speed modifier, so stride × cadence matches the physics —
+  // the feet stay planted instead of skating at a fraction of body speed.
+  [TrigramStance.GEON]: { duration: 0.42, pitchX: 0.14, rollBase: 0.0, stepLength: 0.38, liftHeight: 0.11, ease: "ease-out" },
+  [TrigramStance.TAE]: { duration: 0.42, pitchX: 0.08, rollBase: 0.03, stepLength: 0.42, liftHeight: 0.1, ease: "ease-in-out" },
+  [TrigramStance.LI]: { duration: 0.4, pitchX: 0.12, rollBase: 0.0, stepLength: 0.43, liftHeight: 0.12, ease: "ease-out" },
+  [TrigramStance.JIN]: { duration: 0.4, pitchX: 0.15, rollBase: 0.02, stepLength: 0.41, liftHeight: 0.13, ease: "ease-out" },
+  [TrigramStance.SON]: { duration: 0.42, pitchX: 0.09, rollBase: 0.04, stepLength: 0.47, liftHeight: 0.1, ease: "ease-in-out" },
+  [TrigramStance.GAM]: { duration: 0.44, pitchX: 0.08, rollBase: 0.14, stepLength: 0.42, liftHeight: 0.1, ease: "ease-in-out" },
+  [TrigramStance.GAN]: { duration: 0.48, pitchX: 0.06, rollBase: 0.0, stepLength: 0.35, liftHeight: 0.09, ease: "ease-in-out" },
+  [TrigramStance.GON]: { duration: 0.5, pitchX: 0.07, rollBase: 0.0, stepLength: 0.38, liftHeight: 0.08, ease: "ease-in-out" },
 };
 
 function buildStanceWalkClip(
@@ -190,19 +193,26 @@ function buildStanceWalkClip(
     duration,
     loop: false,
     type: "movement",
+    // Mean planted-foot speed of the cosine stride: 2 × amplitude / duration.
+    groundSpeed: (2 * opts.stepLength) / duration,
   };
 }
 
-/** Character of each stance's run. @korean 자세별질주특성 */
+/**
+ * Character of each stance's run. Ground speed (4 × stride / duration)
+ * ≈ BASE_RUN_SPEED_MPS (3.6) × stance modifier, matching the physics.
+ *
+ * @korean 자세별질주특성
+ */
 const RUN_GAITS: Readonly<Record<TrigramStance, Gait>> = {
-  [TrigramStance.GEON]: { duration: 0.45, pitch: 0.2, stride: 0.34, lift: 0.2, width: 0.2, pelvisY: -0.01 },
-  [TrigramStance.TAE]: { duration: 0.5, pitch: 0.12, stride: 0.3, lift: 0.17, width: 0.18, pelvisY: 0 },
-  [TrigramStance.LI]: { duration: 0.4, pitch: 0.18, stride: 0.31, lift: 0.18, width: 0.18, pelvisY: 0 },
-  [TrigramStance.JIN]: { duration: 0.42, pitch: 0.22, stride: 0.35, lift: 0.22, width: 0.2, pelvisY: -0.02 },
-  [TrigramStance.SON]: { duration: 0.48, pitch: 0.14, stride: 0.32, lift: 0.17, width: 0.17, pelvisY: 0 },
-  [TrigramStance.GAM]: { duration: 0.52, pitch: 0.12, stride: 0.31, lift: 0.17, width: 0.19, pelvisY: -0.01 },
-  [TrigramStance.GAN]: { duration: 0.55, pitch: 0.16, stride: 0.27, lift: 0.15, width: 0.2, pelvisY: -0.03 },
-  [TrigramStance.GON]: { duration: 0.58, pitch: 0.18, stride: 0.27, lift: 0.14, width: 0.25, pelvisY: -0.06 },
+  [TrigramStance.GEON]: { duration: 0.45, pitch: 0.2, stride: 0.4, lift: 0.2, width: 0.2, pelvisY: -0.01 },
+  [TrigramStance.TAE]: { duration: 0.46, pitch: 0.12, stride: 0.45, lift: 0.17, width: 0.18, pelvisY: 0 },
+  [TrigramStance.LI]: { duration: 0.42, pitch: 0.18, stride: 0.45, lift: 0.18, width: 0.18, pelvisY: 0 },
+  [TrigramStance.JIN]: { duration: 0.44, pitch: 0.22, stride: 0.45, lift: 0.22, width: 0.2, pelvisY: -0.02 },
+  [TrigramStance.SON]: { duration: 0.44, pitch: 0.14, stride: 0.49, lift: 0.17, width: 0.17, pelvisY: 0 },
+  [TrigramStance.GAM]: { duration: 0.48, pitch: 0.12, stride: 0.45, lift: 0.17, width: 0.19, pelvisY: -0.01 },
+  [TrigramStance.GAN]: { duration: 0.52, pitch: 0.16, stride: 0.37, lift: 0.15, width: 0.2, pelvisY: -0.03 },
+  [TrigramStance.GON]: { duration: 0.54, pitch: 0.18, stride: 0.41, lift: 0.14, width: 0.25, pelvisY: -0.06 },
 };
 
 /**
@@ -492,7 +502,7 @@ export function getDirectionalGait(
 ): SkeletalAnimation {
   const geometryId = legGeometry?.id ?? "default";
   const registered = STANCE_LOCOMOTION_ANIMATIONS.get(`${kind}_${stance}`);
-  if (direction === "forward" && geometryId === "default" && registered) {
+  if (direction === "forward" && kind === "run" && geometryId === "default" && registered) {
     return registered;
   }
   const name = `${kind}_${stance}_${direction}`;
@@ -502,25 +512,26 @@ export function getDirectionalGait(
 
   const pose = STANCE_GUARD_CONFIGS[stance].guardPose;
   let clip: SkeletalAnimation;
-  if (kind === "walk" && direction === "forward") {
-    // Authored forward stride, solved for this body when one is given.
-    clip = buildStanceWalkClip(
-      `${kind}_${stance}`,
-      registered?.koreanName ?? "보법",
-      stance,
-      legGeometry,
-    );
-  } else {
+  {
+    // Forward walk goes through the same gait builder as every other
+    // direction: the authored single-stride clip's absolute foot path is
+    // compressed by guard fitting (halving its ground speed), while the
+    // gait builder's guard-relative travel survives fitting intact.
     const run = RUN_GAITS[stance];
+    const walk = STANCE_WALK_PARAMS[stance];
     const gait: Gait = kind === "run"
       ? run
       : {
           ...run,
-          // A walk clip is one stride; a gait cycle holds two.
-          duration: (registered?.duration ?? 0.5) * 2,
-          pitch: run.pitch * 0.5,
-          stride: 0.2,
-          lift: 0.1,
+          // A walk clip is one stride; a gait cycle holds two. Derive the
+          // cycle from the stance's own walk stride so its ground speed
+          // (4 × stride / duration = 2 × stepLength / singleDuration)
+          // equals the forward walk speed in every direction.
+          duration: walk.duration * 2,
+          pitch: walk.pitchX,
+          stride: walk.stepLength,
+          lift: walk.liftHeight,
+          pelvisY: 0,
         };
     clip = buildGaitClip(
       name,

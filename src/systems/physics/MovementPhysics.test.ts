@@ -10,6 +10,10 @@
 
 import { asMutable } from "@/test/test-utils";
 import { TrigramStance } from "@/types/common";
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from "@/types/physicsConstants";
 import * as THREE from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -36,7 +40,7 @@ describe("MovementPhysics", () => {
   });
 
   describe("Acceleration", () => {
-    it("should accelerate from 0 to 6m/s in approximately 0.5 seconds", () => {
+    it("should accelerate from 0 to walk speed (1.8m/s) well within 0.5 seconds", () => {
       const input: MovementInput = {
         forward: 1.0,
         lateral: 0,
@@ -53,10 +57,10 @@ describe("MovementPhysics", () => {
         physics.updateMovement(state, input, deltaTime);
       }
 
-      // Should be close to 6m/s (within 10% tolerance)
+      // Should be at walk speed (within 10% tolerance)
       const speed = state.velocity.length();
-      expect(speed).toBeGreaterThanOrEqual(5.4);
-      expect(speed).toBeLessThanOrEqual(6.6);
+      expect(speed).toBeGreaterThanOrEqual(BASE_WALK_SPEED_MPS * 0.9);
+      expect(speed).toBeLessThanOrEqual(BASE_WALK_SPEED_MPS * 1.1);
     });
 
     it("should have correct acceleration rate (30.0 m/s²)", () => {
@@ -118,17 +122,17 @@ describe("MovementPhysics", () => {
   });
 
   describe("Movement Speeds", () => {
-    it("should achieve 6m/s walking speed", () => {
+    it("should achieve canonical walk speed (1.8m/s)", () => {
       const walkSpeed = physics.getMaxSpeed(false, TrigramStance.GEON, 0);
-      expect(walkSpeed).toBe(6.0);
+      expect(walkSpeed).toBe(BASE_WALK_SPEED_MPS);
     });
 
-    it("should achieve 10m/s running speed", () => {
+    it("should achieve canonical run speed (3.6m/s)", () => {
       const runSpeed = physics.getMaxSpeed(true, TrigramStance.GEON, 0);
-      expect(runSpeed).toBe(10.0);
+      expect(runSpeed).toBe(BASE_RUN_SPEED_MPS);
     });
 
-    it("should have 6m/s lateral speed (matches forward speed for responsive combat)", () => {
+    it("should have walk-speed lateral movement (matches forward speed)", () => {
       const input: MovementInput = {
         forward: 0,
         lateral: 1.0,
@@ -144,9 +148,9 @@ describe("MovementPhysics", () => {
       }
 
       const lateralSpeed = Math.abs(state.velocity.x);
-      // Lateral speed now matches forward speed (6.0 m/s) for consistent movement
-      expect(lateralSpeed).toBeGreaterThanOrEqual(5.5);
-      expect(lateralSpeed).toBeLessThanOrEqual(6.5);
+      // Lateral speed matches forward walk speed for consistent movement
+      expect(lateralSpeed).toBeGreaterThanOrEqual(BASE_WALK_SPEED_MPS * 0.9);
+      expect(lateralSpeed).toBeLessThanOrEqual(BASE_WALK_SPEED_MPS * 1.1);
     });
 
     it("should have same speed in forward and backward directions", () => {
@@ -262,11 +266,11 @@ describe("MovementPhysics", () => {
         physics.updateMovement(state, input, deltaTime);
       }
 
-      // Max speed should be 6.0 * 1.25 = 7.5 m/s
-      expect(state.maxSpeed).toBe(7.5);
+      // Max speed should be 1.8 * 1.25 = 2.25 m/s
+      expect(state.maxSpeed).toBe(BASE_WALK_SPEED_MPS * 1.25);
       const speed = state.velocity.length();
-      expect(speed).toBeGreaterThanOrEqual(7.0);
-      expect(speed).toBeLessThanOrEqual(8.0);
+      expect(speed).toBeGreaterThanOrEqual(BASE_WALK_SPEED_MPS * 1.25 * 0.9);
+      expect(speed).toBeLessThanOrEqual(BASE_WALK_SPEED_MPS * 1.25 * 1.1);
     });
   });
 
@@ -325,7 +329,7 @@ describe("MovementPhysics", () => {
       const injuredSpeed = physics.getMaxSpeed(false, TrigramStance.GEON, 1.0);
 
       expect(injuredSpeed).toBe(healthySpeed * 0.5);
-      expect(injuredSpeed).toBe(3.0); // 6.0 * 0.5
+      expect(injuredSpeed).toBe(BASE_WALK_SPEED_MPS * 0.5); // 1.8 * 0.5
     });
 
     it("should calculate injury penalty from leg health percentage", () => {
@@ -357,7 +361,7 @@ describe("MovementPhysics", () => {
       }
 
       // Max speed should be reduced by 25% (50% injury * 50% max penalty)
-      const expectedSpeed = 6.0 * 0.75; // 4.5 m/s
+      const expectedSpeed = BASE_WALK_SPEED_MPS * 0.75; // 1.35 m/s
       expect(state.maxSpeed).toBe(expectedSpeed);
     });
 
@@ -371,8 +375,8 @@ describe("MovementPhysics", () => {
         state.legInjuryFactor,
       );
 
-      // 6.0 * 1.25 * 0.75 = 5.625 m/s
-      expect(speed).toBe(5.625);
+      // 1.8 * 1.25 * 0.75 = 1.6875 m/s
+      expect(speed).toBe(BASE_WALK_SPEED_MPS * 1.25 * 0.75);
     });
   });
 
@@ -394,7 +398,7 @@ describe("MovementPhysics", () => {
 
   describe("Position Updates", () => {
     it("should update position based on velocity and deltaTime", () => {
-      state.velocity.set(0, 0, 6.0); // 6m/s forward
+      state.velocity.set(0, 0, BASE_WALK_SPEED_MPS); // walk speed forward
 
       const input: MovementInput = {
         forward: 1.0,
@@ -407,9 +411,9 @@ describe("MovementPhysics", () => {
       const deltaTime = 0.1; // 100ms
       physics.updateMovement(state, input, deltaTime);
 
-      // Should move approximately 0.6 meters (6m/s * 0.1s)
-      expect(state.position.z).toBeGreaterThanOrEqual(0.55);
-      expect(state.position.z).toBeLessThanOrEqual(0.65);
+      // Should move approximately 0.18 meters (1.8m/s * 0.1s)
+      expect(state.position.z).toBeGreaterThanOrEqual(BASE_WALK_SPEED_MPS * 0.1 * 0.9);
+      expect(state.position.z).toBeLessThanOrEqual(BASE_WALK_SPEED_MPS * 0.1 * 1.1);
     });
 
     it("should maintain position at origin when not moving", () => {
@@ -481,51 +485,51 @@ describe("MovementPhysics", () => {
     });
 
     it("should scale walking speed proportionally to arena size", () => {
-      // 6m arena: 6.0 m/s * 0.7 = 4.2 m/s
+      // 6m arena: 1.8 m/s * 0.7 = 1.26 m/s
       const physics6m = new MovementPhysics(6.0);
       const speed6m = physics6m.getMaxSpeed(false, TrigramStance.GEON, 0);
-      expect(speed6m).toBeCloseTo(4.2, 1);
+      expect(speed6m).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.7, 1);
 
-      // 10m arena: 6.0 m/s * 1.0 = 6.0 m/s
+      // 10m arena: 1.8 m/s * 1.0 = 1.8 m/s
       const physics10m = new MovementPhysics(10.0);
       const speed10m = physics10m.getMaxSpeed(false, TrigramStance.GEON, 0);
-      expect(speed10m).toBe(6.0);
+      expect(speed10m).toBe(BASE_WALK_SPEED_MPS);
 
-      // 14m arena: 6.0 m/s * 1.3 = 7.8 m/s
+      // 14m arena: 1.8 m/s * 1.3 = 2.34 m/s
       const physics14m = new MovementPhysics(14.0);
       const speed14m = physics14m.getMaxSpeed(false, TrigramStance.GEON, 0);
-      expect(speed14m).toBeCloseTo(7.8, 1);
+      expect(speed14m).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.3, 1);
     });
 
     it("should scale running speed proportionally to arena size", () => {
-      // 6m arena: 10.0 m/s * 0.7 = 7.0 m/s
+      // 6m arena: 3.6 m/s * 0.7 = 2.52 m/s
       const physics6m = new MovementPhysics(6.0);
       const speed6m = physics6m.getMaxSpeed(true, TrigramStance.GEON, 0);
-      expect(speed6m).toBeCloseTo(7.0, 1);
+      expect(speed6m).toBeCloseTo(BASE_RUN_SPEED_MPS * 0.7, 1);
 
-      // 10m arena: 10.0 m/s * 1.0 = 10.0 m/s
+      // 10m arena: 3.6 m/s * 1.0 = 3.6 m/s
       const physics10m = new MovementPhysics(10.0);
       const speed10m = physics10m.getMaxSpeed(true, TrigramStance.GEON, 0);
-      expect(speed10m).toBe(10.0);
+      expect(speed10m).toBe(BASE_RUN_SPEED_MPS);
 
-      // 14m arena: 10.0 m/s * 1.3 = 13.0 m/s
+      // 14m arena: 3.6 m/s * 1.3 = 4.68 m/s
       const physics14m = new MovementPhysics(14.0);
       const speed14m = physics14m.getMaxSpeed(true, TrigramStance.GEON, 0);
-      expect(speed14m).toBeCloseTo(13.0, 1);
+      expect(speed14m).toBeCloseTo(BASE_RUN_SPEED_MPS * 1.3, 1);
     });
 
     it("should combine arena scaling with stance modifiers", () => {
-      // 14m arena * 1.3 arena scale * 1.25 wind stance = 6.0 * 1.3 * 1.25 = 9.75 m/s
+      // 14m arena * 1.3 arena scale * 1.25 wind stance = 1.8 * 1.3 * 1.25 = 2.925 m/s
       const physics14m = new MovementPhysics(14.0);
       const speed = physics14m.getMaxSpeed(false, TrigramStance.SON, 0);
-      expect(speed).toBeCloseTo(9.75, 1);
+      expect(speed).toBeCloseTo(BASE_WALK_SPEED_MPS * 1.3 * 1.25, 1);
     });
 
     it("should combine arena scaling with injury penalties", () => {
-      // 6m arena * 0.7 arena scale * 0.75 injury = 6.0 * 0.7 * 0.75 = 3.15 m/s
+      // 6m arena * 0.7 arena scale * 0.75 injury = 1.8 * 0.7 * 0.75 = 0.945 m/s
       const physics6m = new MovementPhysics(6.0);
       const speed = physics6m.getMaxSpeed(false, TrigramStance.GEON, 0.5);
-      expect(speed).toBeCloseTo(3.15, 1);
+      expect(speed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.7 * 0.75, 1);
     });
 
     it("should allow updating arena width dynamically", () => {
@@ -566,34 +570,34 @@ describe("MovementPhysics", () => {
         physics6m.updateMovement(state6m, input, deltaTime);
       }
 
-      // Max speed should be scaled: 6.0 * 0.7 = 4.2 m/s
-      expect(state6m.maxSpeed).toBeCloseTo(4.2, 1);
+      // Max speed should be scaled: 1.8 * 0.7 = 1.26 m/s
+      expect(state6m.maxSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.7, 1);
       const speed = state6m.velocity.length();
-      expect(speed).toBeGreaterThanOrEqual(3.8);
-      expect(speed).toBeLessThanOrEqual(4.6);
+      expect(speed).toBeGreaterThanOrEqual(BASE_WALK_SPEED_MPS * 0.7 * 0.9);
+      expect(speed).toBeLessThanOrEqual(BASE_WALK_SPEED_MPS * 0.7 * 1.1);
     });
 
     it("should maintain traversal time consistency across arena sizes", () => {
       // Goal: Time to cross arena should be similar across sizes
-      // 6m arena at 4.2 m/s: ~1.43 seconds
-      // 10m arena at 6.0 m/s: ~1.67 seconds
-      // 14m arena at 7.8 m/s: ~1.79 seconds
+      // 6m arena at 1.26 m/s: ~4.76 seconds
+      // 10m arena at 1.8 m/s: ~5.56 seconds
+      // 14m arena at 2.34 m/s: ~5.98 seconds
       // This creates slightly faster pacing on smaller screens (more arcade-like)
 
       const physics6m = new MovementPhysics(6.0);
       const walkSpeed6m = physics6m.getMaxSpeed(false, TrigramStance.GEON, 0);
       const traversalTime6m = 6.0 / walkSpeed6m;
-      expect(traversalTime6m).toBeCloseTo(1.43, 1);
+      expect(traversalTime6m).toBeCloseTo(6.0 / (BASE_WALK_SPEED_MPS * 0.7), 1);
 
       const physics10m = new MovementPhysics(10.0);
       const walkSpeed10m = physics10m.getMaxSpeed(false, TrigramStance.GEON, 0);
       const traversalTime10m = 10.0 / walkSpeed10m;
-      expect(traversalTime10m).toBeCloseTo(1.67, 1);
+      expect(traversalTime10m).toBeCloseTo(10.0 / BASE_WALK_SPEED_MPS, 1);
 
       const physics14m = new MovementPhysics(14.0);
       const walkSpeed14m = physics14m.getMaxSpeed(false, TrigramStance.GEON, 0);
       const traversalTime14m = 14.0 / walkSpeed14m;
-      expect(traversalTime14m).toBeCloseTo(1.79, 1);
+      expect(traversalTime14m).toBeCloseTo(14.0 / (BASE_WALK_SPEED_MPS * 1.3), 1);
     });
 
     describe("Edge Cases and Validation", () => {
@@ -1015,7 +1019,8 @@ describe("MovementPhysics - Arena Bounds", () => {
       }
 
       // Should move far beyond typical arena boundaries
-      expect(state.position.length()).toBeGreaterThan(5);
+      // 60 frames of running (~4.7m with the acceleration ramp) — far beyond guard range
+      expect(state.position.length()).toBeGreaterThan(4);
     });
   });
 

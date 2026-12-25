@@ -37,6 +37,13 @@ export interface UseSkeletalAnimationOptions {
   readonly laterality?: "left" | "right";
   /** Travel relative to the fighter, for walking, running and steps. */
   readonly moveDirection?: MoveDirection;
+  /**
+   * Actual body speed (m/s) while walking/running. Gait playback rate is
+   * scaled by movementSpeed / clip.groundSpeed (clamped) so the planted
+   * foot's ground speed matches the body's — no skating when stance,
+   * archetype, injury or arena modifiers change the pace.
+   */
+  readonly movementSpeed?: number;
   /** Body proportions to solve guard feet/steps/gaits for (per archetype). */
   readonly legGeometry?: LegGeometry;
   /** Change to replay the same action and clip. */
@@ -159,6 +166,7 @@ export function useSkeletalAnimation(
     stance,
     laterality = "right",
     moveDirection,
+    movementSpeed,
     legGeometry,
     playbackKey,
     onAnimationComplete,
@@ -186,7 +194,16 @@ export function useSkeletalAnimation(
   }, [state, name, stance, laterality, moveDirection, legGeometry, isBlocking]);
   // A stance change plays the new guard itself, so it settles without a cut.
   const inGuard = state !== "defend" && (passive || (state === "stance_change" && !!stance));
-  const speed = inGuard ? 0.5 : state === "stance_change" ? 1.2 : 1;
+  // Gait rate matching: scale the cycle so planted-foot speed equals body
+  // speed. Clamped so acceleration transients never blur the stride.
+  const gaitRate =
+    (state === "walk" || state === "run") &&
+    clip?.groundSpeed &&
+    movementSpeed &&
+    movementSpeed > 0
+      ? Math.min(1.6, Math.max(0.6, movementSpeed / clip.groundSpeed))
+      : 1;
+  const speed = inGuard ? 0.5 : state === "stance_change" ? 1.2 : gaitRate;
   const actionState = inGuard ? "guard" : state;
   const action = useMemo<PlaybackAction>(
     () => ({ state: actionState, name, playbackKey }),

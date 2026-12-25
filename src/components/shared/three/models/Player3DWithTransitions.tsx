@@ -42,6 +42,11 @@ export interface Player3DWithTransitionsProps extends Player3DUnifiedProps {
   ) => void;
   /** Completes immediately without effects. Superseded transitions are cancelled. */
   readonly onStanceTransitionComplete?: (stance: TrigramStance) => void;
+  /**
+   * Overlays forwarded into SkeletalPlayer3D (rendered inside the fighter
+   * transform with access to the live rig via SkeletalRigContext).
+   */
+  readonly children?: React.ReactNode;
 }
 
 /**
@@ -102,6 +107,7 @@ export const Player3DWithTransitions: React.FC<
   transitionDuration = 0.5,
   onStanceTransitionStart,
   onStanceTransitionComplete,
+  children,
   ...playerProps
 }) => {
   const audio = useAudio();
@@ -151,7 +157,9 @@ export const Player3DWithTransitions: React.FC<
         isMobile={isMobile}
         attackAnimation={attackAnimation}
         {...playerProps}
-      />
+      >
+        {children}
+      </SkeletalPlayer3D>
 
       <group position={position} scale={scale}>
         {enableStanceSymbol && (

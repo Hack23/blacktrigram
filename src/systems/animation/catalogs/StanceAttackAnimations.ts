@@ -3101,7 +3101,7 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
     windup: {
       pelvisOffset: [0, -0.04, -0.02],
       pelvisRot: [0.06, -0.55, 0],
-      rightHand: [0.28, 1.4, 0.28],
+      rightHand: [0.24, 1.42, 0.46],
       rightElbowPole: [0.85, -0.3, -0.1],
       leftHand: [-0.14, 1.42, 0.32],
     },
@@ -3127,7 +3127,7 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, -0.08, 0],
       pelvisRot: [0.1, 0.35, 0],
       spineUpperRot: [-0.02, -0.02, 0],
-      rightHand: [0.24, 1.14, 0.34],
+      rightHand: [0.18, 1.2, 0.5],
       rightElbowPole: [0.3, -1, 0.25],
       leftHand: [-0.14, 1.42, 0.34],
       leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
@@ -3578,7 +3578,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.06, 0.01],
       pelvisRot: [0.03, -0.55, -0.05],
-      rightFoot: [0.24, 0.16, 0.72],
+      rightFoot: [0.16, 0.2, 0.52],
       rightFootYaw: -1.4,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.0,
@@ -3634,7 +3634,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
   low_femoral: {
     windup: {
       pelvisRot: [0.06, 0.4, 0.04],
-      rightFoot: [0.3, 0.56, 0.12],
+      rightFoot: [0.28, 1.0, 0.16],
       rightFootYaw: -0.8,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.06],
       leftFootYaw: 0.3,
@@ -3644,7 +3644,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.08, 0.04],
       pelvisRot: [0.1, -0.6, 0.08],
-      rightFoot: [0.06, 0.3, 0.62],
+      rightFoot: [0.05, 0.82, 0.58],
       rightFootYaw: -0.9,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.06],
       leftFootYaw: 0.9,
@@ -3709,7 +3709,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0.01],
       pelvisRot: [-0.05, -0.58, -0.12],
-      rightFoot: [0.3, 1.02, 1.02],
+      rightFoot: [0.3, 1.16, 1.0],
       rightFootYaw: 1.35,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.3,
@@ -3740,7 +3740,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0],
       pelvisRot: [-0.06, -0.2, 0],
-      rightFoot: [0.05, 0.98, 0.95],
+      rightFoot: [0.05, 1.26, 0.92],
       rightFootYaw: 2.6,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.0,
@@ -3771,7 +3771,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.05, 0.03],
       pelvisRot: [0.1, -0.2, 0],
-      rightFoot: [0.04, 1.5, 0.78],
+      rightFoot: [0.04, 1.58, 0.74],
       rightFootYaw: 0,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.1,
@@ -3896,7 +3896,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0.02],
       pelvisRot: [-0.08, -0.4, 0],
-      rightFoot: [-0.08, 1.2, 0.92],
+      rightFoot: [-0.08, 1.52, 0.88],
       rightFootYaw: -0.7,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.2,
@@ -5914,7 +5914,7 @@ function canonicalFamilyPose(
             : [0.07, 0, 0],
       rightHand: canonicalPhaseBlend(
         phase,
-        [0.28, 1.4, 0.28],
+        [0.24, 1.42, 0.46],
         [0.02, 1.46, 0.78],
         [0.2, 1.44, 0.44],
       ),
@@ -5941,7 +5941,7 @@ function canonicalFamilyPose(
             : [0.06, -0.06, 0],
       rightHand: canonicalPhaseBlend(
         phase,
-        [0.24, 1.14, 0.34],
+        [0.18, 1.2, 0.5],
         [0.06, 1.56, 0.72],
         [0.2, 1.42, 0.4],
       ),
@@ -6111,8 +6111,8 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
 
   // ── Heaven-rising fists (천권: the fist climbs from the coil to the chin)
   heaven_strike: { h: [-0.02, 0.15, -0.05], e: [0, -0.15, 0], p: [0, 0.01, 0.01], sy: 0.06 },
-  geon_heavenly_fist: { h: [0, 0.19, -0.01], e: [0, -0.19, 0], sy: 0.1 },
-  geon_heaven_strike: { h: [-0.05, 0.13, -0.07], e: [0, -0.13, 0], sy: 0.03 },
+  geon_heavenly_fist: { h: [0, 0.19, 0.24], e: [0, -0.19, 0], sy: 0.1 },
+  geon_heaven_strike: { h: [-0.05, 0.42, -0.2], e: [0, -0.3, 0], sy: 0.03 },
   thunderous_uppercut: { h: [0.03, 0.13, -0.03], e: [0, -0.14, 0], p: [0, 0.02, 0.02], sy: 0.12 },
 
   // ── Counters (역격: weight settles back, short snapping return)
@@ -6126,9 +6126,10 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   rock_counter: { h: [0.06, 0.03, -0.14], p: [0.02, 0, -0.04], ry: 0.06 },
   counter_intelligence: { h: [0.02, 0.06, -0.17], e: [0, -0.05, 0], p: [0, 0.01, -0.05], ry: 0.12 },
   jeongbo_counter_intelligence: { h: [0.04, 0.08, -0.19], e: [0, -0.06, 0], p: [0.01, 0.01, -0.06], ry: 0.15 },
-  gan_counter_strike: { h: [-0.02, 0.05, -0.12], e: [0, -0.06, 0], sy: 0.09, ry: 0.07 },
+  gan_counter_strike: { h: [-0.02, 0.3, -0.12], e: [0, -0.06, 0], sy: 0.09, ry: 0.07 },
   gan_reversal_technique: { h: [-0.07, 0.08, -0.08], e: [0.04, -0.07, 0], sy: 0.14, ry: 0.11 },
   geon_counter: { h: [0.07, 0.01, -0.15], sy: 0.04, ry: 0.05 },
+  gam_water_counter: { h: [0.03, 0.3, -0.12], ry: 0.18 },
 
   // ── Precision targets (급소: narrow high line or dropped vital line)
   temple_strike: { h: [0.02, 0.12, 0.05], e: [0, -0.1, 0], p: [0, 0.01, 0.01], sy: -0.04 },
@@ -6139,15 +6140,15 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   tactical_strike: { h: [0.05, 0.09, 0.07], e: [0, -0.07, 0], p: [0.02, 0, 0.02], sy: -0.11 },
   data_strike: { h: [0.08, 0.08, 0.02], e: [0, -0.06, 0], p: [0.02, 0.01, 0.01], sy: -0.06, ry: 0.12 },
   psychological_warfare: { h: [0, 0.11, -0.04], e: [0, -0.09, 0], p: [0, 0.01, -0.02], sy: 0.05 },
-  darkops_temple_strike: { h: [0.03, 0.17, 0.04], e: [0, -0.15, 0], p: [0, 0.02, 0.01], sy: -0.05 },
+  darkops_temple_strike: { h: [0.03, 0.22, 0.19], e: [0, -0.15, 0], p: [0, 0.02, 0.01], sy: -0.05 },
   darkops_kidney_strike: { h: [0.07, -0.11, 0.04], e: [0, 0.1, 0], p: [0.02, -0.01, 0.02], sy: -0.13 },
-  darkops_spinal_strike: { h: [0.05, -0.14, 0.06], e: [0, 0.13, 0], p: [0.01, -0.02, 0.03], sy: -0.15 },
+  darkops_spinal_strike: { h: [0.05, 0.16, -0.04], e: [0, -0.05, 0], p: [0.01, -0.02, 0.03], sy: -0.15 },
 
   // ── Flurries (연타: wide rotational commitment through the hips)
   rapid_barrage: { h: [0.11, 0.02, 0.05], p: [0.02, 0, 0.02], sy: 0.3 },
   rhythmic_strikes: { h: [-0.09, 0.04, 0.04], p: [-0.02, 0, 0.02], sy: -0.28 },
-  son_rhythmic_strikes: { h: [0.1, -0.03, 0.06], sy: 0.34 },
-  son_whirlwind_barrage: { h: [0.07, 0.06, 0.09], e: [-0.05, -0.05, 0], sy: 0.47 },
+  son_rhythmic_strikes: { side: "left", h: [-0.06, 0.26, -0.06], sy: 0.34 },
+  son_whirlwind_barrage: { h: [0.07, 0.26, 0.02], e: [-0.05, -0.05, 0], sy: 0.47 },
   ruthless_assault: { h: [0.13, 0.05, 0.09], p: [0.03, 0.01, 0.04], sy: 0.38 },
   street_brawl: { h: [-0.12, -0.04, 0.07], p: [-0.03, -0.01, 0.03], sy: -0.36 },
   jojik_street_brawl: { h: [-0.14, -0.06, 0.09], p: [-0.04, -0.01, 0.04], sy: -0.42 },
@@ -6163,18 +6164,18 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   flowing_cross: { side: "left", h: [0.17, 0.05, 0.05], e: [-0.06, 0.06, 0], p: [0.03, 0, 0.03], sy: 0.24 },
   // Hapkido flowing knife-hand chain (유수연타): lead edge opens to the neck,
   // torso keeps turning so the second strike is already loading.
-  tae_flowing_strikes: { side: "left", h: [-0.04, 0.06, 0.03], e: [-0.05, 0.04, 0], sy: 0.16 },
+  tae_flowing_strikes: { side: "left", h: [-0.04, 0.32, -0.1], e: [-0.05, 0.04, 0], sy: 0.16 },
   // ── Lightning lead snap (벽력일섬: the lead fist arrives before the guard moves)
-  jin_lightning_flash: { side: "left", h: [-0.02, 0.03, 0.06], sy: -0.05, ry: 0.04 },
+  jin_lightning_flash: { side: "left", h: [-0.02, 0.34, -0.04], sy: -0.05, ry: 0.04 },
 
   // ── Liver / kidney hooks (간장·신장 갈고리): short rib-line rotation
   liver_disruption: { h: [-0.1, -0.07, 0.03], e: [0.07, 0.05, 0], sy: -0.15, ry: 0.08 },
-  darkops_liver_disruption: { h: [-0.08, -0.06, 0.02], e: [0.06, 0.04, 0], sy: -0.12, ry: 0.06 },
+  darkops_liver_disruption: { h: [-0.08, -0.04, 0.16], e: [0.06, 0.04, 0], sy: -0.12, ry: 0.06 },
 
   // ── Spear-hand thrusts (관수): fingertips extend past the knuckle line
-  li_flame_spear: { h: [-0.02, 0.02, 0.08], e: [0, -0.03, 0], sy: -0.08 },
+  li_flame_spear: { h: [-0.02, 0.3, -0.08], e: [0, -0.03, 0], sy: -0.08 },
   darkops_throat_strike: { h: [-0.03, 0.06, 0.05], e: [0, -0.05, 0], sy: -0.04 },
-  darkops_eye_gouge: { h: [-0.02, 0.08, 0.04], e: [0, -0.06, 0], sy: -0.03 },
+  darkops_eye_gouge: { h: [-0.02, 0.32, -0.1], e: [0, -0.06, 0], sy: -0.03 },
   amsalja_silent_death: { h: [-0.04, 0.13, -0.03], e: [0, -0.11, 0], p: [-0.01, 0.01, -0.01], sy: -0.02 },
   jeongbo_intelligence_strike: { h: [0.01, 0.14, 0.03], e: [0, -0.12, 0], p: [0, 0.01, 0.02], sy: -0.07 },
 
@@ -6187,16 +6188,16 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   jeongbo_tactical_strike: { h: [0.05, 0.09, 0.07], e: [0, -0.07, 0], p: [0.02, 0, 0.02], sy: -0.11 },
 
   // ── Vital-point presses (급소누르기): short, vertical, weight-forward
-  li_pressure_point: { h: [0.0, -0.03, 0.06], e: [0, -0.02, 0], sy: -0.04 },
+  li_pressure_point: { h: [0.0, 0.24, -0.08], e: [0, -0.02, 0], sy: -0.04 },
   darkops_solar_plexus_paralyze: { h: [0.0, -0.05, 0.07], e: [0, -0.03, 0], sy: -0.05 },
   amsalja_deadly_precision: { h: [-0.01, 0.16, 0.01], e: [0, -0.14, 0], p: [0, 0.02, 0], sy: -0.03 },
   hacker_data_strike: { h: [0.08, 0.08, 0.02], e: [0, -0.06, 0], p: [0.02, 0.01, 0.01], sy: -0.06, ry: 0.12 },
   jeongbo_psychological_warfare: { h: [0, 0.11, -0.04], e: [0, -0.09, 0], p: [0, 0.01, -0.02], sy: 0.05 },
 
   // ── Palm-heel drives (장권): heel leads, fingers cocked back
-  geon_palm_strike: { h: [-0.02, -0.05, 0.04], e: [0, 0.02, 0], sy: 0.05 },
+  geon_palm_strike: { h: [-0.02, 0.3, -0.14], e: [0, 0.02, 0], sy: 0.05 },
   li_solar_plexus_strike: { h: [-0.03, -0.07, 0.03], e: [0, 0.03, 0], sy: 0.04 },
-  darkops_ear_strike: { h: [-0.06, 0.02, 0.03], e: [0.04, 0.02, 0], sy: 0.08, ry: -0.08 },
+  darkops_ear_strike: { h: [-0.06, 0.3, -0.14], e: [0.04, 0.02, 0], sy: 0.08, ry: -0.08 },
 
   // ── Two-palm push (두손밀기): both palms land together, hips square
   son_flowing_push: { h: [0.02, 0.02, 0.05], e: [0, -0.04, 0], sy: -0.06 },

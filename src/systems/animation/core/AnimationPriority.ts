@@ -83,6 +83,12 @@ export const ANIMATION_PRIORITY_MAP: Record<AnimationState, AnimationPriority> =
   footwork_slide_back: AnimationPriority.DEFEND,
   footwork_slide_left: AnimationPriority.DEFEND,
   footwork_slide_right: AnimationPriority.DEFEND,
+  footwork_slide_forward_left: AnimationPriority.DEFEND,
+  footwork_slide_forward_right: AnimationPriority.DEFEND,
+  footwork_slide_back_left: AnimationPriority.DEFEND,
+  footwork_slide_back_right: AnimationPriority.DEFEND,
+  footwork_slide_l_left: AnimationPriority.DEFEND,
+  footwork_slide_l_right: AnimationPriority.DEFEND,
   footwork_shuffle: AnimationPriority.STANCE_CHANGE,
   // Recovery animations (기상 애니메이션) - highest priority (can interrupt anything)
   recovery_prone_standup: AnimationPriority.RECOVERY,

@@ -308,6 +308,16 @@ export interface SkeletalAnimation {
    * @korean 애니메이션타입
    */
   readonly type: "attack" | "defense" | "stance" | "walk" | "idle" | "movement";
+
+  /**
+   * Ground speed in m/s this locomotion cycle was authored for (gait clips
+   * only). Playback scales its rate so stride × cadence matches the body's
+   * actual velocity — stance, archetype and injury modifiers then never
+   * make the feet skate relative to the floor.
+   *
+   * @korean 지면속도
+   */
+  readonly groundSpeed?: number;
 }
 
 /**

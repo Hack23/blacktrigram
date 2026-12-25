@@ -71,6 +71,15 @@ export interface StepSpec {
    * chord endpoints are unchanged; the path bows toward the opponent.
    */
   readonly arcAngle?: number;
+  /**
+   * Two-leg path (L자 미끄럼보): travel the first leg, then the second — each
+   * leg a direction with its own distance, covered in half the clip time.
+   * When set, `direction`/`distance` describe the first leg.
+   */
+  readonly legs?: readonly {
+    readonly direction: MoveDirection;
+    readonly distance: number;
+  }[];
 }
 
 const tactical = (direction: MoveDirection): StepSpec => ({
@@ -96,17 +105,45 @@ export const STEP_SPECS: Readonly<Partial<Record<string, StepSpec>>> = {
   [AnimationState.STEP_FORWARD_RIGHT]: tactical("forward_right"),
   [AnimationState.STEP_BACK_LEFT]: tactical("back_left"),
   [AnimationState.STEP_BACK_RIGHT]: tactical("back_right"),
-  [AnimationState.FOOTWORK_CIRCULAR_LEFT]: { ...tactical("left"), arcAngle: 0.6 },
-  [AnimationState.FOOTWORK_CIRCULAR_RIGHT]: { ...tactical("right"), arcAngle: 0.6 },
+  // Circular step (원형보): a committed 45 cm orbit step. The 1.2 rad arc
+  // bows ~7 cm toward the opponent, so repeated steps visibly circle them.
+  [AnimationState.FOOTWORK_CIRCULAR_LEFT]: { ...tactical("left"), distance: 0.45, arcAngle: 1.2 },
+  [AnimationState.FOOTWORK_CIRCULAR_RIGHT]: { ...tactical("right"), distance: 0.45, arcAngle: 1.2 },
   [AnimationState.FOOTWORK_SLIDE_FORWARD]: slide("forward"),
   [AnimationState.FOOTWORK_SLIDE_BACK]: slide("back"),
   [AnimationState.FOOTWORK_SLIDE_LEFT]: slide("left"),
   [AnimationState.FOOTWORK_SLIDE_RIGHT]: slide("right"),
+  // Diagonal slides (미끄럼보 대각선): 0.3·√2 along the diagonal, glide height.
+  [AnimationState.FOOTWORK_SLIDE_FORWARD_LEFT]: { ...slide("forward_left"), distance: 0.42, stamina: 5 },
+  [AnimationState.FOOTWORK_SLIDE_FORWARD_RIGHT]: { ...slide("forward_right"), distance: 0.42, stamina: 5 },
+  [AnimationState.FOOTWORK_SLIDE_BACK_LEFT]: { ...slide("back_left"), distance: 0.42, stamina: 5 },
+  [AnimationState.FOOTWORK_SLIDE_BACK_RIGHT]: { ...slide("back_right"), distance: 0.42, stamina: 5 },
+  // L-slides (L자 미끄럼보): advance 30 cm, then cut 30 cm sideways — the
+  // classic angle-off escape. Two glide legs, covered by the tracker via
+  // `via` and by the clip via the same corner in GuardedMotion.
+  [AnimationState.FOOTWORK_SLIDE_L_LEFT]: {
+    ...slide("forward"), stamina: 6,
+    legs: [
+      { direction: "forward", distance: 0.3 },
+      { direction: "left", distance: 0.3 },
+    ],
+  },
+  [AnimationState.FOOTWORK_SLIDE_L_RIGHT]: {
+    ...slide("forward"), stamina: 6,
+    legs: [
+      { direction: "forward", distance: 0.3 },
+      { direction: "right", distance: 0.3 },
+    ],
+  },
+  // Pivot (축족회전): rotate 90° around the opponent on the anchored foot.
+  // The chord is 40 cm swept through a quarter-turn arc (π/2), bowing ~8 cm
+  // toward the opponent — enough to slip off the centreline and avoid a
+  // linear attack, with the anchored-foot mechanics in GuardedMotion.
   [AnimationState.FOOTWORK_PIVOT_LEFT]: {
-    direction: "left", distance: 0.2, lift: 0.04, stamina: 5, arcAngle: 1.2,
+    direction: "left", distance: 0.4, lift: 0.04, stamina: 6, arcAngle: Math.PI / 2,
   },
   [AnimationState.FOOTWORK_PIVOT_RIGHT]: {
-    direction: "right", distance: 0.2, lift: 0.04, stamina: 5, arcAngle: 1.2,
+    direction: "right", distance: 0.4, lift: 0.04, stamina: 6, arcAngle: Math.PI / 2,
   },
   [AnimationState.FOOTWORK_SHUFFLE]: {
     direction: "forward", distance: 0.15, lift: 0.02, stamina: 2,
@@ -256,6 +293,12 @@ export interface StepPlan {
   readonly arcAngle?: number;
   /** Unit perpendicular the arc bows toward (the opponent's side), world frame. */
   readonly arcBulge?: GroundVector;
+  /**
+   * Corner point of a two-leg L path (L자 미끄럼보), in the same displacement
+   * space as `displacement`: the body travels origin → via → displacement,
+   * each leg taking half the clip.
+   */
+  readonly via?: Position;
 }
 
 /**
@@ -281,13 +324,30 @@ export function planStep(
   const spec = state ? STEP_SPECS[state] : undefined;
   if (!state || !spec) return undefined;
 
-  const vector = MOVE_DIRECTION_VECTORS[retreating ? "back" : spec.direction];
   // Screen space: forward is up (-Z), right is +X. A fighter facing the
   // opponent has their anatomical left on local +X, hence the flipped X.
-  const world = action.startsWith("step_")
-    ? { x: vector.x, z: -vector.z }
-    : fighterToWorld({ x: -vector.x, z: vector.z }, facing);
-  const distance = spec.distance * getStanceStepRange(stance);
+  const toWorld = (direction: MoveDirection): GroundVector => {
+    const vector = MOVE_DIRECTION_VECTORS[direction];
+    return action.startsWith("step_")
+      ? { x: vector.x, z: -vector.z }
+      : fighterToWorld({ x: -vector.x, z: vector.z }, facing);
+  };
+  const world = toWorld(retreating ? "back" : spec.direction);
+  const range = getStanceStepRange(stance);
+  const distance = spec.distance * range;
+  // Two-leg L path: displacement is the sum of both legs; `via` is the corner
+  // after the first leg, where the tracker turns the corner at mid-clip.
+  let via: Position | undefined;
+  let total = { x: world.x * distance, z: world.z * distance };
+  if (spec.legs && spec.legs.length > 0) {
+    total = { x: 0, z: 0 };
+    spec.legs.forEach((leg, index) => {
+      const legWorld = toWorld(leg.direction);
+      const legDistance = leg.distance * range;
+      total = { x: total.x + legWorld.x * legDistance, z: total.z + legWorld.z * legDistance };
+      if (index === 0) via = { x: total.x, y: total.z };
+    });
+  }
   // Circling steps bow toward the opponent: pick the chord perpendicular
   // whose dot with the facing direction is positive.
   let arcBulge: GroundVector | undefined;
@@ -302,11 +362,12 @@ export function planStep(
   return {
     state,
     direction: getMoveDirection(world, facing) ?? spec.direction,
-    displacement: { x: world.x * distance, y: world.z * distance },
+    displacement: { x: total.x, y: total.z },
     stamina: spec.stamina,
     stance,
     arcAngle: spec.arcAngle,
     arcBulge,
+    via,
   };
 }
 
@@ -363,6 +424,20 @@ export class StepMotionTracker {
   /** Position along the plan at eased progress `t` (arc-aware). */
   private pointAt(plan: StepPlan, t: number): { x: number; y: number } {
     const { displacement } = plan;
+    // Two-leg L path: each leg takes half the clip, eased within itself, so
+    // the corner is turned exactly when the clip's second glide begins.
+    if (plan.via) {
+      const { via } = plan;
+      if (t < 0.5) {
+        const u = stepProgress(t * 2);
+        return { x: via.x * u, y: via.y * u };
+      }
+      const u = stepProgress((t - 0.5) * 2);
+      return {
+        x: via.x + (displacement.x - via.x) * u,
+        y: via.y + (displacement.y - via.y) * u,
+      };
+    }
     if (!plan.arcAngle || !plan.arcBulge) {
       return { x: displacement.x * t, y: displacement.y * t };
     }

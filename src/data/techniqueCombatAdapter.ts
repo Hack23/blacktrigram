@@ -54,6 +54,11 @@ export function convertTechniqueToKorean(
       : 300,
     critChance: technique.criticalChance ?? 0.1,
     critMultiplier: 1.5,
+    // Vital targeting: explicit UI targets win; else inherit the matched
+    // Korean technique's declared targets so archetype techniques that map
+    // onto Korean ones strike the same points.
+    targetVitalPointIds:
+      technique.targetVitalPointIds ?? koreanMatch?.targetVitalPointIds ?? [],
     ...(mappedAnimationType ? { animationType: mappedAnimationType } : {}),
   };
 }

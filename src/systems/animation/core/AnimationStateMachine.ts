@@ -32,6 +32,7 @@ import {
 } from "./AnimationPriority";
 import {
   getStanceTransition,
+  isFootMovementState,
   isPostureState,
   isTransitionAllowed,
   type StanceTransition,
@@ -704,6 +705,80 @@ export const DEFAULT_ANIMATION_CONFIGS: Map<AnimationState, AnimationConfig> =
         duration: 0.2,
       },
     ],
+    // Diagonal slides (미끄럼보 대각선) - both feet glide on the diagonal
+    [
+      AnimationState.FOOTWORK_SLIDE_FORWARD_LEFT,
+      {
+        state: AnimationState.FOOTWORK_SLIDE_FORWARD_LEFT,
+        frames: 12,
+        fps: 60,
+        loop: false,
+        interruptible: true,
+        priority: 4 as AnimationPriority,
+        duration: 0.2,
+      },
+    ],
+    [
+      AnimationState.FOOTWORK_SLIDE_FORWARD_RIGHT,
+      {
+        state: AnimationState.FOOTWORK_SLIDE_FORWARD_RIGHT,
+        frames: 12,
+        fps: 60,
+        loop: false,
+        interruptible: true,
+        priority: 4 as AnimationPriority,
+        duration: 0.2,
+      },
+    ],
+    [
+      AnimationState.FOOTWORK_SLIDE_BACK_LEFT,
+      {
+        state: AnimationState.FOOTWORK_SLIDE_BACK_LEFT,
+        frames: 12,
+        fps: 60,
+        loop: false,
+        interruptible: true,
+        priority: 4 as AnimationPriority,
+        duration: 0.2,
+      },
+    ],
+    [
+      AnimationState.FOOTWORK_SLIDE_BACK_RIGHT,
+      {
+        state: AnimationState.FOOTWORK_SLIDE_BACK_RIGHT,
+        frames: 12,
+        fps: 60,
+        loop: false,
+        interruptible: true,
+        priority: 4 as AnimationPriority,
+        duration: 0.2,
+      },
+    ],
+    // L-slides (L자 미끄럼보) - advance, then cut sideways; two glide segments
+    [
+      AnimationState.FOOTWORK_SLIDE_L_LEFT,
+      {
+        state: AnimationState.FOOTWORK_SLIDE_L_LEFT,
+        frames: 21, // 350ms at 60fps - two 175ms glide segments
+        fps: 60,
+        loop: false,
+        interruptible: true,
+        priority: 4 as AnimationPriority,
+        duration: 0.35,
+      },
+    ],
+    [
+      AnimationState.FOOTWORK_SLIDE_L_RIGHT,
+      {
+        state: AnimationState.FOOTWORK_SLIDE_L_RIGHT,
+        frames: 21,
+        fps: 60,
+        loop: false,
+        interruptible: true,
+        priority: 4 as AnimationPriority,
+        duration: 0.35,
+      },
+    ],
     // Shuffle step (섞음보) - Quick micro-adjustment
     [
       AnimationState.FOOTWORK_SHUFFLE,
@@ -1057,9 +1132,22 @@ export class PlayerAnimationStateMachine {
 
   /** Whether rules and priority allow entering a state right now. @korean 전환가능여부 */
   canTransitionTo(newState: AnimationState): boolean {
+    if (!this.animations.has(newState)) {
+      return false;
+    }
+    // Footwork chains into footwork (보법 연결): any step, slide, circular,
+    // pivot or shuffle may flow straight into the next one — including
+    // restarting the same step — because the tracker keeps the distance
+    // already covered. Attacks and every other action still respect the
+    // committed-step priority rules below.
+    if (
+      isFootMovementState(this.currentState) &&
+      isFootMovementState(newState)
+    ) {
+      return true;
+    }
     if (
       this.currentState === newState ||
-      !this.animations.has(newState) ||
       !isTransitionAllowed(this.currentState, newState)
     ) {
       return false;

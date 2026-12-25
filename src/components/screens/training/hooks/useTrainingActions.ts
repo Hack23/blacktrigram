@@ -14,7 +14,16 @@ import type { Technique } from "../../../../types/technique";
 import { DEFAULT_BODY_RADIUS_METERS } from "../../../../types/physicsConstants";
 import { getAttackPresentation } from "../../../../utils/attackPresentation";
 import { calculateDistance3D } from "../../../../utils/math";
+import { convertTechniqueToKorean } from "../../../../data/techniqueCombatAdapter";
+import { VitalPointSystem } from "../../../../systems/VitalPointSystem";
+import { calculateVitalQuality } from "../../../../systems/vitalpoint/VitalTargeting";
+import { getVitalPointBodyPosition } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import type { KoreanTechnique } from "../../../../systems/vitalpoint/types";
+import type { AnimationType } from "../../../../systems/animation";
 import type { TrainingActions, TrainingScreenState } from "./useTrainingState";
+
+/** Shared training vital-point resolver (meridian state persists per session). */
+const trainingVitalPointSystem = new VitalPointSystem();
 
 type TrainingPoint = [number, number, number];
 
@@ -25,6 +34,9 @@ export interface TrainingAttack {
   readonly impactFrame: number;
   readonly reach: number;
   readonly key: number;
+  /** Combat definition snapshot for vital-point resolution at impact. */
+  readonly technique: KoreanTechnique;
+  readonly animationType: AnimationType;
 }
 
 /** Resolve the same authored clip shown in Combat and the matching practice range. */
@@ -35,15 +47,21 @@ export function getTrainingTechnique(
 ): Omit<TrainingAttack, "key"> {
   const definition = KoreanTechniquesSystem.getTechniqueById(technique.id);
   const animation = resolveTechniqueAnimation(definition ?? technique);
+  const animationType =
+    definition?.animationType ??
+    getAnimationForTechniqueOrDefault(technique.id).type;
   return {
     animation,
     ...getAttackPresentation(animation),
     reach: physicalReachCalculator.calculateMaxReach(
       getArchetypePhysicalAttributes(archetype),
-      definition?.animationType ?? getAnimationForTechniqueOrDefault(technique.id).type,
+      animationType,
       stance,
       definition?.reachConfig,
+      technique.id,
     ),
+    technique: definition ?? convertTechniqueToKorean(technique, stance),
+    animationType,
   };
 }
 
@@ -61,9 +79,10 @@ interface TrainingActionOptions {
   readonly onStartAttack: (attack: TrainingAttack) => void;
 }
 
-function registerPracticeImpact(options: TrainingActionOptions, reach: number): void {
-  const { state, actions, player, dummy, audio, sounds } = options;
+function registerPracticeImpact(options: TrainingActionOptions, attack: TrainingAttack): void {
+  const { state, actions, player, dummy, audio, sounds, archetype, stance } = options;
   if (!state.isTraining || state.dummyHealth <= 0) return;
+  const { reach, technique, animationType } = attack;
   const gap = Math.max(0, calculateDistance3D(player, dummy) - DEFAULT_BODY_RADIUS_METERS);
   const position: TrainingPoint = [dummy[0], 1.25, dummy[2]];
   if (gap > reach || reach <= 0) {
@@ -73,6 +92,58 @@ function registerPracticeImpact(options: TrainingActionOptions, reach: number): 
     void audio.playSFX("menu_navigate");
     return;
   }
+
+  // Vital attempt: the player's selected point wins (that is what training
+  // selection is for); otherwise the technique's declared primary target.
+  // The strike must actually travel through the point's height band — see
+  // calculateVitalQuality (shared with CombatSystem).
+  const reachMargin01 = Math.min(1, Math.max(0, (reach - gap) / 0.35));
+  const targetId =
+    state.selectedVitalPoint ?? technique.targetVitalPointIds?.[0];
+  const dummyAttrs = getArchetypePhysicalAttributes(archetype);
+  if (targetId) {
+    const point = trainingVitalPointSystem.getVitalPointById(targetId);
+    if (point) {
+      const quality = calculateVitalQuality({
+        vitalPoint: point,
+        technique,
+        animationType,
+        attackerAttributes: dummyAttrs,
+        defenderAttributes: dummyAttrs,
+        reachMargin01,
+      });
+      if (quality > 0.02 && Math.random() < quality) {
+        const result = trainingVitalPointSystem.processTargetedHit(
+          targetId,
+          quality,
+          archetype,
+          archetype,
+          stance,
+        );
+        const pointY = getVitalPointBodyPosition(point.id, point.position, {
+          physicalAttributes: dummyAttrs,
+        })[1];
+        const vitalPosition: TrainingPoint = [dummy[0], pointY, dummy[2]];
+        const damage = Math.max(1, result.damage);
+        actions.registerHit(Math.round(quality * 100), damage, true);
+        actions.setFeedback(`급소 타격! | Vital Point Hit (${point.names.english})`);
+        actions.addHitEffect({ position: vitalPosition, type: "perfect", visible: true, damage });
+        void sounds.playBoneImpactSound({
+          damage, remainingHealth: Math.max(0, state.dummyHealth - damage),
+          hitPosition: { x: vitalPosition[0], y: vitalPosition[1], z: vitalPosition[2] },
+        });
+        return;
+      }
+      // Vital attempt whiffed on geometry (wrong height band / too hard a
+      // target): be honest about it instead of silently scoring a body hit.
+      actions.registerMiss();
+      actions.setFeedback(`급소 빗나감 | Off-target (${point.names.english})`);
+      actions.addHitEffect({ position, type: "miss", visible: true });
+      void audio.playSFX("menu_navigate");
+      return;
+    }
+  }
+
   const accuracy = 1 - gap / reach * 0.3;
   const damage = Math.round(accuracy * 15);
   const perfect = accuracy > 0.9;
@@ -150,7 +221,7 @@ export function useTrainingActions(options: TrainingActionOptions): {
     const attack = pending.current;
     if (!attack || frame < attack.impactFrame) return;
     pending.current = null;
-    registerPracticeImpact(options, attack.reach);
+    registerPracticeImpact(options, attack);
   }, [options]);
 
   return { handleStartTraining, handleStopTraining, handleDummyDefeated, handleStanceChange, handleAttack, handleAttackFrame, clearAttack };

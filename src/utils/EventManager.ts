@@ -307,9 +307,7 @@ export class EventManager {
   private isPassiveOption(
     options?: AddEventListenerOptions | boolean,
   ): boolean {
-    return (
-      typeof options === "object" && options !== null && options.passive === true
-    );
+    return typeof options === "object" && options?.passive === true;
   }
 
   /**

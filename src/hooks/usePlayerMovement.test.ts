@@ -8,6 +8,10 @@ import {
   MovementState,
 } from "@/systems/physics";
 import { TrigramStance } from "@/types/common";
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from "@/types/physicsConstants";
 import * as THREE from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -29,21 +33,21 @@ describe("usePlayerMovement Integration", () => {
 
   describe("Hook Integration with Physics Engine", () => {
     it("should integrate stance changes with physics", () => {
-      // Start with Geon stance (6.0 m/s base walking speed)
+      // Start with Geon stance (1.8 m/s base walking speed)
       const geonSpeed = physics.getMaxSpeed(false, TrigramStance.GEON, 0);
-      expect(geonSpeed).toBe(6.0);
+      expect(geonSpeed).toBe(BASE_WALK_SPEED_MPS);
 
-      // Change to Wind stance (125% of 6.0 = 7.5 m/s)
+      // Change to Wind stance (125% of 1.8 = 2.25 m/s)
       const windSpeed = physics.getMaxSpeed(false, TrigramStance.SON, 0);
-      expect(windSpeed).toBe(7.5);
+      expect(windSpeed).toBe(BASE_WALK_SPEED_MPS * 1.25);
     });
 
     it("should integrate injury with physics", () => {
       const healthySpeed = physics.getMaxSpeed(false, TrigramStance.GEON, 0);
       const injuredSpeed = physics.getMaxSpeed(false, TrigramStance.GEON, 0.5);
 
-      expect(healthySpeed).toBe(6.0);
-      expect(injuredSpeed).toBe(4.5); // 25% penalty (6 * 0.75 = 4.5)
+      expect(healthySpeed).toBe(BASE_WALK_SPEED_MPS);
+      expect(injuredSpeed).toBe(BASE_WALK_SPEED_MPS * 0.75); // 25% penalty (1.8 * 0.75 = 1.35)
     });
 
     it("should handle forward movement", () => {
@@ -97,7 +101,7 @@ describe("usePlayerMovement Integration", () => {
 
       // Running should be faster
       expect(runSpeed).toBeGreaterThan(walkSpeed);
-      expect(runState.maxSpeed).toBe(10.0); // Running max speed (updated from 7.0 for responsive combat)
+      expect(runState.maxSpeed).toBe(BASE_RUN_SPEED_MPS); // Canonical running max speed
     });
 
     it("should handle stance-based speed differences", () => {
@@ -172,10 +176,10 @@ describe("usePlayerMovement Integration", () => {
 
       // Injured should be slower
       expect(injuredSpeed).toBeLessThan(healthySpeed);
-      // With base speed 6.0 m/s and 0.5 injury factor:
+      // With base speed 1.8 m/s and 0.5 injury factor:
       // injuryPenalty = 1.0 - (0.5 * 0.5) = 0.75
-      // maxSpeed = 6.0 * 0.75 = 4.5 m/s
-      expect(injuredState.maxSpeed).toBe(4.5); // 25% penalty from leg injury
+      // maxSpeed = 1.8 * 0.75 = 1.35 m/s
+      expect(injuredState.maxSpeed).toBe(BASE_WALK_SPEED_MPS * 0.75); // 25% penalty from leg injury
     });
 
     it("should handle tactical steps", () => {

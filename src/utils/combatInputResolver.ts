@@ -114,6 +114,12 @@ const FOOTWORK_DISPLAY_TERMS: Readonly<Record<string, string>> = {
   footwork_slide_back: `${FOOTWORK_KOREAN_TERMS.slide.korean} 후 (Slide Back)`,
   footwork_slide_left: `${FOOTWORK_KOREAN_TERMS.slide.korean} 좌 (Slide Left)`,
   footwork_slide_right: `${FOOTWORK_KOREAN_TERMS.slide.korean} 우 (Slide Right)`,
+  footwork_slide_forward_left: `${FOOTWORK_KOREAN_TERMS.slide.korean} 전좌 (Slide Forward-Left)`,
+  footwork_slide_forward_right: `${FOOTWORK_KOREAN_TERMS.slide.korean} 전우 (Slide Forward-Right)`,
+  footwork_slide_back_left: `${FOOTWORK_KOREAN_TERMS.slide.korean} 후좌 (Slide Back-Left)`,
+  footwork_slide_back_right: `${FOOTWORK_KOREAN_TERMS.slide.korean} 후우 (Slide Back-Right)`,
+  footwork_slide_l_left: `L${FOOTWORK_KOREAN_TERMS.slide.korean} 좌 (L-Slide Left)`,
+  footwork_slide_l_right: `L${FOOTWORK_KOREAN_TERMS.slide.korean} 우 (L-Slide Right)`,
   footwork_shuffle_back: `${FOOTWORK_KOREAN_TERMS.shuffle.korean} 후 (Shuffle Back)`,
   footwork_shuffle: `${FOOTWORK_KOREAN_TERMS.shuffle.korean} (Shuffle)`,
 };
@@ -147,7 +153,7 @@ const ARROW_DIRECTIONS_LOWER: Readonly<
 /** Footwork chosen by the modifiers held with a direction key. @korean 보법조합키 */
 export const FOOTWORK_BY_MODIFIER: Readonly<
   Record<
-    "Alt" | "Shift+Ctrl" | "Ctrl",
+    "Alt" | "Alt+Shift" | "Shift+Ctrl" | "Ctrl",
     Readonly<Record<MovementDirection, string>>
   >
 > = {
@@ -156,6 +162,13 @@ export const FOOTWORK_BY_MODIFIER: Readonly<
     down: "footwork_slide_back",
     left: "footwork_slide_left",
     right: "footwork_slide_right",
+  },
+  // Alt+Shift+←/→: L-slide (advance, then cut sideways). ↑/↓ stay plain slides.
+  "Alt+Shift": {
+    up: "footwork_slide_forward",
+    down: "footwork_slide_back",
+    left: "footwork_slide_l_left",
+    right: "footwork_slide_l_right",
   },
   "Shift+Ctrl": {
     up: "footwork_shuffle",
@@ -286,7 +299,9 @@ export function resolveStepIntent(
   key = event.key,
 ): DirectionIntent {
   const modifiers = event.altKey
-    ? "Alt"
+    ? event.shiftKey
+      ? "Alt+Shift"
+      : "Alt"
     : event.ctrlKey
       ? event.shiftKey
         ? "Shift+Ctrl"
@@ -294,6 +309,30 @@ export function resolveStepIntent(
       : undefined;
 
   if (modifiers) {
+    // Alt + two direction keys held = diagonal slide (미끄럼보 대각선), the
+    // same held-key diagonal detection tactical steps use with Shift.
+    if (modifiers === "Alt") {
+      const held = new Set(pressedKeys);
+      held.add(key.toLowerCase());
+      const isHeld = (dir: MovementDirection): boolean =>
+        held.has(bindings.movement[dir].toLowerCase()) || held.has(`arrow${dir}`);
+      const depth = isHeld("up")
+        ? "forward"
+        : isHeld("down")
+          ? "back"
+          : null;
+      const side = isHeld("left") ? "left" : isHeld("right") ? "right" : null;
+      if (depth && side) {
+        const action = `footwork_slide_${depth}_${side}`;
+        return {
+          type: "step",
+          action,
+          label: getStepLabel(action),
+          modifiers,
+          key,
+        };
+      }
+    }
     const action = FOOTWORK_BY_MODIFIER[modifiers][direction];
     return {
       type: "step",

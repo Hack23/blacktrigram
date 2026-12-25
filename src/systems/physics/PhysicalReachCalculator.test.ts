@@ -16,6 +16,10 @@ import {
   PhysicalReachCalculator,
   physicalReachCalculator,
 } from "./PhysicalReachCalculator";
+import {
+  getStrikeProfile,
+  scaleStrikeReach,
+} from "../animation/core/StrikeProfile";
 
 describe("PhysicalReachCalculator", () => {
   const calculator = new PhysicalReachCalculator();
@@ -55,77 +59,58 @@ describe("PhysicalReachCalculator", () => {
     acceleration: 10.0, // m/s² - moderate explosiveness
   };
 
-  describe("Body Pivot Contribution", () => {
-    it("should add 0.25m body pivot for kicks", () => {
+  describe("FK-measured reach (canonical clips)", () => {
+    // Effective reach at the declared peak must equal the striker's
+    // FK-measured reach (limb-scaled) — the clip is the ground truth, not
+    // limb×multiplier estimates. GEON stance factor at half strength = 1.05.
+    const expectFkParity = (
+      type: AnimationType,
+      attrs: PhysicalAttributes,
+      stance: TrigramStance = TrigramStance.GEON,
+      stanceFactor = 1.05,
+    ) => {
+      const profile = getStrikeProfile(type);
+      expect(profile, `${type} should have a strike profile`).toBeDefined();
       const result = calculator.calculateReach(
-        AMSALJA_PHYSICAL,
+        attrs,
+        type,
+        profile!.declaredPeakTime,
+        stance,
+      );
+      const expected = scaleStrikeReach(profile!, attrs) * stanceFactor;
+      expect(result.effectiveReach).toBeCloseTo(expected, 5);
+      // measured non-limb contribution (shoulder offset / hip rotation)
+      expect(result.bodyPivotContribution).toBeCloseTo(
+        Math.max(0, scaleStrikeReach(profile!, attrs) - result.baseLimbLength),
+        5,
+      );
+      return result;
+    };
+
+    it("matches measured striker reach at peak for kicks", () => {
+      const result = expectFkParity(
         AnimationType.ROUNDHOUSE_KICK,
-        0.32, // Peak time for roundhouse
-        TrigramStance.GEON, // Heaven stance
+        AMSALJA_PHYSICAL,
       );
-
-      // Base leg: 1.02m, Body pivot: 0.25m, Total: 1.27m
       expect(result.baseLimbLength).toBe(1.02);
-      expect(result.bodyPivotContribution).toBe(0.25);
     });
 
-    it("should add 0.25m body pivot for front kicks", () => {
-      const result = calculator.calculateReach(
-        AMSALJA_PHYSICAL,
-        AnimationType.FRONT_KICK,
-        0.25, // Peak time for front kick
-        TrigramStance.GEON,
-      );
-
-      expect(result.bodyPivotContribution).toBe(0.25);
+    it("matches measured striker reach at peak for front kicks", () => {
+      expectFkParity(AnimationType.FRONT_KICK, AMSALJA_PHYSICAL);
     });
 
-    it("should add 0.25m body pivot for knee strikes", () => {
-      const result = calculator.calculateReach(
-        AMSALJA_PHYSICAL,
-        AnimationType.KNEE_STRIKE,
-        0.2, // Peak time for knee
-        TrigramStance.GEON,
-      );
-
-      expect(result.bodyPivotContribution).toBe(0.25);
+    it("matches measured striker reach at peak for knee strikes", () => {
+      expectFkParity(AnimationType.KNEE_STRIKE, AMSALJA_PHYSICAL);
     });
 
-    it("should add shoulder offset for punches", () => {
-      const result = calculator.calculateReach(
-        AMSALJA_PHYSICAL,
-        AnimationType.JAB,
-        0.15, // Peak time for jab
-        TrigramStance.GEON,
-      );
-
+    it("matches measured striker reach at peak for punches", () => {
+      const result = expectFkParity(AnimationType.JAB, AMSALJA_PHYSICAL);
       expect(result.baseLimbLength).toBe(0.82); // Arm length in meters
-      // Shoulder offset = 44cm/2 = 0.22m + torso rotation 0.1m = 0.32m
-      expect(result.bodyPivotContribution).toBeCloseTo(0.32, 2);
     });
 
-    it("should add shoulder offset for crosses", () => {
-      const result = calculator.calculateReach(
-        AMSALJA_PHYSICAL,
-        AnimationType.CROSS,
-        0.2, // Peak time for cross
-        TrigramStance.GEON,
-      );
-
-      // Shoulder offset = 44cm/2 = 0.22m + torso rotation 0.1m = 0.32m
-      expect(result.bodyPivotContribution).toBeCloseTo(0.32, 2);
-    });
-
-    it("should add shoulder offset for hooks", () => {
-      const result = calculator.calculateReach(
-        AMSALJA_PHYSICAL,
-        AnimationType.HOOK,
-        0.25, // Peak time for hook
-        TrigramStance.GEON,
-      );
-
-      // Shoulder offset = 44cm/2 = 0.22m + torso rotation 0.1m = 0.32m
-      expect(result.bodyPivotContribution).toBeCloseTo(0.32, 2);
+    it("matches measured striker reach at peak for crosses and hooks", () => {
+      expectFkParity(AnimationType.CROSS, AMSALJA_PHYSICAL);
+      expectFkParity(AnimationType.HOOK, AMSALJA_PHYSICAL);
     });
   });
 
@@ -197,9 +182,10 @@ describe("PhysicalReachCalculator", () => {
       expect(liKick.stanceModifier).toBe(1.2);
       expect(taeKick.stanceModifier).toBe(1.0);
       expect(liKick.effectiveReach).toBeGreaterThan(taeKick.effectiveReach);
-      // Li is 1.2x vs Tae's 1.0x = 20% increase
+      // Stance deviation is applied at half strength over FK-measured reach:
+      // Li 1.2 -> 1.10, Tae 1.0 -> 1.0, so Li reaches 10% farther than Tae.
       expect(liKick.effectiveReach / taeKick.effectiveReach).toBeCloseTo(
-        1.2,
+        1.1,
         2,
       );
     });
@@ -226,61 +212,71 @@ describe("PhysicalReachCalculator", () => {
   });
 
   describe("Documented Examples", () => {
-    it("should match documentation example for Amsalja roundhouse kick (Li stance)", () => {
-      // From PhysicalReachCalculator.ts line 140:
-      // Result: (1.02m base leg + 0.25m pivot) × 1.05 (animation) × 1.20 (stance) ≈ 1.60m
+    it("Amsalja roundhouse kick (Li stance): FK reach at halved stance factor", () => {
+      const profile = getStrikeProfile(AnimationType.ROUNDHOUSE_KICK)!;
       const result = calculator.calculateReach(
         AMSALJA_PHYSICAL,
         AnimationType.ROUNDHOUSE_KICK,
-        0.32, // Peak time
+        profile.declaredPeakTime,
         TrigramStance.LI,
       );
 
-      // Verify individual components
       expect(result.baseLimbLength).toBe(1.02); // 102cm → 1.02m
-      expect(result.bodyPivotContribution).toBe(0.25);
-      expect(result.stanceModifier).toBe(1.2); // Li stance
-
-      // Verify final calculation
-      // (1.02 + 0.25) × animationMultiplier × 1.2 ≈ 1.60
-      expect(result.effectiveReach).toBeCloseTo(1.6, 1);
+      expect(result.stanceModifier).toBe(1.2); // Li stance (reported raw)
+      // FK-measured striker reach, limb-scaled, ×1.10 (halved Li factor).
+      // The rendered foot reach is ~0.8 m for this build — the legacy
+      // limb×multiplier estimate claimed ~1.60 m (phantom hits in air).
+      expect(result.effectiveReach).toBeCloseTo(
+        scaleStrikeReach(profile, AMSALJA_PHYSICAL) * 1.1,
+        5,
+      );
+      expect(result.effectiveReach).toBeGreaterThan(0.6);
+      expect(result.effectiveReach).toBeLessThan(1.15);
     });
 
-    it("should match documentation example for Amsalja jab (with shoulder offset)", () => {
+    it("Amsalja jab: FK fist reach, not limb+guessed-offset", () => {
+      const profile = getStrikeProfile(AnimationType.JAB)!;
       const result = calculator.calculateReach(
         AMSALJA_PHYSICAL,
         AnimationType.JAB,
-        0.15, // Peak time
+        profile.declaredPeakTime,
         TrigramStance.GEON,
       );
 
-      // Arm length + shoulder offset + torso rotation
       expect(result.baseLimbLength).toBe(0.82); // 82cm → 0.82m
-      expect(result.bodyPivotContribution).toBeCloseTo(0.32, 2); // Shoulder offset (44cm/2=22cm) + rotation (10cm)
-
-      // Final reach should be realistic punch distance (~1.0-1.2m)
-      expect(result.effectiveReach).toBeGreaterThan(1.0);
-      expect(result.effectiveReach).toBeLessThan(1.3);
+      expect(result.effectiveReach).toBeCloseTo(
+        scaleStrikeReach(profile, AMSALJA_PHYSICAL) * 1.05,
+        5,
+      );
+      expect(result.effectiveReach).toBeGreaterThan(0.55);
+      expect(result.effectiveReach).toBeLessThan(1.1);
     });
   });
 
   describe("calculateMaxReach", () => {
     it("should return maximum possible reach for a technique", () => {
+      const profile = getStrikeProfile(AnimationType.ROUNDHOUSE_KICK)!;
       const maxReach = calculator.calculateMaxReach(
         AMSALJA_PHYSICAL,
         AnimationType.ROUNDHOUSE_KICK,
         TrigramStance.LI,
       );
 
-      // Should use peak extension multiplier
-      expect(maxReach).toBeGreaterThan(1.5);
-      expect(maxReach).toBeCloseTo(1.6, 1);
+      // Max reach = FK reach at declared peak (halved Li factor 1.10)
+      expect(maxReach).toBeCloseTo(
+        scaleStrikeReach(profile, AMSALJA_PHYSICAL) * 1.1,
+        5,
+      );
+      expect(maxReach).toBeGreaterThan(0.6);
     });
 
     it("should return lower max reach for punches than kicks", () => {
+      // FK truth: a linear side kick's foot extends farther than a jab's
+      // fist. (Roundhouse is not used here: its foot is mid-rotation at the
+      // declared peak, so its horizontal reach under-reads by design.)
       const kickReach = calculator.calculateMaxReach(
         AMSALJA_PHYSICAL,
-        AnimationType.ROUNDHOUSE_KICK,
+        AnimationType.SIDE_KICK,
         TrigramStance.GEON,
       );
 
@@ -368,220 +364,148 @@ describe("PhysicalReachCalculator", () => {
   });
 
   describe("Real-World Validation", () => {
-    it("should produce realistic kick reach values (1.2-1.7m range)", () => {
-      // Test all archetypes with roundhouse kick in Geon stance
-      const archetypes = [
-        {
-          name: "Hacker",
-          attrs: HACKER_PHYSICAL,
-          expectedMin: 1.2,
-          expectedMax: 1.4,
-        },
-        {
-          name: "Amsalja",
-          attrs: AMSALJA_PHYSICAL,
-          expectedMin: 1.3,
-          expectedMax: 1.5,
-        },
-      ];
-
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      archetypes.forEach(({ name: _name, attrs, expectedMin, expectedMax }) => {
+    // Reach ranges are the FK-measured striker reaches of the rendered
+    // clips (limb-scaled per archetype). A striking foot ~0.9 m from the
+    // fighter's root cannot connect at 1.4 m — those legacy expectations
+    // encoded phantom hits.
+    it("produces FK-truth kick reach values", () => {
+      const profile = getStrikeProfile(AnimationType.ROUNDHOUSE_KICK)!;
+      for (const attrs of [HACKER_PHYSICAL, AMSALJA_PHYSICAL]) {
         const result = calculator.calculateReach(
           attrs,
           AnimationType.ROUNDHOUSE_KICK,
-          0.32,
+          profile.declaredPeakTime,
           TrigramStance.GEON,
         );
-
-        expect(result.effectiveReach).toBeGreaterThanOrEqual(expectedMin);
-        expect(result.effectiveReach).toBeLessThanOrEqual(expectedMax);
-      });
+        expect(result.effectiveReach).toBeCloseTo(
+          scaleStrikeReach(profile, attrs) * 1.05,
+          5,
+        );
+        expect(result.effectiveReach).toBeGreaterThan(0.55);
+        expect(result.effectiveReach).toBeLessThan(1.15);
+      }
     });
 
-    it("should produce realistic punch reach values (1.0-1.3m range with shoulder offset)", () => {
-      // With shoulder offset (~0.33m), realistic punch reach from body center is:
-      // Arm length (0.73-0.82m) + shoulder offset + rotation (0.33m) × animation multiplier (0.95)
-      const archetypes = [
-        {
-          name: "Hacker",
-          attrs: HACKER_PHYSICAL,
-          expectedMin: 0.95,
-          expectedMax: 1.15,
-        },
-        {
-          name: "Amsalja",
-          attrs: AMSALJA_PHYSICAL,
-          expectedMin: 1.0,
-          expectedMax: 1.25,
-        },
-      ];
-
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      archetypes.forEach(({ name: _name, attrs, expectedMin, expectedMax }) => {
+    it("produces FK-truth punch reach values", () => {
+      const profile = getStrikeProfile(AnimationType.JAB)!;
+      for (const attrs of [HACKER_PHYSICAL, AMSALJA_PHYSICAL]) {
         const result = calculator.calculateReach(
           attrs,
           AnimationType.JAB,
-          0.15,
+          profile.declaredPeakTime,
           TrigramStance.GEON,
         );
+        expect(result.effectiveReach).toBeCloseTo(
+          scaleStrikeReach(profile, attrs) * 1.05,
+          5,
+        );
+        expect(result.effectiveReach).toBeGreaterThan(0.45);
+        expect(result.effectiveReach).toBeLessThan(1.1);
+      }
+    });
 
-        expect(result.effectiveReach).toBeGreaterThanOrEqual(expectedMin);
-        expect(result.effectiveReach).toBeLessThanOrEqual(expectedMax);
-      });
+    it("longer limbs reach farther (archetype scaling preserved)", () => {
+      const profile = getStrikeProfile(AnimationType.JAB)!;
+      const amsalja = calculator.calculateReach(
+        AMSALJA_PHYSICAL,
+        AnimationType.JAB,
+        profile.declaredPeakTime,
+        TrigramStance.GEON,
+      );
+      const hacker = calculator.calculateReach(
+        HACKER_PHYSICAL,
+        AnimationType.JAB,
+        profile.declaredPeakTime,
+        TrigramStance.GEON,
+      );
+      expect(amsalja.effectiveReach).toBeGreaterThan(hacker.effectiveReach);
+      // ratio follows arm-length ratio (82/73) exactly under limb scaling
+      expect(amsalja.effectiveReach / hacker.effectiveReach).toBeCloseTo(
+        82 / 73,
+        5,
+      );
     });
   });
 
   describe("Hybrid Reach System (baseExtension)", () => {
-    it("should use baseExtension when greater than animation multiplier", () => {
-      // Front kick: animationMultiplier = 1.0, baseExtension = 1.05
+    // FK-measured profiles supersede authored baseExtension guesses: when a
+    // canonical clip has been measured, its real striker reach wins and
+    // baseExtension is echoed for reporting only. The legacy
+    // limb×max(baseExtension, multiplier) formula remains as the fallback
+    // for animations without a measured profile.
+    it("measured reach ignores baseExtension inflation (front kick)", () => {
+      const profile = getStrikeProfile(AnimationType.FRONT_KICK)!;
       const reachConfig = {
         bodyPart: "leg" as const,
         techniqueType: "kick" as const,
         baseExtension: 1.05,
       };
-
-      const result = calculator.calculateReach(
+      const withConfig = calculator.calculateReach(
         AMSALJA_PHYSICAL,
         AnimationType.FRONT_KICK,
-        0.27, // Peak time
+        profile.declaredPeakTime,
         TrigramStance.GEON,
         reachConfig,
       );
-
-      // Should use 1.05 (baseExtension) instead of 1.0 (animation multiplier)
-      expect(result.baseExtension).toBe(1.05);
-      expect(result.animationReachMultiplier).toBe(1.0);
-      expect(result.finalExtensionMultiplier).toBe(1.05);
-
-      // Effective reach should be calculated with 1.05
-      const expectedReach = (result.baseLimbLength + result.bodyPivotContribution) * 1.05 * result.stanceModifier;
-      expect(result.effectiveReach).toBeCloseTo(expectedReach, 2);
+      const withoutConfig = calculator.calculateReach(
+        AMSALJA_PHYSICAL,
+        AnimationType.FRONT_KICK,
+        profile.declaredPeakTime,
+        TrigramStance.GEON,
+      );
+      expect(withConfig.baseExtension).toBe(1.05);
+      expect(withConfig.effectiveReach).toBeCloseTo(
+        withoutConfig.effectiveReach,
+        5,
+      );
+      expect(withConfig.effectiveReach).toBeCloseTo(
+        scaleStrikeReach(profile, AMSALJA_PHYSICAL) * 1.05,
+        5,
+      );
     });
 
-    it("should use animation multiplier when greater than baseExtension", () => {
-      // Roundhouse kick: animationMultiplier = 1.05, baseExtension = 1.0
+    it("measured reach ignores undersized baseExtension too", () => {
+      const profile = getStrikeProfile(AnimationType.ROUNDHOUSE_KICK)!;
       const reachConfig = {
         bodyPart: "leg" as const,
         techniqueType: "kick" as const,
-        baseExtension: 1.0,
+        baseExtension: 0.8,
       };
-
       const result = calculator.calculateReach(
         AMSALJA_PHYSICAL,
         AnimationType.ROUNDHOUSE_KICK,
-        0.32, // Peak time
+        profile.declaredPeakTime,
         TrigramStance.GEON,
         reachConfig,
       );
-
-      // Should use 1.05 (animation multiplier) instead of 1.0 (baseExtension)
-      expect(result.baseExtension).toBe(1.0);
-      expect(result.animationReachMultiplier).toBe(1.05);
-      expect(result.finalExtensionMultiplier).toBe(1.05);
-
-      // Effective reach should be calculated with 1.05
-      const expectedReach = (result.baseLimbLength + result.bodyPivotContribution) * 1.05 * result.stanceModifier;
-      expect(result.effectiveReach).toBeCloseTo(expectedReach, 2);
-    });
-
-    it("should use max of both values for optimal reach", () => {
-      // Test with various configurations using correct peak times
-      const testCases = [
-        { 
-          baseExt: 1.15, 
-          animation: AnimationType.ROUNDHOUSE_KICK,
-          peakTime: 0.32, // ROUNDHOUSE peak
-          expected: 1.15, // baseExtension wins
-        },
-        { 
-          baseExt: 1.0, 
-          animation: AnimationType.ROUNDHOUSE_KICK,
-          peakTime: 0.32, // ROUNDHOUSE peak
-          expected: 1.05, // animation wins (1.05 max multiplier)
-        },
-        { 
-          baseExt: 1.05, 
-          animation: AnimationType.FRONT_KICK,
-          peakTime: 0.27, // FRONT_KICK peak
-          expected: 1.05, // baseExtension wins (animation is 1.0)
-        },
-      ];
-
-      testCases.forEach(({ baseExt, animation, peakTime, expected }) => {
-        const reachConfig = {
-          bodyPart: "leg" as const,
-          techniqueType: "kick" as const,
-          baseExtension: baseExt,
-        };
-
-        const result = calculator.calculateReach(
-          HACKER_PHYSICAL,
-          animation,
-          peakTime,
-          TrigramStance.GEON,
-          reachConfig,
-        );
-
-        expect(result.finalExtensionMultiplier).toBeCloseTo(expected, 2);
-      });
-    });
-
-    it("should fallback to animation multiplier when no reachConfig provided", () => {
-      // Without reachConfig (backward compatible)
-      const result = calculator.calculateReach(
-        AMSALJA_PHYSICAL,
-        AnimationType.FRONT_KICK,
-        0.27, // Peak time
-        TrigramStance.GEON,
-        // No reachConfig
+      expect(result.effectiveReach).toBeCloseTo(
+        scaleStrikeReach(profile, AMSALJA_PHYSICAL) * 1.05,
+        5,
       );
-
-      // Should use animation multiplier only
-      expect(result.baseExtension).toBeUndefined();
-      expect(result.animationReachMultiplier).toBe(1.0);
-      expect(result.finalExtensionMultiplier).toBe(1.0);
     });
 
-    it("should apply to calculateMaxReach as well", () => {
+    it("legacy fallback honors baseExtension for profile-less animations", () => {
+      // WALK has no hit timing and no strike profile -> legacy formula.
+      expect(getStrikeProfile(AnimationType.WALK)).toBeUndefined();
       const reachConfig = {
-        bodyPart: "leg" as const,
-        techniqueType: "kick" as const,
+        bodyPart: "arm" as const,
+        techniqueType: "punch" as const,
         baseExtension: 1.05,
       };
-
-      // With reachConfig
-      const maxReachWithConfig = calculator.calculateMaxReach(
+      const result = calculator.calculateReach(
         AMSALJA_PHYSICAL,
-        AnimationType.FRONT_KICK,
+        AnimationType.WALK,
+        0.5,
         TrigramStance.GEON,
         reachConfig,
       );
-
-      // Without reachConfig
-      const maxReachWithout = calculator.calculateMaxReach(
-        AMSALJA_PHYSICAL,
-        AnimationType.FRONT_KICK,
-        TrigramStance.GEON,
-      );
-
-      // With baseExtension (1.05) should be longer than without (1.0)
-      expect(maxReachWithConfig).toBeGreaterThan(maxReachWithout);
-      
-      // Difference should be exactly 5% (1.05 vs 1.0)
-      const expectedDifference = maxReachWithout * 0.05;
-      expect(maxReachWithConfig - maxReachWithout).toBeCloseTo(expectedDifference, 2);
+      expect(result.finalExtensionMultiplier).toBeCloseTo(1.05, 5);
+      // (arm 0.82 + punch pivot 0.32) x 1.05 x stance 1.1 (legacy full modifier)
+      expect(result.effectiveReach).toBeCloseTo((0.82 + 0.32) * 1.05 * 1.1, 5);
     });
 
-    it("should fix front kick reach discrepancy", () => {
-      // This test validates the fix for the reported issue:
-      // Front kick was designed with baseExtension 1.05 but used 1.0
-      const reachConfig = {
-        bodyPart: "leg" as const,
-        techniqueType: "kick" as const,
-        baseExtension: 1.05, // Designed reach from technique definition
-      };
-
+    it("front kick max reach is the measured reach, config-independent", () => {
+      const profile = getStrikeProfile(AnimationType.FRONT_KICK)!;
       const musaPhysical: PhysicalAttributes = {
         weight: 80,
         legLength: 95,
@@ -594,37 +518,30 @@ describe("PhysicalReachCalculator", () => {
         headSize: 23,
         neckLength: 11,
         shoulderWidth: 46,
-        walkSpeed: 6.0,
-        runSpeed: 10.0,
-        acceleration: 12.0,
+        walkSpeed: 1.8,
+        runSpeed: 3.42,
+        acceleration: 30.0,
       };
-
       const withConfig = calculator.calculateMaxReach(
         musaPhysical,
         AnimationType.FRONT_KICK,
         TrigramStance.GEON,
-        reachConfig,
+        {
+          bodyPart: "leg" as const,
+          techniqueType: "kick" as const,
+          baseExtension: 1.05,
+        },
       );
-
       const withoutConfig = calculator.calculateMaxReach(
         musaPhysical,
         AnimationType.FRONT_KICK,
         TrigramStance.GEON,
       );
-
-      // Expected reach with baseExtension
-      // Leg: 0.95m, Pivot: 0.25m, Extension: 1.05, Stance: 1.1 (GEON)
-      // Expected: (0.95 + 0.25) * 1.05 * 1.1 = 1.386m
-      expect(withConfig).toBeCloseTo(1.386, 2);
-
-      // Without config should be 5% shorter due to lower extension
-      // (0.95 + 0.25) * 1.0 * 1.1 = 1.32m
-      expect(withoutConfig).toBeCloseTo(1.32, 2);
-      
-      // Verify the difference is 5% of base reach
-      const difference = withConfig - withoutConfig;
-      const expectedDifference = 0.066; // 5% of 1.32m
-      expect(difference).toBeCloseTo(expectedDifference, 2);
+      expect(withConfig).toBeCloseTo(withoutConfig, 5);
+      expect(withConfig).toBeCloseTo(
+        scaleStrikeReach(profile, musaPhysical) * 1.05,
+        5,
+      );
     });
 
     it("should maintain reach curve with baseExtension (no phantom hits)", () => {

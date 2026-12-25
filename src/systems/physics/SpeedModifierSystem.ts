@@ -40,7 +40,11 @@ import type {
 } from "@/systems/bodypart/types";
 import type { PlayerState } from "@/systems/player";
 import { CombatState, TrigramStance } from "@/types/common";
-import { BASE_MOVEMENT_ACCELERATION } from "@/types/physicsConstants";
+import {
+  BASE_MOVEMENT_ACCELERATION,
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from "@/types/physicsConstants";
 import { STANCE_SPEED_MODIFIERS } from "./MovementPhysics";
 import { injuryMovementModifier } from "@/systems/movement/InjuryMovementModifier";
 
@@ -122,36 +126,34 @@ export enum MovementType {
  */
 export class SpeedModifierSystem {
   /**
-   * Base walking speed (m/s)
-   * Standard walking pace for combat movement - crosses 14m arena in ~2.3s
+   * Base walking speed (m/s) — shared canonical standard
+   * (BASE_WALK_SPEED_MPS), matched by the gait clips' stride × cadence.
    *
    * **Korean**: 기본 걷기 속도 (Base Walking Speed)
    */
-  private readonly BASE_WALKING_SPEED = 6.0;
+  private readonly BASE_WALKING_SPEED = BASE_WALK_SPEED_MPS;
 
   /**
-   * Base running speed (m/s)
-   * Sprint speed for rapid repositioning - crosses 14m arena in ~1.4s
+   * Base running speed (m/s) — see BASE_RUN_SPEED_MPS.
    *
    * **Korean**: 기본 달리기 속도 (Base Running Speed)
    */
-  private readonly BASE_RUNNING_SPEED = 10.0;
+  private readonly BASE_RUNNING_SPEED = BASE_RUN_SPEED_MPS;
 
   /**
-   * Lateral movement speed (m/s)
-   * Fast side-stepping for combat positioning
+   * Lateral movement speed (m/s): side-shuffle at ~83% of walking pace —
+   * sideways guard movement is slower than forward advance.
    *
    * **Korean**: 측면 이동 속도 (Lateral Movement Speed)
    */
-  private readonly LATERAL_SPEED = 5.0;
+  private readonly LATERAL_SPEED = BASE_WALK_SPEED_MPS * (5 / 6);
 
   /**
-   * Crouching movement speed (m/s)
-   * Defensive low movement for cautious approach
+   * Crouching movement speed (m/s): half walking pace, low and cautious.
    *
    * **Korean**: 웅크림 이동 속도 (Crouching Movement Speed)
    */
-  private readonly CROUCHING_SPEED = 3.0;
+  private readonly CROUCHING_SPEED = BASE_WALK_SPEED_MPS * 0.5;
 
   /**
    * Backward speed multiplier (75% of forward speed)
