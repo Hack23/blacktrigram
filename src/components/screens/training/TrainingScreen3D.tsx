@@ -763,7 +763,8 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           runSpeed={walkRunSpeeds.runSpeed}
         />
 
-        {/* Training dummy at fixed position */}
+        {/* Training dummy at fixed position. The vital-point overlay is
+            rendered inside the dummy's fighter so markers bone-track. */}
         <TrainingDummy3D
           position={dummyPosition}
           selectedVitalPoint={trainingState.selectedVitalPoint}
@@ -774,7 +775,24 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           isMobile={isMobile}
           archetype={selectedArchetype}
           opponentPosition={player3DPosition}
-        />
+        >
+          {overlayVisible && (
+            <VitalPointMarkers3D
+              visible={overlayVisible}
+              severityFilter={severityFilters}
+              regionFilter={regionFilter}
+              searchQuery={searchQuery}
+              showLabels={showLabels}
+              scale={scale}
+              animated={animated}
+              physicalAttributes={getArchetypePhysicalAttributes(
+                selectedArchetype,
+              )}
+              selectedPoint={trainingState.selectedVitalPoint}
+              onPointClick={handleVitalPointClick}
+            />
+          )}
+        </TrainingDummy3D>
 
         {/* Anatomy overlay for educational visualization */}
         {trainingState.visibleAnatomyLayers.length > 0 && (
@@ -783,25 +801,6 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
             visibleLayers={trainingState.visibleAnatomyLayers}
             opacity={0.6}
             isMobile={isMobile}
-          />
-        )}
-
-        {/* Vital Point Overlay - Show all 70 points on dummy */}
-        {overlayVisible && (
-          <VitalPointMarkers3D
-            position={dummyPosition}
-            visible={overlayVisible}
-            severityFilter={severityFilters}
-            regionFilter={regionFilter}
-            searchQuery={searchQuery}
-            showLabels={showLabels}
-            scale={scale}
-            animated={animated}
-            physicalAttributes={getArchetypePhysicalAttributes(
-              selectedArchetype,
-            )}
-            selectedPoint={trainingState.selectedVitalPoint}
-            onPointClick={handleVitalPointClick}
           />
         )}
 

@@ -25,6 +25,7 @@ import {
   VITAL_POINT_SPRITE_BOUNDS,
   __testing,
   buildVitalPointPlacements,
+  getLiveVitalPointPosition,
   getVitalPointAttachment,
   getVitalPointBodyPosition,
   getVitalPointDepthClass,
@@ -540,6 +541,60 @@ describe("VitalPointBodyMapping", () => {
       expect(shinTravel).toBeGreaterThan(0.3);
       // ...while the heart marker never leaves the torso bone's vicinity
       expect(heartBroken).toBe(false);
+    });
+
+    it("getLiveVitalPointPosition reproduces the desired position at bind pose for all 70 points", () => {
+      const rig = createScaledHumanoidRig(MUSA_PHYSICAL);
+      for (const point of KOREAN_VITAL_POINTS) {
+        const attachment = getVitalPointAttachment(point, {
+          physicalAttributes: MUSA_PHYSICAL,
+        });
+        const live = getLiveVitalPointPosition(attachment, rig);
+        expect(live.x, point.id).toBeCloseTo(attachment.desired[0], 5);
+        expect(live.y, point.id).toBeCloseTo(attachment.desired[1], 5);
+        expect(live.z, point.id).toBeCloseTo(attachment.desired[2], 5);
+      }
+    });
+
+    it("getLiveVitalPointPosition tracks the posed bone exactly through a kick", () => {
+      const rig = createScaledHumanoidRig(MUSA_PHYSICAL);
+      const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(
+        "geon_roundhouse_kick",
+      )!;
+      const playback = new SkeletalPosePlayback(rig);
+      const pose = prepareSkeletalPose(clip);
+      const shin = getVitalPointAttachment(pointById("leg_right_shin"), {
+        physicalAttributes: MUSA_PHYSICAL,
+      });
+      const shinBind = new THREE.Vector3(...shin.desired);
+      let shinTravel = 0;
+      const out = new THREE.Vector3();
+      for (let t = 0; t <= clip.duration; t += 0.02) {
+        playback.apply(pose, t);
+        // Production helper (with reusable out vector) must equal the
+        // manually composed anchor-bone matrix transform.
+        const viaHelper = getLiveVitalPointPosition(shin, rig, out);
+        expect(viaHelper).toBe(out);
+        const manual = new THREE.Vector3(...shin.offsetLocal).applyMatrix4(
+          boneWorldMatrix(rig, shin.bone),
+        );
+        expect(out.distanceTo(manual)).toBeLessThan(1e-9);
+        shinTravel = Math.max(shinTravel, out.distanceTo(shinBind));
+      }
+      // ...and the tracked marker really travels with the kicking shin.
+      expect(shinTravel).toBeGreaterThan(0.3);
+    });
+
+    it("getLiveVitalPointPosition throws when the rig lacks the anchor bone", () => {
+      const attachment = getVitalPointAttachment(pointById("torso_heart"), {
+        physicalAttributes: MUSA_PHYSICAL,
+      });
+      const emptyRig = { bones: new Map() } as unknown as ReturnType<
+        typeof createScaledHumanoidRig
+      >;
+      expect(() => getLiveVitalPointPosition(attachment, emptyRig)).toThrow(
+        /has no bone/,
+      );
     });
   });
 });

@@ -2184,7 +2184,23 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
-          />
+          >
+            {/* Vital-point overlay bone-tracks inside the fighter */}
+            {overlayVisible && (
+              <VitalPointMarkers3D
+                visible={overlayVisible}
+                severityFilter={severityFilters}
+                regionFilter={regionFilter}
+                searchQuery={searchQuery}
+                showLabels={showLabels}
+                scale={scale}
+                animated={animated}
+                physicalAttributes={validPlayers[0].physicalAttributes}
+                onPointClick={() => {
+                }}
+              />
+            )}
+          </Player3DWithTransitions>
 
           {/* Player 2 (AI) */}
           <Player3DWithTransitions
@@ -2315,39 +2331,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             isMobile={isMobile}
           />
 
-          {/* Vital Point Overlay - Show on both players when V is pressed */}
+          {/* Vital Point Overlay - markers render inside each fighter (see
+              Player3DWithTransitions children) so they bone-track; only the
+              overlay controls remain as siblings here */}
           {overlayVisible && (
             <>
-              {/* Player 1 Vital Points */}
-              <VitalPointMarkers3D
-                position={player1Position3D}
-                visible={overlayVisible}
-                severityFilter={severityFilters}
-                regionFilter={regionFilter}
-                searchQuery={searchQuery}
-                showLabels={showLabels}
-                scale={scale}
-                animated={animated}
-                physicalAttributes={validPlayers[0].physicalAttributes}
-                onPointClick={() => {
-                }}
-              />
-
-              {/* Player 2 Vital Points */}
-              <VitalPointMarkers3D
-                position={player2Position3D}
-                visible={overlayVisible}
-                severityFilter={severityFilters}
-                regionFilter={regionFilter}
-                searchQuery={searchQuery}
-                showLabels={showLabels}
-                scale={scale}
-                animated={animated}
-                physicalAttributes={validPlayers[1].physicalAttributes}
-                onPointClick={() => {
-                }}
-              />
-
               {/* Vital Point Overlay Controls - only visible when overlay is active */}
               <VitalPointOverlayControlsHtml
                 screenPosition={{

@@ -53,6 +53,7 @@ import type { PhysicalAttributes, Position } from "@/types";
 import { VitalPointSeverity } from "@/types/common";
 import { KOREAN_COLORS } from "@/types/constants";
 import { BoneName } from "@/types/skeletal";
+import type { SkeletalRig } from "@/types/skeletal";
 import { cmToMeters } from "@/utils/characterScaling";
 import { createScaledHumanoidRig } from "../animation/builders/SkeletonRig";
 
@@ -500,6 +501,57 @@ export function getVitalPointAttachment(
   };
   attachmentCache.set(cacheKey, attachment);
   return attachment;
+}
+
+/** Scratch objects for {@link getLiveVitalPointPosition} (single-threaded). */
+const liveScratch = {
+  world: new THREE.Matrix4(),
+  local: new THREE.Matrix4(),
+  quat: new THREE.Quaternion(),
+  offset: new THREE.Vector3(),
+};
+
+/**
+ * Resolve a marker's live position in fighter-root space from its bone
+ * attachment and a rig posed by the active animation:
+ * `anchorBoneWorldMatrix × offsetLocal`. At bind pose this reproduces
+ * `attachment.desired` exactly; as bones rotate/translate the marker rides
+ * its anchor bone.
+ *
+ * @param attachment - From {@link getVitalPointAttachment} (build must match the rig's)
+ * @param rig - Live rig owned by the renderer (e.g. SkeletalPlayer3D)
+ * @param out - Optional vector to write into (avoids allocation per frame)
+ * @returns Live position in fighter-root space
+ * @korean 급소실시간위치계산
+ */
+export function getLiveVitalPointPosition(
+  attachment: VitalPointAttachment,
+  rig: SkeletalRig,
+  out?: THREE.Vector3,
+): THREE.Vector3 {
+  const bone = rig.bones.get(attachment.bone);
+  if (!bone) {
+    throw new Error(`VitalPointBodyMapping: rig has no bone ${attachment.bone}`);
+  }
+  const chain: typeof bone[] = [];
+  let current: typeof bone | null = bone;
+  while (current) {
+    chain.unshift(current);
+    current = current.parent;
+  }
+  const { world, local, quat, offset } = liveScratch;
+  world.identity();
+  for (const b of chain) {
+    local.compose(b.position, quat.setFromEuler(b.rotation), b.scale);
+    world.multiply(local);
+  }
+  offset.set(...attachment.offsetLocal);
+  const result = offset.applyMatrix4(world);
+  if (out) {
+    out.copy(result);
+    return out;
+  }
+  return result.clone();
 }
 
 /** Base marker radius (meters) per severity level. */

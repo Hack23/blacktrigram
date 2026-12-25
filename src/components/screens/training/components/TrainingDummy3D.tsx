@@ -64,6 +64,12 @@ export interface TrainingDummy3DProps {
   /** Current stance for the dummy */
   readonly stance?: TrigramStance;
   readonly opponentPosition?: readonly [number, number, number];
+  /**
+   * Extra overlays (e.g. the full VitalPointMarkers3D anatomy overlay)
+   * rendered inside the dummy's SkeletalPlayer3D so they share its
+   * transform and can bone-track via SkeletalRigContext.
+   */
+  readonly children?: React.ReactNode;
 }
 
 /**
@@ -216,6 +222,7 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
   archetype = PlayerArchetype.MUSA,
   stance = TrigramStance.GEON,
   opponentPosition,
+  children,
 }) => {
   const [isStunned, setIsStunned] = useState(false);
 
@@ -297,15 +304,13 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
         isStunned={isStunned}
         showDetails={false}
         showStanceIndicator={false}
-      />
-
-      {/* Vital point markers overlaid on the skeletal model */}
-      {vitalPoints.map((point) => (
-        <group
-          key={point.id}
-          position={getVitalPointPosition(point, archetype)}
-        >
+      >
+        {/* Vital point markers live inside the fighter so they bone-track
+            the rendered pose via SkeletalRigContext; position3D is the
+            static fallback for contexts without a rig. */}
+        {vitalPoints.map((point) => (
           <VitalPointMarker3D
+            key={point.id}
             vitalPoint={point}
             isSelected={point.id === selectedVitalPoint}
             isTraining={isTraining}
@@ -313,9 +318,13 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
             onHit={handlePointHit}
             sizeMultiplier={sizeMultiplier}
             physicalAttributes={getArchetypePhysicalAttributes(archetype)}
+            position3D={getVitalPointPosition(point, archetype)}
           />
-        </group>
-      ))}
+        ))}
+
+        {/* Caller overlays (full anatomy/vital overlay) */}
+        {children}
+      </SkeletalPlayer3D>
 
       {/* Health bar above dummy */}
       {isTraining && (

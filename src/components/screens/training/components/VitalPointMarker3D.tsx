@@ -15,9 +15,12 @@ import React, {
 } from "react";
 import * as THREE from "three";
 import {
+  getLiveVitalPointPosition,
+  getVitalPointAttachment,
   getVitalPointMarkerRadius,
   getVitalPointSeverityColor,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { useSkeletalRigContext } from "../../../shared/three/models/SkeletalRigContext";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
 import type { PhysicalAttributes } from "../../../../types/common";
 import { VitalPointSeverity } from "../../../../types/common";
@@ -55,6 +58,12 @@ export interface VitalPointMarker3DProps {
   readonly maxEmissiveIntensity?: number;
   /** Fighter build to align marker size with body mass */
   readonly physicalAttributes?: PhysicalAttributes;
+  /**
+   * Static bind-pose position used when no SkeletalRigContext is present.
+   * Inside a SkeletalPlayer3D the marker instead tracks its anchor bone
+   * every frame (position prop ignored).
+   */
+  readonly position3D?: readonly [number, number, number];
 }
 
 /**
@@ -88,7 +97,9 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
   pulseAmplitude,
   maxEmissiveIntensity = 3.5,
   physicalAttributes,
+  position3D,
 }) => {
+  const rigContext = useSkeletalRigContext();
   const defaultPulseFrequency = isTraining && !isSelected ? 4 : 6;
   const defaultPulseAmplitude = isTraining && !isSelected ? 0.15 : 0.25;
   
@@ -108,7 +119,29 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
 
   const targetScale = useMemo(() => new THREE.Vector3(1, 1, 1), []);
 
+  // Bone attachment against the enclosing fighter's rig (when present).
+  const groupRef = useRef<THREE.Group>(null);
+  const livePosRef = useRef(new THREE.Vector3());
+  const attachment = useMemo(
+    () =>
+      rigContext
+        ? getVitalPointAttachment(vitalPoint, {
+            physicalAttributes: rigContext.physicalAttributes,
+          })
+        : null,
+    [rigContext, vitalPoint],
+  );
+
   useFrame((state) => {
+    // Bone tracking every frame so the marker rides its anchor bone.
+    if (rigContext && attachment && groupRef.current) {
+      const live = getLiveVitalPointPosition(
+        attachment,
+        rigContext.rig,
+        livePosRef.current,
+      );
+      groupRef.current.position.set(live.x, live.y, live.z);
+    }
     if (!meshRef.current) return;
 
     if (isSelected || hovered) {
@@ -189,8 +222,12 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
     }
   }, [isTraining, onHit, vitalPoint.id]);
 
+  const initialPosition: readonly [number, number, number] = attachment
+    ? attachment.desired
+    : (position3D ?? [0, 0, 0]);
+
   return (
-    <group>
+    <group ref={groupRef} position={initialPosition}>
       {/* Hit target sphere
           Note: Three.js 3D objects lack standard DOM accessibility (aria-label, role, etc.).
           For accessible alternatives, see keyboard shortcuts documented in the UI and

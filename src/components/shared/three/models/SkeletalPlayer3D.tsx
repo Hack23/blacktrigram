@@ -38,6 +38,7 @@ import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
 import BoneRenderer from "../anatomy/BoneRenderer";
 import PlayerStateIndicators from "../effects/PlayerStateIndicators";
 import { FighterContactShadow } from "./FighterContactShadow";
+import { SkeletalRigContext } from "./SkeletalRigContext";
 import { createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
 import { useFighterAppearance } from "./useFighterAppearance";
 
@@ -116,8 +117,16 @@ export const SkeletalPlayer3D: React.FC<
   Player3DUnifiedProps & {
     readonly attackAnimation?: string;
     readonly showSkeleton?: boolean;
+    /**
+     * Overlays rendered inside the fighter's transformed root group (same
+     * position/rotation/scale/sway as the costume). They receive the live
+     * rig via {@link SkeletalRigContext} so bone-attached markers can track
+     * the animated pose.
+     */
+    readonly children?: React.ReactNode;
   }
 > = ({
+  children,
   playerId,
   archetype,
   stance,
@@ -167,6 +176,10 @@ export const SkeletalPlayer3D: React.FC<
   const rig = useMemo<SkeletalRig>(
     () => createScaledHumanoidRig(physicalAttributes),
     [physicalAttributes],
+  );
+  const rigContextValue = useMemo(
+    () => ({ rig, physicalAttributes }),
+    [rig, physicalAttributes],
   );
   const costume = useMemo(
     () => showSkeleton ? null : createFighterCostume(rig, archetype, isMobile),
@@ -561,6 +574,14 @@ export const SkeletalPlayer3D: React.FC<
             bloodLoss={bloodLoss}
             isMobile={isMobile}
           />
+        )}
+
+        {/* Bone-attached overlays (e.g. vital point markers) share the
+            fighter transform and receive the live rig via context. */}
+        {children && (
+          <SkeletalRigContext.Provider value={rigContextValue}>
+            {children}
+          </SkeletalRigContext.Provider>
         )}
       </group>{" "}
       {/* Close inner sway group */}
