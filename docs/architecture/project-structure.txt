@@ -1360,6 +1360,7 @@ src/systems/vitalpoint/index.ts
 src/systems/vitalpoint/types.ts
 src/test/service-worker.test.ts
 src/test/setup.ts
+src/test/tacticalMovementCases.ts
 src/test/test-setup.ts
 src/test/test-utils.ts
 src/test/three-audio-integration.test.tsx
