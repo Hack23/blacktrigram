@@ -33,6 +33,12 @@ import {
   announceToScreenReader,
 } from "../../../utils/accessibility";
 import { createBilingualLabel } from "../../../types/AccessibilityTypes";
+import { Z_INDEX } from "../../../types/LayoutTypes";
+import {
+  COMPACT_STANCE_BUTTON_SIZE,
+  COMPACT_STANCE_GAP,
+  getMobileControlMetrics,
+} from "../../../utils/mobileControlLayout";
 
 /**
  * Props for StanceWheelPure component
@@ -52,6 +58,14 @@ export interface StanceWheelPureProps {
   readonly bottom?: number;
   /** Opacity of wheel (default: 0.8) */
   readonly opacity?: number;
+  /** Render in a relatively positioned HUD control cell. */
+  readonly embedded?: boolean;
+  /** Viewport dimensions used to compact the wheel in landscape. */
+  readonly viewportWidth?: number;
+  readonly viewportHeight?: number;
+  /** Align a screen-space wheel to the right instead of the centre. */
+  readonly align?: "center" | "right";
+  readonly right?: number;
 }
 
 /**
@@ -140,6 +154,11 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
   disabled = false,
   bottom,
   opacity = 0.8,
+  embedded = false,
+  viewportWidth = 390,
+  viewportHeight = 844,
+  align = "center",
+  right = 12,
 }) => {
   const [hoveredStance, setHoveredStance] = useState<number | null>(null);
   const [focusedStance, setFocusedStance] = useState<number | null>(null);
@@ -255,6 +274,20 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
   );
 
   const dynamicBottom = bottom ?? (expanded ? 100 : 34);
+  const controlMetrics = getMobileControlMetrics(
+    viewportWidth,
+    viewportHeight,
+    embedded,
+  );
+  const wheelSize = 200;
+  const embeddedWheelWidth = controlMetrics.expandedWheelWidth;
+  const embeddedWheelHeight = controlMetrics.expandedWheelHeight;
+  const stanceButtonSize = embedded
+    ? COMPACT_STANCE_BUTTON_SIZE
+    : 50;
+  const stanceRadius = wheelSize * 0.4;
+  const wheelCenter = wheelSize / 2;
+  const collapsedSize = embedded ? controlMetrics.stanceButtonSize : 60;
 
   const currentStanceColor = getColorRGB(
     getStanceColor(TRIGRAM_STANCES_ORDER[currentStance]),
@@ -262,23 +295,162 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
   const goldColor = getColorRGB(KOREAN_COLORS.ACCENT_GOLD);
   const primaryColor = getColorRGB(KOREAN_COLORS.PRIMARY_CYAN);
 
+  const rootStyle: React.CSSProperties = embedded
+    ? {
+        position: "relative",
+        right: "auto",
+        bottom: "auto",
+        left: "auto",
+        transform: "none",
+        width: expanded ? embeddedWheelWidth : collapsedSize,
+        height: expanded ? embeddedWheelHeight : collapsedSize,
+        opacity: disabled ? 0.3 : opacity,
+        pointerEvents: disabled ? "none" : "auto",
+        transition: "all 0.3s ease",
+        zIndex: Z_INDEX.MOBILE_CONTROLS,
+      }
+    : {
+        position: "absolute",
+        bottom: `${dynamicBottom}px`,
+        left: align === "right" ? "auto" : "50%",
+        right: align === "right" ? `${right}px` : undefined,
+        transform: align === "right" ? "none" : "translateX(-50%)",
+        opacity: disabled ? 0.3 : opacity,
+        pointerEvents: disabled ? "none" : "auto",
+        transition: "all 0.3s ease",
+        zIndex: 1000,
+      };
+
+  if (expanded && embedded) {
+    return (
+      <div
+        style={rootStyle}
+        data-testid="stance-wheel-pure-expanded"
+        data-touch-control="true"
+        role="radiogroup"
+        aria-label={createBilingualLabel(
+          "팔괘 자세 선택",
+          "Eight Trigram Stance Selection",
+        ).label}
+        aria-activedescendant={`stance-button-pure-${currentStance}`}
+      >
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(4, ${COMPACT_STANCE_BUTTON_SIZE}px)`,
+            gridTemplateRows: `repeat(2, ${COMPACT_STANCE_BUTTON_SIZE}px)`,
+            gap: `${COMPACT_STANCE_GAP}px`,
+            width: `${embeddedWheelWidth}px`,
+            height: `${embeddedWheelHeight}px`,
+            pointerEvents: "auto",
+            touchAction: "none",
+          }}
+        >
+          {TRIGRAM_STANCES_ORDER.map((stance, index) => {
+            const isActive = index === currentStance;
+            const isHovered = index === hoveredStance;
+            const stanceColor = getColorRGB(getStanceColor(stance));
+
+            return (
+              <button
+                key={stance}
+                type="button"
+                onTouchStart={(e) => handleStanceSelect(e, index)}
+                onTouchEnd={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setHoveredStance(null);
+                }}
+                onMouseDown={(e) => handleStanceSelect(e, index)}
+                onMouseEnter={() => setHoveredStance(index)}
+                onMouseLeave={() => setHoveredStance(null)}
+                onKeyDown={handleStanceKeyDown(index)}
+                onFocus={() => setFocusedStance(index)}
+                onBlur={() => setFocusedStance(null)}
+                style={{
+                  position: "relative",
+                  boxSizing: "border-box",
+                  width: `${COMPACT_STANCE_BUTTON_SIZE}px`,
+                  height: `${COMPACT_STANCE_BUTTON_SIZE}px`,
+                  minWidth: `${COMPACT_STANCE_BUTTON_SIZE}px`,
+                  minHeight: `${COMPACT_STANCE_BUTTON_SIZE}px`,
+                  padding: 0,
+                  pointerEvents: "auto",
+                  borderRadius: 8,
+                  background: isActive
+                    ? `rgba(${goldColor.r}, ${goldColor.g}, ${goldColor.b}, 0.95)`
+                    : `rgba(${stanceColor.r}, ${stanceColor.g}, ${stanceColor.b}, 0.8)`,
+                  border: `2px solid ${isActive ? "#fff" : `rgba(${stanceColor.r}, ${stanceColor.g}, ${stanceColor.b}, 1)`}`,
+                  fontSize: 20,
+                  color: isActive ? "#000" : "#fff",
+                  fontWeight: "bold",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  userSelect: "none",
+                  touchAction: "none",
+                  transition: "background 0.2s ease, box-shadow 0.2s ease",
+                  boxShadow: isActive || isHovered
+                    ? `0 0 12px rgba(${goldColor.r}, ${goldColor.g}, ${goldColor.b}, 0.8)`
+                    : "none",
+                  ...getFocusStyle(focusedStance === index, {
+                    outlineColor: KOREAN_COLORS.PRIMARY_CYAN,
+                    outlineWidth: 2,
+                  }),
+                }}
+                aria-label={
+                  isActive
+                    ? createBilingualLabel(
+                        `현재 자세: ${STANCE_KOREAN_NAMES[index]} ${TRIGRAM_SYMBOLS[index]}. 닫기`,
+                        `Close stance selector. Current stance: ${stance}`,
+                      ).label
+                    : createBilingualLabel(
+                        `${STANCE_KOREAN_NAMES[index]} ${TRIGRAM_SYMBOLS[index]}`,
+                        `${stance} stance`,
+                      ).label
+                }
+                aria-checked={isActive}
+                role="radio"
+                tabIndex={0}
+                disabled={disabled}
+                id={`stance-button-pure-${index}`}
+                data-testid={`stance-button-pure-${index}`}
+                data-touch-control="true"
+              >
+                <div style={{ fontSize: 18, lineHeight: 1 }}>
+                  {TRIGRAM_SYMBOLS[index]}
+                </div>
+                <div style={{ fontSize: 8, lineHeight: 1, marginTop: 2 }}>
+                  {isActive ? (
+                    <span
+                      data-testid="stance-wheel-pure-close"
+                      aria-hidden="true"
+                      style={{ fontSize: 12 }}
+                    >
+                      ×
+                    </span>
+                  ) : (
+                    STANCE_KOREAN_NAMES[index]
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   if (expanded) {
-    const wheelSize = 200;
     const segmentAngle = 360 / 8;
 
     return (
       <div
-        style={{
-          position: "absolute", // Changed from fixed to position relative to container
-          bottom: `${dynamicBottom}px`,
-          left: "50%",
-          transform: "translateX(-50%)",
-          opacity: disabled ? 0.3 : opacity,
-          pointerEvents: disabled ? "none" : "auto",
-          transition: "all 0.3s ease",
-          zIndex: 1000,
-        }}
+        style={rootStyle}
         data-testid="stance-wheel-pure-expanded"
+        data-touch-control="true"
         role="radiogroup"
         aria-label={
           createBilingualLabel(
@@ -299,8 +471,8 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
           {TRIGRAM_STANCES_ORDER.map((stance, index) => {
             const angle = index * segmentAngle;
             const radian = (angle - 90) * (Math.PI / 180); // -90 to start from top
-            const x = Math.cos(radian) * 80 + 100;
-            const y = Math.sin(radian) * 80 + 100;
+            const x = Math.cos(radian) * stanceRadius + wheelCenter;
+            const y = Math.sin(radian) * stanceRadius + wheelCenter;
             const isActive = index === currentStance;
             const isHovered = index === hoveredStance;
             const stanceColor = getColorRGB(getStanceColor(stance));
@@ -322,10 +494,11 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
                 onBlur={() => setFocusedStance(null)}
                 style={{
                   position: "absolute",
-                  left: `${x - 25}px`,
-                  top: `${y - 25}px`,
-                  width: "50px",
-                  height: "50px",
+                  left: `${x - stanceButtonSize / 2}px`,
+                  top: `${y - stanceButtonSize / 2}px`,
+                  width: `${stanceButtonSize}px`,
+                  height: `${stanceButtonSize}px`,
+                  pointerEvents: "auto",
                   borderRadius: "50%",
                   background: isActive
                     ? `rgba(${goldColor.r}, ${goldColor.g}, ${goldColor.b}, 0.95)`
@@ -366,6 +539,7 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
                 disabled={disabled}
                 id={`stance-button-pure-${index}`}
                 data-testid={`stance-button-pure-${index}`}
+                data-touch-control="true"
               >
                 <div style={{ fontSize: "20px", lineHeight: 1 }}>
                   {TRIGRAM_SYMBOLS[index]}
@@ -403,17 +577,9 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
 
   return (
     <div
-      style={{
-        position: "absolute", // Changed from fixed to position relative to container
-        bottom: `${dynamicBottom}px`,
-        left: "50%",
-        transform: "translateX(-50%)",
-        opacity: disabled ? 0.3 : opacity,
-        pointerEvents: disabled ? "none" : "auto",
-        transition: "all 0.3s ease",
-        zIndex: 1000,
-      }}
+      style={rootStyle}
       data-testid="stance-wheel-pure-collapsed"
+      data-touch-control="true"
     >
       <button
         onTouchStart={handleToggle}
@@ -422,8 +588,9 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
         onFocus={() => setFocusedStance(currentStance)}
         onBlur={() => setFocusedStance(null)}
         style={{
-          width: "60px",
-          height: "60px",
+          width: `${collapsedSize}px`,
+          height: `${collapsedSize}px`,
+          pointerEvents: "auto",
           borderRadius: "50%",
           background: `rgba(${currentStanceColor.r}, ${currentStanceColor.g}, ${currentStanceColor.b}, 0.9)`,
           border: `3px solid rgba(${goldColor.r}, ${goldColor.g}, ${goldColor.b}, 0.9)`,
@@ -457,6 +624,7 @@ export const StanceWheelPure: React.FC<StanceWheelPureProps> = ({
         role="button"
         tabIndex={disabled ? -1 : 0}
         data-testid="stance-wheel-pure-toggle"
+        data-touch-control="true"
       >
         <div style={{ fontSize: "24px", lineHeight: 1 }}>
           {TRIGRAM_SYMBOLS[currentStance]}

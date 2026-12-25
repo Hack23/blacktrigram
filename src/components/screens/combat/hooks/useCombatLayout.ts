@@ -36,10 +36,13 @@ import { calculateArenaWorldDimensions } from "../../../../utils/arenaWorldDimen
 import { shouldUseMobileControls } from "../../../../utils/deviceDetection";
 import { calculateMobileAreaBounds } from "../../../../utils/mobileLayoutHelpers";
 import {
-  mobileControlsBottomClearance,
   PORTRAIT_FORCE_MAX_WIDTH_PX,
   PORTRAIT_HYSTERESIS_FACTOR,
 } from "../../../../utils/responsiveOrientationConstants";
+import {
+  getCombatMobileLayoutMetrics,
+  type CombatMobileLayoutMetrics,
+} from "../../../../utils/combatMobileLayout";
 import {
   getCombatLayoutConstants,
   getDesktopArenaWidthBudget,
@@ -77,6 +80,8 @@ export interface CombatLayout {
   readonly isMobile: boolean;
   readonly isPortrait: boolean;
   readonly screenSize: ScreenSize;
+  /** Shared mobile HUD/arena reservations; null on desktop. */
+  readonly mobileLayout: CombatMobileLayoutMetrics | null;
 }
 
 /**
@@ -84,7 +89,11 @@ export interface CombatLayout {
  * Enhanced with centralized responsive scaling system
  * Optimized to reduce recalculations and improve 60fps performance
  */
-export function useCombatLayout(width: number, height: number): CombatLayout {
+export function useCombatLayout(
+  width: number,
+  height: number,
+  stanceWheelExpanded = false,
+): CombatLayout {
   const screenSize = useMemo(() => getScreenSize(width), [width]);
 
   const isPortrait = height > width * PORTRAIT_HYSTERESIS_FACTOR;
@@ -103,47 +112,38 @@ export function useCombatLayout(width: number, height: number): CombatLayout {
     [screenSize, isMobile],
   );
 
-  const arenaBounds = useMemo<ArenaBounds>(() => {
-    const isExtraSmallWidth = width < 380;
-    const portraitStatusStripHeight =
-      isMobile && isPortrait
-        ? Math.max(isExtraSmallWidth ? 28 : 36, Math.round(height * 0.055))
-        : 0;
+  const mobileLayout = useMemo<CombatMobileLayoutMetrics | null>(
+    () =>
+      isMobile
+        ? getCombatMobileLayoutMetrics(width, height, stanceWheelExpanded)
+        : null,
+    [height, isMobile, stanceWheelExpanded, width],
+  );
 
+  const arenaBounds = useMemo<ArenaBounds>(() => {
     const topHudHeight =
+      mobileLayout?.topBarHeight ??
       getHUDHeight(height, COMBAT_TOP_HUD_HEIGHT_PERCENT) * positionScale;
     const bottomHudHeight =
       getHUDHeight(height, COMBAT_BOTTOM_HUD_HEIGHT_PERCENT) * positionScale;
-    const arenaY =
-      topHudHeight +
-      portraitStatusStripHeight +
-      layoutConstants.padding;
+    const statusStripHeight = mobileLayout?.statusHeight ?? 0;
+    const arenaY = topHudHeight + statusStripHeight + layoutConstants.padding;
 
     const worldDimensions = calculateArenaWorldDimensions(width);
 
-    if (isMobile) {
-      const isExtraSmall = isExtraSmallWidth;
-      const minTopClearance =
-        topHudHeight + layoutConstants.padding + portraitStatusStripHeight;
+    if (isMobile && mobileLayout) {
+      const minTopClearance = arenaY;
+      const minBottomClearance =
+        mobileLayout.bottomBandHeight + layoutConstants.padding;
 
-      const minBottomClearance = mobileControlsBottomClearance(
-        layoutConstants.controlsHeight,
-        Math.max(layoutConstants.footerHeight, bottomHudHeight),
-        isExtraSmall,
-        isPortrait,
-        "combat",
-      );
-
-      const mobileBounds = calculateMobileAreaBounds(
+      return calculateMobileAreaBounds(
         width,
         height,
         minTopClearance,
         minBottomClearance,
         arenaY,
-        isPortrait ? "portrait" : "landscape",
+        mobileLayout.isPortrait ? "portrait" : "landscape",
       );
-
-      return mobileBounds;
     }
 
     const totalReservedHeight =
@@ -173,7 +173,14 @@ export function useCombatLayout(width: number, height: number): CombatLayout {
       worldWidthMeters: worldDimensions.widthMeters,
       worldDepthMeters: worldDimensions.depthMeters,
     };
-  }, [width, height, layoutConstants, isMobile, isPortrait, positionScale]);
+  }, [
+    width,
+    height,
+    layoutConstants,
+    isMobile,
+    mobileLayout,
+    positionScale,
+  ]);
 
   return {
     layoutConstants,
@@ -181,5 +188,6 @@ export function useCombatLayout(width: number, height: number): CombatLayout {
     isMobile,
     isPortrait,
     screenSize,
+    mobileLayout,
   };
 }

@@ -18,8 +18,7 @@
 
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mobileControlsBottomClearance } from "../../../../utils/responsiveOrientationConstants";
-import { getCombatLayoutConstants } from "../../../../utils/responsiveLayoutHelpers";
+import { getCombatMobileLayoutMetrics } from "../../../../utils/combatMobileLayout";
 import * as deviceDetection from "../../../../utils/deviceDetection";
 import { useCombatLayout } from "./useCombatLayout";
 
@@ -40,20 +39,21 @@ function assertMobileClearance(
   vp: Viewport,
   arenaBounds: { readonly y: number; readonly height: number },
   isMobile: boolean,
+  stanceWheelExpanded = false,
 ): void {
   if (!isMobile) return;
 
-  const layout = getCombatLayoutConstants(vp.width, true);
-  const isExtraSmall = vp.width < 380;
-  const bottomClearance = mobileControlsBottomClearance(
-    layout.controlsHeight,
-    layout.footerHeight,
-    isExtraSmall,
-    vp.expectPortrait,
-    "combat",
+  // The HUD and arena must consume exactly the same top/bottom bands. Keeping
+  // these formulas in one shared metrics module prevents drift between them.
+  const hud = getCombatMobileLayoutMetrics(
+    vp.width,
+    vp.height,
+    stanceWheelExpanded,
   );
+  const topReserve = hud.topBarHeight + hud.statusHeight;
+  expect(arenaBounds.y).toBeGreaterThanOrEqual(topReserve);
   expect(arenaBounds.y + arenaBounds.height).toBeLessThanOrEqual(
-    vp.height - bottomClearance,
+    vp.height - hud.bottomBandHeight,
   );
 }
 
@@ -185,6 +185,30 @@ describe("useCombatLayout responsive viewport matrix", () => {
       }
     });
   }
+
+  it("keeps the arena clear when the compact stance selector expands", () => {
+    const viewports = [
+      PHONE_VIEWPORTS[0],
+      PHONE_VIEWPORTS[1],
+      { name: "compact landscape", width: 568, height: 320, expectPortrait: false },
+      { name: "phone landscape", width: 667, height: 375, expectPortrait: false },
+    ];
+
+    for (const vp of viewports) {
+      const { result, unmount } = renderHook(() =>
+        useCombatLayout(vp.width, vp.height, true),
+      );
+      const { arenaBounds, isMobile, mobileLayout } = result.current;
+
+      assertMobileClearance(vp, arenaBounds, isMobile, true);
+      expect(arenaBounds.width).toBeGreaterThan(0);
+      expect(arenaBounds.height).toBeGreaterThan(0);
+      expect(mobileLayout?.techniqueRowHeight).toBeGreaterThanOrEqual(
+        (mobileLayout?.controls.expandedWheelHeight ?? 0) + 20,
+      );
+      unmount();
+    }
+  });
 
   it("desktop 1920×1080 is not promoted to portrait mobile", () => {
     vi.spyOn(deviceDetection, "shouldUseMobileControls").mockReturnValue(false);

@@ -1,21 +1,20 @@
 /**
- * MobileControlsPure - Pure DOM mobile controls (no Three.js/drei dependency)
+ * Pure-DOM mobile controls for movement, attacks and defence.
  *
- * These controls render OUTSIDE the Three.js Canvas for reliable touch event handling.
- * The key difference from VirtualDPad/ActionButtons is that these don't use drei's Html
- * component, which can intercept touch events on mobile devices.
+ * These controls deliberately live outside the Three.js canvas. The optional
+ * `embedded` and `variant` props let the responsive combat HUD place the pad
+ * and action buttons in separate grid regions without using drei `<Html>`.
  *
- * Visual style matches the existing Korean cyberpunk aesthetic.
- *
- * @module components/mobile/MobileControlsPure
+ * @module components/shared/mobile/MobileControlsPure
  * @category Mobile Controls
- * @korean 순수 DOM 모바일 컨트롤
  */
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KOREAN_COLORS, FONT_FAMILY } from "@/types/constants";
+import { Z_INDEX } from "../../../types/LayoutTypes";
 import { hexToRgbaString } from "../../../utils/colorUtils";
 import { triggerHaptic } from "../../../utils/haptics";
+import { getMobileControlMetrics } from "../../../utils/mobileControlLayout";
 
 export type Direction =
   | "up"
@@ -29,81 +28,61 @@ export type Direction =
 
 export type DPadEventType = "start" | "end";
 export type ButtonEventType = "start" | "end";
+export type MobileControlVariant = "all" | "movement" | "actions";
 
-/**
- * Props for the combined mobile controls overlay
- */
 export interface MobileControlsOverlayProps {
-  /** Callback when D-Pad direction changes */
   readonly onMove: (
     direction: Direction | null,
     eventType: DPadEventType,
   ) => void;
-  /** Callback when attack is pressed */
   readonly onAttack: () => void;
-  /** Callback when block is pressed/released */
   readonly onBlock: (eventType: ButtonEventType) => void;
-  /**
-   * Callback when the lead-foot switch (발바꿈) button is pressed.
-   * Optional: the button only renders when a handler is provided.
-   */
   readonly onSwitchSide?: () => void;
-  /** Whether controls are disabled */
   readonly disabled?: boolean;
-  /** Bottom offset in pixels (default: 160 to clear BottomHUD) */
+  /** Screen-space offset used by the legacy floating layout. */
   readonly bottom?: number;
-  /** Opacity (default: 0.85) */
   readonly opacity?: number;
-  /** Viewport width for responsive control sizing */
   readonly viewportWidth?: number;
-  /** Viewport height for responsive control sizing */
   readonly viewportHeight?: number;
+  /** Render only one side of the control cluster inside a HUD grid cell. */
+  readonly variant?: MobileControlVariant;
+  /** Use relative flow positioning instead of screen-space absolute positioning. */
+  readonly embedded?: boolean;
 }
 
-/**
- * Direction configuration for D-Pad buttons
- */
 interface DirectionConfig {
   readonly direction: Direction;
   readonly angle: number;
+  readonly row: number;
+  readonly column: number;
   readonly symbol: string;
-  readonly keys: string[]; // Keys to dispatch
 }
 
 const DIRECTIONS: readonly DirectionConfig[] = [
-  { direction: "up", angle: 0, symbol: "▲", keys: ["w"] },
-  { direction: "up-right", angle: 45, symbol: "◥", keys: ["w", "d"] },
-  { direction: "right", angle: 90, symbol: "▶", keys: ["d"] },
-  { direction: "down-right", angle: 135, symbol: "◢", keys: ["s", "d"] },
-  { direction: "down", angle: 180, symbol: "▼", keys: ["s"] },
-  { direction: "down-left", angle: 225, symbol: "◣", keys: ["s", "a"] },
-  { direction: "left", angle: 270, symbol: "◀", keys: ["a"] },
-  { direction: "up-left", angle: 315, symbol: "◤", keys: ["w", "a"] },
-] as const;
+  { direction: "up", angle: 0, row: 0, column: 1, symbol: "▲" },
+  { direction: "up-right", angle: 45, row: 0, column: 2, symbol: "◥" },
+  { direction: "right", angle: 90, row: 1, column: 2, symbol: "▶" },
+  { direction: "down-right", angle: 135, row: 2, column: 2, symbol: "◢" },
+  { direction: "down", angle: 180, row: 2, column: 1, symbol: "▼" },
+  { direction: "down-left", angle: 225, row: 2, column: 0, symbol: "◣" },
+  { direction: "left", angle: 270, row: 1, column: 0, symbol: "◀" },
+  { direction: "up-left", angle: 315, row: 0, column: 0, symbol: "◤" },
+];
+
+type ControlEvent =
+  | React.PointerEvent<HTMLElement>
+  | React.MouseEvent<HTMLElement>
+  | React.TouchEvent<HTMLElement>;
+
+const stopEvent = (event: ControlEvent): void => {
+  event.preventDefault();
+  event.stopPropagation();
+};
 
 /**
- * Fallback CSS-pixel viewport used only when a parent does not provide live
- * dimensions. 390×844 matches the common iPhone 13/14/15 CSS viewport class
- * and approximates many mid-size Android portrait viewports, avoiding oversized
- * controls on compact devices.
- */
-const DEFAULT_MOBILE_VIEWPORT = {
-  width: 390,
-  height: 844,
-} as const;
-
-/**
- * D-Pad diameter target as a ratio of the shortest viewport side. 34% keeps the
- * full radial control reachable by thumb while each directional button remains
- * at or above the 44px WCAG touch target minimum after clamping.
- */
-const DPAD_SHORTEST_SIDE_RATIO = 0.34;
-
-/**
- * MobileControlsOverlay - Floating mobile controls rendered outside Canvas
- *
- * Positions D-Pad on left, Action buttons on right, floating above BottomHUD.
- * Uses pure DOM events for reliable mobile touch handling.
+ * Floating controls by default, or a relative control cluster for a HUD grid.
+ * Pointer events are primary; mouse/touch fallbacks keep the component usable
+ * in older browsers and in DOM tests without double-firing on modern devices.
  */
 export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
   React.memo(
@@ -115,8 +94,10 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
       disabled = false,
       bottom = 160,
       opacity = 0.85,
-      viewportWidth = DEFAULT_MOBILE_VIEWPORT.width,
-      viewportHeight = DEFAULT_MOBILE_VIEWPORT.height,
+      viewportWidth = 390,
+      viewportHeight = 844,
+      variant = "all",
+      embedded = false,
     }) => {
       const [activeDirection, setActiveDirection] = useState<Direction | null>(
         null,
@@ -124,69 +105,50 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
       const [attackPressed, setAttackPressed] = useState(false);
       const [blockPressed, setBlockPressed] = useState(false);
       const [switchPressed, setSwitchPressed] = useState(false);
+      const activeDirectionRef = useRef<Direction | null>(null);
+      const blockPressedRef = useRef(false);
+      const pointerInputSeenRef = useRef(false);
+      const useNewLayout = embedded || variant !== "all";
+      const metrics = useMemo(
+        () => getMobileControlMetrics(viewportWidth, viewportHeight, useNewLayout),
+        [useNewLayout, viewportHeight, viewportWidth],
+      );
 
-      const controlLayout = useMemo(() => {
-        const shortestSide = Math.min(viewportWidth, viewportHeight);
-        const dpadSize = Math.round(
-          Math.max(
-            112,
-            Math.min(140, shortestSide * DPAD_SHORTEST_SIDE_RATIO),
-          ),
-        );
-        const buttonSize = Math.max(44, Math.round(dpadSize * 0.34));
-        const buttonPlacementRadius = dpadSize * 0.32;
-        const attackSize = Math.round(
-          Math.max(64, Math.min(80, dpadSize * 0.58)),
-        );
-        const blockSize = Math.round(
-          Math.max(54, Math.min(65, dpadSize * 0.47)),
-        );
-        const switchSize = Math.round(blockSize * 0.85);
-        const sidePadding = Math.round(
-          Math.max(12, Math.min(20, viewportWidth * 0.04)),
-        );
-
-        return {
-          dpadSize,
-          buttonSize,
-          buttonPlacementRadius,
-          attackSize,
-          blockSize,
-          switchSize,
-          sidePadding,
-          overlayHeight: dpadSize + 32,
-          actionGap: Math.max(8, Math.round(dpadSize * 0.08)),
-        };
-      }, [viewportHeight, viewportWidth]);
+      const setDirection = useCallback(
+        (direction: Direction | null): void => {
+          activeDirectionRef.current = direction;
+          setActiveDirection(direction);
+        },
+        [],
+      );
 
       const handleDPadStart = useCallback(
-        (e: React.TouchEvent | React.MouseEvent, direction: Direction) => {
+        (event: ControlEvent, direction: Direction) => {
           if (disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
-          setActiveDirection(direction);
+          stopEvent(event);
+          setDirection(direction);
           triggerHaptic("light");
           onMove(direction, "start");
         },
-        [disabled, onMove],
+        [disabled, onMove, setDirection],
       );
 
       const handleDPadEnd = useCallback(
-        (e: React.TouchEvent | React.MouseEvent) => {
-          if (disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
-          setActiveDirection(null);
+        (event: ControlEvent) => {
+          stopEvent(event);
+          // Always release the logical direction, even if the round ended
+          // while the finger was held down.
+          if (activeDirectionRef.current === null) return;
+          setDirection(null);
           onMove(null, "end");
         },
-        [disabled, onMove],
+        [onMove, setDirection],
       );
 
       const handleAttackStart = useCallback(
-        (e: React.TouchEvent | React.MouseEvent) => {
+        (event: ControlEvent) => {
           if (disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
+          stopEvent(event);
           setAttackPressed(true);
           triggerHaptic("medium");
           onAttack();
@@ -194,20 +156,16 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
         [disabled, onAttack],
       );
 
-      const handleAttackEnd = useCallback(
-        (e: React.TouchEvent | React.MouseEvent) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setAttackPressed(false);
-        },
-        [],
-      );
+      const handleAttackEnd = useCallback((event: ControlEvent) => {
+        stopEvent(event);
+        setAttackPressed(false);
+      }, []);
 
       const handleBlockStart = useCallback(
-        (e: React.TouchEvent | React.MouseEvent) => {
+        (event: ControlEvent) => {
           if (disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
+          stopEvent(event);
+          blockPressedRef.current = true;
           setBlockPressed(true);
           triggerHaptic("light");
           onBlock("start");
@@ -216,20 +174,20 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
       );
 
       const handleBlockEnd = useCallback(
-        (e: React.TouchEvent | React.MouseEvent) => {
-          e.preventDefault();
-          e.stopPropagation();
+        (event: ControlEvent) => {
+          stopEvent(event);
+          const wasPressed = blockPressedRef.current;
+          blockPressedRef.current = false;
           setBlockPressed(false);
-          onBlock("end");
+          if (wasPressed) onBlock("end");
         },
         [onBlock],
       );
 
       const handleSwitchStart = useCallback(
-        (e: React.TouchEvent | React.MouseEvent) => {
+        (event: ControlEvent) => {
           if (disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
+          stopEvent(event);
           setSwitchPressed(true);
           triggerHaptic("light");
           onSwitchSide?.();
@@ -237,269 +195,353 @@ export const MobileControlsOverlay: React.FC<MobileControlsOverlayProps> =
         [disabled, onSwitchSide],
       );
 
-      const handleSwitchEnd = useCallback(
-        (e: React.TouchEvent | React.MouseEvent) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setSwitchPressed(false);
-        },
-        [],
-      );
+      const handleSwitchEnd = useCallback((event: ControlEvent) => {
+        stopEvent(event);
+        setSwitchPressed(false);
+      }, []);
 
-      const glowStyle = useMemo(
-        () => ({
-          boxShadow: `0 0 20px ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.4)}, inset 0 0 10px ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.2)}`,
+      // A pause/round transition can disable a control before its pointerup
+      // event arrives. Release movement and block, and clear pressed visuals
+      // rather than leaving a synthetic input held indefinitely.
+      useEffect(() => {
+        if (!disabled) return;
+        if (activeDirectionRef.current !== null) {
+          setDirection(null);
+          onMove(null, "end");
+        }
+        if (blockPressedRef.current) {
+          blockPressedRef.current = false;
+          onBlock("end");
+        }
+        setAttackPressed(false);
+        setBlockPressed(false);
+        setSwitchPressed(false);
+      }, [disabled, onBlock, onMove, setDirection]);
+
+      /**
+       * Pointer capture makes a held direction continue until the finger is
+       * released, even when it slides outside the small circular button.
+       */
+      const pressProps = useCallback(
+        (
+          onStart: (event: ControlEvent) => void,
+          onEnd: (event: ControlEvent) => void,
+        ) => ({
+          onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+            pointerInputSeenRef.current = true;
+            if (typeof event.currentTarget.setPointerCapture === "function") {
+              try {
+                event.currentTarget.setPointerCapture(event.pointerId);
+              } catch {
+                // Pointer capture is an enhancement; the basic press still works.
+              }
+            }
+            onStart(event);
+          },
+          onPointerUp: onEnd,
+          onPointerCancel: onEnd,
+          onMouseDown: (event: React.MouseEvent<HTMLElement>) => {
+            if (!pointerInputSeenRef.current) onStart(event);
+          },
+          onMouseUp: (event: React.MouseEvent<HTMLElement>) => {
+            if (!pointerInputSeenRef.current) onEnd(event);
+          },
+          onMouseLeave: (event: React.MouseEvent<HTMLElement>) => {
+            if (!pointerInputSeenRef.current) onEnd(event);
+          },
+          onTouchStart: (event: React.TouchEvent<HTMLElement>) => {
+            if (!pointerInputSeenRef.current) onStart(event);
+          },
+          onTouchEnd: (event: React.TouchEvent<HTMLElement>) => {
+            if (!pointerInputSeenRef.current) onEnd(event);
+          },
+          onTouchCancel: (event: React.TouchEvent<HTMLElement>) => {
+            if (!pointerInputSeenRef.current) onEnd(event);
+          },
         }),
         [],
       );
 
-      return (
-        <div
-          style={{
-            position: "absolute", // Changed from fixed to position relative to container
+      const showMovement = variant === "all" || variant === "movement";
+      const showActions = variant === "all" || variant === "actions";
+      const cyan = (alpha: number): string =>
+        hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, alpha);
+      const gold = (alpha: number): string =>
+        hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, alpha);
+      const dark = (alpha: number): string =>
+        hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, alpha);
+      const medium = (alpha: number): string =>
+        hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_MEDIUM, alpha);
+      const text = (alpha = 1): string =>
+        hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY, alpha);
+
+      const rootStyle: React.CSSProperties = embedded
+        ? {
+            position: "relative",
+            bottom: "auto",
+            left: "auto",
+            right: "auto",
+            width:
+              variant === "movement"
+                ? metrics.dpadSize
+                : variant === "actions"
+                  ? metrics.actionWidth
+                  : "100%",
+            height:
+              variant === "movement"
+                ? metrics.dpadSize
+                : variant === "actions"
+                  ? metrics.actionLayout === "row"
+                    ? metrics.actionButtonSize
+                    : metrics.controlsHeight
+                  : metrics.controlsHeight,
+            display: "flex",
+            justifyContent:
+              variant === "movement"
+                ? "center"
+                : variant === "actions"
+                  ? "flex-end"
+                  : "space-between",
+            alignItems: "flex-end",
+            padding: 0,
+            pointerEvents: "none",
+            zIndex: Z_INDEX.MOBILE_CONTROLS,
+            opacity: disabled ? 0.4 : opacity,
+          }
+        : {
+            position: "absolute",
             bottom: `${bottom}px`,
             left: 0,
             right: 0,
-            height: `${controlLayout.overlayHeight}px`,
+            height: `${metrics.controlsHeight}px`,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-end",
-            padding: `0 ${controlLayout.sidePadding}px`,
+            padding: `0 ${metrics.sidePadding}px`,
             pointerEvents: "none",
-            zIndex: 1000,
+            zIndex: useNewLayout ? Z_INDEX.MOBILE_CONTROLS : 1000,
             opacity: disabled ? 0.4 : opacity,
-          }}
-          data-testid="mobile-controls-overlay"
+          };
+
+      const directionButtonStyle = (
+        isActive: boolean,
+      ): React.CSSProperties => ({
+        position: "absolute",
+        boxSizing: "border-box",
+        width: `${metrics.directionButtonSize}px`,
+        height: `${metrics.directionButtonSize}px`,
+        borderRadius: "50%",
+        background: isActive
+          ? `radial-gradient(circle, ${gold(1)} 0%, ${gold(0.7)} 100%)`
+          : `radial-gradient(circle, ${medium(0.9)} 0%, ${dark(0.9)} 100%)`,
+        border: `2px solid ${isActive ? gold(1) : cyan(0.7)}`,
+        fontSize: "14px",
+        color: isActive
+          ? hexToRgbaString(KOREAN_COLORS.BLACK_SOLID, 1)
+          : text(),
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: disabled ? "not-allowed" : "pointer",
+        touchAction: "none",
+        transform: isActive && !useNewLayout ? "scale(1.15)" : "scale(1)",
+        transition: "transform 0.1s ease, background 0.1s ease",
+        boxShadow: isActive ? `0 0 15px ${gold(0.8)}` : "none",
+        outline: "none",
+        WebkitTapHighlightColor: "transparent",
+      });
+
+      const actionButtonStyle = (
+        size: number,
+        color: number,
+        pressed: boolean,
+      ): React.CSSProperties => ({
+        boxSizing: "border-box",
+        width: `${size}px`,
+        height: `${size}px`,
+        flex: `0 0 ${size}px`,
+        borderRadius: "50%",
+        background: pressed
+          ? `radial-gradient(circle, ${hexToRgbaString(color, 1)} 0%, ${hexToRgbaString(color, 0.7)} 100%)`
+          : `radial-gradient(circle, ${hexToRgbaString(color, 0.9)} 0%, ${dark(0.9)} 100%)`,
+        border: `3px solid ${hexToRgbaString(color, 1)}`,
+        fontSize: size >= 60 ? "26px" : "21px",
+        color: text(),
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: disabled ? "not-allowed" : "pointer",
+        touchAction: "none",
+        transform: pressed ? "scale(0.92)" : "scale(1)",
+        transition: "transform 0.1s ease",
+        boxShadow: pressed
+          ? `0 0 25px ${hexToRgbaString(color, 0.9)}`
+          : `0 0 15px ${hexToRgbaString(color, 0.5)}`,
+        outline: "none",
+        WebkitTapHighlightColor: "transparent",
+        fontWeight: "bold",
+        fontFamily: FONT_FAMILY.KOREAN,
+      });
+
+      return (
+        <div
+          style={rootStyle}
+          data-testid={
+            variant === "all"
+              ? "mobile-controls-overlay"
+              : `mobile-controls-${variant}`
+          }
+          data-mobile-control="true"
         >
-          {/* D-Pad (Left Side) */}
-          <div
-            style={{
-              position: "relative",
-              width: `${controlLayout.dpadSize}px`,
-              height: `${controlLayout.dpadSize}px`,
-              pointerEvents: "auto",
-              touchAction: "none",
-            }}
-            data-testid="mobile-dpad"
-          >
-            {/* D-Pad Background Circle */}
+          {showMovement && (
             <div
               style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                width: `${controlLayout.dpadSize * 0.9}px`,
-                height: `${controlLayout.dpadSize * 0.9}px`,
-                borderRadius: "50%",
-                background: `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.8)} 0%, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.95)} 100%)`,
-                border: `2px solid ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.5)}`,
-                ...glowStyle,
-              }}
-            />
-
-            {/* Direction Buttons */}
-            {DIRECTIONS.map((config) => {
-              const radian = (config.angle - 90) * (Math.PI / 180);
-              const x = Math.cos(radian) * controlLayout.buttonPlacementRadius;
-              const y = Math.sin(radian) * controlLayout.buttonPlacementRadius;
-              const isActive = activeDirection === config.direction;
-
-              return (
-                <button
-                  key={config.direction}
-                  onTouchStart={(e) => handleDPadStart(e, config.direction)}
-                  onTouchEnd={handleDPadEnd}
-                  onTouchCancel={handleDPadEnd}
-                  onMouseDown={(e) => handleDPadStart(e, config.direction)}
-                  onMouseUp={handleDPadEnd}
-                  onMouseLeave={handleDPadEnd}
-                  style={{
-                    position: "absolute",
-                    left: `calc(50% + ${x}px - ${controlLayout.buttonSize / 2}px)`,
-                    top: `calc(50% + ${y}px - ${controlLayout.buttonSize / 2}px)`,
-                    width: `${controlLayout.buttonSize}px`,
-                    height: `${controlLayout.buttonSize}px`,
-                    borderRadius: "50%",
-                    background: isActive
-                      ? `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 1)} 0%, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.7)} 100%)`
-                      : `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_MEDIUM, 0.9)} 0%, ${hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_DARK, 0.9)} 100%)`,
-                    border: `2px solid ${hexToRgbaString(isActive ? KOREAN_COLORS.ACCENT_GOLD : KOREAN_COLORS.PRIMARY_CYAN, isActive ? 1 : 0.7)}`,
-                    fontSize: "14px",
-                    color: isActive
-                      ? hexToRgbaString(KOREAN_COLORS.BLACK_SOLID, 1)
-                      : hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY, 1),
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    touchAction: "none",
-                    transform: isActive ? "scale(1.15)" : "scale(1)",
-                    transition: "transform 0.1s ease, background 0.1s ease",
-                    boxShadow: isActive
-                      ? `0 0 15px ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.8)}`
-                      : "none",
-                    outline: "none",
-                    WebkitTapHighlightColor: "transparent",
-                  }}
-                  aria-label={`이동 ${config.direction} | Move ${config.direction}`}
-                  data-testid={`mobile-dpad-${config.direction}`}
-                >
-                  {config.symbol}
-                </button>
-              );
-            })}
-
-            {/* Center Indicator */}
-            <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                width: "20px",
-                height: "20px",
-                borderRadius: "50%",
-                background: activeDirection
-                  ? hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.9)
-                  : hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.6),
-                border: `2px solid ${hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY, 0.8)}`,
-                transition: "background 0.15s ease",
-              }}
-            />
-          </div>
-
-          {/* Action Buttons (Right Side) */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: `${controlLayout.actionGap}px`,
-              pointerEvents: "auto",
-              touchAction: "none",
-            }}
-            data-testid="mobile-action-buttons"
-          >
-            {/* Attack Button - Large Red */}
-            <button
-              onTouchStart={handleAttackStart}
-              onTouchEnd={handleAttackEnd}
-              onTouchCancel={handleAttackEnd}
-              onMouseDown={handleAttackStart}
-              onMouseUp={handleAttackEnd}
-              onMouseLeave={handleAttackEnd}
-              style={{
-                width: `${controlLayout.attackSize}px`,
-                height: `${controlLayout.attackSize}px`,
-                borderRadius: "50%",
-                background: attackPressed
-                  ? `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.PRIMARY_RED, 1)} 0%, ${hexToRgbaString(KOREAN_COLORS.PRIMARY_RED, 0.7)} 100%)`
-                  : `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.PRIMARY_RED, 0.9)} 0%, ${hexToRgbaString(KOREAN_COLORS.NEGATIVE_RED_DARK, 0.9)} 100%)`,
-                border: `3px solid ${hexToRgbaString(KOREAN_COLORS.PRIMARY_RED, 1)}`,
-                fontSize: "28px",
-                color: hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY, 1),
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
+                position: "relative",
+                width: `${metrics.dpadSize}px`,
+                height: `${metrics.dpadSize}px`,
+                flex: `0 0 ${metrics.dpadSize}px`,
+                pointerEvents: "auto",
                 touchAction: "none",
-                transform: attackPressed ? "scale(0.92)" : "scale(1)",
-                transition: "transform 0.1s ease",
-                boxShadow: attackPressed
-                  ? `0 0 25px ${hexToRgbaString(KOREAN_COLORS.PRIMARY_RED, 0.9)}`
-                  : `0 0 15px ${hexToRgbaString(KOREAN_COLORS.PRIMARY_RED, 0.5)}`,
-                outline: "none",
-                WebkitTapHighlightColor: "transparent",
-                fontWeight: "bold",
-                fontFamily: FONT_FAMILY.KOREAN,
               }}
-              aria-label="공격 | Attack"
-              data-testid="mobile-attack-button"
+              data-testid="mobile-dpad"
+              data-mobile-control="true"
             >
-              ⚡
-            </button>
-
-            {/* Block Button - Smaller Cyan */}
-            <button
-              onTouchStart={handleBlockStart}
-              onTouchEnd={handleBlockEnd}
-              onTouchCancel={handleBlockEnd}
-              onMouseDown={handleBlockStart}
-              onMouseUp={handleBlockEnd}
-              onMouseLeave={handleBlockEnd}
-              style={{
-                width: `${controlLayout.blockSize}px`,
-                height: `${controlLayout.blockSize}px`,
-                borderRadius: "50%",
-                marginLeft: "auto",
-                background: blockPressed
-                  ? `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 1)} 0%, ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.7)} 100%)`
-                  : `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.8)} 0%, ${hexToRgbaString(KOREAN_COLORS.KI_LOW, 0.8)} 100%)`,
-                border: `3px solid ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 1)}`,
-                fontSize: "22px",
-                color: hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY, 1),
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                touchAction: "none",
-                transform: blockPressed ? "scale(0.92)" : "scale(1)",
-                transition: "transform 0.1s ease",
-                boxShadow: blockPressed
-                  ? `0 0 20px ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.9)}`
-                  : `0 0 10px ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.4)}`,
-                outline: "none",
-                WebkitTapHighlightColor: "transparent",
-                fontFamily: FONT_FAMILY.KOREAN,
-              }}
-              aria-label="방어 | Block"
-              data-testid="mobile-block-button"
-            >
-              🛡️
-            </button>
-
-            {/* Switch Lead Foot Button (발바꿈) - only when wired */}
-            {onSwitchSide && (
-              <button
-                onTouchStart={handleSwitchStart}
-                onTouchEnd={handleSwitchEnd}
-                onTouchCancel={handleSwitchEnd}
-                onMouseDown={handleSwitchStart}
-                onMouseUp={handleSwitchEnd}
-                onMouseLeave={handleSwitchEnd}
+              <div
                 style={{
-                  width: `${controlLayout.switchSize}px`,
-                  height: `${controlLayout.switchSize}px`,
+                  position: "absolute",
+                  top: "50%",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                  width: `${metrics.dpadSize * 0.9}px`,
+                  height: `${metrics.dpadSize * 0.9}px`,
                   borderRadius: "50%",
-                  marginLeft: "auto",
-                  background: switchPressed
-                    ? `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 1)} 0%, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.7)} 100%)`
-                    : `radial-gradient(circle, ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.85)} 0%, ${hexToRgbaString(KOREAN_COLORS.KI_LOW, 0.85)} 100%)`,
-                  border: `3px solid ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 1)}`,
-                  fontSize: "20px",
-                  color: hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY, 1),
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  touchAction: "none",
-                  transform: switchPressed ? "scale(0.92)" : "scale(1)",
-                  transition: "transform 0.1s ease",
-                  boxShadow: switchPressed
-                    ? `0 0 20px ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.9)}`
-                    : `0 0 10px ${hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.4)}`,
-                  outline: "none",
-                  WebkitTapHighlightColor: "transparent",
-                  fontWeight: "bold",
-                  fontFamily: FONT_FAMILY.KOREAN,
+                  background: `radial-gradient(circle, ${dark(0.8)} 0%, ${dark(0.95)} 100%)`,
+                  border: `2px solid ${cyan(0.5)}`,
+                  boxShadow: `0 0 20px ${cyan(0.4)}, inset 0 0 10px ${cyan(0.2)}`,
+                  pointerEvents: "none",
                 }}
-                aria-label="발 바꿈 | Switch Lead Foot"
-                data-testid="mobile-switch-side-button"
+              />
+              {DIRECTIONS.map((config) => {
+                const isActive = activeDirection === config.direction;
+                const radian = (config.angle - 90) * (Math.PI / 180);
+                const radius = metrics.dpadSize * 0.32;
+                const x = Math.cos(radian) * radius;
+                const y = Math.sin(radian) * radius;
+                return (
+                  <button
+                    key={config.direction}
+                    type="button"
+                    {...pressProps(
+                      (event) => handleDPadStart(event, config.direction),
+                      handleDPadEnd,
+                    )}
+                    disabled={disabled}
+                    style={{
+                      ...directionButtonStyle(isActive),
+                      left: useNewLayout
+                        ? `${config.column * metrics.directionButtonSize}px`
+                        : `calc(50% + ${x}px - ${metrics.directionButtonSize / 2}px)`,
+                      top: useNewLayout
+                        ? `${config.row * metrics.directionButtonSize}px`
+                        : `calc(50% + ${y}px - ${metrics.directionButtonSize / 2}px)`,
+                    }}
+                    aria-label={`이동 ${config.direction} | Move ${config.direction}`}
+                    data-testid={`mobile-dpad-${config.direction}`}
+                    data-touch-control="true"
+                  >
+                    {config.symbol}
+                  </button>
+                );
+              })}
+              <div
+                style={{
+                  position: "absolute",
+                  top: "50%",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                  width: "20px",
+                  height: "20px",
+                  borderRadius: "50%",
+                  background: activeDirection ? gold(0.9) : cyan(0.6),
+                  border: `2px solid ${text(0.8)}`,
+                  pointerEvents: "none",
+                }}
+              />
+            </div>
+          )}
+
+          {showActions && (
+            <div
+              style={{
+                display: metrics.actionLayout === "grid" ? "grid" : "flex",
+                flexDirection:
+                  metrics.actionLayout === "grid" ? undefined : metrics.actionLayout,
+                gridTemplateColumns:
+                  metrics.actionLayout === "grid"
+                    ? `repeat(2, ${metrics.actionButtonSize}px)`
+                    : undefined,
+                gridTemplateRows:
+                  metrics.actionLayout === "grid"
+                    ? `${metrics.actionButtonSize}px ${Math.max(metrics.blockButtonSize, metrics.switchButtonSize)}px`
+                    : undefined,
+                justifyItems: metrics.actionLayout === "grid" ? "center" : undefined,
+                alignItems: metrics.actionLayout === "row" ? "center" : "flex-end",
+                gap: `${metrics.actionGap}px`,
+                pointerEvents: "auto",
+                touchAction: "none",
+              }}
+              data-testid="mobile-action-buttons"
+              data-mobile-control="true"
+            >
+              <button
+                type="button"
+                {...pressProps(handleAttackStart, handleAttackEnd)}
+                disabled={disabled}
+                style={actionButtonStyle(
+                  metrics.actionButtonSize,
+                  KOREAN_COLORS.PRIMARY_RED,
+                  attackPressed,
+                )}
+                aria-label="공격 | Attack"
+                data-testid="mobile-attack-button"
+                data-touch-control="true"
               >
-                ⇄
+                ⚡
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                {...pressProps(handleBlockStart, handleBlockEnd)}
+                disabled={disabled}
+                style={actionButtonStyle(
+                  metrics.blockButtonSize,
+                  KOREAN_COLORS.PRIMARY_CYAN,
+                  blockPressed,
+                )}
+                aria-label="방어 | Block"
+                data-testid="mobile-block-button"
+                data-touch-control="true"
+              >
+                🛡️
+              </button>
+              {onSwitchSide && (
+                <button
+                  type="button"
+                  {...pressProps(handleSwitchStart, handleSwitchEnd)}
+                  disabled={disabled}
+                  style={actionButtonStyle(
+                    metrics.switchButtonSize,
+                    KOREAN_COLORS.ACCENT_GOLD,
+                    switchPressed,
+                  )}
+                  aria-label="발 바꿈 | Switch Lead Foot"
+                  data-testid="mobile-switch-side-button"
+                  data-touch-control="true"
+                >
+                  ⇄
+                </button>
+              )}
+            </div>
+          )}
         </div>
       );
     },

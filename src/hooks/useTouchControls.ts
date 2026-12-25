@@ -82,6 +82,31 @@ export interface UseTouchControlsReturn {
   readonly isTouching: boolean;
 }
 
+const INTERACTIVE_TOUCH_SELECTOR = [
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'a[href]',
+  '[role="button"]',
+  '[role="dialog"]',
+  '[role="menu"]',
+  '[data-touch-control]',
+  '[data-mobile-control]',
+].join(',');
+
+/**
+ * A gesture should belong to the arena, not to a control that happens to be
+ * underneath the finger. Document-level listeners otherwise turn a menu tap
+ * into a step/attack as well as activating the button itself.
+ */
+function isInteractiveTouchTarget(target: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) {
+    return false;
+  }
+  return Boolean(target.closest(INTERACTIVE_TOUCH_SELECTOR));
+}
+
 /**
  * Custom hook for handling touch controls and gesture recognition
  * 
@@ -214,9 +239,10 @@ export function useTouchControls({
    * Handle touch start event
    */
   const handleTouchStart = useCallback((e: TouchEvent) => {
-    if (!enabled) return;
+    if (!enabled || isInteractiveTouchTarget(e.target)) return;
 
     const touch = e.touches[0];
+    if (!touch) return;
     touchStartRef.current = touch;
     touchStartTimeRef.current = Date.now();
     setIsTouching(true);
@@ -270,9 +296,16 @@ export function useTouchControls({
    * Handle touch end event
    */
   const handleTouchEnd = useCallback((e: TouchEvent) => {
-    if (!enabled || !touchStartRef.current) return;
+    if (!touchStartRef.current) return;
+    if (!enabled) {
+      touchStartRef.current = null;
+      touchStartTimeRef.current = 0;
+      setIsTouching(false);
+      return;
+    }
 
     const touchEnd = e.changedTouches[0];
+    if (!touchEnd) return;
     const touchStart = touchStartRef.current;
     const touchDuration = Date.now() - touchStartTimeRef.current;
 
@@ -392,6 +425,19 @@ export function useTouchControls({
     setIsTouching(false);
   }, []);
 
+  // A pause, round transition or disabled state must not leave a hold timer or
+  // a stuck touch behind. Clear it as soon as input is disabled.
+  useEffect(() => {
+    if (enabled) return;
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    touchStartRef.current = null;
+    touchStartTimeRef.current = 0;
+    setIsTouching(false);
+  }, [enabled]);
+
   /**
    * Setup touch event listeners
    */
@@ -405,11 +451,13 @@ export function useTouchControls({
     document.addEventListener('touchstart', handleTouchStart, options);
     document.addEventListener('touchend', handleTouchEnd, options);
     document.addEventListener('touchcancel', handleTouchCancel, options);
+    window.addEventListener('blur', handleTouchCancel);
 
     return () => {
       document.removeEventListener('touchstart', handleTouchStart);
       document.removeEventListener('touchend', handleTouchEnd);
       document.removeEventListener('touchcancel', handleTouchCancel);
+      window.removeEventListener('blur', handleTouchCancel);
     };
   }, [enabled, handleTouchStart, handleTouchEnd, handleTouchCancel]);
 

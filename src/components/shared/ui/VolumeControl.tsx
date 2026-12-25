@@ -13,6 +13,8 @@ export interface VolumeControlProps {
   readonly style?: React.CSSProperties;
   readonly showLabels?: boolean;
   readonly compact?: boolean;
+  /** Hide the slider while retaining the mute button (useful in compact HUDs). */
+  readonly showSlider?: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
   style,
   showLabels = true,
   compact = false,
+  showSlider = true,
 }) => {
   const audio = useAudio();
 
@@ -185,7 +188,9 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
               : `#${toHex(KOREAN_COLORS.PRIMARY_CYAN)}`,
             color: hexColorToCSS(KOREAN_COLORS.TEXT_PRIMARY),
             border: "none",
-            padding: "6px 12px",
+            padding: showSlider ? "6px 12px" : "0",
+            minWidth: showSlider ? undefined : "44px",
+            minHeight: showSlider ? undefined : "44px",
             borderRadius: "6px",
             cursor: "pointer",
             fontWeight: "bold",
@@ -195,19 +200,23 @@ export const VolumeControl: React.FC<VolumeControlProps> = ({
         >
           {isMuted ? "🔇" : "🔊"}
         </button>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          value={masterVolume}
-          onChange={handleMasterVolumeChange}
-          data-testid="master-volume-slider"
-          aria-label="마스터 볼륨 | Master Volume"
-          style={sliderStyle}
-          title="마스터 볼륨 | Master Volume"
-        />
-        <span style={valueStyle}>{Math.round(masterVolume * 100)}%</span>
+        {showSlider && (
+          <>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={masterVolume}
+              onChange={handleMasterVolumeChange}
+              data-testid="master-volume-slider"
+              aria-label="마스터 볼륨 | Master Volume"
+              style={sliderStyle}
+              title="마스터 볼륨 | Master Volume"
+            />
+            <span style={valueStyle}>{Math.round(masterVolume * 100)}%</span>
+          </>
+        )}
       </div>
     );
   }

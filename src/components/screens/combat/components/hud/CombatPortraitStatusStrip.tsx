@@ -51,6 +51,12 @@ export interface CombatPortraitStatusStripProps {
   readonly positionScale: number;
   /** Y offset from top of screen (should equal top HUD height) */
   readonly topOffset: number;
+  /** Use relative flow positioning inside the mobile HUD grid. */
+  readonly embedded?: boolean;
+  /** Orientation-specific compact sizing. */
+  readonly orientation?: "portrait" | "landscape";
+  /** Explicit height shared with the arena reservation calculation. */
+  readonly stripHeight?: number;
 }
 
 /** Single compact HP + stamina pill for one fighter. */
@@ -60,7 +66,8 @@ const PlayerPill: React.FC<{
   readonly fontSize: number;
   readonly barHeight: number;
   readonly testId: string;
-}> = ({ player, side, fontSize, barHeight, testId }) => {
+  readonly compact?: boolean;
+}> = ({ player, side, fontSize, barHeight, testId, compact = false }) => {
   const healthPercent =
     player.maxHealth > 0
       ? Math.max(
@@ -91,7 +98,7 @@ const PlayerPill: React.FC<{
         flex: 1,
         flexDirection: "column",
         alignItems: side === "left" ? "flex-start" : "flex-end",
-        gap: "2px",
+        gap: compact ? "1px" : "2px",
         minWidth: 0,
       }}
     >
@@ -179,38 +186,74 @@ const PlayerPill: React.FC<{
 };
 
 /**
- * Compact two-player HP/stamina strip, only rendered for portrait mobile.
+ * Compact two-player HP/stamina strip for the responsive mobile HUD.
  */
 export const CombatPortraitStatusStrip: React.FC<
   CombatPortraitStatusStripProps
-> = ({ width, height, player1, player2, positionScale, topOffset }) => {
+> = ({
+  width,
+  height,
+  player1,
+  player2,
+  positionScale,
+  topOffset,
+  embedded = false,
+  orientation = "portrait",
+  stripHeight: explicitStripHeight,
+}) => {
   const layout = useMemo(() => {
     const isExtraSmall = width < 380;
-    const minStripHeight = isExtraSmall ? 28 : 36;
-    const stripHeight = Math.max(
-      minStripHeight,
-      Math.round(height * 0.055 * positionScale),
-    );
+    const isLandscape = orientation === "landscape";
+    const minStripHeight = isLandscape
+      ? 28
+      : isExtraSmall
+        ? 28
+        : 36;
+    const stripHeight =
+      explicitStripHeight ??
+      Math.max(
+        minStripHeight,
+        Math.round(
+          height * (isLandscape ? 0.075 : 0.055) * positionScale,
+        ),
+      );
     const padding = getResponsivePadding(width) * positionScale;
-    const fontSize = Math.max(
+    const responsiveFontSize = Math.max(
       TYPOGRAPHY_NUMERIC.caption,
       getResponsiveFontSize(width) *
         positionScale *
         FONT_SIZE_MULTIPLIERS.bodySmall,
     );
+    const fontSize =
+      embedded && isLandscape
+        ? Math.min(12, responsiveFontSize)
+        : responsiveFontSize;
     const centerGap = Math.max(6, padding);
-    const barHeight = Math.max(6, Math.floor(stripHeight * 0.28));
+    const barHeight = embedded
+      ? Math.max(
+          4,
+          Math.floor(stripHeight * (isLandscape ? 0.16 : 0.22)),
+        )
+      : Math.max(6, Math.floor(stripHeight * 0.28));
 
     return { stripHeight, padding, fontSize, centerGap, barHeight };
-  }, [width, height, positionScale]);
+  }, [
+    width,
+    height,
+    positionScale,
+    orientation,
+    embedded,
+    explicitStripHeight,
+  ]);
 
   return (
     <div
       data-testid="combat-portrait-status-strip"
+      data-orientation={orientation}
       style={{
-        position: "absolute",
-        top: `${topOffset}px`,
-        left: 0,
+        position: embedded ? "relative" : "absolute",
+        top: embedded ? "auto" : `${topOffset}px`,
+        left: embedded ? "auto" : 0,
         width: "100%",
         height: `${layout.stripHeight}px`,
         display: "flex",
@@ -218,7 +261,7 @@ export const CombatPortraitStatusStrip: React.FC<
         alignItems: "center",
         justifyContent: "space-between",
         gap: `${layout.centerGap}px`,
-        padding: `4px ${layout.padding}px`,
+        padding: `${embedded ? 2 : 4}px ${layout.padding}px`,
         pointerEvents: "none",
         boxSizing: "border-box",
         borderBottom: BORDERS.muted,
@@ -232,6 +275,7 @@ export const CombatPortraitStatusStrip: React.FC<
         fontSize={layout.fontSize}
         barHeight={layout.barHeight}
         testId="combat-portrait-p1"
+        compact={embedded}
       />
       <PlayerPill
         player={player2}
@@ -239,6 +283,7 @@ export const CombatPortraitStatusStrip: React.FC<
         fontSize={layout.fontSize}
         barHeight={layout.barHeight}
         testId="combat-portrait-p2"
+        compact={embedded}
       />
     </div>
   );

@@ -20,6 +20,7 @@ import {
   useTouchControls,
 } from "../../../hooks/useTouchControls";
 import { getColorRGB } from "../../../utils/colorHelpers";
+import { Z_INDEX } from "../../../types/LayoutTypes";
 
 /**
  * Props for GestureRecognizerPure component
@@ -33,6 +34,10 @@ export interface GestureRecognizerPureProps {
   readonly showFeedback?: boolean;
   /** Minimum swipe distance in pixels (default: 50) */
   readonly minSwipeDistance?: number;
+  /** Show the persistent gesture hint panel. Feedback still works when false. */
+  readonly showInstructions?: boolean;
+  /** Use the HUD stacking context instead of the legacy floating-overlay level. */
+  readonly embedded?: boolean;
 }
 
 /**
@@ -84,6 +89,8 @@ export const GestureRecognizerPure: React.FC<GestureRecognizerPureProps> = ({
   enabled = true,
   showFeedback = true,
   minSwipeDistance = 50,
+  showInstructions = true,
+  embedded = false,
 }) => {
   const [feedbacks, setFeedbacks] = useState<GestureFeedback[]>([]);
   const [nextId, setNextId] = useState(0);
@@ -180,7 +187,7 @@ export const GestureRecognizerPure: React.FC<GestureRecognizerPureProps> = ({
         width: "100%",
         height: "100%",
         pointerEvents: "none",
-        zIndex: 1000,
+        zIndex: embedded ? Z_INDEX.MOBILE_CONTROLS : 1000,
       }}
       data-testid="gesture-recognizer-pure"
     >
@@ -241,7 +248,7 @@ export const GestureRecognizerPure: React.FC<GestureRecognizerPureProps> = ({
       })}
 
       {/* Gesture instructions overlay (optional) */}
-      {enabled && (
+      {enabled && showInstructions && (
         <div
           style={{
             position: "absolute",

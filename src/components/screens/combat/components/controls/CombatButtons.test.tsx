@@ -66,6 +66,21 @@ describe("CombatReturnToMenuButton", () => {
     expect(buttonContainer).toHaveStyle({ textAlign: "center" });
   });
 
+  it("keeps compact menu controls at the touch-target minimum", () => {
+    render(
+      <CombatReturnToMenuButton
+        onClick={vi.fn()}
+        isMobile
+        compact
+      />,
+    );
+
+    expect(screen.getByTestId("return-to-menu-button")).toHaveStyle({
+      minWidth: "44px",
+      minHeight: "44px",
+    });
+  });
+
   it("should be a button element", () => {
     render(
       <CombatReturnToMenuButton onClick={vi.fn()} isMobile={false} />,
