@@ -90,6 +90,15 @@ interface FrameRow {
   readonly height: Record<string, number>;
 }
 
+/** Unwrap a lookup the measurement algorithm guarantees, with a named failure. */
+function mustGet<K, V>(map: ReadonlyMap<K, V>, key: K, what: string): V {
+  const value = map.get(key);
+  if (value === undefined) {
+    throw new Error(`StrikeProfile: ${what} missing for ${String(key)}`);
+  }
+  return value;
+}
+
 function sampleResolvedClip(clip: SkeletalAnimation): FrameRow[] {
   const rig = createScaledHumanoidRig(DEFAULT_BODY_ATTRIBUTES);
   const playback = new SkeletalPosePlayback(rig);
@@ -97,15 +106,20 @@ function sampleResolvedClip(clip: SkeletalAnimation): FrameRow[] {
   const frames: FrameRow[] = [];
   const step = 0.005;
   const pelvis = new Vector3();
+  const pelvisBone = mustGet(rig.bones, BoneName.PELVIS, "pelvis bone");
+  const strikerBones = STRIKER_BONES.map((bone) => ({
+    bone,
+    obj: mustGet(rig.bones, bone, "striker bone"),
+  }));
   for (let t = 0; t <= clip.duration + 1e-9; t += step) {
     playback.apply(pose, t);
-    pelvis.copy(getBoneWorldPosition(rig.bones.get(BoneName.PELVIS)!));
+    pelvis.copy(getBoneWorldPosition(pelvisBone));
     const ext: Record<string, number> = {};
     const reachRoot: Record<string, number> = {};
     const fwd: Record<string, number> = {};
     const height: Record<string, number> = {};
-    for (const bone of STRIKER_BONES) {
-      const p = getBoneWorldPosition(rig.bones.get(bone)!);
+    for (const { bone, obj } of strikerBones) {
+      const p = getBoneWorldPosition(obj);
       // Extension is *forward* position from the fighter root: radial
       // distance penalizes strikes launched from a wide guard (the striking
       // foot starts planted far lateral in e.g. GON stance, and hands start
@@ -167,20 +181,19 @@ export function measureStrikeProfile(
   // start out-travel the striking hand; position alone lets a lead guard
   // hand that never chambers win. The striking limb leads on both.
   const peakGain = (b: BoneName): number =>
-    frames[pkIdx].ext[b] - baselineByBone.get(b)!;
+    frames[pkIdx].ext[b] - mustGet(baselineByBone, b, "baseline");
   const strikerScore = (b: BoneName): number =>
     frames[pkIdx].ext[b] + peakGain(b);
   let striker: BoneName = preferredBones[0];
-  let maxExt = -Infinity;
   let bestScore = -Infinity;
   for (const bone of preferredBones) {
     const score = strikerScore(bone);
     if (score > bestScore) {
       bestScore = score;
-      maxExt = peakGain(bone);
       striker = bone;
     }
   }
+  let maxExt = peakGain(striker);
   if (maxExt <= 0.02) {
     // Degenerate peaks (e.g. pure blocks): fall back to whole-clip travel.
     maxExt = -Infinity;
@@ -213,18 +226,19 @@ export function measureStrikeProfile(
       frames[pkIdx].ext[endEffector] > frames[pkIdx].ext[striker]
     ) {
       striker = endEffector;
-      maxExt = eeBest.gain;
     }
   }
-  const strikerBest = bestByBone.get(striker)!;
+  const strikerBest = mustGet(bestByBone, striker, "striker best");
   // Extension fraction is measured against the striker's own whole-clip max.
-  maxExt = strikerBest.gain;
+  const maxExtFinal = strikerBest.gain;
   const tMax = strikerBest.t;
   const heightAtMax = strikerBest.height;
   const fPk = frames[pkIdx];
   const extensionFractionAtPeak =
-    maxExt > 0.001
-      ? (fPk.ext[striker] - baselineByBone.get(striker)!) / maxExt
+    maxExtFinal > 0.001
+      ? (fPk.ext[striker] -
+          mustGet(baselineByBone, striker, "baseline")) /
+        maxExtFinal
       : 0;
   return {
     animationType,

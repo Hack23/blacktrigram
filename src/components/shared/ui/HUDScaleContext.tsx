@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- context, provider, hook and helper are one colocated unit (cf. AudioProvider) */
 /**
  * HUDScaleContext - Resolution-aware scaling for fixed-pixel HUD content.
  *

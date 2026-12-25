@@ -150,4 +150,3 @@ export const ArchetypeSelectionButtons: React.FC<
   );
 };
 
-export default { ReturnToMenuButton, ArchetypeSelectionButtons };

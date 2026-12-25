@@ -683,7 +683,7 @@ function buildStep(
     return { x: v.x * leg.distance * range, z: v.z * leg.distance * range };
   });
   const offsetAt = (u: number) => {
-    if (legOffsets && legOffsets.length === 2) {
+    if (legOffsets?.length === 2) {
       const [first, second] = legOffsets;
       return u < 0.5
         ? { x: first.x * (u * 2), z: first.z * (u * 2) }
