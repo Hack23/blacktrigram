@@ -20,6 +20,7 @@ import {
 } from "../../../systems/animation/catalogs/StanceAttackAnimations";
 import { getAnimation } from "../../../systems/animation/core/AnimationRegistry";
 import { getAnimationHitTiming } from "../../../systems/animation/core/AnimationHitTiming";
+import { TACTICAL_MOVEMENT_CASES, pressTacticalChords } from "../../../test/tacticalMovementCases";
 import { AnimationType as AnimationTypeEnum } from "../../../systems/animation/builders/MartialArtsConstants";
 
 // Cleanup after each test to prevent memory leaks and state pollution
@@ -1061,6 +1062,23 @@ describe("CombatScreen3D guard, steps and movement", () => {
     expect(after.x - before.x).toBeCloseTo(0.212, 2);
     expect(after.z).toBeLessThan(before.z - 0.2);
   });
+
+  it.each(TACTICAL_MOVEMENT_CASES)(
+    "plays $label ($korean) with the same modifier mapping as training",
+    (testCase) => {
+      const before = fighter(0);
+      pressTacticalChords(testCase, (init) => {
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { ...SPAWN_KEYS, ...init }));
+        });
+      });
+      expect(fighter(0).animation).toBe(testCase.expectedState);
+      renderFrames(0.5);
+      const after = fighter(0);
+      expect(after.animation).toBe("stance_geon");
+      expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(0.05);
+    },
+  );
 
   it("ignores key repeat while a step key is held", () => {
     const before = fighter(0);

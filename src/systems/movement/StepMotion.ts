@@ -113,11 +113,31 @@ export const STEP_SPECS: Readonly<Partial<Record<string, StepSpec>>> = {
   },
 };
 
+/**
+ * Resolve an animation state or footwork action to the state that plays it.
+ *
+ * `footwork_shuffle_back` is a key action, not an animation state: it plays
+ * `footwork_shuffle` with reversed travel (see `planStep`). Sharing this
+ * normalization keeps screens that gate steps on `getStepSpec` in sync with
+ * the footwork planner.
+ *
+ * @korean 보법상태해석
+ */
+export function resolveStepState(
+  state: PlayerAnimation | AnimationState | string,
+): AnimationState | undefined {
+  if (state === "footwork_shuffle_back") return AnimationState.FOOTWORK_SHUFFLE;
+  return Object.hasOwn(STEP_SPECS, state)
+    ? (state as AnimationState)
+    : undefined;
+}
+
 /** Look up the step specification of an animation, state or action name. */
 export function getStepSpec(
   state: PlayerAnimation | AnimationState | string,
 ): StepSpec | undefined {
-  return STEP_SPECS[state];
+  const resolved = resolveStepState(state);
+  return resolved ? STEP_SPECS[resolved] : undefined;
 }
 
 /**
@@ -257,9 +277,9 @@ export function planStep(
   stance?: TrigramStance,
 ): StepPlan | undefined {
   const retreating = action === "footwork_shuffle_back";
-  const state = retreating ? AnimationState.FOOTWORK_SHUFFLE : action;
-  const spec = STEP_SPECS[state];
-  if (!spec) return undefined;
+  const state = resolveStepState(action);
+  const spec = state ? STEP_SPECS[state] : undefined;
+  if (!state || !spec) return undefined;
 
   const vector = MOVE_DIRECTION_VECTORS[retreating ? "back" : spec.direction];
   // Screen space: forward is up (-Z), right is +X. A fighter facing the
@@ -280,7 +300,7 @@ export function planStep(
     arcBulge = perp;
   }
   return {
-    state: state as AnimationState,
+    state,
     direction: getMoveDirection(world, facing) ?? spec.direction,
     displacement: { x: world.x * distance, y: world.z * distance },
     stamina: spec.stamina,

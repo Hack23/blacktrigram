@@ -338,6 +338,29 @@ Quick 15cm micro-adjustment for fine positioning.
 
 ##### Shared Rules
 
+- **Authentic foot mechanics (발기술 원리)**: Each pattern has its own foot
+  sequencing and contact, not one generic alternating walk:
+  - **전진보법 (Jeonjin Bobeop, advancing step)**: the lead foot 디딤발
+    (Didimbal, stepping foot) lifts and lands heel-first (뒤꿈치 착지), then
+    체중이동 (Chejung Idong, weight transfer) shifts the center of mass over it
+    while the rear foot follows into the guard.
+  - **후진보법 (Hujin Bobeop, retreat)**: the rear foot withdraws first and
+    contacts ball-of-foot first to stay ready to kick or defend; the guard keeps
+    facing the opponent.
+  - **측면보법 (Cheugmyeon Bobeop, lateral step)**: the foot on the side of
+    travel leads and the opposite foot follows without crossing.
+  - **원형보 (Wonhyeongbo, circular step)**: the outer foot arcs toward the
+    opponent while the opposite foot turns on its ball (축발, Chukbal, pivot
+    foot) and follows to restore the guard.
+  - **미끄럼보 (Mikkeureombo, slide)**: both feet glide together close to the
+    floor with a low, level center of mass — no alternating foot lift.
+  - **축족회전 (Chukjok Hoejeon, pivot)**: the pivot foot stays anchored on the
+    ball while the other foot sweeps the arc, then returns to the guard.
+  - **섞음보 (Seokkeumbo, shuffle)**: a short, low lead-foot creep with the rear
+    foot drawing up, for fine distance adjustment.
+  - **상하분리 (Sangha Bunni, upper/lower separation)**: the hips turn and the
+    spine counter-rotates subtly with the step while the hands and head remain
+    in the current stance's guard.
 - **Stance and guard**: Every step starts and ends in the current trigram guard and lead side
 - **Distances**: All base distances scale by stance (`STANCE_STEP_RANGE`: 곤 Gon 0.75×, 간 Gan 0.8×, 진 Jin 0.85×, 건 Geon·손 Son 1.0×, 태 Tae·감 Gam 1.05×, 리 Li 1.1×) — tables above show base values
 - **Switch lead foot**: `H` (발바꿈) hops to the opposite lead without changing stance; walking never swaps the lead foot

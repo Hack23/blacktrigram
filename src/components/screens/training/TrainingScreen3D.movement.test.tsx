@@ -7,6 +7,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AnimationUpdaterProps } from "../combat/helpers/AnimationUpdater";
+import { TACTICAL_MOVEMENT_CASES, pressTacticalChords } from "../../../test/tacticalMovementCases";
 import { TrainingScreen3D } from "./TrainingScreen3D";
 
 vi.mock("../../../audio/AudioProvider", () => {
@@ -236,6 +237,21 @@ describe("TrainingScreen3D guard, steps and movement", () => {
     send("keyup", "b");
     expect(trainee().isBlocking).toBe(false);
   });
+
+  it.each(TACTICAL_MOVEMENT_CASES)(
+    "plays $label ($korean) via the unified router",
+    (testCase) => {
+      const before = trainee().position;
+      pressTacticalChords(testCase, (init) => send("keydown", "", init));
+      expect(trainee().currentAnimation).toBe(testCase.expectedState);
+      renderFrames(0.5);
+      const after = trainee();
+      expect(after.currentAnimation).toMatch(/^stance_/);
+      expect(
+        Math.hypot(after.position[0] - before[0], after.position[2] - before[2]),
+      ).toBeGreaterThan(0.05);
+    },
+  );
 });
 
 describe("TrainingScreen3D custom movement bindings", () => {
