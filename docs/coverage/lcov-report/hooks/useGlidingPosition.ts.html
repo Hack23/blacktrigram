@@ -44,7 +44,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>12/12</span>
+                <span class='fraction'>14/14</span>
             </div>
         
             
@@ -145,7 +145,17 @@
 <a name='L68'></a><a href='#L68'>68</a>
 <a name='L69'></a><a href='#L69'>69</a>
 <a name='L70'></a><a href='#L70'>70</a>
-<a name='L71'></a><a href='#L71'>71</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -182,38 +192,40 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">180x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">4658x</span>
-<span class="cline-any cline-yes">4658x</span>
-<span class="cline-any cline-yes">4658x</span>
-<span class="cline-any cline-yes">1085x</span>
-<span class="cline-any cline-yes">1085x</span>
-<span class="cline-any cline-yes">1085x</span>
-<span class="cline-any cline-yes">1085x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1085x</span>
-<span class="cline-any cline-yes">4658x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">183x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4658x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">4688x</span>
+<span class="cline-any cline-yes">4688x</span>
+<span class="cline-any cline-yes">4688x</span>
+<span class="cline-any cline-yes">1021x</span>
+<span class="cline-any cline-yes">1021x</span>
+<span class="cline-any cline-yes">1021x</span>
+<span class="cline-any cline-yes">1021x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1021x</span>
+<span class="cline-any cline-yes">4688x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">5278x</span>
-<span class="cline-any cline-yes">559x</span>
+<span class="cline-any cline-yes">4688x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5278x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">5374x</span>
+<span class="cline-any cline-yes">534x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5374x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">/**
  * useGlidingPosition - walks a fighter to positions that change in jumps.
@@ -230,9 +242,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Position } from "../types/common";
 import type { GroundVector } from "../systems/movement/StepMotion";
+import { BASE_WALK_SPEED_MPS } from "../types/physicsConstants";
 &nbsp;
-/** Walking pace in m/s; matches the AI's step length over its decision time. */
-const GLIDE_SPEED = 1.3;
+/**
+ * Walking pace in m/s: the canonical guard walk (BASE_WALK_SPEED_MPS), so
+ * the AI's gait cycle matches its glide speed instead of skating at 2-3×.
+ */
+const GLIDE_SPEED = BASE_WALK_SPEED_MPS;
 /** Longest time a body may lag behind its logical position, in seconds. */
 const MAX_LAG_SECONDS = 0.3;
 /** Jumps beyond this are placements, e.g. a new round, not travel. */
@@ -243,6 +259,8 @@ export interface GlidingPosition {
   readonly position: Position;
   /** World direction of travel while gliding. */
   readonly heading?: GroundVector;
+  /** Glide pace in m/s while travelling (0 when settled) — for gait rate matching. */
+  readonly speed: number;
   /** Advance the body; call once per rendered frame. */
   readonly advance: (deltaTime: number) =&gt; void;
 }
@@ -283,7 +301,7 @@ export function useGlidingPosition(target: Position): GlidingPosition {
     () =&gt; (travelling ? { x: dx, z: dy } : undefined),
     [travelling, dx, dy],
   );
-  return { position, heading, advance };
+  return { position, heading, speed: travelling ? GLIDE_SPEED : 0, advance };
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -292,7 +310,7 @@ export function useGlidingPosition(target: Position): GlidingPosition {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T08:53:12.963Z
+                at 2026-12-25T17:47:00.168Z
             </div>
         <script src="../prettify.js"></script>
         <script>

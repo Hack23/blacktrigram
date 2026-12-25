@@ -42,9 +42,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">59.13% </span>
+                <span class="strong">60% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>55/93</span>
+                <span class='fraction'>57/95</span>
             </div>
         
             
@@ -1103,7 +1103,15 @@
 <a name='L1026'></a><a href='#L1026'>1026</a>
 <a name='L1027'></a><a href='#L1027'>1027</a>
 <a name='L1028'></a><a href='#L1028'>1028</a>
-<a name='L1029'></a><a href='#L1029'>1029</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1029'></a><a href='#L1029'>1029</a>
+<a name='L1030'></a><a href='#L1030'>1030</a>
+<a name='L1031'></a><a href='#L1031'>1031</a>
+<a name='L1032'></a><a href='#L1032'>1032</a>
+<a name='L1033'></a><a href='#L1033'>1033</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2202,7 +2210,11 @@ import {
 import { getPerformanceSettings, getPerformanceTier } from "../../../types/constants";
 import { getMobileControlsBottom } from "../../../types/constants/layout";
 import { Z_INDEX } from "../../../types/LayoutTypes";
-import { DEFAULT_BODY_RADIUS_METERS } from "../../../types/physicsConstants";
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+  DEFAULT_BODY_RADIUS_METERS,
+} from "../../../types/physicsConstants";
 import { usePlayerMovement } from "../../../utils/inputSystem";
 import { calculateDistance3D } from "../../../utils/math";
 import { getHUDPositionScale } from "../../../utils/responsiveLayoutHelpers";
@@ -2335,14 +2347,14 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
   const speedModifierSystem = useMemo(() =&gt; new SpeedModifierSystem(), []);
 &nbsp;
   const [speedModifiers, setSpeedModifiers] = useState({
-    finalSpeed: 6.0, // BASE_WALK_SPEED (6.0 m/s for responsive combat)
+    finalSpeed: BASE_WALK_SPEED_MPS, // Canonical walk speed
     baseSpeed: 6.0,
     finalAcceleration: 12.0, // BASE_ACCELERATION (12.0 m/s² for quick response)
   });
 &nbsp;
   const [walkRunSpeeds, setWalkRunSpeeds] = useState({
-    walkSpeed: 6.0,
-    runSpeed: 10.0,
+    walkSpeed: BASE_WALK_SPEED_MPS,
+    runSpeed: BASE_RUN_SPEED_MPS,
   });
 &nbsp;
 &nbsp;
@@ -2892,7 +2904,8 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
           runSpeed={walkRunSpeeds.runSpeed}
         /&gt;
 &nbsp;
-        {/* Training dummy at fixed position */}
+        {/* Training dummy at fixed position. The vital-point overlay is
+            rendered inside the dummy's fighter so markers bone-track. */}
         &lt;TrainingDummy3D
           position={dummyPosition}
           selectedVitalPoint={trainingState.selectedVitalPoint}
@@ -2903,7 +2916,24 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
           isMobile={isMobile}
           archetype={selectedArchetype}
           opponentPosition={player3DPosition}
-        /&gt;
+        &gt;
+          {overlayVisible &amp;&amp; (
+<span class="branch-1 cbranch-no" title="branch not covered" >            &lt;VitalPointMarkers3D</span>
+              visible={overlayVisible}
+              severityFilter={severityFilters}
+              regionFilter={regionFilter}
+              searchQuery={searchQuery}
+              showLabels={showLabels}
+              scale={scale}
+              animated={animated}
+              physicalAttributes={getArchetypePhysicalAttributes(
+                selectedArchetype,
+              )}
+              selectedPoint={trainingState.selectedVitalPoint}
+              onPointClick={handleVitalPointClick}
+            /&gt;
+          )}
+        &lt;/TrainingDummy3D&gt;
 &nbsp;
         {/* Anatomy overlay for educational visualization */}
         {trainingState.visibleAnatomyLayers.length &gt; 0 &amp;&amp; (
@@ -2912,25 +2942,6 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
             visibleLayers={trainingState.visibleAnatomyLayers}
             opacity={0.6}
             isMobile={isMobile}
-          /&gt;
-        )}
-&nbsp;
-        {/* Vital Point Overlay - Show all 70 points on dummy */}
-        {overlayVisible &amp;&amp; (
-<span class="branch-1 cbranch-no" title="branch not covered" >          &lt;VitalPointMarkers3D</span>
-            position={dummyPosition}
-            visible={overlayVisible}
-            severityFilter={severityFilters}
-            regionFilter={regionFilter}
-            searchQuery={searchQuery}
-            showLabels={showLabels}
-            scale={scale}
-            animated={animated}
-            physicalAttributes={getArchetypePhysicalAttributes(
-              selectedArchetype,
-            )}
-            selectedPoint={trainingState.selectedVitalPoint}
-            onPointClick={handleVitalPointClick}
           /&gt;
         )}
 &nbsp;
@@ -2953,6 +2964,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
           playbackKey={attack?.key}
           laterality={currentLaterality}
           moveDirection={footwork.moveDirection}
+          movementSpeed={velocity ? Math.hypot(velocity.x, velocity.y) : 0}
           enableTransitionEffects={!isMobile}
           enableStanceSymbol={false}
           enableStanceAudio={true}
@@ -3166,7 +3178,7 @@ export default TrainingScreen3D;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T08:53:12.703Z
+                at 2026-12-25T17:46:59.858Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

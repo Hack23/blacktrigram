@@ -1,0 +1,131 @@
+{
+  "stats": {
+    "suites": 1,
+    "tests": 2,
+    "passes": 2,
+    "pending": 0,
+    "failures": 0,
+    "start": "2026-12-25T17:39:25.930Z",
+    "end": "2026-12-25T17:39:55.656Z",
+    "duration": 29726,
+    "testsRegistered": 2,
+    "passPercent": 100,
+    "pendingPercent": 0,
+    "other": 0,
+    "hasOther": false,
+    "skipped": 0,
+    "hasSkipped": false
+  },
+  "results": [
+    {
+      "uuid": "9e27a5e6-3446-410c-b249-2bfa3dc37348",
+      "title": "",
+      "fullFile": "cypress/e2e/combat/breathing-disruption.cy.ts",
+      "file": "cypress/e2e/combat/breathing-disruption.cy.ts",
+      "beforeHooks": [],
+      "afterHooks": [],
+      "tests": [],
+      "suites": [
+        {
+          "uuid": "9ec1c964-a144-4c9f-a76c-9282bbaa5483",
+          "title": "Breathing Disruption System - E2E Test (Target: 2-3 min)",
+          "fullFile": "",
+          "file": "",
+          "beforeHooks": [],
+          "afterHooks": [],
+          "tests": [
+            {
+              "title": "should trigger breathing disruption on solar plexus strike and apply stamina regeneration penalty",
+              "fullTitle": "Breathing Disruption System - E2E Test (Target: 2-3 min) should trigger breathing disruption on solar plexus strike and apply stamina regeneration penalty",
+              "timedOut": null,
+              "duration": 21493,
+              "state": "passed",
+              "speed": "slow",
+              "pass": true,
+              "fail": false,
+              "pending": false,
+              "context": null,
+              "code": "cy.annotate(\"Testing Breathing Disruption System - Solar Plexus Strike\");\n// ============================================================\n// 1. Verify Combat Screen is Ready (10s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Combat Screen is Ready\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\n// ============================================================\n// 2. Check Initial State - No Breathing Disruption (10s)\n// ============================================================\ncy.log(\"2️⃣ Checking Initial State - No Breathing Disruption\");\n// BreathingIndicator renders inside each side HUD's PlayerHUD and only\n// while a disruption effect is active, so absence here is expected and\n// presence is verified later in this test.\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifySelectorConditional)('[data-testid=\"combat-left-hud\"] [data-testid=\"breathing-indicator\"]', 'No active breathing disruption yet — indicator correctly hidden in left HUD');\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifySelectorConditional)('[data-testid=\"combat-right-hud\"] [data-testid=\"breathing-indicator\"]', 'No active breathing disruption yet — indicator correctly hidden in right HUD');\n// ============================================================\n// 3. Execute Solar Plexus Strike (20s)\n// ============================================================\ncy.log(\"3️⃣ Executing Solar Plexus Strike\");\n// Switch to Li stance (Fire stance - known for precise strikes)\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(3, \"Li (Fire) - precise strikes\");\n// Execute initial attack\ncy.get(\"body\").type(\" \");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\ncy.log(\"✅ Executed initial attack\");\n// Execute multiple attacks to ensure we hit solar plexus area\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.executeCombatAttacks)(3, 800);\ncy.log(\"✅ Executed multiple strikes to target torso/solar plexus\");\n// ============================================================\n// 4. Verify Breathing Disruption UI Feedback (20s)\n// ============================================================\ncy.log(\"4️⃣ Verifying Breathing Disruption UI Feedback\");\n// Check for breathing indicator visibility\ncy.get(\"body\").then(($body) => {\n    const hasBreathingIndicator = $body.find('[data-testid*=\"breathing\"]').length > 0 ||\n        $body.text().includes(\"호흡곤란\") ||\n        $body.text().includes(\"Breathing Difficulty\");\n    if (hasBreathingIndicator) {\n        cy.log(\"✅ Breathing disruption indicator visible\");\n        if ($body.text().includes(\"호흡곤란\")) {\n            cy.log(\"✅ Korean text (호흡곤란) displayed\");\n        }\n        // Check for English text\n        if ($body.text().includes(\"Breathing Difficulty\")) {\n            cy.log(\"✅ English text (Breathing Difficulty) displayed\");\n        }\n    }\n    else {\n        cy.log(\"⚠️ Breathing disruption may not be triggered or indicator is in canvas\");\n    }\n});\n// Wait to observe the effect\ncy.wait(2000);\n// ============================================================\n// 5. Verify Stamina Regeneration Penalty (30s)\n// ============================================================\ncy.log(\"5️⃣ Verifying Stamina Regeneration Penalty\");\n// Monitor stamina over time to verify reduced regeneration\n// In a real scenario, we would check that stamina regenerates slower\n// For E2E, we verify the system is active by checking UI indicators\ncy.log(\"⏱️ Monitoring stamina regeneration with breathing disruption active\");\ncy.wait(3000); // Wait 3 seconds to observe regeneration\n// Check that player state indicators are updating\ncy.get(\"body\").then(($body) => {\n    // Look for stamina bar or stamina indicators\n    const hasStaminaIndicator = $body.find('[data-testid*=\"stamina\"]').length > 0 ||\n        $body.find('[data-testid*=\"player-hud\"]').length > 0;\n    if (hasStaminaIndicator) {\n        cy.log(\"✅ Player stamina indicators visible\");\n    }\n});\n// ============================================================\n// 6. Verify Recovery Mechanics (20s)\n// ============================================================\ncy.log(\"6️⃣ Verifying Recovery Mechanics\");\n// Wait for potential recovery (breathing disruption should fade over time)\ncy.log(\"⏱️ Waiting for breathing disruption recovery\");\ncy.wait(5000); // Wait 5 seconds\n// Check if disruption indicator shows recovery or reduced severity\ncy.get(\"body\").then(($body) => {\n    if ($body.text().includes(\"Recovery\") || $body.text().includes(\"회복중\")) {\n        cy.log(\"✅ Recovery indicator visible\");\n    }\n    else {\n        cy.log(\"⏱️ Disruption may still be active or recovered\");\n    }\n});\n// ============================================================\n// 7. Test Multiple Respiratory Strikes Accumulation (20s)\n// ============================================================\ncy.log(\"7️⃣ Testing Multiple Respiratory Strikes Accumulation\");\n// Execute more torso strikes to test accumulation.\n// executeCombatAttacks skips remaining strikes if a KO ended the match.\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.executeCombatAttacks)(2, 1000);\ncy.log(\"✅ Executed additional torso strikes\");\n// Verify that effects accumulate (indicator should still be visible or intensified)\ncy.wait(2000);\n// ============================================================\n// 8. Performance Check (5s)\n// ============================================================\ncy.log(\"8️⃣ Verifying System Performance\");\n// Check that the game is still responsive and rendering at good FPS.\n// Both the combat screen and the post-KO end screen render a canvas.\ncy.get(\"canvas\").should(\"exist\");\ncy.log(\"✅ Canvas still rendering\");\n// The match may have been decided by a KO during the strikes above, in\n// which case CombatScreen3D has unmounted in favour of EndScreen3D.\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenOrMatchEnd)();\n// ============================================================\n// Final Summary\n// ============================================================\ncy.log(\"✅ BREATHING DISRUPTION E2E TEST COMPLETE\");\ncy.log(\"Summary:\");\ncy.log(\"- Solar plexus strikes executed\");\ncy.log(\"- Breathing disruption system active\");\ncy.log(\"- UI feedback verified (Korean-English bilingual)\");\ncy.log(\"- Stamina regeneration penalty active\");\ncy.log(\"- Recovery mechanics observed\");\ncy.log(\"- Performance maintained\");",
+              "err": {},
+              "uuid": "2b2ecc86-45fa-4299-982b-2e054de2e1e1",
+              "parentUUID": "9ec1c964-a144-4c9f-a76c-9282bbaa5483",
+              "isHook": false,
+              "skipped": false
+            },
+            {
+              "title": "should display breathing indicator in both left and right HUDs",
+              "fullTitle": "Breathing Disruption System - E2E Test (Target: 2-3 min) should display breathing indicator in both left and right HUDs",
+              "timedOut": null,
+              "duration": 7928,
+              "state": "passed",
+              "speed": "medium",
+              "pass": true,
+              "fail": false,
+              "pending": false,
+              "context": null,
+              "code": "cy.annotate(\"Testing Breathing Indicator UI Integration\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\ncy.log(\"Verifying BreathingIndicator in Combat UI\");\n// Switch to Li stance and strike the torso to provoke a disruption.\n// executeCombatAttacks skips remaining strikes if a KO ended the match.\ncy.log(\"Executing torso strikes to trigger breathing disruption\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(3, \"Li (Fire) - precise strikes\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.executeCombatAttacks)(4, 800);\ncy.log(\"✅ Executed torso strikes\");\n// Wait for the breathing system to apply the effect\ncy.wait(1000);\n// Structural claim (deterministic): BreathingIndicator mounts inside\n// each side HUD's PlayerHUD, so both side HUDs must host one.\n// The old standalone \"breathing-indicator-container\" wrappers were\n// removed when the duplicates were deduplicated into PlayerHUD.\ncy.get('[data-testid=\"combat-left-hud\"] [data-testid^=\"player-hud-\"]')\n    .should(\"exist\");\ncy.get('[data-testid=\"combat-right-hud\"] [data-testid^=\"player-hud-\"]')\n    .should(\"exist\");\ncy.log(\"✅ BreathingIndicator host (PlayerHUD) present in both side HUDs\");\n// Behavioural claim (probabilistic — a torso vital point must be hit):\n// when a disruption is active, assert the indicator's full UI for real\n// instead of conditionally logging. Each rendered indicator must expose\n// its bilingual label, countdown timer and icon.\nconst indicatorSelector = '[data-testid=\"combat-left-hud\"] [data-testid=\"breathing-indicator\"], ' +\n    '[data-testid=\"combat-right-hud\"] [data-testid=\"breathing-indicator\"]';\ncy.get(\"body\").then(($body) => {\n    const indicatorCount = $body.find(indicatorSelector).length;\n    if (indicatorCount === 0) {\n        cy.log(\"⚠️ No breathing disruption triggered this run — skipping indicator \" +\n            \"content assertions (torso vital point hit is probabilistic)\");\n        return;\n    }\n    cy.log(`✅ Breathing indicator rendered in ${indicatorCount} side HUD(s)`);\n    cy.get(indicatorSelector).each(($indicator) => {\n        // Bilingual label (Korean | English) from BreathingDisruptionSystem\n        const label = $indicator.find('[data-testid=\"breathing-label\"]');\n        expect(label.length, \"breathing label rendered\").to.be.greaterThan(0);\n        const labelText = label.text();\n        const hasKoreanLabel = [\"바람맞음\", \"헐떡임\", \"호흡곤란\"].some((term) => labelText.includes(term));\n        const hasEnglishLabel = [\"Winded\", \"Gasping\", \"Severely Winded\"].some((term) => labelText.includes(term));\n        expect(hasKoreanLabel, `Korean label in \"${labelText}\"`).to.equal(true);\n        expect(hasEnglishLabel, `English label in \"${labelText}\"`).to.equal(true);\n        cy.log(`✅ Bilingual label: ${labelText}`);\n        // Countdown timer\n        expect($indicator.find('[data-testid=\"breathing-timer\"]').length, \"breathing timer rendered\").to.be.greaterThan(0);\n        // Lungs icon\n        expect($indicator.find('[data-testid=\"breathing-icon\"]').length, \"breathing icon rendered\").to.be.greaterThan(0);\n    });\n    cy.log(\"✅ Breathing indicator UI verified (label + timer + icon)\");\n});\ncy.log(\"✅ HUD INTEGRATION TEST COMPLETE\");",
+              "err": {},
+              "uuid": "0b7f1ec6-6040-4001-9c59-9c8dfc20ba35",
+              "parentUUID": "9ec1c964-a144-4c9f-a76c-9282bbaa5483",
+              "isHook": false,
+              "skipped": false
+            }
+          ],
+          "suites": [],
+          "passes": [
+            "2b2ecc86-45fa-4299-982b-2e054de2e1e1",
+            "0b7f1ec6-6040-4001-9c59-9c8dfc20ba35"
+          ],
+          "failures": [],
+          "pending": [],
+          "skipped": [],
+          "duration": 29421,
+          "root": false,
+          "rootEmpty": false,
+          "_timeout": 2000
+        }
+      ],
+      "passes": [],
+      "failures": [],
+      "pending": [],
+      "skipped": [],
+      "duration": 0,
+      "root": true,
+      "rootEmpty": true,
+      "_timeout": 2000
+    }
+  ],
+  "meta": {
+    "mocha": {
+      "version": "7.2.0"
+    },
+    "mochawesome": {
+      "options": {
+        "quiet": false,
+        "reportFilename": "mochawesome",
+        "saveHtml": true,
+        "saveJson": true,
+        "consoleReporter": "none",
+        "useInlineDiffs": false,
+        "code": true
+      },
+      "version": "8.1.1"
+    },
+    "marge": {
+      "options": {
+        "id": "default",
+        "consoleReporter": "none",
+        "reportDir": "build/cypress/mochawesome",
+        "overwrite": false,
+        "html": true,
+        "json": true,
+        "code": true,
+        "timestamp": "mmddyyyy_HHMMss",
+        "charts": true,
+        "showHooks": "failed",
+        "embeddedScreenshots": true
+      },
+      "version": "6.3.2"
+    }
+  }
+}

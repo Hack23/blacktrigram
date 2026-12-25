@@ -514,6 +514,8 @@ src/components/screens/combat/components/hud/CombatBottomHUD.test.tsx
 src/components/screens/combat/components/hud/CombatBottomHUD.tsx
 src/components/screens/combat/components/hud/CombatLeftHUD.test.tsx
 src/components/screens/combat/components/hud/CombatLeftHUD.tsx
+src/components/screens/combat/components/hud/CombatMobileHUD.test.tsx
+src/components/screens/combat/components/hud/CombatMobileHUD.tsx
 src/components/screens/combat/components/hud/CombatPortraitStatusStrip.test.tsx
 src/components/screens/combat/components/hud/CombatPortraitStatusStrip.tsx
 src/components/screens/combat/components/hud/CombatRightHUD.test.tsx
@@ -727,6 +729,7 @@ src/components/shared/mobile/PERFORMANCE_OPTIMIZATION.md
 src/components/shared/mobile/PerformanceMonitor.test.ts
 src/components/shared/mobile/PerformanceMonitor.ts
 src/components/shared/mobile/StanceWheel.test.tsx
+src/components/shared/mobile/StanceWheelPure.test.tsx
 src/components/shared/mobile/StanceWheelPure.tsx
 src/components/shared/mobile/TouchOptimizer.test.ts
 src/components/shared/mobile/TouchOptimizer.ts
@@ -793,6 +796,7 @@ src/components/shared/three/models/Player3DWithTransitions.test.tsx
 src/components/shared/three/models/Player3DWithTransitions.tsx
 src/components/shared/three/models/SkeletalPlayer3D.guard-visual.test.tsx
 src/components/shared/three/models/SkeletalPlayer3D.tsx
+src/components/shared/three/models/SkeletalRigContext.tsx
 src/components/shared/three/models/__tests__/combat-integration.test.tsx
 src/components/shared/three/models/__tests__/fighterAppearance.test.ts
 src/components/shared/three/models/__tests__/fighterCostume.test.ts
@@ -1150,6 +1154,7 @@ src/systems/animation/catalogs/TaeJointLockAnimations.test.ts
 src/systems/animation/catalogs/TaeJointLockAnimations.ts
 src/systems/animation/catalogs/TaeStanceAnimations.test.ts
 src/systems/animation/catalogs/TaeStanceAnimations.ts
+src/systems/animation/catalogs/TechniqueVitalAudit.test.ts
 src/systems/animation/catalogs/__tests__/LiAnimations.test.ts
 src/systems/animation/catalogs/__tests__/StanceIdleAnimations.test.ts
 src/systems/animation/catalogs/animation-catalog-validation.test.ts
@@ -1187,6 +1192,7 @@ src/systems/animation/core/LateralityTransform.ts
 src/systems/animation/core/RecoveryPhaseEnhancer.test.ts
 src/systems/animation/core/RecoveryPhaseEnhancer.ts
 src/systems/animation/core/SkeletalPosePlayback.ts
+src/systems/animation/core/StrikeProfile.ts
 src/systems/animation/core/TechniqueAnimationMapping.test.ts
 src/systems/animation/core/TechniqueAnimationMapping.ts
 src/systems/animation/core/TechniqueAnimationResolution.test.ts
@@ -1278,6 +1284,7 @@ src/systems/index.ts
 src/systems/movement/InjuryMovementModifier.ts
 src/systems/movement/StepMotion.ts
 src/systems/movement/__tests__/InjuryMovementModifier.test.ts
+src/systems/movement/__tests__/MovementCoherence.test.ts
 src/systems/movement/__tests__/StepMotion.test.ts
 src/systems/movement/__tests__/integration.test.ts
 src/systems/movement/helpers/AccelerationUpdater.tsx
@@ -1356,6 +1363,7 @@ src/systems/vitalpoint/MeridianVitalPointMapping.ts
 src/systems/vitalpoint/VitalPointBodyMapping.test.ts
 src/systems/vitalpoint/VitalPointBodyMapping.ts
 src/systems/vitalpoint/VitalPointsData.ts
+src/systems/vitalpoint/VitalTargeting.ts
 src/systems/vitalpoint/index.ts
 src/systems/vitalpoint/types.ts
 src/test/service-worker.test.ts
@@ -1428,6 +1436,7 @@ src/utils/colorHelpers.ts
 src/utils/colorUtils.ts
 src/utils/combatInputResolver.test.ts
 src/utils/combatInputResolver.ts
+src/utils/combatMobileLayout.ts
 src/utils/combatReadiness.test.ts
 src/utils/combatReadiness.ts
 src/utils/controlMapping.test.ts
@@ -1448,6 +1457,8 @@ src/utils/koreanThemeHelpers.test.ts
 src/utils/koreanThemeHelpers.ts
 src/utils/math.test.ts
 src/utils/math.ts
+src/utils/mobileControlLayout.test.ts
+src/utils/mobileControlLayout.ts
 src/utils/mobileLayoutHelpers.ts
 src/utils/mobileUIUtils.ts
 src/utils/particlePool.ts

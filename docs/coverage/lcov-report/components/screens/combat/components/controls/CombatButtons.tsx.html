@@ -44,7 +44,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>6/6</span>
+                <span class='fraction'>23/23</span>
             </div>
         
             
@@ -152,7 +152,17 @@
 <a name='L75'></a><a href='#L75'>75</a>
 <a name='L76'></a><a href='#L76'>76</a>
 <a name='L77'></a><a href='#L77'>77</a>
-<a name='L78'></a><a href='#L78'>78</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -194,17 +204,27 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5272x</span>
+<span class="cline-any cline-yes">5370x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5272x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5370x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5272x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5370x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -252,6 +272,8 @@ export interface CombatReturnToMenuButtonProps {
   readonly onMouseEnter?: () =&gt; void;
   /** Whether on mobile device */
   readonly isMobile: boolean;
+  /** Use a compact top-bar presentation without reducing the touch target. */
+  readonly compact?: boolean;
 }
 &nbsp;
 /**
@@ -273,7 +295,7 @@ export interface CombatReturnToMenuButtonProps {
  */
 export const CombatReturnToMenuButton: React.FC&lt;
   CombatReturnToMenuButtonProps
-&gt; = ({ onClick, onMouseEnter, isMobile }) =&gt; {
+&gt; = ({ onClick, onMouseEnter, isMobile, compact = false }) =&gt; {
   const theme = useKoreanTheme({ variant: "primary", size: "md", isMobile });
 &nbsp;
   const containerStyle = useMemo(() =&gt; ({
@@ -286,19 +308,27 @@ export const CombatReturnToMenuButton: React.FC&lt;
       style={{
         textAlign: "center",
         background: containerStyle.background,
-        border: containerStyle.border,
-        borderRadius: "8px",
-        padding: isMobile ? "6px 10px" : "8px 12px",
+        border: compact
+          ? `1px solid ${hexToRgbaString(theme.colors.PRIMARY_CYAN, 0.8)}`
+          : containerStyle.border,
+        borderRadius: compact ? "6px" : "8px",
+        padding: compact ? 0 : isMobile ? "6px 10px" : "8px 12px",
       }}
     &gt;
       &lt;BaseButtonOverlayHtml
-        korean={isMobile ? "메뉴" : "메뉴로"}
-        english={isMobile ? "Menu" : "Return to Menu"}
+        korean={compact ? "메뉴" : isMobile ? "메뉴" : "메뉴로"}
+        english={compact ? "" : isMobile ? "Menu" : "Return to Menu"}
+        ariaLabel={compact ? "메뉴로 | Return to Menu" : undefined}
         onClick={onClick}
         onMouseEnter={onMouseEnter}
         variant="primary"
-        size="md"
+        size={compact ? "sm" : "md"}
         isMobile={isMobile}
+        style={
+          compact
+            ? { padding: "4px 8px", minWidth: "44px", minHeight: "44px" }
+            : undefined
+        }
         testId="return-to-menu-button"
       /&gt;
     &lt;/div&gt;
@@ -313,7 +343,7 @@ export default CombatReturnToMenuButton;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T08:53:12.963Z
+                at 2026-12-25T17:47:00.168Z
             </div>
         <script src="../../../../../prettify.js"></script>
         <script>
