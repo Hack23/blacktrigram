@@ -19,16 +19,30 @@ import {
 import { KOREAN_VITAL_POINTS } from "./KoreanVitalPoints";
 import {
   DEFAULT_BODY_ATTRIBUTES,
+  VITAL_POINT_ANATOMY_OVERRIDES,
+  VITAL_POINT_BONE_ANCHORS,
   VITAL_POINT_SEVERITY_COLORS,
   VITAL_POINT_SPRITE_BOUNDS,
   __testing,
   buildVitalPointPlacements,
+  getVitalPointAttachment,
   getVitalPointBodyPosition,
   getVitalPointDepthClass,
   getVitalPointMarkerRadius,
   getVitalPointSeverityColor,
 } from "./VitalPointBodyMapping";
 import { VitalPointSeverity } from "@/types/common";
+import { BoneName } from "@/types/skeletal";
+import * as THREE from "three";
+import {
+  createScaledHumanoidRig,
+  getBoneWorldPosition,
+} from "../animation/builders/SkeletonRig";
+import {
+  prepareSkeletalPose,
+  SkeletalPosePlayback,
+} from "../animation/core/SkeletalPosePlayback";
+import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "../animation/catalogs/StanceAttackAnimations";
 
 const { computeLandmarks, interpolateHeight, FOOT_HEIGHT } = __testing;
 
@@ -385,6 +399,147 @@ describe("VitalPointBodyMapping", () => {
       expect(landmarks.groin).toBeGreaterThan(landmarks.knee);
       expect(landmarks.knee).toBeGreaterThan(landmarks.ankle);
       expect(landmarks.ankle).toBeGreaterThan(0);
+    });
+  });
+
+  describe("anatomy overrides (centerline + head sides)", () => {
+    const pos = (id: string) =>
+      getVitalPointBodyPosition(
+        id,
+        KOREAN_VITAL_POINTS.find((p) => p.id === id)!.position,
+        { physicalAttributes: MUSA_PHYSICAL },
+      );
+
+    it("places centerline spine/back points on the centerline, not beside the body", () => {
+      for (const id of [
+        "head_back_skull",
+        "torso_spine_upper",
+        "torso_spine_mid",
+        "torso_lower_back",
+        "torso_tailbone",
+      ]) {
+        const [x, , z] = pos(id);
+        expect(Math.abs(x), id).toBeLessThan(0.02);
+        expect(z, id).toBeLessThan(-0.08); // posterior surface
+      }
+    });
+
+    it("places the temple on the side of the skull", () => {
+      const [x, , z] = pos("head_temple");
+      expect(Math.abs(x)).toBeGreaterThan(0.06);
+      expect(Math.abs(x)).toBeLessThan(0.13);
+      expect(Math.abs(z)).toBeLessThan(0.03);
+    });
+
+    it("every override keeps the point inside the body volume", () => {
+      for (const id of Object.keys(VITAL_POINT_ANATOMY_OVERRIDES)) {
+        const [x, y, z] = pos(id);
+        expect(Math.abs(x), id).toBeLessThanOrEqual(0.3);
+        expect(Math.abs(z), id).toBeLessThanOrEqual(0.2);
+        expect(y, id).toBeGreaterThan(0);
+      }
+    });
+  });
+
+  describe("bone anchors", () => {
+    it("anchors every one of the 70 points to a skeleton bone", () => {
+      const rig = createScaledHumanoidRig(MUSA_PHYSICAL);
+      for (const point of KOREAN_VITAL_POINTS) {
+        const bone = VITAL_POINT_BONE_ANCHORS[point.id];
+        expect(bone, point.id).toBeDefined();
+        expect(rig.bones.has(bone!), `${point.id} -> ${bone}`).toBe(true);
+      }
+    });
+
+    it("anchors limb points to their own limb segment", () => {
+      expect(VITAL_POINT_BONE_ANCHORS["leg_left_shin"]).toBe(BoneName.SHIN_L);
+      expect(VITAL_POINT_BONE_ANCHORS["leg_right_knee"]).toBe(BoneName.KNEE_R);
+      expect(VITAL_POINT_BONE_ANCHORS["arm_left_wrist"]).toBe(BoneName.WRIST_L);
+      expect(VITAL_POINT_BONE_ANCHORS["head_throat"]).toBe(BoneName.NECK);
+      expect(VITAL_POINT_BONE_ANCHORS["torso_groin"]).toBe(BoneName.PELVIS);
+    });
+
+    it("bone-local offset reproduces the desired bind position (round-trip)", () => {
+      for (const point of KOREAN_VITAL_POINTS) {
+        const attachment = getVitalPointAttachment(point, {
+          physicalAttributes: MUSA_PHYSICAL,
+        });
+        const bind = __testing.bindBoneWorldMatrix(
+          attachment.bone,
+          MUSA_PHYSICAL,
+        );
+        const restored = new THREE.Vector3(
+          ...attachment.offsetLocal,
+        ).applyMatrix4(bind);
+        expect(restored.x, point.id).toBeCloseTo(attachment.desired[0], 5);
+        expect(restored.y, point.id).toBeCloseTo(attachment.desired[1], 5);
+        expect(restored.z, point.id).toBeCloseTo(attachment.desired[2], 5);
+      }
+    });
+  });
+
+  describe("pose following", () => {
+    /** World matrix of a posed custom-rig bone (SkeletonRig convention). */
+    const boneWorldMatrix = (
+      rig: ReturnType<typeof createScaledHumanoidRig>,
+      boneName: BoneName,
+    ): THREE.Matrix4 => {
+      const bone = rig.bones.get(boneName)!;
+      const chain: typeof bone[] = [];
+      let cur: typeof bone | null = bone;
+      while (cur) {
+        chain.unshift(cur);
+        cur = cur.parent;
+      }
+      const world = new THREE.Matrix4();
+      const local = new THREE.Matrix4();
+      const quat = new THREE.Quaternion();
+      for (const b of chain) {
+        local.compose(b.position, quat.setFromEuler(b.rotation), b.scale);
+        world.multiply(local);
+      }
+      return world;
+    };
+
+    const pointById = (id: string) =>
+      KOREAN_VITAL_POINTS.find((p) => p.id === id)!;
+
+    it("shin marker rides the shin bone through a kick; heart marker rides the torso", () => {
+      const rig = createScaledHumanoidRig(MUSA_PHYSICAL);
+      const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(
+        "geon_roundhouse_kick",
+      )!;
+      const playback = new SkeletalPosePlayback(rig);
+      const pose = prepareSkeletalPose(clip);
+      const shin = getVitalPointAttachment(pointById("leg_right_shin"), {
+        physicalAttributes: MUSA_PHYSICAL,
+      });
+      const heart = getVitalPointAttachment(pointById("torso_heart"), {
+        physicalAttributes: MUSA_PHYSICAL,
+      });
+      const shinBind = new THREE.Vector3(...shin.desired);
+      let shinTravel = 0;
+      let heartBroken = false;
+      for (let t = 0; t <= clip.duration; t += 0.02) {
+        playback.apply(pose, t);
+        const shinWorld = new THREE.Vector3(
+          ...shin.offsetLocal,
+        ).applyMatrix4(boneWorldMatrix(rig, shin.bone));
+        shinTravel = Math.max(
+          shinTravel,
+          shinWorld.distanceTo(shinBind),
+        );
+        // marker must stay glued to its bone: constant local offset
+        const heartWorld = new THREE.Vector3(
+          ...heart.offsetLocal,
+        ).applyMatrix4(boneWorldMatrix(rig, heart.bone));
+        const heartBonePos = getBoneWorldPosition(rig.bones.get(heart.bone)!);
+        if (heartWorld.distanceTo(heartBonePos) > 0.45) heartBroken = true;
+      }
+      // the striking shin travels far through the kick...
+      expect(shinTravel).toBeGreaterThan(0.3);
+      // ...while the heart marker never leaves the torso bone's vicinity
+      expect(heartBroken).toBe(false);
     });
   });
 });

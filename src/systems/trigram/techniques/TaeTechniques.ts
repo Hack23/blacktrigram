@@ -30,6 +30,7 @@ import { AnimationType } from "../../animation";
 export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   {
     id: "tae_flowing_strikes",
+    targetVitalPointIds: ["head_temple", "head_jaw"],
     name: {
       korean: "유수연타",
       english: "Flowing Strikes",
@@ -68,6 +69,7 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "tae_wrist_lock",
+    targetVitalPointIds: ["arm_right_wrist", "arm_left_wrist"],
     name: {
       korean: "손목꺾기",
       english: "Wrist Lock",
@@ -106,6 +108,7 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "tae_small_circle",
+    targetVitalPointIds: ["arm_right_elbow", "arm_left_elbow", "arm_right_wrist"],
     name: {
       korean: "소원법",
       english: "Small Circle Technique",
@@ -144,6 +147,7 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "tae_finger_lock",
+    targetVitalPointIds: ["arm_right_hand", "arm_left_hand", "arm_right_wrist"],
     name: {
       korean: "손가락꺾기",
       english: "Finger Lock",
@@ -182,6 +186,7 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "tae_elbow_lock",
+    targetVitalPointIds: ["arm_right_elbow", "arm_left_elbow"],
     name: {
       korean: "팔꿈치꺾기",
       english: "Elbow Lock",
@@ -220,6 +225,7 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "tae_shoulder_lock",
+    targetVitalPointIds: ["arm_right_shoulder", "arm_left_shoulder", "torso_collarbone_right"],
     name: {
       korean: "어깨꺾기",
       english: "Shoulder Lock",
@@ -258,6 +264,7 @@ export const TAE_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "tae_arm_bar",
+    targetVitalPointIds: ["arm_right_elbow", "arm_right_forearm", "arm_left_elbow"],
     name: {
       korean: "팔꺾기",
       english: "Arm Bar",

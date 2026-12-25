@@ -292,6 +292,52 @@ export class VitalPointSystem {
   }
 
   /**
+   * Process a targeted vital point hit with a caller-computed quality.
+   *
+   * Combat resolution computes `quality01` from real strike geometry — the
+   * FK-measured strike height vs this point's height on the defender, the
+   * point's targeting difficulty, and reach margin. This method converts
+   * quality back into the internal distance falloff (quality 1 = dead-on,
+   * 0 = 50 units away) and runs the full meridian/vulnerability/effects
+   * pipeline in {@link calculateVitalPointHit}.
+   *
+   * @param vitalPointId - Targeted point (e.g. "head_temple", "leg_left_shin")
+   * @param quality01 - Hit quality 0..1 from strike geometry (clamped)
+   * @returns Full vital point hit result (damage, status + meridian effects)
+   *
+   * @korean 목표급소타격처리
+   */
+  processTargetedHit(
+    vitalPointId: string,
+    quality01: number,
+    attackerArchetype: PlayerArchetype = PlayerArchetype.MUSA,
+    defenderArchetype: PlayerArchetype = PlayerArchetype.MUSA,
+    defenderStance: TrigramStance = TrigramStance.GEON,
+  ): VitalPointHitResult {
+    const vitalPoint = this.getVitalPointById(vitalPointId);
+    if (!vitalPoint) {
+      return {
+        hit: false,
+        damage: 0,
+        effects: [],
+        severity: VitalPointSeverity.MINOR,
+      };
+    }
+    const quality = Math.min(1, Math.max(0, quality01));
+    // quality 1 -> distance 0 (dead-on); quality 0 -> 50 units (max falloff)
+    const distance = (1 - quality) * 50;
+    return this.calculateVitalPointHit(
+      vitalPoint,
+      vitalPoint.position,
+      this.currentHour,
+      attackerArchetype,
+      defenderArchetype,
+      defenderStance,
+      distance,
+    );
+  }
+
+  /**
    * Retrieves a vital point by its unique identifier.
    *
    * @param id - Vital point identifier (e.g., "GB-20", "head_temple")
@@ -332,13 +378,14 @@ export class VitalPointSystem {
    * Calculates hit result for a technique-based attack.
    *
    * Determines whether a technique successfully lands on a vital point,
-   * factoring in technique accuracy, attacker position, and randomness.
-   * Used for AI and player technique execution.
+   * factoring in technique accuracy and the strike's proximity to the
+   * closest vital point ON THE DEFENDER. Used for AI and player technique
+   * execution.
    *
    * @param technique - Technique being executed with accuracy property
-   * @param attackerPosition - Position where attack originates
-   * @param _defenderPosition - Defender position (reserved for future use)
-   * @param _defenderStance - Defender stance (reserved for future use)
+   * @param attackerPosition - Attacker position (kept for API compatibility)
+   * @param defenderPosition - Defender body position (strike landing frame)
+   * @param defenderStance - Defender stance for vulnerability calculation
    * @returns Hit result with damage and effects
    *
    * @example
@@ -362,11 +409,14 @@ export class VitalPointSystem {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- technique type is dynamically determined by combat system
     technique: any,
     attackerPosition: Position,
-    _defenderPosition: Position, // Prefixed with underscore to indicate intentionally unused
+    defenderPosition: Position,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- stance type is dynamically determined by combat system
-    _defenderStance: any, // Prefixed with underscore to indicate intentionally unused
+    defenderStance: any,
   ): VitalPointHitResult {
-    const closestVitalPoint = this.findClosestVitalPoint(attackerPosition);
+    // The strike lands ON THE DEFENDER: proximity is measured from the
+    // defender's body position. (This previously measured from the
+    // attacker's own position, inverting the geometry entirely.)
+    const closestVitalPoint = this.findClosestVitalPoint(defenderPosition);
 
     if (!closestVitalPoint) {
       return {
@@ -378,19 +428,21 @@ export class VitalPointSystem {
     }
 
     const distance = this.calculateDistance(
-      attackerPosition,
+      defenderPosition,
       closestVitalPoint.position,
     );
     const hitChance = technique.accuracy * (1 - distance / 100);
 
     if (Math.random() < hitChance) {
-      return {
-        hit: true,
-        vitalPointHit: closestVitalPoint,
-        damage: this.calculateBaseDamage(closestVitalPoint, distance),
-        effects: [],
-        severity: closestVitalPoint.severity,
-      };
+      void attackerPosition;
+      return this.calculateVitalPointHit(
+        closestVitalPoint,
+        defenderPosition,
+        this.currentHour,
+        PlayerArchetype.MUSA,
+        PlayerArchetype.MUSA,
+        defenderStance ?? TrigramStance.GEON,
+      );
     }
 
     return {
@@ -473,8 +525,11 @@ export class VitalPointSystem {
     attackerArchetype: PlayerArchetype = PlayerArchetype.MUSA,
     defenderArchetype: PlayerArchetype = PlayerArchetype.MUSA,
     defenderStance: TrigramStance = TrigramStance.GEON,
+    distanceOverride?: number,
   ): VitalPointHitResult {
-    const distance = this.calculateDistance(hitPosition, vitalPoint.position);
+    const distance =
+      distanceOverride ??
+      this.calculateDistance(hitPosition, vitalPoint.position);
     const baseDamage = this.calculateBaseDamage(vitalPoint, distance);
     const now = Date.now(); // Single timestamp for all effects
 

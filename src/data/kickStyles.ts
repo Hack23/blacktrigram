@@ -266,7 +266,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     sourceArt: "Taekwondo",
     leg: "right",
     foot: "instep",
-    height: "low",
+    height: "mid", // thigh-height target (허벅지), despite the low_kick family
     arc: "lateral",
     family: "low_kick",
     aerial: false,

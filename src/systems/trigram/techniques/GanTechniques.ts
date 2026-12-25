@@ -53,6 +53,7 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Primary Technique =============
   {
     id: "gan_rock_defense",
+    targetVitalPointIds: [],
     name: {
       korean: "반석방어",
       english: "Rock Defense",
@@ -104,6 +105,7 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Defensive Stance Techniques =============
   {
     id: "gan_immovable_stance",
+    targetVitalPointIds: [],
     name: {
       korean: "부동자세",
       english: "Immovable Stance",
@@ -153,6 +155,7 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "gan_iron_block",
+    targetVitalPointIds: [],
     name: {
       korean: "철벽막기",
       english: "Iron Wall Block",
@@ -204,6 +207,7 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Counter-Attack Techniques =============
   {
     id: "gan_counter_strike",
+    targetVitalPointIds: ["head_temple", "head_jaw", "head_crown"],
     name: {
       korean: "반격타",
       english: "Counter Strike",
@@ -253,6 +257,7 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "gan_reversal_technique",
+    targetVitalPointIds: ["head_jaw", "head_temple", "torso_sternum"],
     name: {
       korean: "역기술",
       english: "Reversal Technique",
@@ -304,6 +309,7 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Grappling Control =============
   {
     id: "gan_mountain_stance_lock",
+    targetVitalPointIds: ["arm_right_shoulder", "torso_spine_upper", "arm_right_elbow"],
     name: {
       korean: "산세고정",
       english: "Mountain Stance Lock",

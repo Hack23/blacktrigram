@@ -24,19 +24,37 @@
  * | 235      | Ankle      | footHeight                          |
  * | 245      | Feet       | 0                                   |
  *
- * Lateral (X) offsets scale with shoulder width, and depth (Z) classifies each
- * point as front / back / side of the body with a torso depth derived from
- * body weight.
+ * ### Lateral / depth placement
+ *
+ * Heights come from the chart, but lateral (X) and depth (Z) placement are
+ * NOT read raw from the sprite: the chart's X axis mixes left/right body
+ * sides with front/back drawing offsets, which previously floated centerline
+ * points (spine, back skull, tailbone) ~17cm beside the body. Points whose
+ * chart X/Z semantics are misleading carry explicit entries in
+ * {@link VITAL_POINT_ANATOMY_OVERRIDES}; all other points keep the chart
+ * lateral scaled by shoulder width and the front/back/side depth class.
+ *
+ * ### Bone attachment
+ *
+ * Every point also declares the skeleton bone it belongs to
+ * ({@link VITAL_POINT_BONE_ANCHORS}). {@link getVitalPointAttachment} converts
+ * the desired bind-pose position into that bone's local space so renderers
+ * can parent markers to the fighter's bones — markers then follow the
+ * rendered pose (crouch, kick, turn) instead of hovering at a static
+ * standing-pose offset.
  *
  * @module systems/vitalpoint/VitalPointBodyMapping
  * @category Vital Point System
  * @korean 급소신체좌표매핑
  */
 
+import * as THREE from "three";
 import type { PhysicalAttributes, Position } from "@/types";
 import { VitalPointSeverity } from "@/types/common";
 import { KOREAN_COLORS } from "@/types/constants";
+import { BoneName } from "@/types/skeletal";
 import { cmToMeters } from "@/utils/characterScaling";
+import { createScaledHumanoidRig } from "../animation/builders/SkeletonRig";
 
 /**
  * Sprite-space calibration of the vital point chart.
@@ -88,6 +106,9 @@ const FRONT_POINT_PATTERN =
 /**
  * Classify a vital point as front, back or side of the body.
  *
+ * Used only for points without an explicit anatomy override; the override
+ * table always wins (see {@link VITAL_POINT_ANATOMY_OVERRIDES}).
+ *
  * @param vitalPointId - Unique vital point identifier (e.g. `torso_heart`)
  * @returns Depth classification used for the Z offset
  * @korean 급소깊이분류
@@ -99,6 +120,135 @@ export function getVitalPointDepthClass(
   if (FRONT_POINT_PATTERN.test(vitalPointId)) return "front";
   return "side";
 }
+
+/**
+ * Explicit lateral/depth placement for points whose sprite-chart X/Z would
+ * misplace them on the body.
+ *
+ * `lateral` is a fraction of the lateral half-span (shoulder half-width ×
+ * {@link LATERAL_SPREAD_FACTOR}); sign follows the chart convention
+ * (+X = fighter's left of the sprite… i.e. chart right in data terms).
+ * `depthScale` multiplies torso depth: +1 front surface, -1 back surface,
+ * 0 on the body's side plane.
+ *
+ * Centerline structures (spine chain, back skull, tailbone) MUST have
+ * lateral 0 — reading their chart X literally floated them beside the body.
+ *
+ * @korean 급소해부학교정
+ */
+export interface VitalPointAnatomyOverride {
+  readonly lateral: number;
+  readonly depthScale: number;
+}
+
+export const VITAL_POINT_ANATOMY_OVERRIDES: Readonly<
+  Record<string, VitalPointAnatomyOverride>
+> = {
+  // Head: temple/ear/mastoid/side-neck live on the skull/neck sides, not the
+  // forehand center the chart X implies; back skull is centerline-back.
+  head_temple: { lateral: -0.34, depthScale: 0 },
+  head_ear: { lateral: -0.42, depthScale: 0 },
+  head_mastoid: { lateral: -0.48, depthScale: -0.6 },
+  head_side_neck: { lateral: -0.4, depthScale: 0.15 },
+  head_back_skull: { lateral: 0, depthScale: -1 },
+  // Spine chain + tailbone are centerline posterior structures.
+  torso_spine_upper: { lateral: 0, depthScale: -1 },
+  torso_spine_mid: { lateral: 0, depthScale: -1 },
+  torso_lower_back: { lateral: 0, depthScale: -1 },
+  torso_tailbone: { lateral: 0, depthScale: -1 },
+  // Kidneys sit either side of the spine on the back.
+  torso_kidney_left: { lateral: -0.3, depthScale: -1 },
+  torso_kidney_right: { lateral: 0.3, depthScale: -1 },
+  // Shoulder blades: posterior, wide.
+  torso_shoulder_blade_left: { lateral: -0.78, depthScale: -1 },
+  torso_shoulder_blade_right: { lateral: 0.78, depthScale: -1 },
+};
+
+/**
+ * Skeleton bone each vital point is anchored to. Markers attached to these
+ * bones follow the rendered pose; limb points sit on their limb segment,
+ * centerline points on the nearest spine/head bone.
+ *
+ * @korean 급소뼈고정
+ */
+export const VITAL_POINT_BONE_ANCHORS: Readonly<Record<string, BoneName>> = {
+  // Head (12)
+  head_temple: BoneName.HEAD,
+  head_jaw: BoneName.HEAD,
+  head_nose: BoneName.HEAD,
+  head_eye: BoneName.HEAD,
+  head_ear: BoneName.HEAD,
+  head_back_skull: BoneName.HEAD,
+  head_crown: BoneName.HEAD,
+  head_philtrum: BoneName.HEAD,
+  head_mastoid: BoneName.HEAD,
+  head_chin: BoneName.HEAD,
+  head_side_neck: BoneName.NECK,
+  head_throat: BoneName.NECK,
+  // Torso (24)
+  torso_solar_plexus: BoneName.SPINE_UPPER,
+  torso_heart: BoneName.SPINE_UPPER,
+  torso_liver: BoneName.SPINE_UPPER,
+  torso_spleen: BoneName.SPINE_UPPER,
+  torso_ribs_floating: BoneName.SPINE_UPPER,
+  torso_sternum: BoneName.SPINE_UPPER,
+  torso_spine_upper: BoneName.SPINE_UPPER,
+  torso_spine_mid: BoneName.SPINE_MIDDLE,
+  torso_kidney_left: BoneName.SPINE_LOWER,
+  torso_kidney_right: BoneName.SPINE_LOWER,
+  torso_lower_back: BoneName.SPINE_LOWER,
+  torso_groin: BoneName.PELVIS,
+  torso_bladder: BoneName.PELVIS,
+  torso_tailbone: BoneName.PELVIS,
+  torso_collarbone_left: BoneName.SPINE_UPPER,
+  torso_collarbone_right: BoneName.SPINE_UPPER,
+  torso_armpit_nerve: BoneName.SPINE_UPPER,
+  torso_abs_center: BoneName.SPINE_UPPER,
+  torso_diaphragm: BoneName.SPINE_UPPER,
+  torso_side_ribs_left: BoneName.SPINE_UPPER,
+  torso_side_ribs_right: BoneName.SPINE_UPPER,
+  torso_navel: BoneName.SPINE_UPPER,
+  torso_shoulder_blade_left: BoneName.SPINE_UPPER,
+  torso_shoulder_blade_right: BoneName.SPINE_UPPER,
+  // Arms (17)
+  arm_left_shoulder: BoneName.SHOULDER_L,
+  arm_left_bicep: BoneName.UPPER_ARM_L,
+  arm_left_tricep: BoneName.UPPER_ARM_L,
+  arm_left_elbow: BoneName.ELBOW_L,
+  arm_left_forearm: BoneName.FOREARM_L,
+  arm_left_radial_nerve: BoneName.FOREARM_L,
+  arm_left_ulnar_nerve: BoneName.FOREARM_L,
+  arm_left_wrist: BoneName.WRIST_L,
+  arm_left_hand: BoneName.HAND_L,
+  arm_right_shoulder: BoneName.SHOULDER_R,
+  arm_right_bicep: BoneName.UPPER_ARM_R,
+  arm_right_tricep: BoneName.UPPER_ARM_R,
+  arm_right_elbow: BoneName.ELBOW_R,
+  arm_right_forearm: BoneName.FOREARM_R,
+  arm_right_radial_nerve: BoneName.FOREARM_R,
+  arm_right_ulnar_nerve: BoneName.FOREARM_R,
+  arm_right_wrist: BoneName.WRIST_R,
+  arm_right_hand: BoneName.HAND_R,
+  // Legs (17)
+  leg_left_femoral_nerve: BoneName.THIGH_L,
+  leg_left_thigh: BoneName.THIGH_L,
+  leg_left_knee: BoneName.KNEE_L,
+  leg_left_peroneal_nerve: BoneName.KNEE_L,
+  leg_left_shin: BoneName.SHIN_L,
+  leg_left_calf: BoneName.SHIN_L,
+  leg_left_ankle: BoneName.FOOT_L,
+  leg_left_achilles: BoneName.FOOT_L,
+  leg_left_foot: BoneName.FOOT_L,
+  leg_right_femoral_nerve: BoneName.THIGH_R,
+  leg_right_thigh: BoneName.THIGH_R,
+  leg_right_knee: BoneName.KNEE_R,
+  leg_right_peroneal_nerve: BoneName.KNEE_R,
+  leg_right_shin: BoneName.SHIN_R,
+  leg_right_calf: BoneName.SHIN_R,
+  leg_right_ankle: BoneName.FOOT_R,
+  leg_right_achilles: BoneName.FOOT_R,
+  leg_right_foot: BoneName.FOOT_R,
+};
 
 /**
  * Physical attributes of an average fighter used when none are supplied.
@@ -213,18 +363,14 @@ function interpolateHeight(
  * X = lateral offset (meters, +X = fighter's left side of the sprite),
  * Y = height above ground, Z = depth (positive = in front of the body).
  *
- * @param vitalPointId - Point identifier (used for depth classification)
+ * Height comes from the anatomical landmark interpolation; lateral/depth
+ * come from {@link VITAL_POINT_ANATOMY_OVERRIDES} when present, else the
+ * chart X scaled by shoulder width and the regex depth class.
+ *
+ * @param vitalPointId - Point identifier (used for anatomy overrides / depth)
  * @param position2D - Sprite-space position from the vital point database
  * @param options - Mapping options (physical attributes)
  * @returns `[x, y, z]` in body-local meters
- *
- * @example
- * ```typescript
- * const pos = getVitalPointBodyPosition("torso_heart", { x: 98, y: 130 }, {
- *   physicalAttributes: MUSA_PHYSICAL,
- * });
- * // Heart sits at chest height in front of the sternum
- * ```
  *
  * @korean 급소3D위치계산
  */
@@ -239,16 +385,27 @@ export function getVitalPointBodyPosition(
   // Height through anatomical anchors
   const y = interpolateHeight(position2D.y, landmarks);
 
-  // Lateral offset scaled by shoulder width (hands sit slightly outside)
+  // Lateral span scaled by shoulder width (hands sit slightly outside)
   const lateralHalfSpan =
     (cmToMeters(attributes.shoulderWidth) / 2) * LATERAL_SPREAD_FACTOR;
+
+  // Depth offset scaled by body mass
+  const torsoDepth = TORSO_DEPTH_BASE * Math.sqrt(attributes.weight / 75);
+
+  const override = VITAL_POINT_ANATOMY_OVERRIDES[vitalPointId];
+  if (override) {
+    return [
+      override.lateral * lateralHalfSpan,
+      y,
+      override.depthScale * torsoDepth,
+    ];
+  }
+
   const normalizedX =
     (position2D.x - VITAL_POINT_SPRITE_BOUNDS.centerX) /
     VITAL_POINT_SPRITE_BOUNDS.halfWidth;
   const x = normalizedX * lateralHalfSpan;
 
-  // Depth offset scaled by body mass
-  const torsoDepth = TORSO_DEPTH_BASE * Math.sqrt(attributes.weight / 75);
   const depthClass = getVitalPointDepthClass(vitalPointId);
   const z =
     depthClass === "front"
@@ -258,6 +415,91 @@ export function getVitalPointBodyPosition(
         : 0;
 
   return [x, y, z];
+}
+
+/**
+ * Bone-space attachment for a vital point marker.
+ *
+ * `desired` is the anatomical bind-pose position in fighter-root space
+ * (what {@link getVitalPointBodyPosition} returns). `offsetLocal` expresses
+ * that same point in the anchor bone's local space, so a renderer can place
+ * the marker at `anchorBoneWorldMatrix × offsetLocal` every frame and the
+ * marker follows the rendered pose exactly.
+ */
+export interface VitalPointAttachment {
+  readonly bone: BoneName;
+  readonly desired: readonly [number, number, number];
+  readonly offsetLocal: readonly [number, number, number];
+}
+
+const attachmentCache = new Map<string, VitalPointAttachment>();
+
+function attributesCacheKey(attributes: PhysicalAttributes): string {
+  return [
+    attributes.totalHeight,
+    attributes.shoulderWidth,
+    attributes.legLength,
+    attributes.torsoLength,
+    attributes.headSize,
+    attributes.neckLength,
+    attributes.weight,
+  ].join("|");
+}
+
+/** Compose a custom-rig bone's bind-pose world matrix (root at identity). */
+function bindBoneWorldMatrix(boneName: BoneName, attributes: PhysicalAttributes): THREE.Matrix4 {
+  const rig = createScaledHumanoidRig(attributes);
+  const bone = rig.bones.get(boneName);
+  if (!bone) {
+    throw new Error(`VitalPointBodyMapping: rig has no bone ${boneName}`);
+  }
+  const chain: typeof bone[] = [];
+  let current: typeof bone | null = bone;
+  while (current) {
+    chain.unshift(current);
+    current = current.parent;
+  }
+  const world = new THREE.Matrix4();
+  const local = new THREE.Matrix4();
+  const quat = new THREE.Quaternion();
+  for (const b of chain) {
+    local.compose(b.position, quat.setFromEuler(b.rotation), b.scale);
+    world.multiply(local);
+  }
+  return world;
+}
+
+/**
+ * Resolve a point's bone anchor + bone-local offset for a fighter build.
+ *
+ * @param point - Vital point with sprite-space chart position
+ * @param options - Mapping options (physical attributes)
+ * @returns Attachment: anchor bone, desired bind position, bone-local offset
+ * @korean 급소뼈고정계산
+ */
+export function getVitalPointAttachment(
+  point: { readonly id: string; readonly position: Position },
+  options: VitalPointMappingOptions = {},
+): VitalPointAttachment {
+  const attributes = options.physicalAttributes ?? DEFAULT_BODY_ATTRIBUTES;
+  const cacheKey = `${point.id}|${attributesCacheKey(attributes)}`;
+  const cached = attachmentCache.get(cacheKey);
+  if (cached) return cached;
+
+  const desired = getVitalPointBodyPosition(point.id, point.position, {
+    physicalAttributes: attributes,
+  });
+  const bone = VITAL_POINT_BONE_ANCHORS[point.id] ?? BoneName.SPINE_UPPER;
+  const bindInverse = bindBoneWorldMatrix(bone, attributes).invert();
+  const offset = new THREE.Vector3(...desired).applyMatrix4(bindInverse);
+
+  const attachment: VitalPointAttachment = {
+    bone,
+    desired,
+    offsetLocal: [offset.x, offset.y, offset.z],
+  };
+  attachmentCache.set(cacheKey, attachment);
+  return attachment;
 }
 
 /** Base marker radius (meters) per severity level. */
@@ -356,6 +598,7 @@ export function buildVitalPointPlacements<
 export const __testing = {
   computeLandmarks,
   interpolateHeight,
+  bindBoneWorldMatrix,
   FOOT_HEIGHT,
   SHIN_LEG_RATIO,
   LATERAL_SPREAD_FACTOR,

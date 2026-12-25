@@ -53,6 +53,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   // ===== 암흑작전부대 (Dark Operations Unit) - Silent Infiltration =====
   {
     id: "darkops_silent_carotid",
+    targetVitalPointIds: ["head_side_neck"],
     name: {
       korean: "은밀 경동맥 차단",
       english: "Silent Carotid Strike",
@@ -68,7 +69,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
         "Silent carotid compression causing unconsciousness within 3 seconds. Dark Operations Unit infiltration technique.",
     },
     stance: TrigramStance.GAM,
-    type: CombatAttackType.PRESSURE_POINT,
+    type: CombatAttackType.GRAPPLE,
     damageType: DamageType.PRESSURE,
     damage: 28,
     kiCost: 30,
@@ -92,6 +93,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_nerve_paralysis",
+    targetVitalPointIds: ["torso_armpit_nerve", "head_side_neck", "arm_left_radial_nerve"],
     name: {
       korean: "신경마비타격",
       english: "Nerve Paralysis Strike",
@@ -132,6 +134,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   // ===== 암흑특공대 (Shadow Commando Brigade) - Demolition Tactics =====
   {
     id: "darkops_liver_disruption",
+    targetVitalPointIds: ["torso_liver", "torso_spleen", "torso_diaphragm"],
     name: {
       korean: "간 타격",
       english: "Liver Disruption Strike",
@@ -171,6 +174,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_kidney_strike",
+    targetVitalPointIds: ["torso_kidney_left", "torso_kidney_right", "torso_lower_back"],
     name: {
       korean: "신장충격",
       english: "Kidney Shock",
@@ -212,6 +216,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   // ===== 심야작전부대 (Nightfall Squadron) - Night Operations =====
   {
     id: "darkops_throat_strike",
+    targetVitalPointIds: ["head_throat", "head_side_neck"],
     name: {
       korean: "후두차단",
       english: "Throat Disruption",
@@ -251,6 +256,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_solar_plexus_paralyze",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_diaphragm"],
     name: {
       korean: "명치마비",
       english: "Solar Plexus Paralysis",
@@ -292,6 +298,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   // ===== 블랙옵스부대 (Black Ops Task Force) - Cyber-Enhanced Combat =====
   {
     id: "darkops_brachial_plexus_strike",
+    targetVitalPointIds: ["head_side_neck", "arm_right_shoulder", "torso_armpit_nerve"],
     name: {
       korean: "상완신경타격",
       english: "Brachial Plexus Strike",
@@ -331,6 +338,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_femoral_nerve_strike",
+    targetVitalPointIds: ["leg_right_femoral_nerve", "leg_left_femoral_nerve", "leg_right_thigh"],
     name: {
       korean: "대퇴신경타격",
       english: "Femoral Nerve Strike",
@@ -371,6 +379,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   // ===== 심해침투부대 (Deep Sea Unit) - Amphibious Combat =====
   {
     id: "darkops_rear_choke",
+    targetVitalPointIds: ["head_side_neck", "head_throat"],
     name: {
       korean: "후방목졸임",
       english: "Rear Naked Choke",
@@ -410,6 +419,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_spinal_strike",
+    targetVitalPointIds: ["torso_spine_upper", "torso_spine_mid"],
     name: {
       korean: "척추타격",
       english: "Spinal Column Strike",
@@ -451,6 +461,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   // ===== Additional Dark Ops Techniques - Mixed Units =====
   {
     id: "darkops_jaw_dislocation",
+    targetVitalPointIds: ["head_jaw", "head_chin"],
     name: {
       korean: "턱탈구",
       english: "Jaw Dislocation",
@@ -489,6 +500,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_temple_strike",
+    targetVitalPointIds: ["head_temple", "head_ear"],
     name: {
       korean: "관자놀이급타",
       english: "Temple Knockout Strike",
@@ -527,6 +539,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_achilles_sever",
+    targetVitalPointIds: ["leg_right_calf", "leg_left_achilles", "leg_right_shin"],
     name: {
       korean: "아킬레스절단",
       english: "Achilles Tendon Sever",
@@ -565,6 +578,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_ear_strike",
+    targetVitalPointIds: ["head_ear", "head_temple"],
     name: {
       korean: "귓바퀴타격",
       english: "Ear Box Strike",
@@ -604,6 +618,7 @@ export const DARK_OPS_TECHNIQUES: readonly KoreanTechnique[] = [
   },
   {
     id: "darkops_eye_gouge",
+    targetVitalPointIds: ["head_eye", "head_nose"],
     name: {
       korean: "안구공격",
       english: "Eye Strike",

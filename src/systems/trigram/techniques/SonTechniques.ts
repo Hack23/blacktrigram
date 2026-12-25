@@ -38,6 +38,7 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Primary Technique =============
   {
     id: "son_whirlwind_barrage",
+    targetVitalPointIds: ["head_temple", "head_jaw", "head_ear"],
     name: {
       korean: "선풍연격",
       english: "Whirlwind Barrage",
@@ -83,6 +84,7 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Taekyon Footwork Techniques =============
   {
     id: "son_sweeping_low_kick",
+    targetVitalPointIds: ["leg_left_shin", "leg_right_shin"],
     name: {
       korean: "품밟기",
       english: "Sweeping Foot Attack",
@@ -126,6 +128,7 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "son_rapid_footwork",
+    targetVitalPointIds: ["leg_left_knee", "leg_left_shin", "leg_left_thigh"],
     name: {
       korean: "품밟기연환",
       english: "Rapid Footwork Chain",
@@ -171,6 +174,7 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Rhythmic Striking Techniques =============
   {
     id: "son_rhythmic_strikes",
+    targetVitalPointIds: ["head_temple", "head_jaw", "torso_sternum"],
     name: {
       korean: "결련수",
       english: "Rhythmic Hand Strikes",
@@ -214,6 +218,7 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "son_flowing_push",
+    targetVitalPointIds: ["torso_sternum", "torso_heart", "head_jaw"],
     name: {
       korean: "밀기",
       english: "Flowing Push",
@@ -259,6 +264,7 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   // ============= Spinning Techniques =============
   {
     id: "son_spinning_elbow",
+    targetVitalPointIds: ["head_temple", "torso_side_ribs_right", "head_ear"],
     name: {
       korean: "돌려팔꿈치",
       english: "Spinning Elbow",

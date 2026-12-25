@@ -128,7 +128,8 @@ describe("getVitalPointPosition", () => {
     const spine = getVitalPointById("torso_spine_mid")!;
     const [x, , z] = getVitalPointPosition(spine, PlayerArchetype.MUSA);
     expect(z).toBeLessThan(0);
-    // Spine is left-of-center in the chart (x=80)
-    expect(x).toBeLessThan(0);
+    // Anatomical mapping: the spine is a centerline point (x ≈ 0), placed
+    // behind the body center (z < 0) by the back-surface depth offset.
+    expect(Math.abs(x)).toBeLessThan(0.02);
   });
 });

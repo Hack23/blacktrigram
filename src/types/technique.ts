@@ -109,6 +109,9 @@ export interface Technique {
   /** Whether technique targets vital points */
   readonly targetsVitalPoint?: boolean;
 
+  /** Vital point IDs this technique is designed to strike (primary first). */
+  readonly targetVitalPointIds?: readonly string[];
+
   /** Critical hit chance modifier (0.0-1.0) */
   readonly criticalChance?: number;
 

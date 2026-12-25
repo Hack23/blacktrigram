@@ -30,6 +30,7 @@ import { AnimationType } from "../../animation";
 export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   {
     id: "li_flame_spear",
+    targetVitalPointIds: ["head_throat", "head_eye", "head_temple"],
     name: {
       korean: "화염지창",
       english: "Flame Spear",
@@ -68,6 +69,7 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "li_temple_strike",
+    targetVitalPointIds: ["head_temple", "head_ear", "head_side_neck"],
     name: {
       korean: "관자놀이타격",
       english: "Temple Strike",
@@ -106,6 +108,7 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "li_nerve_strike",
+    targetVitalPointIds: ["head_side_neck", "torso_armpit_nerve", "arm_left_radial_nerve"],
     name: {
       korean: "신경타격",
       english: "Nerve Strike",
@@ -144,6 +147,7 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "li_sidekick",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_abs_center", "torso_bladder"],
     name: {
       korean: "옆차기",
       english: "Side Kick",
@@ -182,6 +186,7 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "li_pressure_point",
+    targetVitalPointIds: ["head_side_neck", "head_throat", "torso_solar_plexus"],
     name: {
       korean: "혈도공격",
       english: "Pressure Point Attack",
@@ -220,6 +225,7 @@ export const LI_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "li_solar_plexus_strike",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_diaphragm", "torso_heart"],
     name: {
       korean: "명치타격",
       english: "Solar Plexus Strike",

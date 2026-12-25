@@ -30,6 +30,7 @@ import { AnimationType } from "../../animation";
 export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   {
     id: "jin_lightning_flash",
+    targetVitalPointIds: ["head_jaw", "torso_sternum", "torso_heart"],
     name: {
       korean: "벽력일섬",
       english: "Lightning Flash",
@@ -69,6 +70,7 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "jin_jumping_front_kick",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_heart"],
     name: {
       korean: "뛰어앞차기",
       english: "Jumping Front Kick",
@@ -107,6 +109,7 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "jin_tornado_kick",
+    targetVitalPointIds: ["head_jaw", "head_temple", "torso_heart"],
     name: {
       korean: "회오리차기",
       english: "Tornado Kick",
@@ -145,6 +148,7 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "jin_flying_sidekick",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_abs_center", "torso_bladder"],
     name: {
       korean: "날아차기",
       english: "Flying Sidekick",
@@ -183,6 +187,7 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "jin_back_kick",
+    targetVitalPointIds: ["torso_solar_plexus", "torso_side_ribs_right", "torso_heart"],
     name: {
       korean: "뒤차기",
       english: "Back Kick",
@@ -221,6 +226,7 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "jin_knee_strike",
+    targetVitalPointIds: ["torso_groin", "torso_bladder", "torso_solar_plexus"],
     name: {
       korean: "무릎치기",
       english: "Knee Strike",
