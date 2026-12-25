@@ -20,6 +20,7 @@ import {
 } from "../../../systems/animation/catalogs/StanceAttackAnimations";
 import { getAnimation } from "../../../systems/animation/core/AnimationRegistry";
 import { getAnimationHitTiming } from "../../../systems/animation/core/AnimationHitTiming";
+import { TACTICAL_MOVEMENT_CASES, pressTacticalChords } from "../../../test/tacticalMovementCases";
 import { AnimationType as AnimationTypeEnum } from "../../../systems/animation/builders/MartialArtsConstants";
 
 // Cleanup after each test to prevent memory leaks and state pollution
@@ -798,19 +799,14 @@ describe("CombatScreen3D canonical technique playback", () => {
         gameplaySpies.transitionCalls.filter((c) => c.playerIndex === 0).at(-1)!.duration,
       ).toBe(clip1.duration);
 
-      // Spacebar default attack plays the default KoreanTechnique's own canonical clip.
+      // Spacebar executes the currently selected technique (tech1 from E),
+      // not always the first loadout slot.
       advance(3_000);
       renderFrames(2);
-      const defaultKt = KoreanTechniquesSystem.getAllAvailableTechniques(
-        stance,
-        arch,
-      )[0] as KoreanTechnique | undefined;
-      expect(defaultKt).toBeDefined();
       pressKey(" ");
-      const defClip = getAnimation(defaultKt!.id)!;
       const elAfterSpace = fighterEl(p1.id);
-      expect(elAfterSpace.getAttribute("data-attack-animation")).toBe(defaultKt!.id);
-      expect(gameplaySpies.moveArgs.at(-1)!.player1AnimationDuration).toBe(defClip.duration);
+      expect(elAfterSpace.getAttribute("data-attack-animation")).toBe(tech1.id);
+      expect(gameplaySpies.moveArgs.at(-1)!.player1AnimationDuration).toBe(clip1.duration);
     } finally {
       unmount();
       vi.useRealTimers();
@@ -1067,6 +1063,23 @@ describe("CombatScreen3D guard, steps and movement", () => {
     expect(after.z).toBeLessThan(before.z - 0.2);
   });
 
+  it.each(TACTICAL_MOVEMENT_CASES)(
+    "plays $label ($korean) with the same modifier mapping as training",
+    (testCase) => {
+      const before = fighter(0);
+      pressTacticalChords(testCase, (init) => {
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { ...SPAWN_KEYS, ...init }));
+        });
+      });
+      expect(fighter(0).animation).toBe(testCase.expectedState);
+      renderFrames(0.5);
+      const after = fighter(0);
+      expect(after.animation).toBe("stance_geon");
+      expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(0.05);
+    },
+  );
+
   it("ignores key repeat while a step key is held", () => {
     const before = fighter(0);
     press("w", { shiftKey: true });
@@ -1273,5 +1286,74 @@ describe("CombatScreen3D unified control routing", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("slides on Alt+W even when the browser alters event.key (macOS Option)", async () => {
+    mount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    const p1 = () => screen.getAllByTestId("canonical-player-3d")[0];
+    const before = { x: Number(p1().getAttribute("data-x")), z: Number(p1().getAttribute("data-z")) };
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "∑",
+          code: "KeyW",
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(p1().getAttribute("data-current-animation")).toBe("footwork_slide_forward");
+    renderFrames(0.5);
+    expect(p1().getAttribute("data-current-animation")).toBe("stance_geon");
+    expect(Math.hypot(Number(p1().getAttribute("data-x")) - before.x, Number(p1().getAttribute("data-z")) - before.z)).toBeGreaterThan(0.2);
+  });
+
+  it("ignores Ctrl+Q browser shortcuts instead of firing a technique", async () => {
+    mount();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    const p1 = () => screen.getAllByTestId("canonical-player-3d")[0];
+    expect(p1().getAttribute("data-current-animation")).toBe("stance_geon");
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "q",
+          code: "KeyQ",
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(p1().getAttribute("data-current-animation")).toBe("stance_geon");
+    expect(p1().getAttribute("data-attack-animation")).toBe("");
+  });
+
+  it("Space executes the selected technique, not always slot 0", async () => {
+    const { players } = mount();
+    const avail = getTechniquesForStanceAndArchetype(
+      players[0].currentStance,
+      players[0].archetype,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    const p1 = () => screen.getAllByTestId("canonical-player-3d")[0];
+    press("z"); // selects and executes slot 7 (shortest cooldown)
+    expect(p1().getAttribute("data-attack-animation")).toBe(avail[7].id);
+
+    renderFrames(2); // settle animation back into guard
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1600)); // clear cooldown and attack lock
+    });
+    const playbackKeyBefore = p1().getAttribute("data-playback-key");
+    press(" ");
+    expect(p1().getAttribute("data-playback-key")).not.toBe(playbackKeyBefore);
+    expect(p1().getAttribute("data-attack-animation")).toBe(avail[7].id);
   });
 });

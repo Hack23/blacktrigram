@@ -20,11 +20,14 @@ export type MovementDirection = "up" | "down" | "left" | "right";
 /** Minimal event shape required to resolve an intent (easy to unit-test). */
 export interface InputKeyEvent {
   readonly key: string;
+  /** Physical key code (`event.code`), used when modifiers alter `key`. */
+  readonly code?: string;
   readonly repeat?: boolean;
   readonly defaultPrevented?: boolean;
   readonly shiftKey?: boolean;
   readonly ctrlKey?: boolean;
   readonly altKey?: boolean;
+  readonly metaKey?: boolean;
   readonly target?: EventTarget | null;
 }
 
@@ -132,6 +135,15 @@ export const ARROW_DIRECTIONS: Readonly<
   ArrowRight: "right",
 };
 
+const ARROW_DIRECTIONS_LOWER: Readonly<
+  Partial<Record<string, MovementDirection>>
+> = {
+  arrowup: "up",
+  arrowdown: "down",
+  arrowleft: "left",
+  arrowright: "right",
+};
+
 /** Footwork chosen by the modifiers held with a direction key. @korean 보법조합키 */
 export const FOOTWORK_BY_MODIFIER: Readonly<
   Record<
@@ -169,6 +181,66 @@ export function getStepLabel(action: string): string {
   );
 }
 
+/**
+ * Recover a physical letter/digit from `KeyboardEvent.code`.
+ *
+ * Bindings name physical keys (`w`, `a`, `1`, …), so when Alt/Option or AltGr
+ * replaces `event.key` with an accented character or dead key (e.g. macOS
+ * Option+W → `"∑"`, Swedish AltGr+A → `"å"`), the code still tells us which
+ * key the player actually pressed.
+ *
+ * @korean 물리키코드해석
+ */
+export function keyFromCode(code?: string): string | undefined {
+  if (!code) return undefined;
+  const letter = /^Key([A-Z])$/.exec(code);
+  if (letter) return letter[1].toLowerCase();
+  const digit = /^(?:Digit|Numpad)([0-9])$/.exec(code);
+  if (digit) return digit[1];
+  if (code.startsWith("Arrow")) return code.toLowerCase();
+  return undefined;
+}
+
+/**
+ * Snapshot the event fields needed by the resolver.
+ *
+ * DOM `KeyboardEvent` getters live on the prototype, so spreading an event
+ * object loses `key`, `code` and the modifier flags.
+ *
+ * @korean 키보드이벤트스냅샷
+ */
+export function toInputKeyEvent(event: KeyboardEvent): InputKeyEvent {
+  return {
+    key: event.key,
+    code: event.code,
+    repeat: event.repeat,
+    defaultPrevented: event.defaultPrevented,
+    shiftKey: event.shiftKey,
+    ctrlKey: event.ctrlKey,
+    altKey: event.altKey,
+    metaKey: event.metaKey,
+    target: event.target,
+  };
+}
+
+/**
+ * Resolve the bound key name for a keyboard event.
+ *
+ * With Alt/Ctrl held, prefer the physical key when `event.key` was transformed
+ * into a different character; otherwise `event.key` wins so custom bindings on
+ * punctuation, function keys, Space and arrows keep working.
+ *
+ * @korean 바인딩키해석
+ */
+export function resolveBoundKey(event: InputKeyEvent): string {
+  const key = event.key.toLowerCase();
+  if (event.altKey || event.ctrlKey) {
+    const physical = keyFromCode(event.code);
+    if (physical && physical !== key) return physical;
+  }
+  return key;
+}
+
 /** Return true when the event originated from a text-entry element. */
 export function isTypingTarget(target: EventTarget | null | undefined): boolean {
   if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) {
@@ -187,9 +259,10 @@ export function resolveMovementDirection(
   key: string,
   bindings: ControlBinding,
 ): MovementDirection | null {
-  const arrow = ARROW_DIRECTIONS[key];
-  if (arrow) return arrow;
   const normalized = key.toLowerCase();
+  const arrow =
+    ARROW_DIRECTIONS[key] ?? ARROW_DIRECTIONS_LOWER[normalized];
+  if (arrow) return arrow;
   const { movement } = bindings;
   if (normalized === movement.up.toLowerCase()) return "up";
   if (normalized === movement.down.toLowerCase()) return "down";
@@ -198,6 +271,12 @@ export function resolveMovementDirection(
   return null;
 }
 
+/** Intent produced for a direction key (plain walk or a committed step). */
+export type DirectionIntent = Extract<
+  CombatInputIntent,
+  { readonly type: "step" | "movement" }
+>;
+
 /** Build the step/footwork intent for a direction key with modifiers held. */
 export function resolveStepIntent(
   event: InputKeyEvent,
@@ -205,7 +284,7 @@ export function resolveStepIntent(
   pressedKeys: ReadonlySet<string>,
   bindings: ControlBinding,
   key = event.key,
-): CombatInputIntent {
+): DirectionIntent {
   const modifiers = event.altKey
     ? "Alt"
     : event.ctrlKey
@@ -267,35 +346,49 @@ export function resolveCombatInput(
 ): CombatInputIntent | null {
   if (event.defaultPrevented || isTypingTarget(event.target)) return null;
 
-  const key = event.key;
-  const normalized = key.toLowerCase();
+  // `key` is the logical bound key (recovers letters/digits when Alt/Option or
+  // AltGr rewrote `event.key`). System keys like Escape, F1, arrows and Space
+  // are unaffected by resolveBoundKey.
+  const key = resolveBoundKey(event);
+  const normalized = key;
+  const originalKey = event.key;
   const systemEnabled = context.allowSystemKeys || context.enabled;
   const isDiscreteRepeat = event.repeat === true;
+  // Browser/OS shortcuts and AltGr character input must never fire techniques,
+  // stances or attacks. Shift is allowed (it merely uppercases event.key).
+  const hasActionBlockingModifier = [event.ctrlKey, event.altKey, event.metaKey].some(
+    Boolean,
+  );
 
   // F1: toggle control hints (and suppress browser help).
-  if (systemEnabled && key === "F1") {
+  if (!hasActionBlockingModifier && systemEnabled && originalKey === "F1") {
     return isDiscreteRepeat ? null : { type: "hints" };
   }
 
   // F9: dev-only performance monitor toggle.
-  if (systemEnabled && context.dev && key === "F9") {
+  if (!hasActionBlockingModifier && systemEnabled && context.dev && originalKey === "F9") {
     return isDiscreteRepeat ? null : { type: "performance_monitor" };
   }
 
   // Escape closes hints first; otherwise it and M toggle pause.
-  if (systemEnabled && key === "Escape" && context.showHints) {
+  if (!hasActionBlockingModifier && systemEnabled && originalKey === "Escape" && context.showHints) {
     return isDiscreteRepeat ? null : { type: "close_hints" };
   }
-  if (systemEnabled && bindings.pause.some((k) => k.toLowerCase() === normalized)) {
+  if (
+    !hasActionBlockingModifier &&
+    systemEnabled &&
+    bindings.pause.some((k) => k.toLowerCase() === normalized)
+  ) {
     return isDiscreteRepeat ? null : { type: "pause" };
   }
 
   // Vital points overlay remains available while paused.
   if (
+    !hasActionBlockingModifier &&
     systemEnabled &&
     normalized === bindings.vitalPointsOverlay.toLowerCase()
   ) {
-    return isDiscreteRepeat ? null : { type: "vital_points_overlay", key };
+    return isDiscreteRepeat ? null : { type: "vital_points_overlay", key: originalKey };
   }
 
   // Grounded getup overrides normal combat inputs.
@@ -303,48 +396,48 @@ export function resolveCombatInput(
   if (isGrounded) {
     if (isDiscreteRepeat) return null;
     if (normalized === bindings.attack.toLowerCase()) {
-      return { type: "recovery", action: "recovery_quick", key };
+      return { type: "recovery", action: "recovery_quick", key: originalKey };
     }
-    if (normalized === "r" || key === "Enter") {
-      return { type: "recovery", action: "recovery_roll", key };
+    if (normalized === "r" || originalKey === "Enter") {
+      return { type: "recovery", action: "recovery_roll", key: originalKey };
     }
     if (event.shiftKey) {
-      return { type: "recovery", action: "recovery_defensive", key };
+      return { type: "recovery", action: "recovery_defensive", key: originalKey };
     }
     return null;
   }
 
   if (!context.enabled) return null;
 
-  const stanceIndex = bindings.stances.findIndex(
-    (k) => k.toLowerCase() === normalized,
-  );
+  const stanceIndex = hasActionBlockingModifier
+    ? -1
+    : bindings.stances.findIndex((k) => k.toLowerCase() === normalized);
   if (stanceIndex >= 0) {
     if (isDiscreteRepeat) return null;
     return {
       type: "stance",
       index: stanceIndex,
-      key,
+      key: originalKey,
       alreadyActive: stanceIndex === context.currentStance,
     };
   }
 
-  const techniqueIndex = bindings.techniques.findIndex(
-    (k) => k.toLowerCase() === normalized,
-  );
+  const techniqueIndex = hasActionBlockingModifier
+    ? -1
+    : bindings.techniques.findIndex((k) => k.toLowerCase() === normalized);
   if (techniqueIndex >= 0) {
     if (isDiscreteRepeat) return null;
-    return { type: "technique", index: techniqueIndex, key };
+    return { type: "technique", index: techniqueIndex, key: originalKey };
   }
 
-  if (normalized === bindings.attack.toLowerCase()) {
+  if (!hasActionBlockingModifier && normalized === bindings.attack.toLowerCase()) {
     if (isDiscreteRepeat) return null;
-    return { type: "attack", key };
+    return { type: "attack", key: originalKey };
   }
 
-  if (normalized === bindings.block.toLowerCase()) {
+  if (!hasActionBlockingModifier && normalized === bindings.block.toLowerCase()) {
     if (isDiscreteRepeat) return null;
-    return { type: "block", key };
+    return { type: "block", key: originalKey };
   }
 
   const direction = resolveMovementDirection(key, bindings);
@@ -357,14 +450,18 @@ export function resolveCombatInput(
       key,
     );
     // Holding a direction may keep walking, but must not repeat a committed step.
-    return intent.type === "step" && isDiscreteRepeat ? null : intent;
+    if (intent.type === "step") {
+      return isDiscreteRepeat ? null : { ...intent, key: originalKey };
+    }
+    return { ...intent, key: originalKey };
   }
 
   if (
+    !hasActionBlockingModifier &&
     bindings.stanceSideSwitch?.toLowerCase() === normalized
   ) {
     if (isDiscreteRepeat) return null;
-    return { type: "stance_side_switch", key };
+    return { type: "stance_side_switch", key: originalKey };
   }
 
   return null;

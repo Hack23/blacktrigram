@@ -1542,6 +1542,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       },
       [techniqueSelection],
     ),
+    onAttack: useCallback(() => {
+      // Space (and the attack button) use the selected technique rather than
+      // always repeating technique slot 0.
+      techniqueSelection.executeTechnique();
+    }, [techniqueSelection]),
     onPauseToggle: useCallback(() => {
       if (showPauseMenu) {
         handleResume();

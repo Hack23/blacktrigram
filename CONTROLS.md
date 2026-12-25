@@ -32,7 +32,7 @@ This document is the **single source of truth** for all game controls in Black T
 | **Pivot** | `Shift`+`Ctrl` + `A` / `D` | 축족회전 | Turn around the opponent for a new angle |
 | **Shuffle** | `Shift`+`Ctrl` + `W` / `S` | 섞음보 | 15cm-class micro-adjustment in/out |
 | **Switch Lead Foot** | `H` | 발 바꿈 | Swap front foot (발바꿈) without changing stance |
-| **Attack** | `Space` | 공격 | Execute current stance technique |
+| **Attack** | `Space` | 공격 | Execute the selected technique (defaults to slot 1 of the current stance) |
 | **Block/Guard** | `B` | 방어 | Defensive positioning and blocks |
 | **Vital Points Overlay** | `V` | 급소 표시 | Toggle anatomical targeting overlay |
 | **Control Hints** | `F1` | 조작법 힌트 | Toggle on-screen keyboard hints |
@@ -42,19 +42,26 @@ This document is the **single source of truth** for all game controls in Black T
 
 > ✅ **Unified Input Router** (Current Version):
 >
-> All keyboard input in `CombatScreen3D` flows through **one** `window` listener set
+> All keyboard input in **both** `CombatScreen3D` and `TrainingScreen3D` flows
+> through **one** `window` listener set
 > (`useCombatInputRouter` → `resolveCombatInput` → `ControlMapper`). Each keydown
 > resolves to exactly one intent, so `Space`, `F`, `1`–`8`, `V`, `M` and `R` can
 > never double-fire, and custom bindings persisted in `localStorage` apply to
-> stances, techniques, movement, block, attack and overlays alike.
+> stances, techniques, movement, block, attack and overlays alike. `Space`
+> executes the currently selected technique (matching the attack button and
+> swipe gestures), rather than always repeating slot 1.
 >
 > In **v0.5.37**, all **currently implemented** controls avoid conflicts: technique keys (Q-E-R-T-Y-F-G-Z-X-C) are positioned around WASD for easy reach with your left hand while keeping WASD free for movement.
 > 
 > - **Techniques (now)**: Use keys around WASD (Q, E, R, T, Y, F, G, Z, X, C)
 > - **Movement**: WASD remains fully functional; modifiers turn a direction
 >   key into a step instead of a walk (see §3.2–§3.3)
-> - **Browser note**: `Ctrl`+`W` closes the tab in some browsers and cannot be
->   intercepted — use `Alt`+`W` for the forward slide there (see §3.3)
+> - **Browser note**: `Ctrl`+`W` (close tab) and `Ctrl`+`D` (bookmark) are
+>   reserved by some browsers and cannot be intercepted — use `Alt`+`WASD` or
+>   `Shift`+`Ctrl`+`WASD` for those patterns (see §3.3). `Alt`/`Option` and
+>   `AltGr` footwork resolve the physical key via `event.code`, so accented
+>   characters produced by non-US keyboard layouts still trigger the right step.
+>   `Ctrl`/`Alt`/`Cmd` shortcuts never fire techniques or stances.
 > - **Ergonomic**: All keys within easy reach of left hand
 > - **Advanced Footwork (보법 체계) is implemented** (§3.3). Step distances
 >   scale by stance — deep guards (곤 Gon 0.75×, 간 Gan 0.8×) step shorter than
@@ -331,6 +338,29 @@ Quick 15cm micro-adjustment for fine positioning.
 
 ##### Shared Rules
 
+- **Authentic foot mechanics (발기술 원리)**: Each pattern has its own foot
+  sequencing and contact, not one generic alternating walk:
+  - **전진보법 (Jeonjin Bobeop, advancing step)**: the lead foot 디딤발
+    (Didimbal, stepping foot) lifts and lands heel-first (뒤꿈치 착지), then
+    체중이동 (Chejung Idong, weight transfer) shifts the center of mass over it
+    while the rear foot follows into the guard.
+  - **후진보법 (Hujin Bobeop, retreat)**: the rear foot withdraws first and
+    contacts ball-of-foot first to stay ready to kick or defend; the guard keeps
+    facing the opponent.
+  - **측면보법 (Cheugmyeon Bobeop, lateral step)**: the foot on the side of
+    travel leads and the opposite foot follows without crossing.
+  - **원형보 (Wonhyeongbo, circular step)**: the outer foot arcs toward the
+    opponent while the opposite foot turns on its ball (축발, Chukbal, pivot
+    foot) and follows to restore the guard.
+  - **미끄럼보 (Mikkeureombo, slide)**: both feet glide together close to the
+    floor with a low, level center of mass — no alternating foot lift.
+  - **축족회전 (Chukjok Hoejeon, pivot)**: the pivot foot stays anchored on the
+    ball while the other foot sweeps the arc, then returns to the guard.
+  - **섞음보 (Seokkeumbo, shuffle)**: a short, low lead-foot creep with the rear
+    foot drawing up, for fine distance adjustment.
+  - **상하분리 (Sangha Bunni, upper/lower separation)**: the hips turn and the
+    spine counter-rotates subtly with the step while the hands and head remain
+    in the current stance's guard.
 - **Stance and guard**: Every step starts and ends in the current trigram guard and lead side
 - **Distances**: All base distances scale by stance (`STANCE_STEP_RANGE`: 곤 Gon 0.75×, 간 Gan 0.8×, 진 Jin 0.85×, 건 Geon·손 Son 1.0×, 태 Tae·감 Gam 1.05×, 리 Li 1.1×) — tables above show base values
 - **Switch lead foot**: `H` (발바꿈) hops to the opposite lead without changing stance; walking never swaps the lead foot

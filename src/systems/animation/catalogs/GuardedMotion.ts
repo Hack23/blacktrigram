@@ -76,9 +76,6 @@ const HIT_REACTION_BONES: ReadonlySet<string> = new Set([
 
 const STEP_SAMPLES = 10;
 const WALK_SEAM_SECONDS = 0.05;
-/** Lead foot moves in the first part of a step, the trailing foot in the last. */
-const LEAD_FOOT_END = 0.62;
-const TRAIL_FOOT_START = 0.38;
 const SIDE_SWITCH_HOP = 0.05;
 const PLANTED_FOOT_TOLERANCE = 0.12;
 
@@ -427,24 +424,199 @@ function legFrame(
 }
 
 /**
- * Build a right-lead step whose feet stay planted in the world.
+ * Biomechanics of one Korean footwork pattern (보법).
+ *
+ * Each pattern has its own foot sequencing, ankle contact, hip turn and weight
+ * transfer instead of one generic alternating walk. Terminology follows
+ * `<korean> (<Romanization>, <English>)`:
+ * - 디딤발 (Didimbal): stepping foot, heel-first on advance
+ * - 축발 (Chukbal): pivot/support foot, rotates on the ball
+ * - 체중이동 (Chejung Idong): smooth transfer of center of mass
+ */
+interface StepMechanics {
+  readonly koreanName: string;
+  /** Progress window [from, to] of the first (leading) foot's swing. */
+  readonly firstWindow: readonly [number, number];
+  /** Progress window of the following foot's swing (or its follow-to-guard). */
+  readonly secondWindow: readonly [number, number];
+  /** Ankle pitch of the leading/following foot (+ = heel first, - = ball first). */
+  readonly leadPitch: number;
+  readonly followPitch: number;
+  /** Center-of-mass dip during weight transfer (m). */
+  readonly sink: number;
+  /** Lateral/depth weight shift toward the support foot before transfer (m). */
+  readonly weightShift: number;
+  /** Peak pelvis yaw toward the direction of travel (rad). */
+  readonly hipTurn: number;
+  /** Upper-body forward (+)/back (-) lean during the step (rad). */
+  readonly lean: number;
+  /** Ball-of-foot rotation of the pivot/support foot (rad). */
+  readonly pivotYaw: number;
+  /** Multiplier of the spec's peak foot lift. */
+  readonly liftScale: number;
+}
+
+/** 전진보법 (Jeonjin Bobeop): lead foot heel strike, then weight transfer. */
+const ADVANCE_MECHANICS: StepMechanics = {
+  koreanName: "전진보법",
+  firstWindow: [0, 0.6],
+  secondWindow: [0.4, 1],
+  leadPitch: 0.18,
+  followPitch: 0.03,
+  sink: 0.025,
+  weightShift: 0.025,
+  hipTurn: 0.06,
+  lean: 0.025,
+  pivotYaw: 0.04,
+  liftScale: 1,
+};
+
+/** 후진보법 (Hujin Bobeop): rear foot ball-first retreat, guard stays forward. */
+const RETREAT_MECHANICS: StepMechanics = {
+  koreanName: "후진보법",
+  firstWindow: [0, 0.6],
+  secondWindow: [0.4, 1],
+  leadPitch: -0.16,
+  followPitch: -0.02,
+  sink: 0.022,
+  weightShift: 0.022,
+  hipTurn: 0.05,
+  lean: -0.012,
+  pivotYaw: 0.04,
+  liftScale: 0.85,
+};
+
+/** 측면보법 (Cheugmyeon Bobeop): near-side foot leads, feet never cross. */
+const LATERAL_MECHANICS: StepMechanics = {
+  koreanName: "측면보법",
+  firstWindow: [0, 0.58],
+  secondWindow: [0.42, 1],
+  leadPitch: 0.06,
+  followPitch: 0.02,
+  sink: 0.024,
+  weightShift: 0.025,
+  hipTurn: 0.08,
+  lean: 0.012,
+  pivotYaw: 0.05,
+  liftScale: 0.9,
+};
+
+/** 원형보 (Wonhyeongbo): arc around the opponent on a turning 축발 (Chukbal). */
+const CIRCULAR_MECHANICS: StepMechanics = {
+  koreanName: "원형보",
+  firstWindow: [0, 0.62],
+  // Pivot on the ball (축발) through the arc, then follow into the guard.
+  secondWindow: [0.62, 1],
+  leadPitch: 0.05,
+  followPitch: 0,
+  sink: 0.02,
+  weightShift: 0.018,
+  hipTurn: 0.18,
+  lean: 0.012,
+  pivotYaw: 0.24,
+  liftScale: 0.8,
+};
+
+/** 미끄럼보 (Mikkeureombo): both feet glide together, no weight transfer. */
+const SLIDE_MECHANICS: StepMechanics = {
+  koreanName: "미끄럼보",
+  firstWindow: [0, 1],
+  secondWindow: [0, 1],
+  leadPitch: 0,
+  followPitch: 0,
+  sink: 0.012,
+  weightShift: 0.005,
+  hipTurn: 0.02,
+  lean: 0.008,
+  pivotYaw: 0,
+  liftScale: 0.4,
+};
+
+/** 축족회전 (Chukjok Hoejeon): one foot anchors on its ball, the other sweeps. */
+const PIVOT_MECHANICS: StepMechanics = {
+  koreanName: "축족회전",
+  firstWindow: [0, 1],
+  // Anchor the pivot foot on its ball, then bring it around into the guard.
+  secondWindow: [0.68, 1],
+  leadPitch: 0,
+  followPitch: 0,
+  sink: 0.018,
+  weightShift: 0.012,
+  hipTurn: 0.24,
+  lean: 0.01,
+  pivotYaw: 0.26,
+  liftScale: 0.35,
+};
+
+/** 섞음보 (Seokkeumbo): tight lead-foot creep with the rear foot following. */
+const SHUFFLE_MECHANICS: StepMechanics = {
+  koreanName: "섞음보",
+  firstWindow: [0, 0.45],
+  secondWindow: [0.5, 1],
+  leadPitch: 0.07,
+  followPitch: 0.02,
+  sink: 0.015,
+  weightShift: 0.01,
+  hipTurn: 0.04,
+  lean: 0.008,
+  pivotYaw: 0.02,
+  liftScale: 0.8,
+};
+
+function stepMechanics(
+  state: PlayerAnimation,
+  direction: MoveDirection,
+): StepMechanics {
+  if (state.startsWith("footwork_slide")) return SLIDE_MECHANICS;
+  if (state.startsWith("footwork_circular")) return CIRCULAR_MECHANICS;
+  if (state.startsWith("footwork_pivot")) return PIVOT_MECHANICS;
+  if (state.startsWith("footwork_shuffle")) return SHUFFLE_MECHANICS;
+  if (direction.startsWith("forward")) return ADVANCE_MECHANICS;
+  if (direction.startsWith("back")) return RETREAT_MECHANICS;
+  return LATERAL_MECHANICS;
+}
+
+/** Which foot (0 = left, 1 = right) moves first for this pattern and direction. */
+function firstMovingFoot(
+  state: PlayerAnimation,
+  direction: MoveDirection,
+  guard: LegTargets,
+): 0 | 1 {
+  const mechanics = stepMechanics(state, direction);
+  if (
+    mechanics === CIRCULAR_MECHANICS ||
+    mechanics === PIVOT_MECHANICS ||
+    mechanics === LATERAL_MECHANICS
+  ) {
+    // The foot on the side of travel leads; the opposite foot is the 축발.
+    return direction.includes("left") ? 0 : 1;
+  }
+  if (mechanics === RETREAT_MECHANICS) {
+    return guard.leftFoot[2] <= guard.rightFoot[2] ? 0 : 1;
+  }
+  // Advance, slide and shuffle: the forward foot sets the distance first.
+  return guard.rightFoot[2] >= guard.leftFoot[2] ? 1 : 0;
+}
+
+/**
+ * Build a pattern-specific right-lead step whose feet stay planted in the world.
  *
  * The caller moves the body by `stepProgress`; each foot is placed relative to
  * that moving body, so a planted foot slides back exactly as fast as the body
  * advances and both feet arrive in the guard.
  */
 function buildStep(
-  name: string,
+  state: PlayerAnimation,
   stance: TrigramStance,
   spec: StepSpec,
   direction: MoveDirection,
   duration: number,
   geometry?: LegGeometry,
 ): SkeletalAnimation {
+  const mechanics = stepMechanics(state, direction);
   const guard = getGuardFootPlacement(STANCE_GUARD_CONFIGS[stance].guardPose);
   const travel = MOVE_DIRECTION_VECTORS[direction];
-  const reach = ([x, , z]: Vec3): number => x * travel.x + z * travel.z;
-  const rightLeads = reach(guard.rightFoot) >= reach(guard.leftFoot);
+  const first = firstMovingFoot(state, direction, guard);
 
   // Same stance-scaled distance the world plan uses, so clip and tracker
   // travel together. Circling steps (원형보·축발회전) bow toward the opponent
@@ -460,43 +632,118 @@ function buildStep(
       ? stepArcOffset(chord, bulge, spec.arcAngle, u)
       : { x: chord.x * u, z: chord.z * u };
 
-  const placeFoot = (home: Vec3, leads: boolean, t: number): Vec3 => {
-    const swing = leads
-      ? windowed(t, 0, LEAD_FOOT_END)
-      : windowed(t, TRAIL_FOOT_START, 1);
+  const placeFoot = (home: Vec3, side: 0 | 1, t: number): Vec3 => {
+    const isFirst = side === first;
+    const window = isFirst ? mechanics.firstWindow : mechanics.secondWindow;
+    const swing = windowed(t, window[0], window[1]);
     const ahead = offsetAt(stepProgress(swing));
     const now = offsetAt(stepProgress(t));
     return [
       home[0] + ahead.x - now.x,
-      home[1] + spec.lift * Math.sin(Math.PI * swing),
+      home[1] + spec.lift * mechanics.liftScale * Math.sin(Math.PI * swing),
       home[2] + ahead.z - now.z,
     ];
   };
 
+  const footPitch = (side: 0 | 1, t: number): number => {
+    const isFirst = side === first;
+    const window = isFirst ? mechanics.firstWindow : mechanics.secondWindow;
+    const swing = windowed(t, window[0], window[1]);
+    return (isFirst ? mechanics.leadPitch : mechanics.followPitch) *
+      Math.sin(Math.PI * swing);
+  };
+
+  const footYaw = (side: 0 | 1, t: number, base: number): number =>
+    side === first
+      ? base
+      : base - Math.sign(base || 1) * mechanics.pivotYaw * Math.sin(Math.PI * t);
+
   const [px, py, pz] = guard.pelvisOffset;
+  // Center of mass loads the support foot first (준비), then follows the
+  // stepping foot (체중이동); both offsets vanish at the guard boundaries.
+  const support = first === 0 ? guard.rightFoot : guard.leftFoot;
+  const supportLen = Math.hypot(support[0] - px, support[2] - pz) || 1;
+  const turnSign = direction.includes("left")
+    ? -1
+    : direction.includes("right")
+      ? 1
+      : first === 0
+        ? -1
+        : 1;
+
   return {
-    name,
-    koreanName: "보법",
+    name: state,
+    koreanName: mechanics.koreanName,
     duration,
     loop: false,
     type: "movement",
     keyframes: Array.from({ length: STEP_SAMPLES + 1 }, (_, index) => {
       const t = index / STEP_SAMPLES;
-      // The pelvis stays at the guard in clip space; the tracker carries the
-      // body along the same arc in the world, and the feet are placed
-      // relative to that moving body so planted feet stay planted.
+      const envelope = Math.sin(Math.PI * t);
+      const shift = mechanics.weightShift * envelope * (1 - 2 * t);
       return legFrame(
         duration * t,
         {
           ...guard,
-          pelvisOffset: [px, py - 0.02 * Math.sin(Math.PI * t), pz],
-          leftFoot: placeFoot(guard.leftFoot, !rightLeads, t),
-          rightFoot: placeFoot(guard.rightFoot, rightLeads, t),
+          pelvisOffset: [
+            px + ((support[0] - px) / supportLen) * shift,
+            py - mechanics.sink * envelope,
+            pz + ((support[2] - pz) / supportLen) * shift,
+          ],
+          pelvisRot: [
+            guard.pelvisRot[0],
+            guard.pelvisRot[1] + mechanics.hipTurn * envelope * turnSign,
+            guard.pelvisRot[2],
+          ],
+          leftFoot: placeFoot(guard.leftFoot, 0, t),
+          rightFoot: placeFoot(guard.rightFoot, 1, t),
+          leftFootYaw: footYaw(0, t, guard.leftFootYaw ?? 0.1),
+          rightFootYaw: footYaw(1, t, guard.rightFootYaw ?? -0.12),
+          leftFootPitch: footPitch(0, t),
+          rightFootPitch: footPitch(1, t),
         },
         geometry,
       );
     }),
   };
+}
+
+/**
+ * Counter-rotate the spine against the hips and lean subtly with the step,
+ * keeping the hands and head in the guard (상하분리).
+ */
+function addStepTorsoDynamics(
+  clip: SkeletalAnimation,
+  guard: GuardContext,
+  lean: number,
+): SkeletalAnimation {
+  return fit(clip, "torso", guard, () => {
+    const basePelvisY = clip.keyframes[0]?.boneRotations.get(BoneName.PELVIS)?.y ?? 0;
+    const last = clip.keyframes.length - 1;
+    return {
+      ...clip,
+      keyframes: clip.keyframes.map((key, index) => {
+        const t = last > 0 ? index / last : 0;
+        const counter = -((key.boneRotations.get(BoneName.PELVIS)?.y ?? 0) - basePelvisY) * 0.5;
+        const bow = lean * Math.sin(Math.PI * t);
+        const adjust = (bone: BoneName, share: number): [BoneName, Euler] => {
+          const base = key.boneRotations.get(bone) ?? new Euler();
+          return [
+            bone,
+            new Euler(base.x + bow * share, base.y + counter * share, base.z, base.order),
+          ];
+        };
+        return {
+          ...key,
+          boneRotations: new Map([
+            ...key.boneRotations,
+            adjust(BoneName.SPINE_LOWER, 1),
+            adjust(BoneName.SPINE_MIDDLE, 0.5),
+          ]),
+        };
+      }),
+    };
+  });
 }
 
 function getStep(
@@ -521,7 +768,11 @@ function getStep(
     );
     built.set(key, step);
   }
-  return wearGuard(orient(step, laterality), guard);
+  return addStepTorsoDynamics(
+    wearGuard(orient(step, laterality), guard),
+    guard,
+    stepMechanics(state, direction).lean,
+  );
 }
 
 function flipSide(direction: MoveDirection): MoveDirection {

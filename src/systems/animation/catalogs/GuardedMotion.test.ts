@@ -364,3 +364,218 @@ describe("arc steps and per-archetype solving", () => {
     feet.forEach((foot) => expect(foot.y).toBeLessThan(0.12));
   });
 });
+
+describe("authentic Korean footwork mechanics", () => {
+  const guard: GuardContext = {
+    stance: TrigramStance.GEON,
+    laterality: "right",
+  };
+  const rig = createScaledHumanoidRig(
+    getArchetypePhysicalAttributes(PlayerArchetype.MUSA),
+  );
+  const playback = new SkeletalPosePlayback(rig);
+
+  /** World foot positions with the body travel the StepMotionTracker applies. */
+  const feetWorld = (
+    clip: SkeletalAnimation,
+    t: number,
+    offset: (u: number) => { x: number; z: number } = () => ({ x: 0, z: 0 }),
+  ): Vector3[] => {
+    playback.apply(prepareSkeletalPose(clip), clip.duration * t);
+    const body = offset(stepProgress(t));
+    return FEET.map((name) =>
+      getBoneWorldPosition(rig.bones.get(name)!).add(
+        new Vector3(body.x, 0, body.z),
+      ),
+    );
+  };
+
+  const travelOffset = (state: PlayerAnimation, direction: MoveDirection) => {
+    const spec = getStepSpec(state)!;
+    const travel = MOVE_DIRECTION_VECTORS[direction];
+    const distance = spec.distance * getStanceStepRange(guard.stance);
+    return (u: number): { x: number; z: number } => {
+      if (spec.arcAngle) {
+        const chord = { x: travel.x * distance, z: travel.z * distance };
+        let bulge = { x: -travel.z, z: travel.x };
+        if (bulge.z < 0) bulge = { x: -bulge.x, z: -bulge.z };
+        return stepArcOffset(chord, bulge, spec.arcAngle, u);
+      }
+      return { x: travel.x * distance * u, z: travel.z * distance * u };
+    };
+  };
+
+  const anklePitch = (clip: SkeletalAnimation, foot: BoneName, t: number): number => {
+    playback.apply(prepareSkeletalPose(clip), clip.duration * t);
+    return rig.bones.get(foot)!.rotation.x;
+  };
+
+  const yawOf = (clip: SkeletalAnimation, bone: BoneName, t: number): number => {
+    playback.apply(prepareSkeletalPose(clip), clip.duration * t);
+    return rig.bones.get(bone)!.rotation.y;
+  };
+
+  it.each([
+    ["footwork_slide_forward", "forward"],
+    ["footwork_slide_back", "back"],
+    ["footwork_slide_left", "left"],
+    ["footwork_slide_right", "right"],
+  ] as const)(
+    "%s glides both feet together (미끄럼보) without alternating foot lift",
+    (state, direction) => {
+      const clip = resolve(state, guard);
+      const offset = travelOffset(state, direction);
+      const start = feetWorld(clip, 0, offset);
+      for (const t of [0.2, 0.4, 0.6, 0.8]) {
+        const feet = feetWorld(clip, t, offset);
+        const shifts = feet.map((foot, i) =>
+          Math.hypot(foot.x - start[i].x, foot.z - start[i].z),
+        );
+        // Both feet travel together with the body; neither stays planted.
+        expect(Math.abs(shifts[0] - shifts[1])).toBeLessThan(0.02);
+        expect(shifts[0]).toBeGreaterThan(0.02);
+        // Ball-of-foot glide, never a lifted marching step.
+        expect(Math.max(...feet.map((foot, i) => foot.y - start[i].y))).toBeLessThan(0.015);
+      }
+    },
+  );
+
+  it("steps forward lead-foot-first with a heel strike (디딤발·뒤꿈치 착지)", () => {
+    const state: PlayerAnimation = "step_forward";
+    const clip = resolve(state, guard);
+    const offset = travelOffset(state, "forward");
+    const start = feetWorld(clip, 0, offset);
+    const early = feetWorld(clip, 0.2, offset);
+    // Right foot leads in this guard; left foot is the planted support (축발).
+    expect(early[0].distanceTo(start[0])).toBeLessThan(0.01);
+    expect(early[1].z).toBeGreaterThan(start[1].z + 0.02);
+
+    let maxLift = 0;
+    let maxPitch = 0;
+    const guardPitch = anklePitch(clip, BoneName.FOOT_R, 0);
+    for (let t = 0.05; t <= 0.65; t += 0.05) {
+      const feet = feetWorld(clip, t, offset);
+      maxLift = Math.max(maxLift, feet[1].y - start[1].y);
+      maxPitch = Math.max(maxPitch, anklePitch(clip, BoneName.FOOT_R, t) - guardPitch);
+    }
+    expect(maxLift).toBeGreaterThan(0.03);
+    expect(maxPitch).toBeGreaterThan(0.05);
+  });
+
+  it("retreats rear-foot-first with a ball-of-foot touchdown (후진보법)", () => {
+    const state: PlayerAnimation = "step_back";
+    const clip = resolve(state, guard);
+    const offset = travelOffset(state, "back");
+    const start = feetWorld(clip, 0, offset);
+    const early = feetWorld(clip, 0.2, offset);
+    // Left foot is the rear foot; right foot stays planted facing the opponent.
+    expect(early[1].distanceTo(start[1])).toBeLessThan(0.01);
+    expect(early[0].z).toBeLessThan(start[0].z - 0.02);
+
+    let minPitch = 0;
+    const guardPitch = anklePitch(clip, BoneName.FOOT_L, 0);
+    for (let t = 0.05; t <= 0.65; t += 0.05) {
+      minPitch = Math.min(minPitch, anklePitch(clip, BoneName.FOOT_L, t) - guardPitch);
+    }
+    expect(minPitch).toBeLessThan(-0.04);
+  });
+
+  it("steps laterally with the near-side foot without crossing the feet", () => {
+    const state: PlayerAnimation = "step_left";
+    const clip = resolve(state, guard);
+    const offset = travelOffset(state, "left");
+    const start = feetWorld(clip, 0, offset);
+    const early = feetWorld(clip, 0.2, offset);
+    expect(early[1].distanceTo(start[1])).toBeLessThan(0.01);
+    expect(early[0].x).toBeLessThan(start[0].x - 0.02);
+    for (let t = 0; t <= 1; t += 0.1) {
+      const [left, right] = feetWorld(clip, t, offset);
+      expect(left.x).toBeLessThan(right.x);
+    }
+  });
+
+  it("circles on the pivot foot with hip turn and ball rotation (원형보·축발)", () => {
+    const state: PlayerAnimation = "footwork_circular_left";
+    const clip = resolve(state, guard);
+    const offset = travelOffset(state, "left");
+    const start = feetWorld(clip, 0, offset);
+    let pivotDrift = 0;
+    let sweepBow = 0;
+    let hipTurn = 0;
+    let pivotYaw = 0;
+    const basePelvisYaw = yawOf(clip, BoneName.PELVIS, 0);
+    const baseFootYaw = yawOf(clip, BoneName.FOOT_R, 0);
+    for (let t = 0.05; t <= 0.6; t += 0.05) {
+      const [left, right] = feetWorld(clip, t, offset);
+      pivotDrift = Math.max(pivotDrift, right.distanceTo(start[1]));
+      sweepBow = Math.max(sweepBow, left.z - start[0].z);
+      hipTurn = Math.max(hipTurn, Math.abs(yawOf(clip, BoneName.PELVIS, t) - basePelvisYaw));
+      pivotYaw = Math.max(pivotYaw, Math.abs(yawOf(clip, BoneName.FOOT_R, t) - baseFootYaw));
+    }
+    expect(sweepBow).toBeGreaterThan(0.015);
+    expect(pivotDrift).toBeLessThan(0.06);
+    expect(hipTurn).toBeGreaterThan(0.08);
+    expect(pivotYaw).toBeGreaterThan(0.12);
+  });
+
+  it("anchors the pivot foot while sweeping the other foot around (축족회전)", () => {
+    const state: PlayerAnimation = "footwork_pivot_left";
+    const clip = resolve(state, guard);
+    const offset = travelOffset(state, "left");
+    const start = feetWorld(clip, 0, offset);
+    let pivotDrift = 0;
+    let sweepTravel = 0;
+    let hipTurn = 0;
+    const basePelvisYaw = yawOf(clip, BoneName.PELVIS, 0);
+    for (let t = 0.05; t <= 0.65; t += 0.05) {
+      const [left, right] = feetWorld(clip, t, offset);
+      pivotDrift = Math.max(pivotDrift, right.distanceTo(start[1]));
+      sweepTravel = Math.max(sweepTravel, left.distanceTo(start[0]));
+      hipTurn = Math.max(hipTurn, Math.abs(yawOf(clip, BoneName.PELVIS, t) - basePelvisYaw));
+    }
+    expect(pivotDrift).toBeLessThan(0.04);
+    expect(sweepTravel).toBeGreaterThan(0.12);
+    expect(hipTurn).toBeGreaterThan(0.1);
+  });
+
+  it("makes a low, short shuffle adjustment with lead foot first (섞음보)", () => {
+    const state: PlayerAnimation = "footwork_shuffle";
+    const clip = resolve(state, guard);
+    const offset = travelOffset(state, "forward");
+    const start = feetWorld(clip, 0, offset);
+    const early = feetWorld(clip, 0.2, offset);
+    expect(early[1].z).toBeGreaterThan(start[1].z + 0.01);
+    expect(early[0].distanceTo(start[0])).toBeLessThan(0.01);
+    let maxLift = 0;
+    for (let t = 0.05; t <= 0.95; t += 0.05) {
+      const feet = feetWorld(clip, t, offset);
+      maxLift = Math.max(maxLift, ...feet.map((foot, i) => foot.y - start[i].y));
+    }
+    expect(maxLift).toBeLessThan(0.025);
+    const end = feetWorld(clip, 1, offset);
+    expect(Math.max(...end.map((foot, i) => foot.distanceTo(start[i])))).toBeCloseTo(0.15, 1);
+  });
+
+  it("counter-rotates the spine against the hips while keeping hands in guard", () => {
+    const guardHands = poseAt(resolve("idle", guard), 0, [BoneName.HAND_L, BoneName.HAND_R]);
+    for (const state of [
+      "step_forward",
+      "footwork_circular_left",
+      "footwork_pivot_right",
+    ] as const) {
+      const clip = resolve(state, guard);
+      let hipDelta = 0;
+      let spineCounter = 0;
+      for (let t = 0.1; t <= 0.9; t += 0.05) {
+        const hips = yawOf(clip, BoneName.PELVIS, t) - yawOf(clip, BoneName.PELVIS, 0);
+        const spine = yawOf(clip, BoneName.SPINE_LOWER, t) - yawOf(clip, BoneName.SPINE_LOWER, 0);
+        hipDelta = Math.max(hipDelta, Math.abs(hips));
+        if (Math.abs(hips) > 0.01) spineCounter = Math.max(spineCounter, -Math.sign(hips) * spine);
+        const hands = poseAt(clip, clip.duration * t, [BoneName.HAND_L, BoneName.HAND_R]);
+        expect(drift(hands, guardHands)).toBeLessThan(0.08);
+      }
+      expect(hipDelta).toBeGreaterThan(0.02);
+      expect(spineCounter).toBeGreaterThan(0.005);
+    }
+  });
+});

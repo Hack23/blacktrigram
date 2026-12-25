@@ -1652,6 +1652,7 @@ function solveLeg(options: {
   pelvisPos: V3;
   qPelvis: Q;
   footYaw: number;
+  footPitch?: number;
   geometry: LegGeometry;
 }): { hip: THREE.Euler; knee: THREE.Euler; foot: THREE.Euler } {
   const s = options.sideSign;
@@ -1682,7 +1683,7 @@ function solveLeg(options: {
   );
 
   const qHipKnee = mulQ(qHip, qKnee);
-  const qDesiredFoot = eulerToQuat([0, options.footYaw, 0]);
+  const qDesiredFoot = eulerToQuat([options.footPitch ?? 0, options.footYaw, 0]);
   const qFoot = mulQ(invQ(qHipKnee), qDesiredFoot);
 
   return {
@@ -1700,6 +1701,9 @@ export interface LegTargets {
   readonly rightFoot: Vec3Tuple;
   readonly leftFootYaw?: number;
   readonly rightFootYaw?: number;
+  /** Ankle pitch in radians (+ = heel strike/toe up, - = ball-first/toe down). */
+  readonly leftFootPitch?: number;
+  readonly rightFootPitch?: number;
 }
 
 /**
@@ -1726,6 +1730,7 @@ export function solveLegRotations(
     pelvisPos,
     qPelvis,
     footYaw: targets.leftFootYaw ?? 0.1,
+    footPitch: targets.leftFootPitch,
     geometry,
   });
   const right = solveLeg({
@@ -1735,6 +1740,7 @@ export function solveLegRotations(
     pelvisPos,
     qPelvis,
     footYaw: targets.rightFootYaw ?? -0.12,
+    footPitch: targets.rightFootPitch,
     geometry,
   });
   return [

@@ -14,8 +14,10 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
+  resolveBoundKey,
   resolveCombatInput,
   resolveMovementDirection,
+  toInputKeyEvent,
   type MovementDirection,
 } from "../utils/combatInputResolver";
 import { ControlMapper } from "../utils/controlMapping";
@@ -39,6 +41,8 @@ export interface UseCombatInputRouterConfig {
   readonly onStanceChange: (index: number) => void;
   /** Technique execution callback (0–9). */
   readonly onTechnique: (index: number) => void;
+  /** Attack key (Space) callback; defaults to executing the selected technique. */
+  readonly onAttack?: () => void;
   /** Action callback for block, steps, lead-foot switch and grounded recovery. */
   readonly onAction: (action: string) => void;
   /** Pause menu toggle (Escape / M), including its own audio feedback. */
@@ -75,6 +79,7 @@ export function useCombatInputRouter(
     techniqueCount,
     onStanceChange,
     onTechnique,
+    onAttack,
     onAction,
     onPauseToggle,
     onOverlayToggle,
@@ -105,7 +110,7 @@ export function useCombatInputRouter(
     onStanceChange,
     onAction,
     onTechnique: handleTechnique,
-    onAttack: () => handleTechnique(0),
+    onAttack,
     onPauseToggle,
     onOverlayToggle,
     onPerformanceMonitorToggle,
@@ -151,12 +156,12 @@ export function useCombatInputRouter(
   useEffect(() => {
     const pressedKeys = pressedKeysRef.current;
     const handleKeyDown = (event: KeyboardEvent): void => {
-      const key = event.key.toLowerCase();
+      const key = resolveBoundKey(event);
       pressedKeys.add(key);
 
       const ctx = resolverContextRef.current;
       const bindings = ctx.controlMapper.getBindings();
-      const intent = resolveCombatInput(event, bindings, {
+      const intent = resolveCombatInput(toInputKeyEvent(event), bindings, {
         enabled: ctx.enabled,
         currentStance: ctx.currentStance,
         currentAnimationState: ctx.currentAnimationState,
@@ -174,11 +179,11 @@ export function useCombatInputRouter(
     };
 
     const handleKeyUp = (event: KeyboardEvent): void => {
-      const key = event.key.toLowerCase();
+      const key = resolveBoundKey(event);
       pressedKeys.delete(key);
       const ctx = resolverContextRef.current;
       const direction = resolveMovementDirection(
-        event.key,
+        key,
         ctx.controlMapper.getBindings(),
       );
       if (direction) ctx.onMovementKey(direction, false);

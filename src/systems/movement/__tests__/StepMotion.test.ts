@@ -8,6 +8,7 @@ import {
   getStepSpec,
   MOVE_DIRECTION_VECTORS,
   planStep,
+  resolveStepState,
   stepArcOffset,
   stepProgress,
   StepMotionTracker,
@@ -21,6 +22,25 @@ const FACING_RIGHT = Math.PI / 2;
 describe("StepMotion", () => {
   it("starts and stops steps smoothly and never overshoots", () => {
     expect([-1, 0, 0.5, 1, 2].map(stepProgress)).toEqual([0, 0, 0.5, 1, 1]);
+  });
+
+  it("resolves every footwork action, including the shuffle-out alias", () => {
+    expect(resolveStepState("footwork_shuffle_back")).toBe(
+      AnimationState.FOOTWORK_SHUFFLE,
+    );
+    expect(getStepSpec("footwork_shuffle_back")).toEqual(
+      getStepSpec(AnimationState.FOOTWORK_SHUFFLE),
+    );
+    const back = planStep("footwork_shuffle_back", 0, TrigramStance.GEON);
+    expect(back).toMatchObject({
+      state: AnimationState.FOOTWORK_SHUFFLE,
+      direction: "back",
+      stamina: 2,
+    });
+    expect(back?.displacement.x).toBeCloseTo(0);
+    expect(back?.displacement.y).toBeCloseTo(-0.15);
+    expect(resolveStepState("not_a_step")).toBeUndefined();
+    expect(getStepSpec("not_a_step")).toBeUndefined();
   });
 
   it("converts between world and fighter frames without loss", () => {
