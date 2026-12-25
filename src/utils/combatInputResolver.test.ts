@@ -7,9 +7,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  keyFromCode,
+  resolveBoundKey,
   resolveCombatInput,
   resolveMovementDirection,
   resolveStepIntent,
+  toInputKeyEvent,
   type CombatInputContext,
   type InputKeyEvent,
 } from "./combatInputResolver";
@@ -295,6 +298,93 @@ describe("resolveCombatInput", () => {
           context({ pressedKeys: new Set(["i"]) }),
         ),
       ).toMatchObject({ type: "step", action: "step_forward_right" });
+    });
+  });
+
+  describe("physical key resolution and browser modifiers", () => {
+    it("recovers letters and digits from KeyboardEvent.code", () => {
+      expect(keyFromCode("KeyW")).toBe("w");
+      expect(keyFromCode("Digit8")).toBe("8");
+      expect(keyFromCode("Numpad3")).toBe("3");
+      expect(keyFromCode("Space")).toBeUndefined();
+    });
+
+    it("snapshots DOM KeyboardEvent fields for the resolver", () => {
+      const event = new KeyboardEvent("keydown", {
+        key: "∑",
+        code: "KeyW",
+        altKey: true,
+        repeat: true,
+      });
+      expect(toInputKeyEvent(event)).toMatchObject({
+        key: "∑",
+        code: "KeyW",
+        altKey: true,
+        repeat: true,
+      });
+    });
+
+    it.each([
+      ["∑", "KeyW", { altKey: true }, "footwork_slide_forward"],
+      ["å", "KeyA", { altKey: true }, "footwork_slide_left"],
+      ["å", "KeyA", { altKey: true, ctrlKey: true }, "footwork_slide_left"],
+      ["∆", "KeyD", { altKey: true, shiftKey: true }, "footwork_slide_right"],
+    ] as const)(
+      "resolves altered key %s (%s) to %s",
+      (altered, code, modifiers, action) => {
+        expect(resolveBoundKey(key(altered, { code, ...modifiers }))).toBe(
+          code.slice(-1).toLowerCase(),
+        );
+        expect(
+          resolveCombatInput(
+            key(altered, { code, ...modifiers }),
+            DEFAULT_BINDINGS,
+            context(),
+          ),
+        ).toMatchObject({ type: "step", action });
+      },
+    );
+
+    it("does not fire techniques, stances or attacks on browser/OS shortcuts", () => {
+      expect(
+        resolveCombatInput(key("q", { ctrlKey: true, code: "KeyQ" }), DEFAULT_BINDINGS, context()),
+      ).toBeNull();
+      expect(
+        resolveCombatInput(key("e", { altKey: true, code: "KeyE" }), DEFAULT_BINDINGS, context()),
+      ).toBeNull();
+      expect(
+        resolveCombatInput(key("1", { metaKey: true, code: "Digit1" }), DEFAULT_BINDINGS, context()),
+      ).toBeNull();
+      expect(
+        resolveCombatInput(key(" ", { ctrlKey: true }), DEFAULT_BINDINGS, context()),
+      ).toBeNull();
+      // Shift alone is still allowed for technique keys (event.key uppercases).
+      expect(
+        resolveCombatInput(key("Q", { shiftKey: true }), DEFAULT_BINDINGS, context()),
+      ).toMatchObject({ type: "technique", index: 0 });
+    });
+
+    it("resolves lowercase arrow keys the same as canonical arrow keys", () => {
+      expect(resolveMovementDirection("arrowup", DEFAULT_BINDINGS)).toBe("up");
+      expect(resolveBoundKey(key("ArrowUp"))).toBe("arrowup");
+    });
+
+    it("resolves Alt+Arrow footwork even when macOS Option rewrites the arrow key", () => {
+      expect(keyFromCode("ArrowUp")).toBe("arrowup");
+      expect(
+        resolveCombatInput(
+          key("˛", { code: "ArrowUp", altKey: true }),
+          DEFAULT_BINDINGS,
+          context(),
+        ),
+      ).toMatchObject({ type: "step", action: "footwork_slide_forward" });
+      expect(
+        resolveCombatInput(
+          key("ƒ", { code: "ArrowRight", ctrlKey: true }),
+          DEFAULT_BINDINGS,
+          context(),
+        ),
+      ).toMatchObject({ type: "step", action: "footwork_circular_right" });
     });
   });
 });

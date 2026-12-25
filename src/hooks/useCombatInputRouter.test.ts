@@ -54,6 +54,7 @@ describe("useCombatInputRouter", () => {
       techniqueCount: 10,
       onStanceChange: vi.fn(),
       onTechnique: vi.fn(),
+      onAttack: vi.fn(),
       onAction: vi.fn(),
       onPauseToggle: vi.fn(),
       onOverlayToggle: vi.fn(),
@@ -90,14 +91,31 @@ describe("useCombatInputRouter", () => {
     expect(remove.mock.calls.filter(([type]) => type === "keyup")).toHaveLength(1);
   });
 
-  it("dispatches Space to exactly one technique strike (no double handling)", () => {
+  it("dispatches Space to exactly one selected-technique attack (no double handling)", () => {
     setup();
     press(" ");
 
-    expect(config.onTechnique).toHaveBeenCalledTimes(1);
-    expect(config.onTechnique).toHaveBeenCalledWith(0);
+    expect(config.onAttack).toHaveBeenCalledTimes(1);
+    expect(config.onTechnique).not.toHaveBeenCalled();
     expect(config.onAction).not.toHaveBeenCalled();
     expect(config.playSFX).toHaveBeenCalledWith("attack_light");
+  });
+
+  it("falls back to onAction('attack') when no onAttack callback is supplied", () => {
+    setup({ onAttack: undefined });
+    press(" ");
+
+    expect(config.onAction).toHaveBeenCalledWith("attack");
+    expect(config.onTechnique).not.toHaveBeenCalled();
+  });
+
+  it("resolves Alt+W with an altered event.key via event.code", () => {
+    setup();
+    press("∑", { code: "KeyW", altKey: true });
+
+    expect(config.onAction).toHaveBeenCalledTimes(1);
+    expect(config.onAction).toHaveBeenCalledWith("footwork_slide_forward");
+    expect(config.onMovementKey).not.toHaveBeenCalled();
   });
 
   it("dispatches F to technique slot 5 only, never a lead-foot switch", () => {

@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TrigramStance } from "../types/common";
-import { ControlBinding, ControlMapper } from "./controlMapping";
+import { ControlBinding, ControlMapper, DEFAULT_BINDINGS } from "./controlMapping";
 
 describe("ControlMapper", () => {
   let mapper: ControlMapper;
@@ -422,6 +422,40 @@ describe("ControlMapper", () => {
       expect(mapper.getTechniqueForKey(",")).toBe(2);
       expect(mapper.getKeyForTechnique(0)).toBe("n");
       expect(mapper.getKeyForTechnique(2)).toBe(",");
+    });
+
+    it("matches technique keys case-insensitively even when stored uppercase", () => {
+      const customBindings: ControlBinding = {
+        ...DEFAULT_BINDINGS,
+        techniques: ["U", "I", "O", "P", "J", "K", "L", ";", "'", "["],
+      };
+      mapper.saveBindings(customBindings);
+      expect(mapper.getTechniqueForKey("u")).toBe(0);
+      expect(mapper.getTechniqueForKey("I")).toBe(1);
+      expect(mapper.getTechniqueForKey("q")).toBeNull();
+    });
+  });
+
+  describe("defensive validation", () => {
+    it("rejects malformed movement or pause bindings", () => {
+      const mapper = new ControlMapper();
+      const malformed = {
+        ...DEFAULT_BINDINGS,
+        movement: undefined,
+      } as unknown as ControlBinding;
+      mapper.saveBindings(malformed);
+      expect(mapper.getBindings()).toEqual(DEFAULT_BINDINGS);
+    });
+
+    it("reports the same conflicts that invalidate bindings", () => {
+      const mapper = new ControlMapper();
+      const conflicting = {
+        ...DEFAULT_BINDINGS,
+        techniques: ["q", "q", "r", "t", "y", "f", "g", "z", "x", "c"],
+      };
+      expect(mapper.getConflicts(conflicting)).toEqual(["q"]);
+      mapper.saveBindings(conflicting);
+      expect(mapper.getBindings()).toEqual(DEFAULT_BINDINGS);
     });
   });
 });

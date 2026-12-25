@@ -13,7 +13,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  resolveBoundKey,
   resolveCombatInput,
+  toInputKeyEvent,
   type CombatInputIntent,
 } from "../utils/combatInputResolver";
 import { ControlMapper } from "../utils/controlMapping";
@@ -237,8 +239,8 @@ export function useKeyboardControls({
           if (onTechnique) {
             onTechnique(intent.index);
           } else {
-            // Screens with a dedicated technique hook (e.g. Training) execute
-            // their selected technique through the generic attack action.
+            // Screens that do not bind numbered slots execute their currently
+            // selected technique through the generic attack action.
             onAction("attack");
           }
           queueInput(`Technique ${intent.index + 1}`, key);
@@ -305,9 +307,9 @@ export function useKeyboardControls({
   const handleKeyDownRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
   useEffect(() => {
     handleKeyDownRef.current = (e: KeyboardEvent) => {
-      pressedKeysRef.current.add(e.key.toLowerCase());
+      pressedKeysRef.current.add(resolveBoundKey(e));
       const intent = resolveCombatInput(
-        e,
+        toInputKeyEvent(e),
         controlMapperRef.current.getBindings(),
         {
           enabled,
@@ -334,7 +336,7 @@ export function useKeyboardControls({
     const pressedKeys = pressedKeysRef.current;
     const handleKeyDown = (e: KeyboardEvent): void => handleKeyDownRef.current(e);
     const handleKeyUp = (e: KeyboardEvent): void => {
-      pressedKeys.delete(e.key.toLowerCase());
+      pressedKeys.delete(resolveBoundKey(e));
     };
     const releaseAll = (): void => pressedKeys.clear();
 

@@ -46,7 +46,7 @@ import {
   useFighterFootwork,
 } from "../../../hooks/useFighterFootwork";
 import { getStepSpec } from "../../../systems/movement/StepMotion";
-import { useKeyboardControls } from "../../../hooks/useKeyboardControls";
+import { useCombatInputRouter } from "../../../hooks/useCombatInputRouter";
 import { useTechniqueSelection } from "../../../hooks/useTechniqueSelection";
 import { GestureEvent } from "../../../hooks/useTouchControls";
 import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHandler";
@@ -116,6 +116,8 @@ import { useTrainingLayout } from "./hooks/useTrainingLayout";
 import useTrainingState from "./hooks/useTrainingState";
 import { AnimationUpdater } from "../combat/helpers/AnimationUpdater";
 import { CombatFighterCamera } from "../combat/helpers/CombatFighterCamera";
+import { KeyboardHints } from "../combat/components/controls/KeyboardHints";
+import { InputBufferDisplay } from "../combat/components/indicators/InputBufferDisplay";
 
 /**
  * Props for the TrainingScreen3D component
@@ -265,7 +267,15 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     events: playerAnimationEvents,
   });
 
-  const { playerPosition, isMoving, velocity, movementState, moveBy } = usePlayerMovement({
+  const {
+    playerPosition,
+    isMoving,
+    velocity,
+    movementState,
+    moveBy,
+    setMovementDirection,
+    releaseMovementKeys,
+  } = usePlayerMovement({
     enabled: true,
     bounds: movementBounds, // Use memoized bounds object
     onPositionChange: handlePositionChange, // Use memoized callback
@@ -276,6 +286,9 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     maxSpeedOverride: accelerationBasedSpeed,
     accelerationOverride: speedModifiers.finalAcceleration,
     locked: isCommitted(playerAnimation.currentState),
+    // The unified input router owns the window listeners and honours custom
+    // bindings; usePlayerMovement only provides physics and moveBy.
+    listenToKeyboard: false,
   });
 
   const player3DPosition = useMemo<[number, number, number]>(() => {
@@ -426,6 +439,10 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
   const techniqueSelection = useTechniqueSelection({
     player: trainingPlayerState,
     enabled: trainingState.isTraining,
+    // A single unified router owns technique hotkeys in every screen.
+    keyboardEnabled: false,
+    currentStance: trainingState.currentStanceIndex,
+    currentAnimationState: playerAnimation.currentState,
     onTechniqueExecute: (technique) => !blocking && handleAttack(technique),
   });
   const { executeTechnique } = techniqueSelection;
@@ -456,19 +473,34 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     setCurrentLaterality((side) => side === "right" ? "left" : "right");
   }, [canAct, transitionTo]);
   const handleKeyboardAction = useCallback((action: string) => {
-    if (action === "attack") executeTechnique();
+    if (action === "block") setBlocking(true);
     else if (action === "stance_side_switch") handleSideSwitch();
-    // Only planned steps reach the footwork; walking (move_*), block and
-    // overlay actions are owned by their own handlers and ignored here.
+    // Planned steps (Shift/Ctrl/Alt + direction) reach the footwork; plain
+    // walking (move_*) is driven by onMovementKey and ignored here.
     else if (getStepSpec(action)) footwork.step(action);
-  }, [executeTechnique, handleSideSwitch, footwork]);
+  }, [handleSideSwitch, footwork]);
 
-  useKeyboardControls({
-    onStanceChange: handleStanceChangeWithVisualFeedback,
-    onAction: handleKeyboardAction,
+  const toggleOverlay = useCallback(() => {
+    setOverlayVisible((visible) => !visible);
+    void audio.playSFX("menu_select");
+  }, [audio]);
+
+  const { queuedInputs, showHints } = useCombatInputRouter({
+    // Block, overlays, system keys and walking remain available while guarding;
+    // only attack/technique/step execution is gated behind !blocking && !attack.
+    enabled: trainingState.isTraining && !attack,
     currentStance: trainingState.currentStanceIndex,
     currentAnimationState: playerAnimation.currentState,
-    enabled: trainingState.isTraining && !blocking && !attack,
+    techniqueCount: techniqueSelection.availableTechniques.length,
+    onStanceChange: handleStanceChangeWithVisualFeedback,
+    onTechnique: (index) => techniqueSelection.executeTechnique(index),
+    onAttack: executeTechnique,
+    onAction: handleKeyboardAction,
+    onPauseToggle: onReturnToMenu,
+    onOverlayToggle: toggleOverlay,
+    onMovementKey: setMovementDirection,
+    onReleaseMovementKeys: releaseMovementKeys,
+    playSFX: audio.playSFX,
   });
 
   const cooldownsMap = useMemo(() => {
@@ -535,34 +567,15 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
   );
 
 
-  const toggleOverlay = useCallback(() => {
-    setOverlayVisible((visible) => !visible);
-    void audio.playSFX("menu_select");
-  }, [audio]);
-
   const stopTraining = useCallback(() => {
     setAttack(null);
     setBlocking(false);
     handleStopTraining();
   }, [handleStopTraining]);
 
+  // Block is a held action: the unified router presses it on keydown, and this
+  // listener releases it on keyup (or on window blur).
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat) return;
-      const key = event.key.toLowerCase();
-
-      if (key === "escape") {
-        onReturnToMenu();
-        return;
-      }
-
-      const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable ||
-        target.closest("input, textarea, select, button, [role='button']"))) return;
-      if (key === "v") toggleOverlay();
-      if (key === "b" && !attack) setBlocking(true);
-    };
-
     const releaseGuard = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "b") setBlocking(false);
     };
@@ -570,15 +583,13 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
       setBlocking(false);
       handleMobileMove(null, "end");
     };
-    window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", releaseGuard);
     window.addEventListener("blur", releaseControls);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", releaseGuard);
       window.removeEventListener("blur", releaseControls);
     };
-  }, [attack, onReturnToMenu, toggleOverlay, handleMobileMove]);
+  }, [handleMobileMove]);
 
 
   const hasMountedRef = useRef(false);
@@ -728,6 +739,14 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
 
         {/* Animation updater - 60fps updates */}
         <AnimationUpdater player1Animation={footwork.animation} />
+
+        {/* Unified-router visual feedback (F1 hints + input buffer) */}
+        <KeyboardHints
+          visible={showHints}
+          currentStance={trainingState.currentStanceIndex}
+          isMobile={isMobile}
+        />
+        <InputBufferDisplay queuedInputs={queuedInputs} isMobile={isMobile} />
 
         {/* Acceleration updater - tracks movement time and updates speed */}
         <AccelerationUpdater

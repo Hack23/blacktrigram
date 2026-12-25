@@ -359,4 +359,65 @@ describe("useTechniqueSelection", () => {
     // GEON (건/Heaven) has "천둥벽력", TAE (태/Lake) has "유수연타"
     expect(firstGeonTechnique).not.toBe(firstTaeTechnique);
   });
+
+  it("shows the bound technique keys from ControlMapper in the loadout", () => {
+    localStorage.setItem(
+      "blacktrigram_controls",
+      JSON.stringify({
+        stances: ["1", "2", "3", "4", "5", "6", "7", "8"],
+        techniques: ["u", "i", "o", "p", "j", "k", "l", ";", "'", "["],
+        attack: " ",
+        block: "b",
+        movement: { up: "w", down: "s", left: "a", right: "d" },
+        vitalPointsOverlay: "v",
+        stanceSideSwitch: "h",
+        pause: ["escape", "m"],
+      }),
+    );
+    try {
+      const { result } = renderHook(() =>
+        useTechniqueSelection({ player: mockPlayer }),
+      );
+      expect(result.current.availableTechniques[0].keyboardShortcut).toBe("U");
+      expect(result.current.availableTechniques[1].keyboardShortcut).toBe("I");
+    } finally {
+      localStorage.clear();
+    }
+  });
+
+  it("does not fire techniques on Ctrl/Alt browser shortcuts", () => {
+    const onTechniqueExecute = vi.fn();
+    renderHook(() =>
+      useTechniqueSelection({ player: mockPlayer, onTechniqueExecute }),
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "q", code: "KeyQ", ctrlKey: true }),
+      );
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "e", code: "KeyE", altKey: true }),
+      );
+    });
+
+    expect(onTechniqueExecute).not.toHaveBeenCalled();
+  });
+
+  it("honours the grounded animation state when owning its keyboard listener", () => {
+    const onTechniqueExecute = vi.fn();
+    renderHook(() =>
+      useTechniqueSelection({
+        player: mockPlayer,
+        currentAnimationState: "ground_down",
+        onTechniqueExecute,
+      }),
+    );
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "q" }));
+    });
+
+    expect(onTechniqueExecute).not.toHaveBeenCalled();
+  });
 });

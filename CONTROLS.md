@@ -32,7 +32,7 @@ This document is the **single source of truth** for all game controls in Black T
 | **Pivot** | `Shift`+`Ctrl` + `A` / `D` | 축족회전 | Turn around the opponent for a new angle |
 | **Shuffle** | `Shift`+`Ctrl` + `W` / `S` | 섞음보 | 15cm-class micro-adjustment in/out |
 | **Switch Lead Foot** | `H` | 발 바꿈 | Swap front foot (발바꿈) without changing stance |
-| **Attack** | `Space` | 공격 | Execute current stance technique |
+| **Attack** | `Space` | 공격 | Execute the selected technique (defaults to slot 1 of the current stance) |
 | **Block/Guard** | `B` | 방어 | Defensive positioning and blocks |
 | **Vital Points Overlay** | `V` | 급소 표시 | Toggle anatomical targeting overlay |
 | **Control Hints** | `F1` | 조작법 힌트 | Toggle on-screen keyboard hints |
@@ -42,19 +42,26 @@ This document is the **single source of truth** for all game controls in Black T
 
 > ✅ **Unified Input Router** (Current Version):
 >
-> All keyboard input in `CombatScreen3D` flows through **one** `window` listener set
+> All keyboard input in **both** `CombatScreen3D` and `TrainingScreen3D` flows
+> through **one** `window` listener set
 > (`useCombatInputRouter` → `resolveCombatInput` → `ControlMapper`). Each keydown
 > resolves to exactly one intent, so `Space`, `F`, `1`–`8`, `V`, `M` and `R` can
 > never double-fire, and custom bindings persisted in `localStorage` apply to
-> stances, techniques, movement, block, attack and overlays alike.
+> stances, techniques, movement, block, attack and overlays alike. `Space`
+> executes the currently selected technique (matching the attack button and
+> swipe gestures), rather than always repeating slot 1.
 >
 > In **v0.5.37**, all **currently implemented** controls avoid conflicts: technique keys (Q-E-R-T-Y-F-G-Z-X-C) are positioned around WASD for easy reach with your left hand while keeping WASD free for movement.
 > 
 > - **Techniques (now)**: Use keys around WASD (Q, E, R, T, Y, F, G, Z, X, C)
 > - **Movement**: WASD remains fully functional; modifiers turn a direction
 >   key into a step instead of a walk (see §3.2–§3.3)
-> - **Browser note**: `Ctrl`+`W` closes the tab in some browsers and cannot be
->   intercepted — use `Alt`+`W` for the forward slide there (see §3.3)
+> - **Browser note**: `Ctrl`+`W` (close tab) and `Ctrl`+`D` (bookmark) are
+>   reserved by some browsers and cannot be intercepted — use `Alt`+`WASD` or
+>   `Shift`+`Ctrl`+`WASD` for those patterns (see §3.3). `Alt`/`Option` and
+>   `AltGr` footwork resolve the physical key via `event.code`, so accented
+>   characters produced by non-US keyboard layouts still trigger the right step.
+>   `Ctrl`/`Alt`/`Cmd` shortcuts never fire techniques or stances.
 > - **Ergonomic**: All keys within easy reach of left hand
 > - **Advanced Footwork (보법 체계) is implemented** (§3.3). Step distances
 >   scale by stance — deep guards (곤 Gon 0.75×, 간 Gan 0.8×) step shorter than

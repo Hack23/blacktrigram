@@ -22,6 +22,7 @@ import {
 import {
   isTypingTarget,
   resolveCombatInput,
+  toInputKeyEvent,
 } from "../utils/combatInputResolver";
 import { ControlMapper } from "../utils/controlMapping";
 
@@ -47,6 +48,13 @@ export interface UseTechniqueSelectionConfig {
 
   /** Return false to decline the attempt without starting a cooldown. */
   readonly onTechniqueExecute?: (technique: Technique) => void | boolean;
+
+  /** Stance index (0–7) used when this hook owns its keyboard listener. */
+  readonly currentStance?: number;
+  /** Animation state used for grounded recovery when owning its keyboard listener. */
+  readonly currentAnimationState?: string;
+  /** Held keys used for diagonal step detection when owning its keyboard listener. */
+  readonly pressedKeys?: ReadonlySet<string>;
 }
 
 /**
@@ -110,18 +118,25 @@ export function useTechniqueSelection(
     keyboardEnabled = true,
     onTechniqueSelected,
     onTechniqueExecute,
+    currentStance = 0,
+    currentAnimationState,
+    pressedKeys,
   } = config;
-  const controlMapperRef = useRef<ControlMapper>(new ControlMapper());
+  const controlMapper = useMemo(() => new ControlMapper(), []);
 
-  // Get available techniques based on player's current stance and archetype
-  const availableTechniques = useMemo(
-    () =>
-      getTechniquesForStanceAndArchetype(
-        player.currentStance,
-        player.archetype
-      ),
-    [player.currentStance, player.archetype]
-  );
+  // Get available techniques based on player's current stance and archetype,
+  // showing the *actual* bound keys from ControlMapper in the UI.
+  const availableTechniques = useMemo(() => {
+    const boundKeys = controlMapper.getBindings().techniques;
+    return getTechniquesForStanceAndArchetype(
+      player.currentStance,
+      player.archetype
+    ).map((technique, index) => ({
+      ...technique,
+      keyboardShortcut: (boundKeys[index] ?? technique.keyboardShortcut)
+        .toUpperCase() as Technique["keyboardShortcut"],
+    }));
+  }, [controlMapper, player.currentStance, player.archetype]);
 
   // Selected technique state
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -270,7 +285,10 @@ export function useTechniqueSelection(
       const technique = availableTechniques[index];
       if (!technique) return;
 
-      if (indexOverride !== undefined) setSelectedIndex(indexOverride);
+      if (indexOverride !== undefined) {
+        setSelectedIndex(indexOverride);
+        onTechniqueSelected?.(technique);
+      }
 
       // Validate technique execution
       const validation = validateTechnique(technique);
@@ -298,23 +316,26 @@ export function useTechniqueSelection(
       selectedIndex,
       validateTechnique,
       onTechniqueExecute,
+      onTechniqueSelected,
     ]
   );
 
-  // Keyboard shortcuts resolved through ControlMapper bindings (default
-  // Q-E-R-T-Y-F-G-Z-X-C) so custom rebinding works here too.
+  // Standalone keyboard shortcuts resolved through ControlMapper bindings
+  // (default Q-E-R-T-Y-F-G-Z-X-C). Screens that use the unified input router
+  // set `keyboardEnabled: false` so one keydown produces exactly one intent.
   useEffect(() => {
     if (!enabled || !keyboardEnabled) return;
 
     const handleKeyPress = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target)) return;
       const intent = resolveCombatInput(
-        e,
-        controlMapperRef.current.getBindings(),
+        toInputKeyEvent(e),
+        controlMapper.getBindings(),
         {
           enabled,
-          currentStance: 0,
-          pressedKeys: new Set(),
+          currentStance,
+          currentAnimationState,
+          pressedKeys: pressedKeys ?? new Set<string>(),
           showHints: false,
           dev: false,
           allowSystemKeys: false,
@@ -323,7 +344,6 @@ export function useTechniqueSelection(
       if (intent?.type !== "technique") return;
       if (intent.index >= availableTechniques.length) return;
       e.preventDefault();
-      selectTechnique(intent.index);
       executeTechnique(intent.index);
     };
 
@@ -332,8 +352,11 @@ export function useTechniqueSelection(
   }, [
     enabled,
     keyboardEnabled,
-    availableTechniques,
-    selectTechnique,
+    availableTechniques.length,
+    currentStance,
+    currentAnimationState,
+    pressedKeys,
+    controlMapper,
     executeTechnique,
   ]);
 

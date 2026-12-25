@@ -228,7 +228,9 @@ export class ControlMapper {
    */
   getTechniqueForKey(key: string): number | null {
     const normalizedKey = key.toLowerCase();
-    const index = this.bindings.techniques.indexOf(normalizedKey);
+    const index = this.bindings.techniques.findIndex(
+      (k) => k.toLowerCase() === normalizedKey,
+    );
     return index >= 0 ? index : null;
   }
 
@@ -299,95 +301,74 @@ export class ControlMapper {
     return null;
   }
 
+  /** Every bound key in a single flat list (shared by validation and conflicts). */
+  private static collectBoundKeys(bindings: ControlBinding): string[] {
+    return [
+      ...bindings.stances,
+      ...bindings.techniques,
+      bindings.attack,
+      bindings.block,
+      bindings.movement.up,
+      bindings.movement.down,
+      bindings.movement.left,
+      bindings.movement.right,
+      bindings.vitalPointsOverlay,
+      ...(bindings.stanceSideSwitch ? [bindings.stanceSideSwitch] : []),
+      ...bindings.pause,
+    ];
+  }
+
   /**
    * Validate control bindings
-   * Ensures no duplicate keys and all required keys are present
-   * 
+   * Ensures all required bindings are present as strings and no key is assigned twice
+   *
    * @param bindings - Bindings to validate
    * @returns True if valid
    * @korean 바인딩 검증
    */
   private validateBindings(bindings: ControlBinding): boolean {
-    // Check that stances array has exactly 8 entries
+    if (!bindings || typeof bindings !== "object") return false;
+    if (!Array.isArray(bindings.stances) || bindings.stances.length !== 8) return false;
     if (
-      !bindings.stances ||
-      !Array.isArray(bindings.stances) ||
-      bindings.stances.length !== 8
-    ) {
-      return false;
-    }
-
-    // Check that techniques array has up to 10 entries
-    if (
-      !bindings.techniques ||
       !Array.isArray(bindings.techniques) ||
       bindings.techniques.length === 0 ||
       bindings.techniques.length > 10
     ) {
       return false;
     }
-
-    // Check for duplicate keys
-    const allKeys = [
-      ...bindings.stances,
-      ...bindings.techniques,
-      bindings.attack,
-      bindings.block,
-      bindings.movement.up,
-      bindings.movement.down,
-      bindings.movement.left,
-      bindings.movement.right,
-      bindings.vitalPointsOverlay,
-      ...(bindings.stanceSideSwitch ? [bindings.stanceSideSwitch] : []),
-      ...bindings.pause,
-    ];
-
-    const uniqueKeys = new Set(allKeys.map((k) => k.toLowerCase()));
-    if (uniqueKeys.size !== allKeys.length) {
-      // Duplicate keys found
+    if (
+      !bindings.movement ||
+      typeof bindings.movement !== "object" ||
+      !Array.isArray(bindings.pause)
+    ) {
       return false;
     }
 
-    return true;
+    const allKeys = ControlMapper.collectBoundKeys(bindings);
+    if (allKeys.some((key) => typeof key !== "string" || key.length === 0)) {
+      return false;
+    }
+
+    const uniqueKeys = new Set(allKeys.map((k) => k.toLowerCase()));
+    return uniqueKeys.size === allKeys.length;
   }
 
   /**
    * Check if bindings have conflicts
    * Returns array of conflicting keys
-   * 
+   *
    * @param bindings - Bindings to check
    * @returns Array of duplicate keys
    * @korean 바인딩 충돌 확인
    */
   getConflicts(bindings: ControlBinding): string[] {
     const keyCount = new Map<string, number>();
-    const conflicts: string[] = [];
-
-    const allKeys = [
-      ...bindings.stances,
-      ...bindings.techniques,
-      bindings.attack,
-      bindings.block,
-      bindings.movement.up,
-      bindings.movement.down,
-      bindings.movement.left,
-      bindings.movement.right,
-      bindings.vitalPointsOverlay,
-      ...(bindings.stanceSideSwitch ? [bindings.stanceSideSwitch] : []),
-      ...bindings.pause,
-    ];
-
-    allKeys.forEach((key) => {
+    for (const key of ControlMapper.collectBoundKeys(bindings)) {
       const normalized = key.toLowerCase();
       keyCount.set(normalized, (keyCount.get(normalized) ?? 0) + 1);
-    });
-
-    keyCount.forEach((count, key) => {
-      if (count > 1) {
-        conflicts.push(key);
-      }
-    });
-
-    return conflicts;
+    }
+    return [...keyCount.entries()]
+      .filter(([, count]) => count > 1)
+      .map(([key]) => key);
   }
 }
