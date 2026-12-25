@@ -1031,9 +1031,9 @@ describe("CombatScreen3D guard, steps and movement", () => {
     ["d", { shiftKey: true }, "step_right", 0.3, 0, 5],
     ["w", { ctrlKey: true }, "footwork_slide_forward", 0.3, 0, 4],
     ["s", { ctrlKey: true }, "footwork_slide_back", -0.3, 0, 4],
-    ["a", { ctrlKey: true }, "footwork_circular_left", 0, -0.3, 5],
+    ["a", { ctrlKey: true }, "footwork_circular_left", 0, -0.45, 5],
     ["d", { altKey: true }, "footwork_slide_right", 0, 0.3, 4],
-    ["d", { ctrlKey: true, shiftKey: true }, "footwork_pivot_right", 0, 0.2, 5],
+    ["d", { ctrlKey: true, shiftKey: true }, "footwork_pivot_right", 0, 0.4, 6],
     ["s", { ctrlKey: true, shiftKey: true }, "footwork_shuffle", -0.15, 0, 2],
   ] as const)(
     "carries the body with %s and %o",

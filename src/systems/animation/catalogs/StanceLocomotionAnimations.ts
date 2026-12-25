@@ -109,9 +109,9 @@ const STANCE_WALK_PARAMS: Readonly<Record<TrigramStance, StanceWalkParams>> = {
   // the feet stay planted instead of skating at a fraction of body speed.
   [TrigramStance.GEON]: { duration: 0.42, pitchX: 0.14, rollBase: 0.0, stepLength: 0.38, liftHeight: 0.11, ease: "ease-out" },
   [TrigramStance.TAE]: { duration: 0.42, pitchX: 0.08, rollBase: 0.03, stepLength: 0.42, liftHeight: 0.1, ease: "ease-in-out" },
-  [TrigramStance.LI]: { duration: 0.38, pitchX: 0.12, rollBase: 0.0, stepLength: 0.41, liftHeight: 0.12, ease: "ease-out" },
+  [TrigramStance.LI]: { duration: 0.4, pitchX: 0.12, rollBase: 0.0, stepLength: 0.43, liftHeight: 0.12, ease: "ease-out" },
   [TrigramStance.JIN]: { duration: 0.4, pitchX: 0.15, rollBase: 0.02, stepLength: 0.41, liftHeight: 0.13, ease: "ease-out" },
-  [TrigramStance.SON]: { duration: 0.39, pitchX: 0.09, rollBase: 0.04, stepLength: 0.44, liftHeight: 0.1, ease: "ease-in-out" },
+  [TrigramStance.SON]: { duration: 0.42, pitchX: 0.09, rollBase: 0.04, stepLength: 0.47, liftHeight: 0.1, ease: "ease-in-out" },
   [TrigramStance.GAM]: { duration: 0.44, pitchX: 0.08, rollBase: 0.14, stepLength: 0.42, liftHeight: 0.1, ease: "ease-in-out" },
   [TrigramStance.GAN]: { duration: 0.48, pitchX: 0.06, rollBase: 0.0, stepLength: 0.35, liftHeight: 0.09, ease: "ease-in-out" },
   [TrigramStance.GON]: { duration: 0.5, pitchX: 0.07, rollBase: 0.0, stepLength: 0.38, liftHeight: 0.08, ease: "ease-in-out" },
