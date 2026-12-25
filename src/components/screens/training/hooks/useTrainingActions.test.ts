@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getTechniquesForStanceAndArchetype } from "../../../../data/techniques";
 import { AnimationState } from "../../../../systems/animation";
 import { PlayerArchetype, TrigramStance } from "../../../../types/common";
@@ -36,8 +36,22 @@ function setup(distance: number, acceptsAttack = true) {
   return { result, techniques, animation, onStartAttack, sounds, stance, archetype };
 }
 
+/**
+ * Impact resolution rolls `Math.random()` against the vital-point quality
+ * (shared with CombatSystem), so a vital-point technique can honestly whiff.
+ * Pin the roll to make each branch deterministic.
+ */
+function stubVitalRoll(value: number): void {
+  vi.spyOn(Math, "random").mockReturnValue(value);
+}
+
 describe("training technique execution", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("plays the requested authored clip and records exactly one hit even when frames are skipped", () => {
+    stubVitalRoll(0); // the targeted vital point connects
     const { result, techniques, animation, onStartAttack, sounds, stance, archetype } = setup(0.35);
     const [first, second] = techniques;
     const presentation = getTrainingTechnique(second, archetype, stance);
@@ -57,6 +71,22 @@ describe("training technique execution", () => {
     });
     expect(result.current.state.stats.hits).toBe(1);
     expect(sounds.playBoneImpactSound).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a whiffed vital-point attempt as a single miss instead of a body hit", () => {
+    stubVitalRoll(1); // the targeted vital point is missed
+    const { result, techniques, sounds, archetype, stance } = setup(0.35);
+    const presentation = getTrainingTechnique(techniques[1], archetype, stance);
+    act(() => result.current.handleStartTraining());
+    act(() => result.current.handleAttack(techniques[1]));
+    act(() => {
+      result.current.handleAttackFrame(presentation.impactFrame + 2);
+      result.current.handleAttackFrame(presentation.impactFrame + 3);
+    });
+    expect(result.current.state.stats.hits).toBe(0);
+    expect(result.current.state.stats.misses).toBe(1);
+    expect(result.current.state.feedback).toContain("Off-target");
+    expect(sounds.playBoneImpactSound).not.toHaveBeenCalled();
   });
 
   it("shows the change from the current stance to the requested one", () => {

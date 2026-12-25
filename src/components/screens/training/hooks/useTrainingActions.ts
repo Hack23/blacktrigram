@@ -112,6 +112,8 @@ function registerPracticeImpact(options: TrainingActionOptions, attack: Training
         defenderAttributes: dummyAttrs,
         reachMargin01,
       });
+      // Chance roll on purpose (same rule as CombatSystem's vital resolution),
+      // so a target is never a guaranteed hit: tests must stub Math.random().
       if (quality > 0.02 && Math.random() < quality) {
         const result = trainingVitalPointSystem.processTargetedHit(
           targetId,
