@@ -697,6 +697,55 @@ describe("useTouchControls", () => {
     });
   });
 
+  describe("Interactive control exclusion", () => {
+    const touchStart = (): TouchEvent =>
+      new TouchEvent("touchstart", {
+        bubbles: true,
+        touches: [{ clientX: 100, clientY: 100 } as Touch],
+      });
+
+    const touchEnd = (): TouchEvent =>
+      new TouchEvent("touchend", {
+        bubbles: true,
+        changedTouches: [{ clientX: 200, clientY: 100 } as Touch],
+      });
+
+    it("does not turn a button press or its child tap into an arena swipe", () => {
+      renderHook(() =>
+        useTouchControls({ onGesture: onGestureMock, minSwipeDistance: 50 }),
+      );
+      const button = document.createElement("button");
+      const child = document.createElement("span");
+      button.append(child);
+      document.body.append(button);
+
+      act(() => {
+        child.dispatchEvent(touchStart());
+        document.dispatchEvent(touchEnd());
+      });
+
+      expect(onGestureMock).not.toHaveBeenCalled();
+      button.remove();
+    });
+
+    it("excludes marked touch controls, not just native buttons", () => {
+      renderHook(() =>
+        useTouchControls({ onGesture: onGestureMock, minSwipeDistance: 50 }),
+      );
+      const control = document.createElement("div");
+      control.dataset.touchControl = "true";
+      document.body.append(control);
+
+      act(() => {
+        control.dispatchEvent(touchStart());
+        document.dispatchEvent(touchEnd());
+      });
+
+      expect(onGestureMock).not.toHaveBeenCalled();
+      control.remove();
+    });
+  });
+
   describe("Cleanup", () => {
     it("should remove event listeners on unmount", () => {
       const removeEventListenerSpy = vi.spyOn(document, "removeEventListener");

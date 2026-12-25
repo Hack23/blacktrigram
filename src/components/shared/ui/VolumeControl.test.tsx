@@ -125,6 +125,16 @@ describe("VolumeControl", () => {
     expect(screen.queryByTestId("sfx-volume-slider")).not.toBeInTheDocument();
   });
 
+  it("keeps a 44px mute target when the compact slider is hidden", () => {
+    renderWithAudio(<VolumeControl compact showSlider={false} />);
+
+    expect(screen.queryByTestId("master-volume-slider")).toBeNull();
+    expect(screen.getByTestId("mute-toggle-button")).toHaveStyle({
+      minWidth: "44px",
+      minHeight: "44px",
+    });
+  });
+
   it("should display audio ready status", () => {
     renderWithAudio(<VolumeControl />);
 

@@ -21,6 +21,8 @@ export interface CombatReturnToMenuButtonProps {
   readonly onMouseEnter?: () => void;
   /** Whether on mobile device */
   readonly isMobile: boolean;
+  /** Use a compact top-bar presentation without reducing the touch target. */
+  readonly compact?: boolean;
 }
 
 /**
@@ -42,7 +44,7 @@ export interface CombatReturnToMenuButtonProps {
  */
 export const CombatReturnToMenuButton: React.FC<
   CombatReturnToMenuButtonProps
-> = ({ onClick, onMouseEnter, isMobile }) => {
+> = ({ onClick, onMouseEnter, isMobile, compact = false }) => {
   const theme = useKoreanTheme({ variant: "primary", size: "md", isMobile });
 
   const containerStyle = useMemo(() => ({
@@ -55,19 +57,27 @@ export const CombatReturnToMenuButton: React.FC<
       style={{
         textAlign: "center",
         background: containerStyle.background,
-        border: containerStyle.border,
-        borderRadius: "8px",
-        padding: isMobile ? "6px 10px" : "8px 12px",
+        border: compact
+          ? `1px solid ${hexToRgbaString(theme.colors.PRIMARY_CYAN, 0.8)}`
+          : containerStyle.border,
+        borderRadius: compact ? "6px" : "8px",
+        padding: compact ? 0 : isMobile ? "6px 10px" : "8px 12px",
       }}
     >
       <BaseButtonOverlayHtml
-        korean={isMobile ? "메뉴" : "메뉴로"}
-        english={isMobile ? "Menu" : "Return to Menu"}
+        korean={compact ? "메뉴" : isMobile ? "메뉴" : "메뉴로"}
+        english={compact ? "" : isMobile ? "Menu" : "Return to Menu"}
+        ariaLabel={compact ? "메뉴로 | Return to Menu" : undefined}
         onClick={onClick}
         onMouseEnter={onMouseEnter}
         variant="primary"
-        size="md"
+        size={compact ? "sm" : "md"}
         isMobile={isMobile}
+        style={
+          compact
+            ? { padding: "4px 8px", minWidth: "44px", minHeight: "44px" }
+            : undefined
+        }
         testId="return-to-menu-button"
       />
     </div>

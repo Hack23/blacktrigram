@@ -69,10 +69,6 @@ import {
 import { Injury, InjuryType } from "../../../types/injury";
 import { Z_INDEX } from "../../../types/LayoutTypes";
 import {
-  COMBAT_TOP_HUD_HEIGHT_PERCENT,
-  getMobileControlsBottom,
-} from "../../../types/constants/layout";
-import {
   FONT_FAMILY,
   getPerformanceSettings,
   getPerformanceTier,
@@ -83,7 +79,6 @@ import { getAnimationTypeForTechnique } from "../../../data/techniqueMappings";
 import { toHexColor } from "../../../utils/colorHelpers";
 import { usePlayerMovement } from "../../../utils/inputSystem";
 import { PerformanceOverlay3D } from "../../../utils/performance";
-import { getHUDHeight } from "../../../utils/responsiveLayout";
 import { getHUDPositionScale } from "../../../utils/responsiveLayoutHelpers";
 import { createPlayerFromArchetype } from "../../../utils/playerUtils";
 import { createCameraConfig } from "../../../utils/sharedPhysicsConfig";
@@ -119,12 +114,7 @@ import {
   convertPlayerStateToProps,
   getBalanceState,
 } from "../../../utils/player3DHelpers";
-import {
-  GestureRecognizerPure,
-  MobileControlsOverlay,
-  StanceWheelPure,
-} from "../../shared/mobile";
-import { ButtonEventType } from "../../shared/mobile/ActionButtons";
+import type { ButtonEventType } from "../../shared/mobile/ActionButtons";
 import { Player3DWithTransitions } from "../../shared/three/models/Player3DWithTransitions";
 import { PauseMenu } from "./components/controls/PauseMenu";
 import { TraumaOverlay3D } from "./components/effects/TraumaOverlay3D";
@@ -132,7 +122,7 @@ import { CombatParticleEffects3D } from "./components/effects/CombatParticleEffe
 import {
   CombatBottomHUD,
   CombatLeftHUD,
-  CombatPortraitStatusStrip,
+  CombatMobileHUD,
   CombatRightHUD,
   CombatTopHUD,
 } from "./components/hud";
@@ -291,6 +281,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   showPerformanceOverlay = import.meta.env.DEV,
 }) => {
   const [contentReady, setContentReady] = useState(false);
+  const [stanceWheelExpanded, setStanceWheelExpanded] = useState(false);
 
   const contextLossCountRef = useRef(0);
 
@@ -327,8 +318,14 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     }
   }, []);
 
-  const { arenaBounds, isMobile, isPortrait, screenSize, layoutConstants } =
-    useCombatLayout(width, height);
+  const {
+    arenaBounds,
+    isMobile,
+    isPortrait,
+    screenSize,
+    layoutConstants,
+    mobileLayout,
+  } = useCombatLayout(width, height, stanceWheelExpanded);
 
   const theme = useKoreanTheme({
     variant: "primary",
@@ -339,11 +336,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const positionScale = useMemo(
     () => getHUDPositionScale(screenSize, isMobile),
     [screenSize, isMobile],
-  );
-
-  const combatTopHudHeight = useMemo(
-    () => getHUDHeight(height, COMBAT_TOP_HUD_HEIGHT_PERCENT) * positionScale,
-    [height, positionScale],
   );
 
   const cameraConfig = useMemo(() => {
@@ -1650,8 +1642,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     currentAnimationState: player1Animation.currentState,
   });
 
-  const [stanceWheelExpanded, setStanceWheelExpanded] = useState(false);
-
   const handleMobileMove = useDPadKeys();
 
   const handleMobileAttack = useCallback(() => {
@@ -2339,7 +2329,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
               {/* Vital Point Overlay Controls - only visible when overlay is active */}
               <VitalPointOverlayControlsHtml
                 screenPosition={{
-                  top: `${combatTopHudHeight + layoutConstants.padding}px`,
+                  top: `${arenaBounds.y}px`,
                   left: `${layoutConstants.padding}px`,
                 }}
                 visible={overlayVisible}
@@ -2467,24 +2457,26 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             overflow: "clip",
           }}
         >
-          {/* Top HUD - Round info, timer, return to menu */}
-          <CombatTopHUD
-            width={width}
-            height={height}
-            isMobile={isMobile}
-            positionScale={positionScale}
-            currentRound={internalRound}
-            totalRounds={3}
-            timerState={timerState}
-            showTimer={
-              combatState.roundStarted &&
-              !combatState.roundEnded &&
-              matchCountdownComplete &&
-              !showRoundStart
-            }
-            onReturnToMenu={onReturnToMenu}
-            isPaused={isPaused || showPauseMenu}
-          />
+          {/* Desktop top HUD. Mobile uses CombatMobileHUD's compact grid. */}
+          {!isMobile && (
+            <CombatTopHUD
+              width={width}
+              height={height}
+              isMobile={false}
+              positionScale={positionScale}
+              currentRound={internalRound}
+              totalRounds={3}
+              timerState={timerState}
+              showTimer={
+                combatState.roundStarted &&
+                !combatState.roundEnded &&
+                matchCountdownComplete &&
+                !showRoundStart
+              }
+              onReturnToMenu={onReturnToMenu}
+              isPaused={isPaused || showPauseMenu}
+            />
+          )}
 
           {/* Left HUD - Player 1 stats.
               On mobile, side HUDs occlude the 3D arena in both portrait and
@@ -2518,39 +2510,66 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             />
           )}
 
-          {/* Portrait-mobile HP/stamina strip. Replaces the hidden side HUDs
-              so both players can still see their health at a glance without
-              re-introducing arena occlusion. */}
-          {isMobile && isPortrait && (
-            <CombatPortraitStatusStrip
+          {/* Desktop bottom HUD - Technique bar, volume, messages. */}
+          {!isMobile && (
+            <CombatBottomHUD
               width={width}
               height={height}
-              player1={validPlayers[0]}
-              player2={validPlayers[1]}
+              isMobile={false}
               positionScale={positionScale}
-              topOffset={combatTopHudHeight}
+              visible={
+                combatState.roundStarted &&
+                !combatState.roundEnded &&
+                matchCountdownComplete &&
+                !showRoundStart
+              }
+              techniques={techniqueSelection.availableTechniques}
+              player={validPlayers[0]}
+              selectedIndex={techniqueSelection.selectedIndex}
+              cooldowns={cooldownsMap}
+              onTechniqueSelect={techniqueSelection.selectTechnique}
+              combatMessages={combatState.combatMessages}
             />
           )}
 
-          {/* Bottom HUD - Technique bar, volume, messages */}
-          <CombatBottomHUD
-            width={width}
-            height={height}
-            isMobile={isMobile}
-            positionScale={positionScale}
-            visible={
-              combatState.roundStarted &&
-              !combatState.roundEnded &&
-              matchCountdownComplete &&
-              !showRoundStart
-            }
-            techniques={techniqueSelection.availableTechniques}
-            player={validPlayers[0]}
-            selectedIndex={techniqueSelection.selectedIndex}
-            cooldowns={cooldownsMap}
-            onTechniqueSelect={techniqueSelection.selectTechnique}
-            combatMessages={combatState.combatMessages}
-          />
+          {/* One responsive mobile HUD owns status, techniques and controls. */}
+          {isMobile && mobileLayout && (
+            <CombatMobileHUD
+              width={width}
+              height={height}
+              positionScale={positionScale}
+              player1={validPlayers[0]}
+              player2={validPlayers[1]}
+              currentRound={internalRound}
+              totalRounds={3}
+              timerState={timerState}
+              showTimer={
+                combatState.roundStarted &&
+                !combatState.roundEnded &&
+                matchCountdownComplete &&
+                !showRoundStart
+              }
+              onReturnToMenu={onReturnToMenu}
+              techniques={techniqueSelection.availableTechniques}
+              player={validPlayers[0]}
+              selectedIndex={techniqueSelection.selectedIndex}
+              cooldowns={cooldownsMap}
+              onTechniqueSelect={techniqueSelection.selectTechnique}
+              combatMessages={combatState.combatMessages}
+              mobile={{
+                onMove: handleMobileMove,
+                onAttack: handleMobileAttack,
+                onBlock: handleMobileBlock,
+                onSwitchSide: handleMobileSideSwitch,
+                onStanceChange: handleMobileStanceChange,
+                onToggleStanceWheel: toggleStanceWheel,
+                onGesture: handleMobileGesture,
+                currentStance: currentStanceIndex,
+                stanceWheelExpanded,
+                disabled: !mobileControlsEnabled,
+              }}
+            />
+          )}
 
           {/* Player State Visual Indicators */}
           {/* Player 1 State Overlay - includes consciousness blur, pain vignette, etc.
@@ -2660,37 +2679,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         />
       )}
 
-      {/* Mobile Controls - Pure DOM, rendered OUTSIDE Canvas for reliable touch events */}
-      {/* Uses pure DOM handlers instead of drei's Html which can block touch events on mobile */}
-      {isMobile && (
-        <>
-          <MobileControlsOverlay
-            onMove={handleMobileMove}
-            onAttack={handleMobileAttack}
-            onBlock={handleMobileBlock}
-            onSwitchSide={handleMobileSideSwitch}
-            bottom={getMobileControlsBottom(height)}
-            viewportWidth={width}
-            viewportHeight={height}
-          />
-
-          <StanceWheelPure
-            currentStance={currentStanceIndex}
-            onStanceChange={handleMobileStanceChange}
-            expanded={stanceWheelExpanded}
-            onToggle={toggleStanceWheel}
-            disabled={!mobileControlsEnabled}
-            opacity={0.8}
-          />
-
-          <GestureRecognizerPure
-            onGesture={handleMobileGesture}
-            enabled={mobileControlsEnabled}
-            showFeedback={true}
-            minSwipeDistance={50}
-          />
-        </>
-      )}
     </div>
   );
 };

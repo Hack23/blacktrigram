@@ -26,3 +26,6 @@ export type { CombatRightHUDProps } from "./CombatRightHUD";
 
 export { CombatPortraitStatusStrip } from "./CombatPortraitStatusStrip";
 export type { CombatPortraitStatusStripProps } from "./CombatPortraitStatusStrip";
+
+export { CombatMobileHUD } from "./CombatMobileHUD";
+export type { CombatMobileHUDProps } from "./CombatMobileHUD";
