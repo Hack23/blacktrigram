@@ -69,7 +69,11 @@ import {
 import { getPerformanceSettings, getPerformanceTier } from "../../../types/constants";
 import { getMobileControlsBottom } from "../../../types/constants/layout";
 import { Z_INDEX } from "../../../types/LayoutTypes";
-import { DEFAULT_BODY_RADIUS_METERS } from "../../../types/physicsConstants";
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+  DEFAULT_BODY_RADIUS_METERS,
+} from "../../../types/physicsConstants";
 import { usePlayerMovement } from "../../../utils/inputSystem";
 import { calculateDistance3D } from "../../../utils/math";
 import { getHUDPositionScale } from "../../../utils/responsiveLayoutHelpers";
@@ -202,14 +206,14 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
   const speedModifierSystem = useMemo(() => new SpeedModifierSystem(), []);
 
   const [speedModifiers, setSpeedModifiers] = useState({
-    finalSpeed: 6.0, // BASE_WALK_SPEED (6.0 m/s for responsive combat)
+    finalSpeed: BASE_WALK_SPEED_MPS, // Canonical walk speed
     baseSpeed: 6.0,
     finalAcceleration: 12.0, // BASE_ACCELERATION (12.0 m/s² for quick response)
   });
 
   const [walkRunSpeeds, setWalkRunSpeeds] = useState({
-    walkSpeed: 6.0,
-    runSpeed: 10.0,
+    walkSpeed: BASE_WALK_SPEED_MPS,
+    runSpeed: BASE_RUN_SPEED_MPS,
   });
 
 
@@ -820,6 +824,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           playbackKey={attack?.key}
           laterality={currentLaterality}
           moveDirection={footwork.moveDirection}
+          movementSpeed={velocity ? Math.hypot(velocity.x, velocity.y) : 0}
           enableTransitionEffects={!isMobile}
           enableStanceSymbol={false}
           enableStanceAudio={true}

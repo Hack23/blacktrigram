@@ -155,6 +155,7 @@ export const SkeletalPlayer3D: React.FC<
   onBodyFacingUpdate,
   laterality, // Stance laterality (left/right foot forward)
   moveDirection,
+  movementSpeed,
   injuries,
 }) => {
   const effectiveLaterality = laterality ?? "right";
@@ -201,6 +202,7 @@ export const SkeletalPlayer3D: React.FC<
     stance,
     laterality: effectiveLaterality, // Pass laterality for animation mirroring
     moveDirection,
+    movementSpeed,
     legGeometry,
     onAnimationComplete,
   });

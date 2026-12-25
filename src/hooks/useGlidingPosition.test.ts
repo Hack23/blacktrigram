@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Position } from "../types/common";
+import { BASE_WALK_SPEED_MPS } from "../types/physicsConstants";
 import { useGlidingPosition } from "./useGlidingPosition";
 
 const setup = (start: Position) => {
@@ -15,7 +16,7 @@ describe("useGlidingPosition", () => {
     const { result, rerender, advance } = setup({ x: 0, y: 0 });
     rerender({ x: 0.3, y: 0 });
     advance(0.1);
-    expect(result.current.position.x).toBeCloseTo(0.13);
+    expect(result.current.position.x).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.1);
     expect(result.current.heading?.x).toBeGreaterThan(0);
     for (let i = 0; i < 5; i++) advance(0.1);
     expect(result.current.position).toEqual({ x: 0.3, y: 0 });

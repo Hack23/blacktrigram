@@ -328,7 +328,7 @@ describe("resolveCombatInput", () => {
       ["∑", "KeyW", { altKey: true }, "footwork_slide_forward"],
       ["å", "KeyA", { altKey: true }, "footwork_slide_left"],
       ["å", "KeyA", { altKey: true, ctrlKey: true }, "footwork_slide_left"],
-      ["∆", "KeyD", { altKey: true, shiftKey: true }, "footwork_slide_right"],
+      ["∆", "KeyD", { altKey: true, shiftKey: true }, "footwork_slide_l_right"],
     ] as const)(
       "resolves altered key %s (%s) to %s",
       (altered, code, modifiers, action) => {

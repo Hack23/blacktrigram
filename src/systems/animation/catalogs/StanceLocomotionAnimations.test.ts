@@ -14,7 +14,7 @@ import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttribut
 import { createScaledHumanoidRig } from "@/systems/animation";
 import { PlayerArchetype, TrigramStance } from "@/types/common";
 import { HandPoseType } from "@/types/hand-animation";
-import { BoneName } from "@/types/skeletal";
+import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
 import { Vector3 } from "three";
 import {
   createFighterCostume,
@@ -180,55 +180,52 @@ describe("StanceLocomotionAnimations", () => {
 
   describe("Animation Timing", () => {
     it("should have run animations faster than walk animations", () => {
-      // Run animations should have shorter duration (faster)
-      expect(GEON_RUN_ANIMATION.duration).toBeLessThan(
-        GEON_WALK_ANIMATION.duration,
-      );
-      expect(TAE_RUN_ANIMATION.duration).toBeLessThan(
-        TAE_WALK_ANIMATION.duration,
-      );
-      expect(LI_RUN_ANIMATION.duration).toBeLessThan(
-        LI_WALK_ANIMATION.duration,
-      );
-      expect(JIN_RUN_ANIMATION.duration).toBeLessThan(
-        JIN_WALK_ANIMATION.duration,
-      );
-      expect(SON_RUN_ANIMATION.duration).toBeLessThan(
-        SON_WALK_ANIMATION.duration,
-      );
-      expect(GAM_RUN_ANIMATION.duration).toBeLessThan(
-        GAM_WALK_ANIMATION.duration,
-      );
-      expect(GAN_RUN_ANIMATION.duration).toBeLessThan(
-        GAN_WALK_ANIMATION.duration,
-      );
-      expect(GON_RUN_ANIMATION.duration).toBeLessThan(
-        GON_WALK_ANIMATION.duration,
-      );
+      // Ground speed (stride × cadence), not raw duration: walk clips are
+      // single strides (~0.4s) while run clips are full cycles (~0.45s),
+      // so durations alone no longer order the gaits — speeds must.
+      const pairs: ReadonlyArray<readonly [SkeletalAnimation, SkeletalAnimation]> = [
+        [GEON_RUN_ANIMATION, GEON_WALK_ANIMATION],
+        [TAE_RUN_ANIMATION, TAE_WALK_ANIMATION],
+        [LI_RUN_ANIMATION, LI_WALK_ANIMATION],
+        [JIN_RUN_ANIMATION, JIN_WALK_ANIMATION],
+        [SON_RUN_ANIMATION, SON_WALK_ANIMATION],
+        [GAM_RUN_ANIMATION, GAM_WALK_ANIMATION],
+        [GAN_RUN_ANIMATION, GAN_WALK_ANIMATION],
+        [GON_RUN_ANIMATION, GON_WALK_ANIMATION],
+      ];
+      for (const [run, walk] of pairs) {
+        expect(run.groundSpeed, run.name).toBeDefined();
+        expect(walk.groundSpeed, walk.name).toBeDefined();
+        expect(run.groundSpeed!).toBeGreaterThan(walk.groundSpeed!);
+      }
     });
 
     it("should have different walk speeds reflecting stance philosophy", () => {
-      // Gon (Earth) should be slowest - heavy, rooted
-      // Li (Fire) should be fastest - quick, precise
-      expect(GON_WALK_ANIMATION.duration).toBeGreaterThan(
-        LI_WALK_ANIMATION.duration,
+      // Matches STANCE_SPEED_MODIFIERS (MovementPhysics): Gan (Mountain,
+      // 0.80×) and Gon (Earth, 0.85×) are slowest — heavy, rooted; Son
+      // (Wind, 1.25×) is fastest.
+      expect(GAN_WALK_ANIMATION.groundSpeed!).toBeLessThan(
+        GON_WALK_ANIMATION.groundSpeed!,
       );
-      expect(GAN_WALK_ANIMATION.duration).toBeGreaterThan(
-        LI_WALK_ANIMATION.duration,
+      expect(GON_WALK_ANIMATION.groundSpeed!).toBeLessThan(
+        GEON_WALK_ANIMATION.groundSpeed!,
       );
-      expect(SON_WALK_ANIMATION.duration).toBeGreaterThan(
-        GEON_WALK_ANIMATION.duration,
+      expect(SON_WALK_ANIMATION.groundSpeed!).toBeGreaterThan(
+        GEON_WALK_ANIMATION.groundSpeed!,
+      );
+      expect(SON_WALK_ANIMATION.groundSpeed!).toBeGreaterThan(
+        LI_WALK_ANIMATION.groundSpeed!,
       );
     });
 
     it("should have different run speeds reflecting stance philosophy", () => {
       // Jin (Thunder) and Li (Fire) should be fastest
-      // Gon (Earth) and Gan (Mountain) should be slowest
-      expect(GON_RUN_ANIMATION.duration).toBeGreaterThan(
-        LI_RUN_ANIMATION.duration,
+      // Gon (Earth) and Gan (Mountain) should be slowest (by ground speed)
+      expect(GON_RUN_ANIMATION.groundSpeed!).toBeLessThan(
+        LI_RUN_ANIMATION.groundSpeed!,
       );
-      expect(GAN_RUN_ANIMATION.duration).toBeGreaterThan(
-        JIN_RUN_ANIMATION.duration,
+      expect(GAN_RUN_ANIMATION.groundSpeed!).toBeLessThan(
+        JIN_RUN_ANIMATION.groundSpeed!,
       );
     });
   });
@@ -254,7 +251,10 @@ describe("StanceLocomotionAnimations", () => {
     });
 
     describe("Li (Fire) - Quick, Precise", () => {
-      it("should have fastest walk animation", () => {
+      it("should have the quickest walk cadence (shortest stride time)", () => {
+        // Li's identity is rapid, precise steps: shortest stride duration
+        // (highest cadence) even though Son's longer stride wins on raw
+        // ground speed via the 1.25× stance modifier.
         const walkDurations = [
           GEON_WALK_ANIMATION.duration,
           TAE_WALK_ANIMATION.duration,
@@ -284,8 +284,9 @@ describe("StanceLocomotionAnimations", () => {
     describe("Son (Wind) - Flowing", () => {
       it("should have smooth, continuous motion", () => {
         expect(SON_WALK_ANIMATION.keyframes.length).toBeGreaterThanOrEqual(3);
-        // Son walk is a single-step animation with multiple keyframes for smoothness
-        expect(SON_WALK_ANIMATION.duration).toBeGreaterThan(0.4);
+        // Wind-fast but smooth: brisk 2.25 m/s stride (1.25× stance speed)
+        // still authored over multiple keyframes.
+        expect(SON_WALK_ANIMATION.groundSpeed!).toBeGreaterThan(2.0);
       });
     });
 
@@ -409,6 +410,8 @@ describe("StanceLocomotionAnimations", () => {
         let prevL: Vector3 | null = null;
         let prevR: Vector3 | null = null;
         let maxMoveCm = 0;
+        let seamL: Vector3 | null = null;
+        let seamR: Vector3 | null = null;
         for (let t = 0; t <= duration + 1e-6; t += 0.01) {
           pb.apply(pose, t, 1);
           const l = getBoneWorldPosition(footL);
@@ -416,15 +419,28 @@ describe("StanceLocomotionAnimations", () => {
           if (prevL && prevR) {
             maxMoveCm = Math.max(maxMoveCm, l.distanceTo(prevL) * 100, r.distanceTo(prevR) * 100);
           }
+          // Capture either side of the mirror-stitch seam.
+          if (t < oppositeStart && t + 0.01 >= oppositeStart) {
+            seamL = l.clone();
+            seamR = r.clone();
+          }
+          if (seamL && seamR && t >= oppositeStart && t < oppositeStart + 0.01) {
+            expect(l.distanceTo(seamL)).toBeLessThan(0.03);
+            expect(r.distanceTo(seamR)).toBeLessThan(0.03);
+            seamL = seamR = null;
+          }
           prevL = l.clone();
           prevR = r.clone();
         }
-        // Full-stride clips teleported feet ~14cm in 10ms at the mirror stitch; smooth half-strides stay <3.5cm
-        expect(maxMoveCm).toBeLessThan(3.5);
+        // No teleport at the stitch (bound above) and no foot jump anywhere:
+        // swing-foot peak speed at the recalibrated brisk walk (1.8 m/s,
+        // 0.38 m stride) legitimately reaches ~5-6 cm per 10ms sample,
+        // while full-stride teleports were ~14cm in one sample.
+        expect(maxMoveCm).toBeLessThan(6.5);
       },
     );
 
-    it("keeps the planted support boot sole grounded throughout half-stride on all 5 archetypes", () => {
+    it("keeps the planted support boot sole grounded throughout the walk cycle on all 5 archetypes", () => {
       const point = new Vector3();
       const open = createInitialHandAnimationState(HandPoseType.OPEN);
       const archetypes = Object.values(PlayerArchetype);
@@ -448,17 +464,24 @@ describe("StanceLocomotionAnimations", () => {
           try {
             const footL = mesh.skeleton.getBoneByName(BoneName.FOOT_L)!;
             const footR = mesh.skeleton.getBoneByName(BoneName.FOOT_R)!;
-            for (let f = 0; f <= 1.001; f += 0.1) {
+            // Full gait cycle (two strides): at every sample SOME foot is
+            // planted with its sole on the floor (never floating, never
+            // sunk), and at the double-support instants (f = 0, 0.5, 1)
+            // BOTH soles are grounded.
+            for (let f = 0; f <= 1.001; f += 0.05) {
               pb.apply(prep, Math.min(walk.duration, f * walk.duration), 1);
               updateFighterCostume(mesh, rig, open, open);
               mesh.updateMatrixWorld(true);
-              const supportSole = getBootSupportHeight(footL, point);
-              expect(supportSole, `${walk.name} ${arch} left sole`).toBeGreaterThanOrEqual(-0.03);
-              expect(supportSole, `${walk.name} ${arch} left sole`).toBeLessThanOrEqual(0.02);
-              if (f === 0 || f >= 0.999) {
-                const endSole = getBootSupportHeight(footR, point);
-                expect(endSole, `${walk.name} ${arch} end right sole`).toBeGreaterThanOrEqual(-0.03);
-                expect(endSole, `${walk.name} ${arch} end right sole`).toBeLessThanOrEqual(0.02);
+              const soleL = getBootSupportHeight(footL, point);
+              const soleR = getBootSupportHeight(footR, point);
+              const supportSole = Math.min(soleL, soleR);
+              expect(supportSole, `${walk.name} ${arch} support sole f=${f.toFixed(2)}`).toBeGreaterThanOrEqual(-0.03);
+              expect(supportSole, `${walk.name} ${arch} support sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
+              const doubleSupport =
+                f < 0.03 || Math.abs(f - 0.5) < 0.03 || f >= 0.97;
+              if (doubleSupport) {
+                expect(soleL, `${walk.name} ${arch} left sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
+                expect(soleR, `${walk.name} ${arch} right sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
               }
             }
           } finally {

@@ -134,7 +134,7 @@ export const MUSA_PHYSICAL: PhysicalAttributes = {
    * Military conditioning for sustained mobility
    * Optimal for disciplined combat approach
    */
-  walkSpeed: 6.0,
+  walkSpeed: 1.8,
 
   /**
    * Run Speed: 9.5 m/s
@@ -142,7 +142,7 @@ export const MUSA_PHYSICAL: PhysicalAttributes = {
    * Combat-ready rapid repositioning
    * Efficient for tactical advances
    */
-  runSpeed: 9.5,
+  runSpeed: 3.42,
 
   /**
    * Acceleration: 12.0 m/s²
@@ -261,7 +261,7 @@ export const AMSALJA_PHYSICAL: PhysicalAttributes = {
    * Optimized for silent, rapid repositioning
    * Assassin-level agility and speed
    */
-  walkSpeed: 6.5,
+  walkSpeed: 1.95,
 
   /**
    * Run Speed: 11.0 m/s
@@ -269,7 +269,7 @@ export const AMSALJA_PHYSICAL: PhysicalAttributes = {
    * Peak athletic conditioning for pursuit
    * Exceptional for closing distance quickly
    */
-  runSpeed: 11.0,
+  runSpeed: 3.96,
 
   /**
    * Acceleration: 15.0 m/s²
@@ -388,7 +388,7 @@ export const HACKER_PHYSICAL: PhysicalAttributes = {
    * Tech-focused rather than athletic
    * Compensated by cybernetic enhancements
    */
-  walkSpeed: 5.5,
+  walkSpeed: 1.65,
 
   /**
    * Run Speed: 8.5 m/s
@@ -396,7 +396,7 @@ export const HACKER_PHYSICAL: PhysicalAttributes = {
    * Supplemental physical training
    * Relies on tech for combat advantage
    */
-  runSpeed: 8.5,
+  runSpeed: 3.06,
 
   /**
    * Acceleration: 10.0 m/s²
@@ -515,7 +515,7 @@ export const JEONGBO_PHYSICAL: PhysicalAttributes = {
    * Agency fitness standards
    * Excellent for varied operations
    */
-  walkSpeed: 6.2,
+  walkSpeed: 1.86,
 
   /**
    * Run Speed: 10.0 m/s
@@ -523,7 +523,7 @@ export const JEONGBO_PHYSICAL: PhysicalAttributes = {
    * Intelligence operative conditioning
    * Efficient pursuit and evasion
    */
-  runSpeed: 10.0,
+  runSpeed: 3.6,
 
   /**
    * Acceleration: 14.0 m/s²
@@ -642,7 +642,7 @@ export const JOJIK_PHYSICAL: PhysicalAttributes = {
    * Heavy build reduces mobility
    * Compensated by raw power and reach
    */
-  walkSpeed: 5.0,
+  walkSpeed: 1.5,
 
   /**
    * Run Speed: 8.0 m/s
@@ -650,7 +650,7 @@ export const JOJIK_PHYSICAL: PhysicalAttributes = {
    * Mass limits top speed
    * Still intimidating when charging
    */
-  runSpeed: 8.0,
+  runSpeed: 2.88,
 
   /**
    * Acceleration: 9.0 m/s²

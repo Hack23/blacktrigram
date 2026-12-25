@@ -186,6 +186,22 @@ const FOOT_MOVEMENT_STATES: readonly AnimationState[] = Object.values(
     state.startsWith("turn_"),
 );
 
+const FOOT_MOVEMENT_STATE_SET: ReadonlySet<AnimationState> = new Set(
+  FOOT_MOVEMENT_STATES,
+);
+
+/**
+ * Whether a state moves the feet (tactical step, footwork pattern or turn).
+ *
+ * Footwork chains into footwork: a fighter must be able to tap step, then
+ * immediately step the other way — the foundation of distance control.
+ *
+ * @korean 보법상태확인
+ */
+export function isFootMovementState(state: AnimationState): boolean {
+  return FOOT_MOVEMENT_STATE_SET.has(state);
+}
+
 /**
  * Transition rules shared by every step, footwork pattern and turn.
  *
@@ -207,6 +223,14 @@ function generateFootMovementTransitions(): TransitionRule[] {
       { from: movement, to: AnimationState.HIT, allowed: true },
       { from: movement, to: AnimationState.KO, allowed: true },
     );
+    // Footwork chains into footwork (보법 연결): the next step starts from
+    // wherever the current one has carried the body, so direction changes
+    // and repeated taps are never eaten by a committed step.
+    for (const next of FOOT_MOVEMENT_STATES) {
+      if (next !== movement) {
+        transitions.push({ from: movement, to: next, allowed: true });
+      }
+    }
     if (
       movement.startsWith("footwork_slide_") ||
       movement === AnimationState.FOOTWORK_SHUFFLE

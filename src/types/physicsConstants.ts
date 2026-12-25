@@ -49,6 +49,24 @@
 export const BASE_STAMINA_REGEN_RATE = 15.0 as const;
 
 /**
+ * Canonical held-movement speeds in m/s (보행·질주 기준 속도).
+ *
+ * These are the ONE walk/run standard every movement layer must agree on:
+ * MovementPhysics, SpeedModifierSystem, archetype attributes, the AI glide,
+ * and the gait clips (whose stride × cadence must equal the body speed or
+ * the feet visibly skate). Calibrated biomechanically for a guard-maintained
+ * martial-arts advance: a brisk 1.8 m/s walk (stance steps average ~0.7 m at
+ * ~2.5 steps/s) and a 3.6 m/s run (~1.0 m steps at ~3.5 steps/s). Stance,
+ * archetype, injury and arena modifiers scale from these bases; gait
+ * playback rate scales to the resulting actual body speed at render time.
+ *
+ * @category Physics Constants
+ * @korean 기준이동속도
+ */
+export const BASE_WALK_SPEED_MPS: number = 1.8;
+export const BASE_RUN_SPEED_MPS: number = 3.6;
+
+/**
  * Base movement acceleration rate (m/s²).
  *
  * **Korean**: 기본 이동 가속도

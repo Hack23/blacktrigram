@@ -83,8 +83,8 @@ describe("StepMotion", () => {
     it("moves footwork toward, away from and around the opponent", () => {
       expect(planStep("footwork_slide_forward", FACING_RIGHT)?.displacement.x).toBeCloseTo(0.3);
       expect(planStep("footwork_slide_forward", -FACING_RIGHT)?.displacement.x).toBeCloseTo(-0.3);
-      expect(planStep("footwork_circular_left", FACING_RIGHT)?.displacement.y).toBeCloseTo(-0.3);
-      expect(planStep("footwork_circular_left", -FACING_RIGHT)?.displacement.y).toBeCloseTo(0.3);
+      expect(planStep("footwork_circular_left", FACING_RIGHT)?.displacement.y).toBeCloseTo(-0.45);
+      expect(planStep("footwork_circular_left", -FACING_RIGHT)?.displacement.y).toBeCloseTo(0.45);
     });
 
     it("shuffles in both directions with one animation state", () => {
@@ -132,12 +132,12 @@ describe("StepMotion", () => {
 
     it("arcs circular steps around the opponent instead of translating", () => {
       const plan = planStep("footwork_circular_left", FACING_RIGHT)!;
-      expect(plan.arcAngle).toBe(0.6);
+      expect(plan.arcAngle).toBe(1.2);
       // The arc bows toward the opponent (+X world for a right-facing fighter).
       expect(plan.arcBulge?.x).toBeCloseTo(1);
       expect(plan.arcBulge?.z).toBeCloseTo(0);
       expect(plan.displacement.x).toBeCloseTo(0);
-      expect(plan.displacement.y).toBeCloseTo(-0.3);
+      expect(plan.displacement.y).toBeCloseTo(-0.45);
 
       const tracker = new StepMotionTracker();
       tracker.start(plan);
@@ -152,10 +152,10 @@ describe("StepMotion", () => {
       // Eased midpoint: bowed toward the opponent, halfway along the chord.
       at(tracker.advance(plan.state, 0.5));
       expect(x).toBeGreaterThan(0.015);
-      expect(y).toBeCloseTo(-0.15);
+      expect(y).toBeCloseTo(-0.225);
       at(tracker.advance(AnimationState.STANCE_GUARD_GEON, 0));
       expect(x).toBeCloseTo(0);
-      expect(y).toBeCloseTo(-0.3);
+      expect(y).toBeCloseTo(-0.45);
     });
 
     it("keeps arc endpoints exact so steps land where they always did", () => {

@@ -324,6 +324,48 @@ export enum AnimationState {
   FOOTWORK_SLIDE_RIGHT = "footwork_slide_right",
 
   /**
+   * Footwork Slide Forward-Left - Diagonal sliding step (forward, then left)
+   * Korean: 미끄럼보 전좌 (mikkeureombo jeonjwa) - Diagonal sliding step
+   * Duration: 12 frames (200ms), Distance: 42cm diagonal
+   */
+  FOOTWORK_SLIDE_FORWARD_LEFT = "footwork_slide_forward_left",
+
+  /**
+   * Footwork Slide Forward-Right - Diagonal sliding step (forward, then right)
+   * Korean: 미끄럼보 전우 (mikkeureombo jeonu) - Diagonal sliding step
+   * Duration: 12 frames (200ms), Distance: 42cm diagonal
+   */
+  FOOTWORK_SLIDE_FORWARD_RIGHT = "footwork_slide_forward_right",
+
+  /**
+   * Footwork Slide Back-Left - Diagonal sliding step (back, then left)
+   * Korean: 미끄럼보 후좌 (mikkeureombo hujwa) - Diagonal sliding step
+   * Duration: 12 frames (200ms), Distance: 42cm diagonal
+   */
+  FOOTWORK_SLIDE_BACK_LEFT = "footwork_slide_back_left",
+
+  /**
+   * Footwork Slide Back-Right - Diagonal sliding step (back, then right)
+   * Korean: 미끄럼보 후우 (mikkeureombo huu) - Diagonal sliding step
+   * Duration: 12 frames (200ms), Distance: 42cm diagonal
+   */
+  FOOTWORK_SLIDE_BACK_RIGHT = "footwork_slide_back_right",
+
+  /**
+   * Footwork L-Slide Left - Advance, then cut sideways left (L자 미끄럼보)
+   * Korean: L자미끄럼보 좌 - L-shaped sliding step left
+   * Duration: 21 frames (350ms), Path: 30cm forward + 30cm left
+   */
+  FOOTWORK_SLIDE_L_LEFT = "footwork_slide_l_left",
+
+  /**
+   * Footwork L-Slide Right - Advance, then cut sideways right (L자 미끄럼보)
+   * Korean: L자미끄럼보 우 - L-shaped sliding step right
+   * Duration: 21 frames (350ms), Path: 30cm forward + 30cm right
+   */
+  FOOTWORK_SLIDE_L_RIGHT = "footwork_slide_l_right",
+
+  /**
    * Footwork Shuffle - Quick micro-adjustment
    * Korean: 섞음보 (seokkeumbo) - Shuffle step
    * Duration: 6 frames (100ms), Distance: 15cm

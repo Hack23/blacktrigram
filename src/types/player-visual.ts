@@ -104,6 +104,12 @@ export interface Player3DUnifiedProps {
   readonly clipTimeSeconds?: number;
   /** Travel relative to the fighter while walking, running or stepping. @korean 이동방향 */
   readonly moveDirection?: MoveDirection;
+  /**
+   * Actual body speed in m/s while walking/running. Gait playback rate
+   * scales to it so stride × cadence matches the floor speed.
+   * @korean 이동속도
+   */
+  readonly movementSpeed?: number;
   /** Whether rendering for mobile device @korean 모바일여부 */
   readonly isMobile: boolean;
   /** Player display name (Korean and English) @korean 이름 */

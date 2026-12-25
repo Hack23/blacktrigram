@@ -119,9 +119,9 @@ export const DEFAULT_BODY_ATTRIBUTES: PhysicalAttributes = {
   headSize: 22,
   neckLength: 10,
   shoulderWidth: 43,
-  walkSpeed: 6.0,
-  runSpeed: 9.5,
-  acceleration: 12.0,
+  walkSpeed: 1.8, // canonical BASE_WALK_SPEED_MPS
+  runSpeed: 3.42,
+  acceleration: 30.0, // BASE_MOVEMENT_ACCELERATION
 };
 
 /** Options shared by the mapping helpers. */

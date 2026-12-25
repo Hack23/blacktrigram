@@ -26,6 +26,10 @@ import {
   MovementPhysics,
   MovementState,
 } from "../MovementPhysics";
+import {
+  BASE_RUN_SPEED_MPS,
+  BASE_WALK_SPEED_MPS,
+} from "@/types/physicsConstants";
 import { MovementType, SpeedModifierSystem } from "../SpeedModifierSystem";
 
 describe("CombatPhysicsIntegration", () => {
@@ -85,14 +89,14 @@ describe("CombatPhysicsIntegration", () => {
       );
 
       // Verify injury penalty exists and reduces final speed
-      // Base walking speed is 6.0 m/s (updated from 4.0 for responsive combat)
+      // Base walking speed is the canonical 1.8 m/s (gait-matched)
       expect(modifiers.injuryPenalty).toBeGreaterThan(0);
-      expect(modifiers.finalSpeed).toBeLessThan(6.0); // Should be 4.8 (6.0 * 0.8 limping)
+      expect(modifiers.finalSpeed).toBeLessThan(BASE_WALK_SPEED_MPS); // Should be 1.44 (1.8 * 0.8 limping)
 
       // The integration test validates that the speed modifier system
       // correctly calculates reduced speed. In actual gameplay, the
       // MovementPhysics would be updated with this maxSpeed.
-      expect(modifiers.finalSpeed).toBeCloseTo(4.8, 1); // LIMPING = 0.8 multiplier
+      expect(modifiers.finalSpeed).toBeCloseTo(BASE_WALK_SPEED_MPS * 0.8, 1); // LIMPING = 0.8 multiplier
     });
 
     it("should prevent running when stamina is depleted", () => {
@@ -111,9 +115,9 @@ describe("CombatPhysicsIntegration", () => {
       // Should not be able to run
       expect(modifiers.canRun).toBe(false);
 
-      // Base speed for RUNNING is 10.0m/s (updated for responsive combat)
+      // Base speed for RUNNING is the canonical 3.6 m/s
       // The speed modifier system returns the running speed but sets canRun=false
-      expect(modifiers.baseSpeed).toBe(10.0); // BASE_RUNNING_SPEED (updated from 7.0)
+      expect(modifiers.baseSpeed).toBe(BASE_RUN_SPEED_MPS); // BASE_RUNNING_SPEED (canonical)
     });
 
     it("should combine stance modifier with injury and combat state", () => {
@@ -145,9 +149,9 @@ describe("CombatPhysicsIntegration", () => {
       expect(modifiers.combatStatePenalty).toBe(0.3);
       expect(modifiers.injuryPenalty).toBeGreaterThan(0);
 
-      // Final speed should be: 4.0 * 1.25 * (1 - injury) * (1 - 0.30)
-      expect(modifiers.finalSpeed).toBeGreaterThan(2.0);
-      expect(modifiers.finalSpeed).toBeLessThan(5.0);
+      // Final speed should be: 1.8 * 1.25 * (1 - injury) * (1 - 0.30) ≈ 1.4 m/s
+      expect(modifiers.finalSpeed).toBeGreaterThan(1.0);
+      expect(modifiers.finalSpeed).toBeLessThan(BASE_WALK_SPEED_MPS * 1.25);
     });
 
     it("should update movement speed when stance changes", () => {

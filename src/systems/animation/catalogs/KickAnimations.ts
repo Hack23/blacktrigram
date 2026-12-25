@@ -862,14 +862,11 @@ export const TORNADO_KICK_ANIMATION: SkeletalAnimation =
 export const JUMPING_KICK_ANIMATION: SkeletalAnimation =
   MartialArtsAnimationBuilder.create("jumping_kick", "뛰어차기")
     .asAttack(TECHNIQUE_TIMING.JUMPING.total)
-    .chamber(TECHNIQUE_TIMING.JUMPING.chamber) // Jump prep with chamber - 180ms
-    .withKoreanHighGuard() // 상단막기 - High guard during airborne attack
-    .extend(TECHNIQUE_TIMING.JUMPING.extend) // Kick in air - 220ms
-    .withKoreanHighGuard() // 상단막기 - Maintain guard during kick
-    .retract(TECHNIQUE_TIMING.JUMPING.retract) // Retract before landing - 120ms
-    .withKoreanMiddleGuard() // 중단막기 - Prepare for landing
-    .recover(TECHNIQUE_TIMING.JUMPING.recover) // Land and recover - 300ms
-    .withKoreanMiddleGuard() // 중단막기 - Return to guard
+    .chamber(0.15) // Jump prep crouch-chamber - 150ms (grounded)
+    .jump(0.13) // Takeoff tuck - pelvis +35cm, held through the strike
+    .extend(0.2) // Kick at apex - 200ms airborne
+    .retract(0.12) // Retract while descending - 120ms
+    .recover(0.3) // Land and recover - 300ms (pelvis returns to 0)
     .build();
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1044,16 +1041,12 @@ export const SPINNING_HEEL_KICK_ANIMATION: SkeletalAnimation =
 export const JUMPING_ROUNDHOUSE_ANIMATION: SkeletalAnimation =
   MartialArtsAnimationBuilder.create("jumping_roundhouse", "뛰어돌려차기")
     .asAttack(TECHNIQUE_TIMING.HEAVY.total)
-    .chamber(TECHNIQUE_TIMING.HEAVY.chamber * 0.75) // Jump prep - 150ms (0.75 × 200ms)
-    .withKoreanHighGuard() // 상단막기 - High guard during jump
-    .roundhouseChamber(TECHNIQUE_TIMING.HEAVY.chamber) // Chamber in air - 200ms
-    .withKoreanHighGuard() // 상단막기 - Maintain guard in air
-    .roundhouseExtend(TECHNIQUE_TIMING.HEAVY.extend * 0.83) // Strike through - 250ms (0.83 × 300ms)
-    .withKoreanHighGuard() // 상단막기 - Maintain guard during strike
-    .roundhouseExtend(TECHNIQUE_TIMING.HEAVY.retract * 0.67) // Peak - 100ms (0.67 × 150ms)
-    .withKoreanHighGuard() // 상단막기 - Maintain guard at peak
-    .recover(TECHNIQUE_TIMING.HEAVY.recover + 0.07) // Land - 300ms (230ms + 70ms landing adjustment)
-    .withKoreanMiddleGuard() // 중단막기 - Return to guard on landing
+    .chamber(0.12) // Jump prep crouch-chamber - 120ms (grounded)
+    .jump(0.15) // Takeoff tuck - pelvis +35cm, held through the strike
+    .roundhouseChamber(0.2) // Chamber in air - 200ms
+    .roundhouseExtend(0.25) // Strike through at apex - 250ms
+    .roundhouseExtend(0.1) // Peak hold - 100ms (still airborne)
+    .recover(0.18) // Land and recover - 180ms (pelvis returns to 0)
     .build();
 
 // ═══════════════════════════════════════════════════════════════════════════
