@@ -14,17 +14,15 @@ import { describe, expect, it } from "vitest";
 import { PlayerState } from "../../player";
 import {
   applyDamageToBodyParts,
-  applyVitalPointDamageToBodyParts,
   getBodyPartCombatEffects,
   getBodyRegionFromVitalPoint,
   getBodyRegionFromVitalPointId,
   healBodyPartsProportionally,
   inferBodyRegionFromCombatResult,
   inferBodyRegionFromTechnique,
-  initializeBodyPartHealthForPlayer,
-  isPlayerIncapacitatedByBodyDamage,
 } from "../BodyPartDamageIntegration";
 import { BODY_PART_EFFECT_CONSTANTS } from "../types";
+import { bodyPartHealthSystem } from "../BodyPartHealthSystem";
 
 // Helper to create a test player
 function createTestPlayer(): PlayerState {
@@ -34,6 +32,11 @@ function createTestPlayer(): PlayerState {
     archetype: PlayerArchetype.MUSA,
     health: 100,
     maxHealth: 100,
+    // Production players are created with default body-part health
+    // (playerUtils); mirror that here instead of the removed
+    // initializeBodyPartHealthForPlayer helper.
+    bodyPartHealth: bodyPartHealthSystem.createDefaultBodyPartHealth(),
+    bodyPartMaxHealth: bodyPartHealthSystem.createDefaultMaxHealth(),
     ki: 100,
     maxKi: 100,
     stamina: 100,
@@ -70,37 +73,11 @@ function createTestPlayer(): PlayerState {
 }
 
 describe("BodyPartDamageIntegration", () => {
-  describe("initializeBodyPartHealthForPlayer", () => {
-    it("should initialize body part health for player", () => {
-      const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
-
-      expect(initialized.bodyPartHealth).toBeDefined();
-      expect(initialized.bodyPartMaxHealth).toBeDefined();
-      expect(initialized.bodyPartHealth?.head).toBe(100);
-    });
-
-    it("should not reinitialize if already present", () => {
-      const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
-      const secondInit = initializeBodyPartHealthForPlayer(initialized);
-
-      expect(secondInit).toBe(initialized);
-    });
-
-    it("should allow custom max health per part", () => {
-      const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player, 150);
-
-      expect(initialized.bodyPartMaxHealth?.head).toBe(150);
-      expect(initialized.bodyPartHealth?.head).toBe(150);
-    });
-  });
 
   describe("applyDamageToBodyParts", () => {
     it("should apply damage to appropriate body parts based on region", () => {
       const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
+      const initialized = player;
 
       const damaged = applyDamageToBodyParts(
         initialized,
@@ -118,7 +95,7 @@ describe("BodyPartDamageIntegration", () => {
 
     it("should distribute damage across primary and secondary parts", () => {
       const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
+      const initialized = player;
 
       const damaged = applyDamageToBodyParts(
         initialized,
@@ -198,32 +175,6 @@ describe("BodyPartDamageIntegration", () => {
     });
   });
 
-  describe("applyVitalPointDamageToBodyParts", () => {
-    it("should apply damage based on vital point location", () => {
-      const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
-
-      const vitalPoint = {
-        id: "head_temple",
-        names: { korean: "태양혈", english: "Temple", romanized: "taeyang" },
-        position: { x: 0, y: 0 },
-        category: "neurological" as any,
-        severity: "critical" as any,
-        effects: [],
-        description: { korean: "관자놀이", english: "Temple" },
-        targetingDifficulty: 0.8,
-        effectiveStances: [],
-      };
-
-      const damaged = applyVitalPointDamageToBodyParts(
-        initialized,
-        60,
-        vitalPoint
-      );
-
-      expect(damaged.bodyPartHealth?.head).toBeLessThan(100);
-    });
-  });
 
   describe("getBodyPartCombatEffects", () => {
     it("should return no effects for player without body part health", () => {
@@ -237,7 +188,7 @@ describe("BodyPartDamageIntegration", () => {
 
     it("should return consciousness penalty for head damage", () => {
       const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
+      const initialized = player;
 
       expect(initialized.bodyPartHealth).toBeDefined();
       
@@ -258,7 +209,7 @@ describe("BodyPartDamageIntegration", () => {
 
     it("should return stamina regen penalty for torso damage", () => {
       const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
+      const initialized = player;
 
       expect(initialized.bodyPartHealth).toBeDefined();
 
@@ -279,68 +230,11 @@ describe("BodyPartDamageIntegration", () => {
     });
   });
 
-  describe("isPlayerIncapacitatedByBodyDamage", () => {
-    it("should return false for healthy player", () => {
-      const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
-
-      const incapacitated = isPlayerIncapacitatedByBodyDamage(initialized);
-
-      expect(incapacitated).toBe(false);
-    });
-
-    it("should return true when head is at 0", () => {
-      const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
-
-      expect(initialized.bodyPartHealth).toBeDefined();
-
-      const damaged = {
-        ...initialized,
-        bodyPartHealth: initialized.bodyPartHealth ? {
-          ...initialized.bodyPartHealth,
-          head: 0,
-        } : undefined,
-      };
-
-      const incapacitated = isPlayerIncapacitatedByBodyDamage(damaged);
-
-      expect(incapacitated).toBe(true);
-    });
-
-    it("should return true when both legs are at 0", () => {
-      const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
-
-      expect(initialized.bodyPartHealth).toBeDefined();
-
-      const damaged = {
-        ...initialized,
-        bodyPartHealth: initialized.bodyPartHealth ? {
-          ...initialized.bodyPartHealth,
-          legLeft: 0,
-          legRight: 0,
-        } : undefined,
-      };
-
-      const incapacitated = isPlayerIncapacitatedByBodyDamage(damaged);
-
-      expect(incapacitated).toBe(true);
-    });
-
-    it("should return false for player without body part health", () => {
-      const player = createTestPlayer();
-
-      const incapacitated = isPlayerIncapacitatedByBodyDamage(player);
-
-      expect(incapacitated).toBe(false);
-    });
-  });
 
   describe("healBodyPartsProportionally", () => {
     it("should distribute healing proportionally to damage", () => {
       const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
+      const initialized = player;
 
       expect(initialized.bodyPartHealth).toBeDefined();
 
@@ -365,7 +259,7 @@ describe("BodyPartDamageIntegration", () => {
 
     it("should not heal if player has no damage", () => {
       const player = createTestPlayer();
-      const initialized = initializeBodyPartHealthForPlayer(player);
+      const initialized = player;
 
       const healed = healBodyPartsProportionally(initialized, 50);
 

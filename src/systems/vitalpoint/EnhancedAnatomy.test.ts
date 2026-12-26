@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   calculateEnhancedVulnerability,
   ENHANCED_ANATOMICAL_ZONES,
-  generateVulnerabilityHeatMap,
   getEnhancedZonesByPosition,
   isPointInPolygon,
   isPositionInEnhancedZone,
@@ -445,118 +444,6 @@ describe("Enhanced Anatomical Zones", () => {
     });
   });
 
-  describe("generateVulnerabilityHeatMap", () => {
-    it("should generate heat map with correct dimensions", () => {
-      const width = 10;
-      const height = 20;
-      const hour = 12;
-      const stance = TrigramStance.GEON;
-      const meridianStates = { lung: 1.0 };
-
-      const heatMap = generateVulnerabilityHeatMap(
-        width,
-        height,
-        hour,
-        stance,
-        meridianStates
-      );
-
-      expect(heatMap.length).toBe(height);
-      expect(heatMap[0].length).toBe(width);
-    });
-
-    it("should have normalized values between 0 and 1", () => {
-      const width = 5;
-      const height = 5;
-      const hour = 12;
-      const stance = TrigramStance.GEON;
-      const meridianStates = { lung: 1.0 };
-
-      const heatMap = generateVulnerabilityHeatMap(
-        width,
-        height,
-        hour,
-        stance,
-        meridianStates
-      );
-
-      heatMap.forEach((row) => {
-        row.forEach((value) => {
-          expect(value).toBeGreaterThanOrEqual(0);
-          expect(value).toBeLessThanOrEqual(1);
-        });
-      });
-    });
-
-    it("should show higher values in vulnerable zones", () => {
-      const width = 100;
-      const height = 700;
-      const hour = 12;
-      const stance = TrigramStance.GEON;
-      const meridianStates = {
-        bladder: 1.0,
-        gallbladder: 1.0,
-        lung: 1.0,
-      };
-
-      const heatMap = generateVulnerabilityHeatMap(
-        width,
-        height,
-        hour,
-        stance,
-        meridianStates
-      );
-
-      // Head area (around y=50) should have higher vulnerability
-      const headValue = heatMap[50]?.[50] ?? 0;
-
-      // Leg area (around y=600) should have lower vulnerability
-      const legValue = heatMap[600]?.[50] ?? 0;
-
-      // Head should generally be more vulnerable than legs
-      expect(typeof headValue).toBe("number");
-      expect(typeof legValue).toBe("number");
-    });
-
-    it("should handle small heat maps", () => {
-      const heatMap = generateVulnerabilityHeatMap(
-        2,
-        2,
-        12,
-        TrigramStance.GEON,
-        {}
-      );
-
-      expect(heatMap.length).toBe(2);
-      expect(heatMap[0].length).toBe(2);
-    });
-
-    it("should reflect stance changes in heat map", () => {
-      const width = 50;
-      const height = 100;
-      const hour = 12;
-      const meridianStates = { bladder: 1.0 };
-
-      const offensiveMap = generateVulnerabilityHeatMap(
-        width,
-        height,
-        hour,
-        TrigramStance.GEON, // Offensive
-        meridianStates
-      );
-
-      const defensiveMap = generateVulnerabilityHeatMap(
-        width,
-        height,
-        hour,
-        TrigramStance.GAN, // Defensive
-        meridianStates
-      );
-
-      // Maps should be different
-      expect(offensiveMap).not.toEqual(defensiveMap);
-    });
-  });
 
   describe("Performance", () => {
     it("should calculate vulnerability in under 1ms", () => {

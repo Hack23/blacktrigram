@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { StanceChangeIndicator } from "./StanceChangeIndicator";
 import React from "react";
 
@@ -55,27 +55,29 @@ describe("StanceChangeIndicator", () => {
     expect(indicator.textContent).toContain("Lake");
   });
 
-  it.skip("should hide after duration expires", async () => {
-    // FIXME: Timer-based test incompatible with Promise.resolve microtask
+  it("should hide after duration expires", () => {
+    // Synchronous fake-timer advancement wrapped in act(): the previous
+    // version used waitFor polling, which deadlocks under fake timers.
+    // showProgress is disabled to isolate the hide timer from the rAF loop.
     const duration = 1000;
     render(
       <StanceChangeIndicator
         currentStance={1}
         previousStance={0}
         duration={duration}
+        showProgress={false}
       />
     );
 
     expect(screen.getByTestId("stance-change-indicator")).toBeInTheDocument();
 
-    // Fast-forward past duration
-    vi.advanceTimersByTime(duration + 100);
-
-    await waitFor(() => {
-      expect(
-        screen.queryByTestId("stance-change-indicator")
-      ).not.toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(duration + 100);
     });
+
+    expect(
+      screen.queryByTestId("stance-change-indicator"),
+    ).not.toBeInTheDocument();
   });
 
   it("should adapt to mobile layout", () => {
@@ -129,21 +131,23 @@ describe("StanceChangeIndicator", () => {
     expect(indicator.textContent).toContain("☰");
   });
 
-  it.skip("should reset timer on rapid stance changes", async () => {
-    // FIXME: Timer-based test incompatible with Promise.resolve microtask
+  it("should reset timer on rapid stance changes", () => {
     const duration = 1000;
     const { rerender } = render(
       <StanceChangeIndicator
         currentStance={1}
         previousStance={0}
         duration={duration}
+        showProgress={false}
       />
     );
 
     expect(screen.getByTestId("stance-change-indicator")).toBeInTheDocument();
 
     // Advance time partially
-    vi.advanceTimersByTime(500);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
 
     // Change stance again (should reset timer)
     rerender(
@@ -151,22 +155,23 @@ describe("StanceChangeIndicator", () => {
         currentStance={2}
         previousStance={1}
         duration={duration}
+        showProgress={false}
       />
     );
 
-    // Advance time by the original duration from first change
-    vi.advanceTimersByTime(600);
-
-    // Should still be visible (timer was reset)
+    // Advance past the original deadline from the first change: the
+    // indicator must still be visible because the timer restarted.
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
     expect(screen.getByTestId("stance-change-indicator")).toBeInTheDocument();
 
-    // Now advance past the full duration from second change
-    vi.advanceTimersByTime(500);
-
-    await waitFor(() => {
-      expect(
-        screen.queryByTestId("stance-change-indicator")
-      ).not.toBeInTheDocument();
+    // Now advance past the full duration from the second change.
+    act(() => {
+      vi.advanceTimersByTime(500);
     });
+    expect(
+      screen.queryByTestId("stance-change-indicator"),
+    ).not.toBeInTheDocument();
   });
 });

@@ -608,19 +608,6 @@ export class AudioManager implements IAudioManager {
     return this.playMusic("dojang_ambience");
   }
 
-  // Legacy getters for backward compatibility
-  getMasterVolume(): number {
-    return this._masterVolume;
-  }
-
-  getMusicVolume(): number {
-    return this._musicVolume;
-  }
-
-  getSfxVolume(): number {
-    return this._sfxVolume;
-  }
-
   get initialized(): boolean {
     return this._isInitialized;
   }

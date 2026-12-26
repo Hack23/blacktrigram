@@ -3,21 +3,8 @@
  * Provides runtime type checking for better type safety
  */
 
-import { PlayerArchetype, VitalPointCategory, VitalPointSeverity } from "../../types/common";
+import { VitalPointCategory, VitalPointSeverity } from "../../types/common";
 import { VitalPoint } from "../vitalpoint/types";
-
-/**
- * Type guard to check if a value is a valid PlayerArchetype
- * @param value - Value to check
- * @returns True if value is a valid PlayerArchetype
- */
-export function isValidArchetype(value: unknown): value is PlayerArchetype {
-  if (typeof value !== "string") {
-    return false;
-  }
-  
-  return Object.values(PlayerArchetype).includes(value as PlayerArchetype);
-}
 
 /**
  * Type guard to check if a value is a valid VitalPoint
@@ -54,17 +41,4 @@ export function isVitalPoint(value: unknown): value is VitalPoint {
     typeof obj.targetingDifficulty === "number" &&
     Array.isArray(obj.effectiveStances)
   );
-}
-
-/**
- * Type guard to check if a value is a valid VitalPointCategory
- * @param value - Value to check
- * @returns True if value is a valid VitalPointCategory
- */
-export function isVitalPointCategory(value: unknown): value is VitalPointCategory {
-  if (typeof value !== "string") {
-    return false;
-  }
-  
-  return Object.values(VitalPointCategory).includes(value as VitalPointCategory);
 }

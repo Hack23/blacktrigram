@@ -22,6 +22,7 @@ import {
   CombatAttackType,
   CombatState,
   DamageType,
+  GrappleState,
   GrappleTarget,
   PlayerArchetype,
   TrigramStance,
@@ -618,5 +619,178 @@ describe("Stance transition vulnerability (round-2)", () => {
     expect(penalized.totalDamage).toBeGreaterThan(baseline.totalDamage);
     // 1.2x applied to the pre-floor total, so allow ±1 of exact scaling.
     expect(Math.abs(penalized.totalDamage - baseline.totalDamage * 1.2)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("Counter-window vulnerability & grapple escape (round-3)", () => {
+  const NO_HIT_R3 = {
+    hit: false,
+    vitalPointHit: false,
+    damage: 0,
+    effects: [],
+    severity: undefined,
+  } as unknown as VitalPointHitResult;
+
+  function makePlayerR3(overrides: Partial<PlayerState>): PlayerState {
+    return {
+      ...createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+      position: { x: 0, y: 0 },
+      ...overrides,
+    } as PlayerState;
+  }
+
+  // Kick whose limb-exposure window is [400ms, 800ms] after execution start
+  // (executionTime 800 × startTime 0.5, duration 400), multiplier 2.2.
+  const exposedKick = makeTechnique({
+    id: "exposed_kick",
+    executionTime: 800,
+    reachConfig: {
+      bodyPart: "leg",
+      techniqueType: "kick",
+      baseExtension: 1.1,
+      exposureWindow: {
+        exposedLimb: "right_leg",
+        startTime: 0.5,
+        duration: 400,
+        vulnerabilityMultiplier: 2.2,
+        allowsBreaking: true,
+      },
+    },
+  });
+
+  it("multiplies damage dealt to a defender caught inside the exposure window", () => {
+    const system = new CombatSystem();
+    const attacker = makePlayerR3({});
+    const exposedDefender = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+      currentTechnique: exposedKick,
+      currentTechniqueStartedAt: Date.now() - 600, // inside [400, 800]
+    });
+    const steadyDefender = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+    });
+
+    const exposed = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      exposedDefender,
+      NO_HIT_R3,
+    );
+    const baseline = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      steadyDefender,
+      NO_HIT_R3,
+    );
+
+    expect(exposed.totalDamage).toBeGreaterThan(baseline.totalDamage);
+    // Ratio rather than absolute difference: both totals are floored, so
+    // the pre-floor 2.2x scaling shows up as an approximate ratio.
+    expect(exposed.totalDamage / baseline.totalDamage).toBeCloseTo(2.2, 1);
+  });
+
+  it("does not multiply damage outside the exposure window", () => {
+    const system = new CombatSystem();
+    const attacker = makePlayerR3({});
+    const earlyDefender = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+      currentTechnique: exposedKick,
+      currentTechniqueStartedAt: Date.now() - 100, // before window opens
+    });
+    const steadyDefender = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+    });
+
+    const early = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      earlyDefender,
+      NO_HIT_R3,
+    );
+    const baseline = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      steadyDefender,
+      NO_HIT_R3,
+    );
+
+    expect(early.totalDamage).toBe(baseline.totalDamage);
+  });
+
+  describe("attemptGrappleEscape", () => {
+    function grapplePair() {
+      const controller = makePlayerR3({
+        id: "0",
+        combatState: CombatState.GRAPPLING,
+        stamina: 100,
+      });
+      const grappleControl = {
+        state: GrappleState.CONTROLLING,
+        target: GrappleTarget.BOTH_ARMS,
+        controllerId: controller.id,
+        targetId: "1",
+        gripStrength: 80,
+        duration: 1000,
+        startTime: Date.now() - 1000,
+        canEscape: true,
+        staminaCostPerSecond: 5,
+      };
+      const target = makePlayerR3({
+        id: "1",
+        combatState: CombatState.GRAPPLED,
+        stamina: 100,
+        grappleControl,
+      });
+      return {
+        controller: { ...controller, grappleControl },
+        target,
+      };
+    }
+
+    it("frees both players and charges escape stamina on success", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0); // escape roll always succeeds
+      const system = new CombatSystem();
+      const { controller, target } = grapplePair();
+
+      const result = system.attemptGrappleEscape(controller, target);
+
+      expect(result.success).toBe(true);
+      expect(result.updatedController.grappleControl).toBeNull();
+      expect(result.updatedTarget.grappleControl).toBeNull();
+      expect(result.updatedController.combatState).toBe(CombatState.IDLE);
+      expect(result.updatedTarget.combatState).toBe(CombatState.IDLE);
+      expect(result.updatedTarget.stamina).toBe(100 - 15);
+    });
+
+    it("weakens the grip and keeps control on failure", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0.999); // escape roll fails
+      const system = new CombatSystem();
+      const { controller, target } = grapplePair();
+
+      const result = system.attemptGrappleEscape(controller, target);
+
+      expect(result.success).toBe(false);
+      expect(result.updatedTarget.grappleControl?.gripStrength).toBe(70);
+      expect(result.updatedController.grappleControl?.gripStrength).toBe(70);
+      expect(result.updatedTarget.combatState).toBe(CombatState.GRAPPLED);
+      expect(result.updatedTarget.stamina).toBe(100 - 15);
+    });
+
+    it("is a no-op without active grapple control", () => {
+      const system = new CombatSystem();
+      const controller = makePlayerR3({ grappleControl: null });
+
+      const result = system.attemptGrappleEscape(
+        controller,
+        makePlayerR3({ id: "1" }),
+      );
+
+      expect(result.success).toBe(false);
+      expect(result.updatedController).toBe(controller);
+    });
   });
 });

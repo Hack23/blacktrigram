@@ -5,10 +5,8 @@
 import { describe, expect, it } from "vitest";
 import {
   VITAL_POINT_MERIDIAN_MAP,
-  getMeridianMappingStatistics,
   getMeridiansForVitalPoint,
   getVitalPointsForMeridian,
-  isVitalPointOnMeridian,
 } from "./MeridianVitalPointMapping";
 
 describe("MeridianVitalPointMapping", () => {
@@ -132,90 +130,7 @@ describe("MeridianVitalPointMapping", () => {
     });
   });
 
-  describe("isVitalPointOnMeridian", () => {
-    it("should return true when vital point is on meridian", () => {
-      expect(isVitalPointOnMeridian("head_temple", "gallbladder")).toBe(true);
-      expect(isVitalPointOnMeridian("shin_front_left", "stomach")).toBe(true);
-      expect(isVitalPointOnMeridian("foot_sole_left", "kidney")).toBe(true);
-    });
 
-    it("should return false when vital point is not on meridian", () => {
-      expect(isVitalPointOnMeridian("head_temple", "kidney")).toBe(false);
-      expect(isVitalPointOnMeridian("shin_front_left", "gallbladder")).toBe(
-        false
-      );
-    });
-
-    it("should return false for non-existent vital point", () => {
-      expect(isVitalPointOnMeridian("non_existent_point", "gallbladder")).toBe(
-        false
-      );
-    });
-
-    it("should return false for non-existent meridian", () => {
-      expect(
-        isVitalPointOnMeridian("head_temple", "non_existent_meridian")
-      ).toBe(false);
-    });
-  });
-
-  describe("getMeridianMappingStatistics", () => {
-    it("should return statistics about mappings", () => {
-      const stats = getMeridianMappingStatistics();
-
-      expect(stats.totalVitalPoints).toBeGreaterThan(0);
-      expect(stats.totalMappings).toBeGreaterThanOrEqual(
-        stats.totalVitalPoints
-      );
-      expect(Object.keys(stats.meridianCounts).length).toBeGreaterThan(0);
-    });
-
-    it("should have all 12 primary meridians represented", () => {
-      const stats = getMeridianMappingStatistics();
-      const meridianIds = Object.keys(stats.meridianCounts);
-
-      const primaryMeridians = [
-        "lung",
-        "large_intestine",
-        "stomach",
-        "spleen",
-        "heart",
-        "small_intestine",
-        "bladder",
-        "kidney",
-        "pericardium",
-        "triple_burner",
-        "gallbladder",
-        "liver",
-      ];
-
-      primaryMeridians.forEach((meridianId) => {
-        expect(meridianIds).toContain(meridianId);
-        expect(stats.meridianCounts[meridianId]).toBeGreaterThan(0);
-      });
-    });
-
-    it("should have reasonable distribution of vital points per meridian", () => {
-      const stats = getMeridianMappingStatistics();
-
-      // Each meridian should have at least a few vital points
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      Object.entries(stats.meridianCounts).forEach(([_meridianId, count]) => {
-        expect(count).toBeGreaterThan(0);
-        // All 12 primary meridians should have multiple points
-        expect(count).toBeGreaterThanOrEqual(1);
-      });
-    });
-
-    it("should have total mappings equal to sum of individual counts", () => {
-      const stats = getMeridianMappingStatistics();
-      const sum = Object.values(stats.meridianCounts).reduce(
-        (a, b) => a + b,
-        0
-      );
-      expect(sum).toBe(stats.totalMappings);
-    });
-  });
 
   describe("Anatomical Accuracy", () => {
     it("should map GB-20 (Fengchi) to gallbladder meridian", () => {

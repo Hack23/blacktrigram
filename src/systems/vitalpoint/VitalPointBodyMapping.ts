@@ -619,32 +619,6 @@ export function getVitalPointSeverityColor(
   );
 }
 
-/**
- * Compose all marker positions for a set of vital points on one fighter.
- *
- * Convenience helper used by screens to keep combat / training placement
- * consistent.
- *
- * @param points - Vital points with sprite-space positions
- * @param options - Mapping options (physical attributes)
- * @returns Map of vital point id -> body-local `[x, y, z]`
- * @korean 급소위치배치
- */
-export function buildVitalPointPlacements<
-  T extends { readonly id: string; readonly position: Position },
->(
-  points: readonly T[],
-  options: VitalPointMappingOptions = {},
-): Map<string, [number, number, number]> {
-  const placements = new Map<string, [number, number, number]>();
-  for (const point of points) {
-    placements.set(
-      point.id,
-      getVitalPointBodyPosition(point.id, point.position, options),
-    );
-  }
-  return placements;
-}
 
 /** Exposed for validation: internal mapping helpers used by tests. */
 export const __testing = {

@@ -24,7 +24,6 @@ import {
   VITAL_POINT_SEVERITY_COLORS,
   VITAL_POINT_SPRITE_BOUNDS,
   __testing,
-  buildVitalPointPlacements,
   getLiveVitalPointPosition,
   getVitalPointAttachment,
   getVitalPointBodyPosition,
@@ -348,13 +347,16 @@ describe("VitalPointBodyMapping", () => {
     });
 
     it("places head points above torso points above leg points", () => {
-      const placements = buildVitalPointPlacements(KOREAN_VITAL_POINTS, {
-        physicalAttributes: MUSA_PHYSICAL,
-      });
-      const headY = placements.get("head_crown")![1];
-      const chestY = placements.get("torso_heart")![1];
-      const kneeY = placements.get("leg_left_knee")![1];
-      const footY = placements.get("leg_left_foot")![1];
+      const yOf = (id: string) =>
+        getVitalPointBodyPosition(
+          id,
+          KOREAN_VITAL_POINTS.find((vp) => vp.id === id)!.position,
+          { physicalAttributes: MUSA_PHYSICAL },
+        )[1];
+      const headY = yOf("head_crown");
+      const chestY = yOf("torso_heart");
+      const kneeY = yOf("leg_left_knee");
+      const footY = yOf("leg_left_foot");
       expect(headY).toBeGreaterThan(chestY);
       expect(chestY).toBeGreaterThan(kneeY);
       expect(kneeY).toBeGreaterThan(footY);
@@ -376,10 +378,6 @@ describe("VitalPointBodyMapping", () => {
       expect(left[2]).toBeCloseTo(right[2], 5);
     });
 
-    it("builds placements for all 70 points", () => {
-      const placements = buildVitalPointPlacements(KOREAN_VITAL_POINTS);
-      expect(placements.size).toBe(70);
-    });
   });
 
   describe("landmark computation", () => {

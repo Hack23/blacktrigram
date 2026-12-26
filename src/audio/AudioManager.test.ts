@@ -178,7 +178,7 @@ describe("AudioManager", () => {
 
       audioManager.setVolume("master", 0.5);
       expect(audioManager.masterVolume).toBe(0.5);
-      expect(audioManager.getMasterVolume()).toBe(0.5);
+      expect(audioManager.masterVolume).toBe(0.5);
     });
 
     it("should set music volume correctly", async () => {
@@ -187,7 +187,7 @@ describe("AudioManager", () => {
 
       audioManager.setVolume("music", 0.6);
       expect(audioManager.musicVolume).toBe(0.6);
-      expect(audioManager.getMusicVolume()).toBe(0.6);
+      expect(audioManager.musicVolume).toBe(0.6);
     });
 
     it("should set sfx volume correctly", async () => {
@@ -196,7 +196,7 @@ describe("AudioManager", () => {
 
       audioManager.setVolume("sfx", 0.9);
       expect(audioManager.sfxVolume).toBe(0.9);
-      expect(audioManager.getSfxVolume()).toBe(0.9);
+      expect(audioManager.sfxVolume).toBe(0.9);
     });
 
     it("should clamp volume values between 0 and 1", async () => {

@@ -310,14 +310,6 @@ export const AI_PERSONALITIES: Record<string, AIPersonality> = {
 };
 
 /**
- * Get a random AI personality
- */
-export function getRandomPersonality(): AIPersonality {
-  const personalities = Object.values(AI_PERSONALITIES);
-  return personalities[Math.floor(Math.random() * personalities.length)];
-}
-
-/**
  * Get personality by archetype
  */
 export function getPersonalityByArchetype(
@@ -327,20 +319,6 @@ export function getPersonalityByArchetype(
     (p) => p.archetype === archetype,
   );
   return personality ?? AI_PERSONALITIES.BALANCED_FIGHTER;
-}
-
-/**
- * Get personality by name key
- */
-export function getPersonalityByName(name: string): AIPersonality {
-  return AI_PERSONALITIES[name] ?? AI_PERSONALITIES.BALANCED_FIGHTER;
-}
-
-/**
- * List all available personalities
- */
-export function getAllPersonalities(): readonly AIPersonality[] {
-  return Object.values(AI_PERSONALITIES);
 }
 
 /**
@@ -358,21 +336,6 @@ export function getArchetypeBehavior(
   archetype: PlayerArchetype,
 ): ArchetypeBehavior {
   return ARCHETYPE_BEHAVIORS[archetype];
-}
-
-/**
- * Check if archetype follows honor code
- *
- * Honor code affects retreat behavior - honor-bound archetypes like Musa
- * will not retreat above their health threshold.
- *
- * @param archetype - Player archetype to check
- * @returns True if archetype follows honor code
- *
- * @korean 명예 규범 확인
- */
-export function followsHonorCode(archetype: PlayerArchetype): boolean {
-  return ARCHETYPE_BEHAVIORS[archetype].honorCode;
 }
 
 /**

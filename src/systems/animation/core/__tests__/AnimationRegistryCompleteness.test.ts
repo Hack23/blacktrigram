@@ -564,7 +564,7 @@ describe("AnimationRegistry - Uniqueness Validation", () => {
 
     // Track duplicate count for improvement over time
     // Goal: reduce to 0 as unique animations are created
-    // Current baseline: 36 duplicate groups (placeholder animations)
+    // Baseline ratcheted 36 -> 23 as duplicate groups were differentiated.
     if (trueDuplicates.length > 0) {
       console.error(
         "TRUE DUPLICATE ANIMATIONS (identical bone rotations):",
@@ -572,9 +572,10 @@ describe("AnimationRegistry - Uniqueness Validation", () => {
       );
     }
 
-    // Allow current baseline, fail if duplicates INCREASE
-    // TODO: Progressively reduce this threshold as animations are differentiated
-    const DUPLICATE_BASELINE = 36;
+    // Allow current baseline, fail if duplicates INCREASE. Ratchet this
+    // number DOWN whenever a duplicate group is given unique keyframes;
+    // never raise it without a matching differentiation.
+    const DUPLICATE_BASELINE = 23;
     expect(trueDuplicates.length).toBeLessThanOrEqual(DUPLICATE_BASELINE);
 
     // Also validate: no exact name duplicates

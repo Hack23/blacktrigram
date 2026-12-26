@@ -600,6 +600,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
   const combatSystem = useMemo(() => new CombatSystem(), []);
 
+  // Release CombatSystem GPU-side resources (collision geometry cache)
+  // when the screen unmounts; the memoized instance otherwise lives for
+  // the screen's lifetime.
+  useEffect(() => {
+    return () => combatSystem.dispose();
+  }, [combatSystem]);
+
   const balanceSystem = useMemo(() => new BalanceSystem(), []);
 
   const speedModifierSystem = useMemo(() => new SpeedModifierSystem(), []);
@@ -701,14 +708,83 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     const TICK_MS = 200;
     const intervalId = setInterval(() => {
       const currentPlayers = validPlayersRef.current;
+      const nextPlayers = [...currentPlayers];
+      const processedIndices = new Set<number>();
+
       for (let index = 0; index < currentPlayers.length; index++) {
         const p = currentPlayers[index];
         if (!p || p.health <= 0) continue;
-        const ticked = combatSystem.applyRecovery(
+        nextPlayers[index] = combatSystem.applyRecovery(
           combatSystem.updatePlayerState(p, TICK_MS),
           TICK_MS,
         );
-        onPlayerUpdate(index, ticked);
+        processedIndices.add(index);
+      }
+
+      // Grapple pair step: tick ongoing grapple control (grip decay,
+      // controller stamina drain, break conditions). Previously nothing
+      // called updateGrappleState, so a secured grapple never decayed and
+      // lasted until round end. The AI additionally attempts escapes here
+      // because its decision loop is gated off while GRAPPLED.
+      const playerA = nextPlayers[0];
+      const playerB = nextPlayers[1];
+      if (playerA && playerB && (playerA.grappleControl || playerB.grappleControl)) {
+        let controllerIndex = -1;
+        if (playerA.grappleControl?.controllerId === playerA.id) {
+          controllerIndex = 0;
+        } else if (playerB.grappleControl?.controllerId === playerB.id) {
+          controllerIndex = 1;
+        } else {
+          // Inconsistent control state: updateGrappleState breaks it.
+          controllerIndex = playerA.grappleControl ? 0 : 1;
+        }
+        const targetIndex = 1 - controllerIndex;
+        const controller = nextPlayers[controllerIndex];
+        const target = nextPlayers[targetIndex];
+
+        if (controller.health <= 0) {
+          // Controller is down: the target shakes free.
+          if (processedIndices.has(targetIndex)) {
+            nextPlayers[targetIndex] = {
+              ...target,
+              combatState:
+                target.combatState === CombatState.GRAPPLED
+                  ? CombatState.IDLE
+                  : target.combatState,
+              grappleControl: null,
+            };
+          }
+        } else if (
+          processedIndices.has(controllerIndex) &&
+          processedIndices.has(targetIndex)
+        ) {
+          const stepped = combatSystem.updateGrappleState(
+            controller,
+            target,
+            TICK_MS / 1000,
+            Date.now(),
+          );
+          let updatedController = stepped.updatedController;
+          let updatedTarget = stepped.updatedTarget;
+          if (
+            targetIndex === 1 &&
+            updatedTarget.grappleControl?.canEscape &&
+            Math.random() < 0.35
+          ) {
+            const escape = combatSystem.attemptGrappleEscape(
+              updatedController,
+              updatedTarget,
+            );
+            updatedController = escape.updatedController;
+            updatedTarget = escape.updatedTarget;
+          }
+          nextPlayers[controllerIndex] = updatedController;
+          nextPlayers[targetIndex] = updatedTarget;
+        }
+      }
+
+      for (const index of processedIndices) {
+        onPlayerUpdate(index, nextPlayers[index]);
       }
     }, TICK_MS);
 

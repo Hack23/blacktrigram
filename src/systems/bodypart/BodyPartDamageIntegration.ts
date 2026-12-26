@@ -315,27 +315,6 @@ export function applyDamageToBodyParts<T extends BodyPartDamageTarget>(
 }
 
 /**
- * Apply damage from a vital point hit to appropriate body parts.
- *
- * **Korean**: 급소 타격 신체부위 피해 적용
- *
- * Specialized damage application for vital point strikes. Maps the vital
- * point to its body region and applies damage with appropriate distribution.
- *
- * @param player - Player receiving damage
- * @param totalDamage - Total damage amount
- * @param vitalPoint - Vital point that was struck
- * @returns Updated player state with vital point damage applied
- *
- */
-export function applyVitalPointDamageToBodyParts<
-  T extends BodyPartDamageTarget
->(player: T, totalDamage: number, vitalPoint: VitalPoint): T {
-  const bodyRegion = getBodyRegionFromVitalPoint(vitalPoint);
-  return applyDamageToBodyParts(player, totalDamage, bodyRegion);
-}
-
-/**
  * Get combat capability modifiers from body part health.
  *
  * **Korean**: 신체부위 전투 능력 수정치 조회
@@ -377,65 +356,6 @@ export function getBodyPartCombatEffects(player: BodyPartDamageTarget) {
     player.bodyPartHealth,
     player.bodyPartMaxHealth
   );
-}
-
-/**
- * Check if player is incapacitated by body part damage.
- *
- * **Korean**: 신체부위 무력화 확인
- *
- * Determines if the player can continue fighting based on body part health.
- * Player is incapacitated if:
- * - Head is at 0 HP (unconscious)
- * - Both legs are at 0 HP (cannot stand)
- * - Aggregate health is below 10%
- *
- * @param player - Player state to check
- * @returns Whether player is incapacitated
- *
- */
-export function isPlayerIncapacitatedByBodyDamage(
-  player: BodyPartDamageTarget
-): boolean {
-  if (!player.bodyPartHealth) {
-    return false; // No body part system = use aggregate health only
-  }
-
-  return bodyPartHealthSystem.isIncapacitated(player.bodyPartHealth);
-}
-
-/**
- * Initialize body part health for a player.
- *
- * **Korean**: 플레이어 신체부위 체력 초기화
- *
- * Sets up body part health and max health for a player if not already present.
- * Uses the provided max health or defaults to 100 per part.
- *
- * @param player - Player state to initialize
- * @param maxHealthPerPart - Optional custom max health per part
- * @returns Player state with body part health initialized
- *
- */
-export function initializeBodyPartHealthForPlayer<
-  T extends BodyPartDamageTarget
->(player: T, maxHealthPerPart: number = 100): T {
-  // Skip if already initialized
-  if (player.bodyPartHealth && player.bodyPartMaxHealth) {
-    return player;
-  }
-
-  const bodyPartHealth =
-    bodyPartHealthSystem.createDefaultBodyPartHealth(maxHealthPerPart);
-  const bodyPartMaxHealth =
-    bodyPartHealthSystem.createDefaultMaxHealth(maxHealthPerPart);
-
-  return {
-    ...player,
-    bodyPartHealth,
-    bodyPartMaxHealth,
-    health: bodyPartHealthSystem.calculateAggregateHealth(bodyPartHealth),
-  };
 }
 
 /**

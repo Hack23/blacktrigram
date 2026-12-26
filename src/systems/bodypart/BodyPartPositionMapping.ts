@@ -227,24 +227,3 @@ export function getInjuryPositionWithOffset(
   const basePosition = getBodyRegionPosition(bodyRegion);
   return addRandomOffset(basePosition, maxOffset);
 }
-
-/**
- * Check if position is within body part bounds.
- * 
- * **Korean**: 위치가 신체 부위 경계 내에 있는지 확인
- * 
- * @param position - Position to check
- * @param bodyPart - Body part to check against
- * @param tolerance - Distance tolerance (default: 0.3)
- * @returns Whether position is within body part bounds
- * 
- */
-export function isPositionInBodyPart(
-  position: THREE.Vector3,
-  bodyPart: BodyPart,
-  tolerance: number = 0.3
-): boolean {
-  const partPosition = getBodyPartPosition(bodyPart);
-  const distance = position.distanceTo(partPosition);
-  return distance <= tolerance;
-}

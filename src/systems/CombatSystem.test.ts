@@ -211,39 +211,6 @@ describe("CombatSystem", () => {
     });
   });
 
-  describe("isPlayerDefeated", () => {
-    it("should return true when health is 0", () => {
-      const defeatedPlayer: PlayerState = {
-        ...player1,
-        health: 0,
-      };
-
-      expect(combatSystem.isPlayerDefeated(defeatedPlayer)).toBe(true);
-    });
-
-    it("should return true when health is negative", () => {
-      const defeatedPlayer: PlayerState = {
-        ...player1,
-        health: -10,
-      };
-
-      expect(combatSystem.isPlayerDefeated(defeatedPlayer)).toBe(true);
-    });
-
-    it("should return true when consciousness is 0", () => {
-      const defeatedPlayer: PlayerState = {
-        ...player1,
-        consciousness: 0,
-      };
-
-      expect(combatSystem.isPlayerDefeated(defeatedPlayer)).toBe(true);
-    });
-
-    it("should return false when player has health and consciousness", () => {
-      expect(combatSystem.isPlayerDefeated(player1)).toBe(false);
-    });
-  });
-
   describe("updatePlayerState", () => {
     it("should regenerate ki over time", () => {
       const lowKiPlayer: PlayerState = {
@@ -416,9 +383,9 @@ describe("CombatSystem", () => {
     });
   });
 
-  describe("static resolveAttack", () => {
-    it("should work as a static method", () => {
-      const result = CombatSystem.resolveAttack(
+  describe("resolveAttack miss handling", () => {
+    it("should resolve an attack through the instance", () => {
+      const result = combatSystem.resolveAttack(
         player1,
         player2,
         mockTechnique,
@@ -429,7 +396,16 @@ describe("CombatSystem", () => {
       expect(result.damage).toBeGreaterThanOrEqual(0);
     });
 
-    it("should handle miss scenario in executeAttack (line 375)", () => {
+    it("should miss with near-zero technique accuracy", () => {
+      // Attacker must be able to execute (stance/resource gate), so the
+      // misses below come from the accuracy roll itself.
+      player1 = {
+        ...player1,
+        currentStance: TrigramStance.GEON,
+        ki: 100,
+        stamina: 100,
+        isStunned: false,
+      };
       // Create a technique with very low accuracy to force misses
       const lowAccuracyTechnique: KoreanTechnique = {
         ...mockTechnique,
@@ -439,7 +415,7 @@ describe("CombatSystem", () => {
       // Run multiple times to ensure we get at least one miss
       let missFound = false;
       for (let i = 0; i < 50; i++) {
-        const result = CombatSystem.resolveAttack(
+        const result = combatSystem.resolveAttack(
           player1,
           player2,
           lowAccuracyTechnique,
@@ -462,7 +438,7 @@ describe("CombatSystem", () => {
     });
   });
 
-  describe("applyCombatResult - static", () => {
+  describe("applyCombatResult", () => {
     it("should apply damage to defender when hit", () => {
       const hitResult: any = {
         hit: true,
@@ -470,7 +446,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedDefender } = CombatSystem.applyCombatResult(
+      const { updatedDefender } = combatSystem.applyCombatResult(
         hitResult,
         player1,
         player2,
@@ -490,7 +466,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedDefender } = CombatSystem.applyCombatResult(
+      const { updatedDefender } = combatSystem.applyCombatResult(
         missResult,
         player1,
         player2,
@@ -506,7 +482,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedAttacker } = CombatSystem.applyCombatResult(
+      const { updatedAttacker } = combatSystem.applyCombatResult(
         result,
         player1,
         player2,
@@ -523,7 +499,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedAttacker } = CombatSystem.applyCombatResult(
+      const { updatedAttacker } = combatSystem.applyCombatResult(
         result,
         player1,
         player2,
@@ -542,7 +518,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedAttacker } = CombatSystem.applyCombatResult(
+      const { updatedAttacker } = combatSystem.applyCombatResult(
         result,
         player1,
         player2,
@@ -559,7 +535,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedDefender } = CombatSystem.applyCombatResult(
+      const { updatedDefender } = combatSystem.applyCombatResult(
         highDamageResult,
         player1,
         player2,
@@ -580,7 +556,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedAttacker } = CombatSystem.applyCombatResult(
+      const { updatedAttacker } = combatSystem.applyCombatResult(
         result,
         lowKiPlayer,
         player2,
@@ -601,7 +577,7 @@ describe("CombatSystem", () => {
         timestamp: Date.now(),
       };
 
-      const { updatedAttacker } = CombatSystem.applyCombatResult(
+      const { updatedAttacker } = combatSystem.applyCombatResult(
         result,
         lowStaminaPlayer,
         player2,
@@ -1334,41 +1310,7 @@ describe("CombatSystem", () => {
     });
   });
 
-  describe("getCombatStatistics", () => {
-    it("should calculate combat statistics correctly", () => {
-      const stats = combatSystem.getCombatStatistics(player1);
 
-      expect(stats.healthPercent).toBeGreaterThanOrEqual(0);
-      expect(stats.healthPercent).toBeLessThanOrEqual(100);
-      expect(stats.kiPercent).toBeGreaterThanOrEqual(0);
-      expect(stats.kiPercent).toBeLessThanOrEqual(100);
-      expect(stats.staminaPercent).toBeGreaterThanOrEqual(0);
-      expect(stats.staminaPercent).toBeLessThanOrEqual(100);
-      expect(stats.balancePercent).toBeDefined();
-    });
-
-    it("should calculate 0% health for defeated player", () => {
-      const defeatedPlayer: PlayerState = {
-        ...player1,
-        health: 0,
-      };
-
-      const stats = combatSystem.getCombatStatistics(defeatedPlayer);
-
-      expect(stats.healthPercent).toBe(0);
-    });
-
-    it("should calculate 100% health for full health player", () => {
-      const fullHealthPlayer: PlayerState = {
-        ...player1,
-        health: player1.maxHealth,
-      };
-
-      const stats = combatSystem.getCombatStatistics(fullHealthPlayer);
-
-      expect(stats.healthPercent).toBe(100);
-    });
-  });
 });
 
 describe("createCombatResult helper (coverage for lines 488-509)", () => {
@@ -1520,18 +1462,15 @@ describe("CombatSystem - Resource Management", () => {
     }).not.toThrow();
   });
 
-  it("should clean up collision detection resources on dispose", () => {
-    // Get collision detection instance before disposal
-    const collision = combatSystem.getCollisionDetection();
-    expect(collision).toBeDefined();
+  it("should clear per-player tracking state on dispose and remain usable", () => {
+    const player = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
 
-    // Dispose combat system (should clean up collision detection)
     combatSystem.dispose();
 
-    // After disposal, collision detection should still be accessible
-    // (the instance still exists, but internal resources are cleaned up)
-    const collisionAfterDispose = combatSystem.getCollisionDetection();
-    expect(collisionAfterDispose).toBeDefined();
+    // Per-player maps are cleared, but the instance stays usable
+    // (dispose is a resource cleanup, not a terminal state).
+    expect(() => combatSystem.updatePlayerState(player, 16)).not.toThrow();
+    expect(combatSystem.updatePlayerState(player, 16)).toBeDefined();
   });
 });
 

@@ -884,6 +884,22 @@ function selectTechniqueForAction(
     candidates = specialCandidates.length > 0 ? specialCandidates : candidates;
   }
 
+  // Counter-window preference: while the opponent's limb-exposure window is
+  // open, prefer techniques from the window's recommended counters. The
+  // candidate pool is already viability-filtered (distance, resources,
+  // cooldown), so this only biases selection among landable techniques —
+  // previously the COUNTER action picked generically and the window's
+  // recommendations were never acted on.
+  const recommendedCounters = context.counterOpportunity?.recommendedCounters;
+  if (recommendedCounters && recommendedCounters.length > 0) {
+    const counterCandidates = candidates.filter((tech) =>
+      recommendedCounters.includes(tech.id),
+    );
+    if (counterCandidates.length > 0) {
+      candidates = counterCandidates;
+    }
+  }
+
   let isCrossStance = false;
   if (candidates.length === 0) {
     const allTechniques = getAllArchetypeTechniques(player.archetype, player.currentStance);

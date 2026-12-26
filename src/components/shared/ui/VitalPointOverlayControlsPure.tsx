@@ -26,6 +26,7 @@ import { Z_INDEX } from "../../../types/LayoutTypes";
 import { FONT_FAMILY, KOREAN_COLORS } from "@/types/constants";
 import { hexColorToCSS, hexToRgbaString } from "@/utils/colorUtils";
 import type { BodyRegionFilter } from "../three/effects/VitalPointMarkers3D";
+import { getVitalPointSeverityColor } from "@/systems/vitalpoint/VitalPointBodyMapping";
 
 export type { BodyRegionFilter } from "../three/effects/VitalPointMarkers3D";
 
@@ -83,22 +84,10 @@ export interface VitalPointOverlayControlsPureProps {
 /**
  * Get color for severity level
  */
-const getSeverityColor = (severity: VitalPointSeverity): string => {
-  switch (severity) {
-    case VitalPointSeverity.LETHAL:
-      return hexColorToCSS(KOREAN_COLORS.NEGATIVE_RED);
-    case VitalPointSeverity.CRITICAL:
-      return hexColorToCSS(KOREAN_COLORS.HEALTH_LOW);
-    case VitalPointSeverity.MAJOR:
-      return hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD);
-    case VitalPointSeverity.MODERATE:
-      return hexColorToCSS(KOREAN_COLORS.TRIGRAM_GEON_PRIMARY);
-    case VitalPointSeverity.MINOR:
-      return hexColorToCSS(KOREAN_COLORS.POSITIVE_GREEN);
-    default:
-      return hexColorToCSS(KOREAN_COLORS.NEON_CYAN);
-  }
-};
+// Canonical severity palette (single source in VitalPointBodyMapping);
+// previously this component hard-coded a divergent color map.
+const getSeverityColor = (severity: VitalPointSeverity): string =>
+  hexColorToCSS(getVitalPointSeverityColor(severity));
 
 /**
  * VitalPointOverlayControlsPure Component

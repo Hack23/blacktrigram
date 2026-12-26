@@ -6,10 +6,7 @@ import { PlayerArchetype } from "@/types";
 import { describe, expect, it } from "vitest";
 import {
   AI_PERSONALITIES,
-  getAllPersonalities,
   getPersonalityByArchetype,
-  getPersonalityByName,
-  getRandomPersonality,
 } from "./AIPersonality";
 
 describe("AIPersonality", () => {
@@ -102,22 +99,6 @@ describe("AIPersonality", () => {
     });
   });
 
-  describe("getRandomPersonality", () => {
-    it("should return a valid personality", () => {
-      const personality = getRandomPersonality();
-      expect(personality).toBeTruthy();
-      expect(personality.name).toBeTruthy();
-    });
-
-    it("should return different personalities over multiple calls", () => {
-      const personalities = new Set<string>();
-      for (let i = 0; i < 20; i++) {
-        personalities.add(getRandomPersonality().name);
-      }
-      // Should have at least 2 different personalities in 20 calls
-      expect(personalities.size).toBeGreaterThan(1);
-    });
-  });
 
   describe("getPersonalityByArchetype", () => {
     it("should return personality matching archetype", () => {
@@ -139,42 +120,5 @@ describe("AIPersonality", () => {
     });
   });
 
-  describe("getPersonalityByName", () => {
-    it("should return correct personality by name", () => {
-      const aggressive = getPersonalityByName("AGGRESSIVE_STRIKER");
-      expect(aggressive.name).toBe("Aggressive Striker");
-    });
 
-    it("should return BALANCED_FIGHTER for unknown name", () => {
-      const unknown = getPersonalityByName("UNKNOWN_TYPE");
-      expect(unknown.name).toBe("Balanced Fighter");
-    });
-
-    it("should handle all personality names", () => {
-      Object.keys(AI_PERSONALITIES).forEach((key) => {
-        const personality = getPersonalityByName(key);
-        expect(personality).toBeTruthy();
-        expect(personality.name).toBeTruthy();
-      });
-    });
-  });
-
-  describe("getAllPersonalities", () => {
-    it("should return all 5 personalities", () => {
-      const all = getAllPersonalities();
-      expect(all).toHaveLength(5);
-    });
-
-    it("should return readonly array", () => {
-      const all = getAllPersonalities();
-      expect(Array.isArray(all)).toBe(true);
-    });
-
-    it("should have unique names", () => {
-      const all = getAllPersonalities();
-      const names = all.map((p) => p.name);
-      const uniqueNames = new Set(names);
-      expect(uniqueNames.size).toBe(names.length);
-    });
-  });
 });
