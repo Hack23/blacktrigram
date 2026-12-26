@@ -692,6 +692,32 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     return () => clearInterval(intervalId);
   }, []);
 
+  const validPlayers = useMemo((): [PlayerState, PlayerState] => {
+    if (players.length === 0) {
+      const player1 = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+      const player2 = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+
+      return [
+        { ...player1, position: playerPositions[0] },
+        { ...player2, position: playerPositions[1] },
+      ];
+    }
+
+    const player1 = players[0];
+    const player2 =
+      players[1] ?? createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+
+    return [
+      { ...player1, position: playerPositions[0] },
+      { ...player2, position: playerPositions[1] },
+    ];
+  }, [players, playerPositions]);
+
+  const validPlayersRef = useRef<[PlayerState, PlayerState]>(validPlayers);
+  useEffect(() => {
+    validPlayersRef.current = validPlayers;
+  }, [validPlayers]);
+
   // Unified per-player tick for BOTH human and AI during active rounds.
   // CombatSystem.updatePlayerState owns ki/stamina regen (with effect and
   // breathing-disruption modifiers), status-effect expiry, and breathing
@@ -729,15 +755,15 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       const playerA = nextPlayers[0];
       const playerB = nextPlayers[1];
       if (playerA && playerB && (playerA.grappleControl || playerB.grappleControl)) {
-        let controllerIndex = -1;
-        if (playerA.grappleControl?.controllerId === playerA.id) {
-          controllerIndex = 0;
-        } else if (playerB.grappleControl?.controllerId === playerB.id) {
-          controllerIndex = 1;
-        } else {
-          // Inconsistent control state: updateGrappleState breaks it.
-          controllerIndex = playerA.grappleControl ? 0 : 1;
-        }
+        // Inconsistent control state falls back to updateGrappleState's break.
+        const controllerIndex =
+          playerA.grappleControl?.controllerId === playerA.id
+            ? 0
+            : playerB.grappleControl?.controllerId === playerB.id
+              ? 1
+              : playerA.grappleControl
+                ? 0
+                : 1;
         const targetIndex = 1 - controllerIndex;
         const controller = nextPlayers[controllerIndex];
         const target = nextPlayers[targetIndex];
@@ -1011,32 +1037,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     facing: player2Rotation,
   });
 
-  const validPlayers = useMemo((): [PlayerState, PlayerState] => {
-    if (players.length === 0) {
-      const player1 = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
-      const player2 = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
-
-      return [
-        { ...player1, position: playerPositions[0] },
-        { ...player2, position: playerPositions[1] },
-      ];
-    }
-
-    const player1 = players[0];
-    const player2 =
-      players[1] ?? createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
-
-    return [
-      { ...player1, position: playerPositions[0] },
-      { ...player2, position: playerPositions[1] },
-    ];
-  }, [players, playerPositions]);
-
-  const validPlayersRef = useRef<[PlayerState, PlayerState]>(validPlayers);
-  useEffect(() => {
-    validPlayersRef.current = validPlayers;
-  }, [validPlayers]);
-
   useEffect(() => {
     const stance = validPlayers[0]?.currentStance;
     if (!stance) return;
@@ -1260,7 +1260,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       return true;
     },
     [validPlayers, player2Animation, onPlayerUpdate, addCombatMessage,
-      isPaused, combatState.roundStarted, combatState.roundEnded],
+      balanceSystem, isPaused, combatState.roundStarted, combatState.roundEnded],
   );
 
   const handleEffectComplete = useCallback(

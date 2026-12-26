@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TrigramStance, VitalPointCategory, VitalPointSeverity } from "../../types/common";
+import { VitalPointCategory, VitalPointSeverity } from "../../types/common";
 import {
   KOREAN_VITAL_POINTS,
   getVitalPointsByRegion,

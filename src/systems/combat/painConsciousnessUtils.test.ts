@@ -2,12 +2,8 @@
  * Unit tests for Pain and Consciousness utilities.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
-import { PlayerArchetype, VitalPointCategory } from "@/types";
-import { createPlayerFromArchetype } from "@/utils/playerUtils";
-import type { PlayerState } from "../player";
-import PainResponseSystem, { PainLevel, ShockPainEffect } from "./PainResponseSystem";
-import ConsciousnessSystem, { ConsciousnessLevel } from "./ConsciousnessSystem";
+import { describe, expect, it } from "vitest";
+import { VitalPointCategory } from "@/types";
 import {
   isHeadTraumaHit,
   extractVitalPointCategory,
@@ -15,17 +11,6 @@ import {
 import { CombatResult } from "./types";
 
 describe("Pain and Consciousness Utilities", () => {
-  let painSystem: PainResponseSystem;
-  let consciousnessSystem: ConsciousnessSystem;
-  let player: PlayerState;
-
-  beforeEach(() => {
-    painSystem = new PainResponseSystem();
-    consciousnessSystem = new ConsciousnessSystem();
-    player = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
-  });
-
-
   describe("isHeadTraumaHit", () => {
     it("should detect neurological hits as head trauma", () => {
       const mockResult: CombatResult = {

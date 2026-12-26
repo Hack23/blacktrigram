@@ -9,8 +9,6 @@ import { describe, it, expect } from 'vitest';
 import {
   getLayoutConstants,
   getCombatLayoutConstants,
-  getDesktopArenaWidthBudget,
-  getHUDPositionScale,
 } from '../responsiveLayoutHelpers';
 
 describe('responsiveLayoutHelpers', () => {

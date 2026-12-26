@@ -10,8 +10,8 @@ import {
   getKoreanButtonWithGlow,
   getButtonVisualEffectsOnly,
 } from "./koreanThemeHelpers";
-import { KOREAN_COLORS, FONT_FAMILY } from "../types/constants";
-import { SPACING, BORDER_RADIUS } from "../types/constants/ui";
+import { FONT_FAMILY } from "../types/constants";
+import { SPACING } from "../types/constants/ui";
 
 describe("koreanThemeHelpers", () => {
   describe("formatBilingualText", () => {

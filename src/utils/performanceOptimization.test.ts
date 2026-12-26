@@ -2,8 +2,7 @@
  * Unit tests for performanceOptimization utilities
  */
 
-import { describe, it, expect, vi } from 'vitest';
-import React from 'react';
+import { describe, it, expect } from 'vitest';
 import { withGPUAcceleration } from './performanceOptimization';
 
 describe('performanceOptimization utilities', () => {

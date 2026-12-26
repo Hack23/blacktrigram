@@ -7,11 +7,6 @@
 
 import { describe, it, expect } from "vitest";
 import { createCameraConfig } from "../sharedPhysicsConfig";
-import {
-  BASE_STAMINA_REGEN_RATE,
-  BASE_MOVEMENT_ACCELERATION,
-  COMBAT_RANGES_METERS,
-} from "@/types/physicsConstants";
 
 describe("sharedPhysicsConfig", () => {
   describe("createCameraConfig", () => {

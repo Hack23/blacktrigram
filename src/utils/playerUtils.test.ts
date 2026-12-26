@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { EffectIntensity, PLAYER_ARCHETYPES_DATA } from "../systems";
-import type { PlayerState } from "../systems/player";
+import { describe, expect, it } from "vitest";
+import { PLAYER_ARCHETYPES_DATA } from "../systems";
 import { CombatState, PlayerArchetype, TrigramStance } from "../types";
 import { createPlayerFromArchetype } from "./playerUtils";
 

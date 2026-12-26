@@ -13,7 +13,6 @@ import {
   calculateDistanceFactor,
 } from "./htmlOverlayHelpers";
 import { Z_INDEX } from "../types/LayoutTypes";
-import { FONT_FAMILY } from "../types/constants";
 
 describe("htmlOverlayHelpers", () => {
   describe("applyHtmlOverlayStyles", () => {

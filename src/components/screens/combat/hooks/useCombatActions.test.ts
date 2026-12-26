@@ -7,7 +7,6 @@ import { AnimationType } from "@/systems/animation/builders/MartialArtsConstants
 import { getAnimationHitTiming } from "@/systems/animation";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { CombatSystem } from "@/systems/CombatSystem";
-import { HitEffectType } from "@/systems/effects";
 import {
   CombatState,
   DamageType,
@@ -23,11 +22,7 @@ import { createPlayerFromArchetype } from "@/utils/playerUtils";
 import { useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  SCREEN_SHAKE_FRAME_COUNT,
-  SCREEN_SHAKE_FRAME_INTERVAL_MS,
-  useCombatActions,
-} from "./useCombatActions";
+import { useCombatActions } from "./useCombatActions";
 import { useCombatState } from "./useCombatState";
 
 function peakMsForAnimation(at: AnimationType, fallbackSeconds: number): number {

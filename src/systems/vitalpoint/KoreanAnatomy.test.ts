@@ -1,11 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   ENERGY_MERIDIANS_ARRAY,
   ENERGY_MERIDIANS,
   calculateMeridianFlow,
   generateMeridianEffects,
 } from "./KoreanAnatomy";
-import { KOREAN_VITAL_POINTS } from "./KoreanVitalPoints";
 import { EffectIntensity } from "../effects";
 
 describe("KoreanAnatomy", () => {
