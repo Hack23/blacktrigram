@@ -11,7 +11,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createEventManager, EventManager } from "./EventManager";
+import { EventManager } from "./EventManager";
 
 describe("EventManager", () => {
   let eventManager: EventManager;
@@ -485,16 +485,5 @@ describe("EventManager", () => {
         { capture: true, once: true, passive: true },
       );
     });
-  });
-});
-
-describe("createEventManager factory function", () => {
-  it("should create new EventManager instance", () => {
-    const manager1 = createEventManager();
-    const manager2 = createEventManager();
-
-    expect(manager1).toBeInstanceOf(EventManager);
-    expect(manager2).toBeInstanceOf(EventManager);
-    expect(manager1).not.toBe(manager2);
   });
 });

@@ -31,7 +31,7 @@ const lerp = (start: number, end: number, t: number): number =>
  * Options for useMuscleActivation hook
  * @korean 근육활성화훅옵션
  */
-export interface UseMuscleActivationOptions {
+interface UseMuscleActivationOptions {
   /** Current animation name */
   readonly currentAnimation: PlayerAnimation;
   /** Specific attack animation name (for attack state) */
@@ -48,7 +48,7 @@ export interface UseMuscleActivationOptions {
  * Return type for useMuscleActivation hook
  * @korean 근육활성화훅반환타입
  */
-export interface UseMuscleActivationReturn {
+interface UseMuscleActivationReturn {
   /** Current muscle activation states (bone name -> activation 0-1) */
   readonly muscleStates: Map<string, number>;
   /** Update muscle activations (call in useFrame) */

@@ -9,7 +9,7 @@
  * @category Mobile Layout
  */
 
-export type MobileActionLayout = "row" | "column" | "grid";
+type MobileActionLayout = "row" | "column" | "grid";
 
 /** Compact combat-only stance selector geometry (CSS pixels). */
 export const COMPACT_STANCE_BUTTON_SIZE = 44;

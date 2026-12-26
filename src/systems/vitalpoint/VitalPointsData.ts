@@ -1768,15 +1768,5 @@ export function getVitalPointsByRegion(
   );
 }
 
-/**
- * Gets total count of vital points.
- *
- * @returns Total number of vital points
- *
- * @korean 급소총개수
- */
-export function getTotalVitalPointsCount(): number {
-  return VITAL_POINTS_DATA.length;
-}
 
 export default VITAL_POINTS_DATA;

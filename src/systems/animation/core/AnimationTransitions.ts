@@ -21,6 +21,7 @@
 
 import { KoreanText } from "@/types";
 import { TrigramStance } from "@/types/common";
+import { TRIGRAM_STANCES_ORDER } from "@/systems/trigram/types";
 import {
   AnimationState,
   FALL_TO_GROUND_MAP,
@@ -113,16 +114,9 @@ export interface StanceTransition {
  *
  * @korean 팔괘순서
  */
-export const TRIGRAM_STANCES_ORDER: readonly TrigramStance[] = [
-  TrigramStance.GEON, // ☰ Heaven
-  TrigramStance.TAE, // ☱ Lake
-  TrigramStance.LI, // ☲ Fire
-  TrigramStance.JIN, // ☳ Thunder
-  TrigramStance.SON, // ☴ Wind
-  TrigramStance.GAM, // ☵ Water
-  TrigramStance.GAN, // ☶ Mountain
-  TrigramStance.GON, // ☷ Earth
-] as const;
+// Canonical stance order is defined once in systems/trigram/types;
+// re-exported here for existing importers.
+export { TRIGRAM_STANCES_ORDER };
 
 /**
  * Fall animation states (낙법 상태)

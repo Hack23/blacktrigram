@@ -529,7 +529,7 @@ describe("Breathing Disruption System Integration with CombatSystem", () => {
         "head_temple"
       );
 
-      const { updatedDefender } = CombatSystem.applyCombatResult(
+      const { updatedDefender } = combatSystem.applyCombatResult(
         result,
         attacker,
         defender

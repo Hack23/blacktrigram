@@ -41,35 +41,6 @@ export function calculateDistance3D(
 }
 
 /**
- * Calculate squared 3D distance between two positions
- * 
- * Optimized version that avoids the expensive square root operation.
- * Useful when comparing distances (A > B) where the square root is unnecessary.
- * 
- * **Korean**: 3D 거리 제곱 계산
- * 
- * @param pos1 - First position as [x, y, z] tuple
- * @param pos2 - Second position as [x, y, z] tuple
- * @returns The squared 3D distance in meters²
- * 
- * @example
- * const distSq = calculateDistance3DSquared([0, 0, 0], [3, 4, 0]);
- * // Returns: 25.0
- * 
- * @category Math Utilities
- * @korean 3D거리제곱계산
- */
-export function calculateDistance3DSquared(
-  pos1: [number, number, number],
-  pos2: [number, number, number]
-): number {
-  const dx = pos1[0] - pos2[0];
-  const dy = pos1[1] - pos2[1];
-  const dz = pos1[2] - pos2[2];
-  return dx * dx + dy * dy + dz * dz;
-}
-
-/**
  * Convert degrees to radians
  * 
  * Used throughout animation systems for bone rotations where angles are

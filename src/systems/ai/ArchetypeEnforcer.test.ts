@@ -12,9 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   ARCHETYPE_ENFORCEMENT,
   enforceArchetypeBehavior,
-  getActionFrequency,
   getSignatureMove,
-  isActionProhibited,
   shouldExecuteSignatureMove,
 } from "./ArchetypeEnforcer";
 import { AIActionType, CombatContext } from "./DecisionTree";
@@ -406,54 +404,6 @@ describe("ArchetypeEnforcer", () => {
       ).toBe(true);
     });
 
-    it("getActionFrequency() should return correct frequency for action types", () => {
-      // Musa: high attack, low retreat
-      expect(
-        getActionFrequency(PlayerArchetype.MUSA, AIActionType.ATTACK),
-      ).toBe(0.7);
-      expect(
-        getActionFrequency(PlayerArchetype.MUSA, AIActionType.RETREAT),
-      ).toBe(0.02);
-
-      // Amsalja: high technique, high circle
-      expect(
-        getActionFrequency(PlayerArchetype.AMSALJA, AIActionType.TECHNIQUE),
-      ).toBe(0.6);
-      expect(
-        getActionFrequency(PlayerArchetype.AMSALJA, AIActionType.CIRCLE),
-      ).toBe(0.2);
-
-      // Jojik: very high stance change
-      expect(
-        getActionFrequency(
-          PlayerArchetype.JOJIK_POKRYEOKBAE,
-          AIActionType.STANCE_CHANGE,
-        ),
-      ).toBe(0.8);
-    });
-
-    it("isActionProhibited() should identify prohibited actions correctly", () => {
-      // Musa prohibits FEINT
-      expect(isActionProhibited(PlayerArchetype.MUSA, AIActionType.FEINT)).toBe(
-        true,
-      );
-      expect(
-        isActionProhibited(PlayerArchetype.MUSA, AIActionType.ATTACK),
-      ).toBe(false);
-
-      // Amsalja has no prohibitions
-      expect(
-        isActionProhibited(PlayerArchetype.AMSALJA, AIActionType.FEINT),
-      ).toBe(false);
-      expect(
-        isActionProhibited(PlayerArchetype.AMSALJA, AIActionType.RETREAT),
-      ).toBe(false);
-
-      // Hacker has no prohibitions
-      expect(
-        isActionProhibited(PlayerArchetype.HACKER, AIActionType.WAIT),
-      ).toBe(false);
-    });
   });
 
   describe("Enforcement Edge Cases", () => {
@@ -585,7 +535,7 @@ describe("ArchetypeEnforcer", () => {
 
       const stanceChangeFrequencies = archetypes.map((archetype) => ({
         archetype,
-        frequency: getActionFrequency(archetype, AIActionType.STANCE_CHANGE),
+        frequency: ARCHETYPE_ENFORCEMENT[archetype].actionFrequencies[AIActionType.STANCE_CHANGE] ?? 0.0,
       }));
 
       // Sort by frequency descending
@@ -603,7 +553,7 @@ describe("ArchetypeEnforcer", () => {
 
       const waitFrequencies = archetypes.map((archetype) => ({
         archetype,
-        frequency: getActionFrequency(archetype, AIActionType.WAIT),
+        frequency: ARCHETYPE_ENFORCEMENT[archetype].actionFrequencies[AIActionType.WAIT] ?? 0.0,
       }));
 
       // Sort by frequency descending

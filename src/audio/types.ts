@@ -20,15 +20,6 @@ export enum AudioCategory {
   UI = "ui",
 }
 
-/** Spatial audio context for 3D positional sound */
-export interface AudioContext3D {
-  readonly position: { x: number; y: number; z?: number };
-  readonly velocity?: { x: number; y: number; z?: number };
-  readonly orientation?: { x: number; y: number; z?: number };
-  readonly maxDistance?: number;
-  readonly rolloffFactor?: number;
-}
-
 /** Opaque string identifier for a sound effect */
 export type SoundEffectId = string;
 /** Opaque string identifier for a music track */
@@ -42,33 +33,6 @@ export type AudioFormat =
   | "audio/wav"
   | "audio/ogg"
   | "audio/webm";
-
-/** DSP effect applied to an audio mixer channel */
-export interface AudioEffect {
-  readonly type: "reverb" | "delay" | "distortion" | "filter" | "compressor";
-  readonly parameters: Record<string, number>;
-  readonly enabled: boolean;
-}
-
-/** A single audio mixer channel with volume, mute, and effect chain */
-export interface AudioChannel {
-  readonly id: string;
-  readonly category: AudioCategory;
-  readonly volume: number;
-  readonly muted: boolean;
-  readonly effects: readonly AudioEffect[];
-  readonly connectedSources: readonly string[];
-}
-
-/** Runtime capabilities detected from the browser's audio engine */
-export interface AudioCapabilities {
-  readonly supportsWebAudio: boolean;
-  readonly supportsHowler: boolean;
-  readonly maxSources: number;
-  readonly formats: readonly string[];
-  readonly spatialAudio: boolean;
-  readonly realTimeEffects: boolean;
-}
 
 export interface IAudioManager {
   readonly isInitialized: boolean;
@@ -151,16 +115,7 @@ export interface AudioConfig {
   masterVolume?: number;
   musicVolume?: number;
   sfxVolume?: number;
-}
-
-export interface AudioEvent {
-  readonly type: "play" | "stop" | "pause" | "resume" | "volume" | "fade";
-  readonly assetId: string;
-  readonly volume?: number;
-  readonly delay?: number;
-  readonly fadeTime?: number;
-  readonly loop?: boolean;
-  readonly priority?: number;
+  voiceVolume?: number;
 }
 
 export interface CombatAudioMap {
@@ -171,23 +126,7 @@ export interface CombatAudioMap {
   readonly ui: Record<string, SoundEffectId>;
 }
 
-export interface AudioState {
-  readonly isPlaying: boolean;
-  readonly isPaused: boolean;
-  readonly currentTime: number;
-  readonly duration: number;
-  readonly volume: number;
-  readonly loop: boolean;
-  readonly masterVolume: number;
-  readonly sfxVolume: number;
-  readonly musicVolume: number;
-  readonly muted: boolean;
-  readonly currentMusicTrack: string | null;
-  readonly isInitialized: boolean;
-  readonly fallbackMode: boolean;
-}
-
-export interface AudioPlaybackOptions {
+interface AudioPlaybackOptions {
   readonly volume?: number;
   readonly loop?: boolean;
   readonly fadeIn?: number;
@@ -196,25 +135,6 @@ export interface AudioPlaybackOptions {
   readonly startTime?: number;
   readonly endTime?: number;
   readonly rate?: number;
-}
-
-export interface ProceduralSoundConfig {
-  readonly frequency: number;
-  readonly duration: number;
-  readonly type: "sine" | "square" | "sawtooth" | "triangle" | "noise";
-  readonly attack?: number;
-  readonly decay?: number;
-  readonly sustain?: number;
-  readonly release?: number;
-  readonly volume?: number;
-}
-
-export interface CombatAudioEvent {
-  readonly type: "attack" | "hit" | "block" | "dodge" | "stance_change";
-  readonly technique?: string;
-  readonly stance?: string;
-  readonly damage?: number;
-  readonly critical?: boolean;
 }
 
 /**
@@ -250,14 +170,6 @@ export interface BoneImpactEvent {
   readonly remainingHealth?: number; // For fracture detection (<30%)
 }
 
-export interface AudioLoadingState {
-  readonly total: number;
-  readonly loaded: number;
-  readonly failed: number;
-  readonly currentAsset?: string;
-  readonly progress: number;
-  readonly errors: readonly string[];
-}
 export interface AudioSystemInterface {
   playSFX: (id: SoundEffectId, options?: AudioPlaybackOptions) => void;
   playMusic: (id: MusicTrackId, options?: AudioPlaybackOptions) => void;
@@ -267,4 +179,3 @@ export interface AudioSystemInterface {
   isMusicPlaying: (id?: MusicTrackId) => boolean;
 }
 
-export interface AudioManagerInterface extends IAudioManager {}

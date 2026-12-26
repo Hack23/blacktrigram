@@ -39,13 +39,13 @@ export type HoverAnimationType =
  * Transition timing presets
  * @korean 전환타이밍프리셋
  */
-export type TransitionTiming = "fast" | "normal" | "slow" | "smooth";
+type TransitionTiming = "fast" | "normal" | "slow" | "smooth";
 
 /**
  * Depth effect layer configuration
  * @korean 깊이효과레이어설정
  */
-export interface DepthEffectConfig {
+interface DepthEffectConfig {
   readonly layers: number;
   readonly baseOffset: number;
   readonly baseBlur: number;
@@ -296,38 +296,6 @@ export function getKoreanFontOptimization(
 }
 
 /**
- * Map numeric glow intensity to GlowIntensity type
- *
- * Helper to standardize glow intensity mapping across components.
- * Converts numeric intensity values to discrete levels.
- *
- * @param glowIntensity - Numeric glow intensity (0-2+ scale)
- * @returns GlowIntensity level ("subtle", "medium", "strong", "intense")
- *
- * Mapping thresholds:
- * - intense: >= 1.5
- * - strong: >= 1.0
- * - medium: >= 0.6
- * - subtle: < 0.6
- *
- * @example
- * ```typescript
- * const level = mapGlowIntensityLevel(0.8);
- * // Returns: "medium"
- * mapGlowIntensityLevel(2.0);
- * // Returns: "intense"
- * ```
- *
- * @korean 광도레벨매핑
- */
-export function mapGlowIntensityLevel(glowIntensity: number): GlowIntensity {
-  if (glowIntensity >= 1.5) return "intense";
-  if (glowIntensity >= 1.0) return "strong";
-  if (glowIntensity >= 0.6) return "medium";
-  return "subtle";
-}
-
-/**
  * Get hover state styles with glow effect
  *
  * Generates hover state styles with Korean cyberpunk animations.
@@ -511,31 +479,6 @@ export function getTrigramSymbolGlow(
 }
 
 /**
- * Get GPU-accelerated animation hint
- *
- * Applies will-change CSS property to hint GPU acceleration.
- * Use sparingly - only for actively animating elements.
- *
- * @param properties - Properties that will animate
- * @returns React.CSSProperties with GPU hints
- *
- * @example
- * ```typescript
- * const gpuHint = getGPUAccelerationHint('transform, opacity');
- * ```
- *
- * @korean GPU가속힌트얻기
- */
-export function getGPUAccelerationHint(
-  properties: string = "transform",
-): React.CSSProperties {
-  return {
-    willChange: properties,
-    transform: "translateZ(0)", // Force GPU layer
-  };
-}
-
-/**
  * Combine multiple shadow effects
  *
  * Merges multiple box-shadow strings into a single CSS value.
@@ -558,52 +501,3 @@ export function combineShadowEffects(shadows: string[]): string {
   return shadows.filter(Boolean).join(", ");
 }
 
-/**
- * Get pulsing animation keyframes
- *
- * Returns CSS keyframe animation for pulsing glow effect.
- * Should be injected into global styles or style tag once.
- * Use unique animation names to avoid conflicts.
- *
- * @param animationName - Unique name for the animation (default: 'pulse')
- * @returns CSS keyframes string
- *
- * @example
- * ```typescript
- * const keyframes = getPulsingKeyframes('pulse-glow');
- * // Inject into global styles once:
- * const style = document.createElement('style');
- * style.innerHTML = keyframes;
- * document.head.appendChild(style);
- * ```
- *
- * @warning SSR and Duplicate Keyframes
- * When using this in Server-Side Rendering (SSR) environments or with multiple
- * component instances, ensure keyframe definitions are registered globally only once.
- * Consider using a global registry or checking for existing keyframe definitions
- * before injection to prevent duplicates and hydration mismatches. Example:
- * ```typescript
- * if (!document.querySelector(`style[data-keyframe="${animationName}"]`)) {
- *   const style = document.createElement('style');
- *   style.setAttribute('data-keyframe', animationName);
- *   style.innerHTML = getPulsingKeyframes(animationName);
- *   document.head.appendChild(style);
- * }
- * ```
- *
- * @korean 펄스애니메이션키프레임얻기
- */
-export function getPulsingKeyframes(animationName: string = "pulse"): string {
-  return `
-    @keyframes ${animationName} {
-      0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-      }
-      50% {
-        opacity: 0.8;
-        transform: scale(1.05);
-      }
-    }
-  `;
-}

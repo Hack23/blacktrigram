@@ -36,7 +36,7 @@ interface CacheEntry {
  * Cache statistics
  * 캐시 통계
  */
-export interface CacheStats {
+interface CacheStats {
   readonly totalSize: number;
   readonly assetCount: number;
   readonly criticalCount: number;

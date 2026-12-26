@@ -5,11 +5,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as deviceDetection from "../utils/deviceDetection";
-import {
-  BREAKPOINTS,
-  useContentArea,
-  useResponsiveLayout,
-} from "./useResponsiveLayout";
+import { useResponsiveLayout } from "./useResponsiveLayout";
 
 describe("useResponsiveLayout", () => {
   beforeEach(() => {
@@ -258,93 +254,5 @@ describe("useResponsiveLayout", () => {
 
       expect(result.current).not.toBe(firstResult);
     });
-  });
-});
-
-describe("useContentArea", () => {
-  it("should calculate available content area with safe insets", () => {
-    const layout = {
-      isMobile: true,
-      isSmallMobile: true,
-      isTablet: false,
-      isDesktop: false,
-      isLandscape: false,
-      screenSize: "mobile" as const,
-      safeArea: { top: 44, bottom: 34, left: 0, right: 0 },
-      touchTarget: { small: 44, medium: 50, large: 60 },
-      fontSize: { small: 12, body: 14, title: 18, hero: 24, hud: 16 },
-      spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
-      transition: "all 0.2s ease-out",
-      viewport: { width: 375, height: 667 },
-    };
-
-    const { result } = renderHook(() => useContentArea(layout, 80, 130));
-
-    // Verify content area accounts for safe areas and reserved space
-    expect(result.current.width).toBeLessThan(layout.viewport.width);
-    expect(result.current.height).toBeLessThan(layout.viewport.height);
-
-    // Verify position accounts for safe area and HUD
-    expect(result.current.x).toBeGreaterThanOrEqual(layout.safeArea.left);
-    expect(result.current.y).toBeGreaterThanOrEqual(layout.safeArea.top + 80);
-  });
-
-  it("should maximize content area on desktop", () => {
-    const layout = {
-      isMobile: false,
-      isSmallMobile: false,
-      isTablet: false,
-      isDesktop: true,
-      isLandscape: true,
-      screenSize: "xlarge" as const,
-      safeArea: { top: 0, bottom: 0, left: 0, right: 0 },
-      touchTarget: { small: 44, medium: 60, large: 80 },
-      fontSize: { small: 14, body: 16, title: 24, hero: 36, hud: 20 },
-      spacing: { xs: 8, sm: 12, md: 16, lg: 24, xl: 32 },
-      transition: "all 0.2s ease-out",
-      viewport: { width: 1920, height: 1080 },
-    };
-
-    const { result } = renderHook(() => useContentArea(layout, 120, 0));
-
-    // Desktop should have minimal reserved space
-    expect(result.current.width).toBeGreaterThan(1800);
-    expect(result.current.height).toBeGreaterThan(900);
-  });
-
-  it("should memoize results", () => {
-    const layout = {
-      isMobile: true,
-      isSmallMobile: false,
-      isTablet: false,
-      isDesktop: false,
-      isLandscape: false,
-      screenSize: "mobile" as const,
-      safeArea: { top: 44, bottom: 34, left: 0, right: 0 },
-      touchTarget: { small: 44, medium: 60, large: 80 },
-      fontSize: { small: 14, body: 16, title: 24, hero: 36, hud: 20 },
-      spacing: { xs: 8, sm: 12, md: 16, lg: 24, xl: 32 },
-      transition: "all 0.2s ease-out",
-      viewport: { width: 414, height: 896 },
-    };
-
-    const { result, rerender } = renderHook(
-      ({ l, h, c }) => useContentArea(l, h, c),
-      { initialProps: { l: layout, h: 80, c: 130 } },
-    );
-
-    const firstResult = result.current;
-    rerender({ l: layout, h: 80, c: 130 });
-
-    expect(result.current).toBe(firstResult);
-  });
-});
-
-describe("BREAKPOINTS", () => {
-  it("should define standard breakpoints", () => {
-    expect(BREAKPOINTS.MOBILE_SMALL).toBe(375);
-    expect(BREAKPOINTS.MOBILE).toBe(768);
-    expect(BREAKPOINTS.TABLET).toBe(1024);
-    expect(BREAKPOINTS.DESKTOP).toBe(1920);
   });
 });

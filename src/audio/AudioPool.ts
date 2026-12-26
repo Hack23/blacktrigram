@@ -12,7 +12,7 @@ export interface PoolStatistics {
   readonly created: number;
 }
 
-export interface PoolConfig {
+interface PoolConfig {
   readonly initialSize?: number;
   readonly maxSize?: number;
   readonly autoExpand?: boolean;
@@ -21,7 +21,7 @@ export interface PoolConfig {
 /**
  * Generic object pool implementation
  */
-export class ObjectPool<T> {
+class ObjectPool<T> {
   private available: T[] = [];
   private inUse = new Set<T>();
   private acquisitionCount = 0;

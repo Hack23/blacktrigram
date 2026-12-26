@@ -9,7 +9,7 @@ import { Html } from "@react-three/drei";
 import React from "react";
 import { usePerformanceMonitor } from "./usePerformanceMonitor";
 
-export interface PerformanceOverlay3DProps {
+interface PerformanceOverlay3DProps {
   readonly visible?: boolean;
 }
 

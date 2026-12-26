@@ -1,10 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  MIN_FIGHTER_SEPARATION_METERS,
-  usePlayerMovement,
-  type InputSystemConfig,
-} from "../utils/inputSystem";
+import { usePlayerMovement } from "../utils/inputSystem";
+
+type InputSystemConfig = Parameters<typeof usePlayerMovement>[0];
 
 const BOUNDS = { worldWidthMeters: 8, worldDepthMeters: 8 };
 const START = { x: 0, y: 0 };
@@ -79,12 +77,12 @@ describe("usePlayerMovement", () => {
     const { result } = setup({ avoid: opponent });
     act(() => result.current.moveBy({ x: 0.8, y: 0 }));
     expect(opponent.x - result.current.playerPosition.x).toBeCloseTo(
-      MIN_FIGHTER_SEPARATION_METERS,
+      0.65,
     );
     // Even when both stand on the very same spot.
-    act(() => result.current.moveBy({ x: MIN_FIGHTER_SEPARATION_METERS, y: 0 }));
+    act(() => result.current.moveBy({ x: 0.65, y: 0 }));
     expect(opponent.x - result.current.playerPosition.x).toBeCloseTo(
-      MIN_FIGHTER_SEPARATION_METERS,
+      0.65,
     );
   });
 

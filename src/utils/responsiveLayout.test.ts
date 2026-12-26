@@ -5,18 +5,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   BREAKPOINTS,
-  MIN_TOUCH_TARGET_SIZE,
-  calculateControlsHeight,
-  calculateFontSize,
   calculateHUDHeight,
   calculateProgressBarSize,
-  calculateSafePosition,
-  calculateSpacing,
   getHUDHeight,
   getResponsiveFontSize,
   getResponsivePadding,
   getResponsiveSize,
-  getStanceSelectorLayout,
   isValidTouchTarget,
   parsePercentageToRatio,
   shouldShowMobileControls,
@@ -62,50 +56,6 @@ describe('responsiveLayout utilities', () => {
     });
   });
 
-  describe('calculateFontSize', () => {
-    it('should use minimum size for mobile (< 768px)', () => {
-      expect(calculateFontSize(375, 16, 14)).toBe(14);
-      expect(calculateFontSize(400, 16, 14)).toBe(14);
-      expect(calculateFontSize(767, 16, 14)).toBe(14);
-    });
-
-    it('should scale for tablet (768-1024px)', () => {
-      const tabletSize = calculateFontSize(800, 16, 14);
-      expect(tabletSize).toBeGreaterThan(14);
-      expect(tabletSize).toBeLessThan(16);
-    });
-
-    it('should use base size for desktop (>= 1024px)', () => {
-      expect(calculateFontSize(1024, 16, 14)).toBe(16);
-      expect(calculateFontSize(1920, 16, 14)).toBe(16);
-    });
-
-    it('should respect custom base and minimum sizes', () => {
-      // calculateFontSize(375, 20, 16) -> mobile, so max(16, floor(20 * 0.875)) = max(16, 17) = 17
-      expect(calculateFontSize(375, 20, 16)).toBe(17);
-      expect(calculateFontSize(1920, 20, 16)).toBe(20);
-    });
-  });
-
-  describe('calculateSafePosition', () => {
-    it('should add safe area inset to position', () => {
-      expect(calculateSafePosition(10, 44)).toBe(54);
-      expect(calculateSafePosition(20, 34)).toBe(54);
-      expect(calculateSafePosition(15, 44)).toBe(59);
-      expect(calculateSafePosition(25, 44)).toBe(69);
-    });
-
-    it('should handle zero inset', () => {
-      expect(calculateSafePosition(10, 0)).toBe(10);
-      expect(calculateSafePosition(20, 0)).toBe(20);
-    });
-
-    it('should handle zero position', () => {
-      expect(calculateSafePosition(0, 44)).toBe(44);
-      expect(calculateSafePosition(0, 34)).toBe(34);
-    });
-  });
-
   describe('calculateHUDHeight', () => {
     it('should return compact height for small mobile portrait', () => {
       const height = calculateHUDHeight(350, false);
@@ -139,52 +89,6 @@ describe('responsiveLayout utilities', () => {
     });
   });
 
-  describe('calculateControlsHeight', () => {
-    it('should return 0 for desktop (keyboard controls)', () => {
-      expect(calculateControlsHeight(false, false)).toBe(0);
-      expect(calculateControlsHeight(false, true)).toBe(0);
-    });
-
-    it('should return full height for mobile portrait', () => {
-      expect(calculateControlsHeight(true, false)).toBe(130);
-    });
-
-    it('should return minimal height for mobile landscape', () => {
-      expect(calculateControlsHeight(true, true)).toBe(100);
-    });
-  });
-
-  describe('calculateSpacing', () => {
-    it('should return base spacing for mobile normal density', () => {
-      expect(calculateSpacing(true, 'normal')).toBe(8);
-    });
-
-    it('should return base spacing for desktop normal density', () => {
-      expect(calculateSpacing(false, 'normal')).toBe(12);
-    });
-
-    it('should reduce spacing for compact density', () => {
-      const normal = calculateSpacing(true, 'normal');
-      const compact = calculateSpacing(true, 'compact');
-
-      expect(compact).toBeLessThan(normal);
-    });
-
-    it('should increase spacing for spacious density', () => {
-      const normal = calculateSpacing(true, 'normal');
-      const spacious = calculateSpacing(true, 'spacious');
-
-      expect(spacious).toBeGreaterThan(normal);
-    });
-
-    it('should default to normal density', () => {
-      const withDensity = calculateSpacing(true, 'normal');
-      const withoutDensity = calculateSpacing(true);
-
-      expect(withoutDensity).toBe(withDensity);
-    });
-  });
-
   describe('calculateProgressBarSize', () => {
     it('should return larger health bar on mobile', () => {
       const health = calculateProgressBarSize(true, 'health');
@@ -198,8 +102,8 @@ describe('responsiveLayout utilities', () => {
     it('should meet minimum touch target for mobile health bar', () => {
       const { width, height } = calculateProgressBarSize(true, 'health');
 
-      expect(width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_SIZE);
-      expect(height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_SIZE);
+      expect(width).toBeGreaterThanOrEqual(44);
+      expect(height).toBeGreaterThanOrEqual(44);
     });
 
     it('should return larger bars for desktop', () => {
@@ -217,57 +121,6 @@ describe('responsiveLayout utilities', () => {
 
       expect(health.height).toBeGreaterThan(ki.height);
       expect(ki.height).toBe(stamina.height);
-    });
-  });
-
-  describe('getStanceSelectorLayout', () => {
-    it('should return compact grid for mobile portrait', () => {
-      const layout = getStanceSelectorLayout(true, false);
-
-      expect(layout.columns).toBe(4);
-      expect(layout.rows).toBe(2);
-      expect(layout.gap).toBe(10);
-    });
-
-    it('should return horizontal layout for mobile landscape', () => {
-      const layout = getStanceSelectorLayout(true, true);
-
-      expect(layout.columns).toBe(4);
-      expect(layout.rows).toBe(2);
-      expect(layout.gap).toBe(8);
-    });
-
-    it('should return spacious layout for desktop', () => {
-      const layout = getStanceSelectorLayout(false, false);
-
-      expect(layout.columns).toBe(4);
-      expect(layout.rows).toBe(2);
-      expect(layout.gap).toBe(15);
-    });
-
-    it('should use tighter gap in mobile landscape', () => {
-      const portrait = getStanceSelectorLayout(true, false);
-      const landscape = getStanceSelectorLayout(true, true);
-
-      expect(landscape.gap).toBeLessThan(portrait.gap);
-    });
-
-    it('should always show 8 stances (4x2 grid)', () => {
-      const layouts = [
-        getStanceSelectorLayout(true, false),
-        getStanceSelectorLayout(true, true),
-        getStanceSelectorLayout(false, false),
-      ];
-
-      layouts.forEach((layout) => {
-        expect(layout.columns * layout.rows).toBe(8);
-      });
-    });
-  });
-
-  describe('MIN_TOUCH_TARGET_SIZE constant', () => {
-    it('should be 44px (iOS Human Interface Guideline)', () => {
-      expect(MIN_TOUCH_TARGET_SIZE).toBe(44);
     });
   });
 

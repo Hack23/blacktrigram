@@ -16,7 +16,7 @@
  *
  * ## Fall System Integration
  *
- * When consciousness drops below 10%, the system triggers fall animations (낙법).
+ * When consciousness drops below 20%, the system triggers fall animations (낙법).
  * The character loses the ability to stand and collapses to the ground.
  * Fall direction is based on last impact location.
  *
@@ -520,7 +520,7 @@ export class ConsciousnessSystem {
   /**
    * Checks if consciousness is low enough to trigger fall animation.
    *
-   * Falls occur when consciousness drops below 10% (UNCONSCIOUS threshold).
+   * Falls occur when consciousness drops below 20% (UNCONSCIOUS threshold).
    * This represents complete loss of ability to maintain standing position.
    *
    * Korean terminology:
@@ -544,7 +544,10 @@ export class ConsciousnessSystem {
    * @korean 의식상실낙법확인
    */
   shouldTriggerFall(player: PlayerState): boolean {
-    return player.consciousness < 10; // UNCONSCIOUS threshold
+    // Aligned with the incapacitation threshold (<20): below it the player
+    // is helpless (UNCONSCIOUS range 0–19) and cannot remain standing.
+    // (Previously a stale <10 check disagreed with the level table.)
+    return player.consciousness < this.incapacitationThreshold;
   }
 
   /**

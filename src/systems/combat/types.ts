@@ -5,6 +5,7 @@
 
 // Combat-specific imports from shared types
 import { GameMode, GamePhase, Position, TrigramStance } from "@/types";
+import type { DefensiveAnimationType } from "../animation";
 import { PlayerMatchStats, PlayerState } from "../player";
 import { StatusEffect } from "../types";
 import { KoreanTechnique, VitalPointHitResult } from "../vitalpoint/types";
@@ -15,6 +16,12 @@ export interface CombatResult {
   readonly isCritical: boolean;
   readonly hit: boolean;
   readonly isBlocked: boolean;
+  /**
+   * Defensive outcome when the guard engaged ("parry_deflect" |
+   * "block_success" | "guard_break"), or null when unblocked. Lets
+   * applyCombatResult credit perfect blocks (parries) in match stats.
+   */
+  readonly defensiveOutcome?: DefensiveAnimationType | null;
   readonly vitalPointHit: boolean;
   readonly effects: readonly StatusEffect[];
   readonly attacker?: PlayerState;

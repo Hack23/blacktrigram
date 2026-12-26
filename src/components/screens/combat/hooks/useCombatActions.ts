@@ -17,7 +17,6 @@
  * const {
  *   handleAttack,
  *   handleDefend,
- *   handleTechniqueExecute,
  *   handleStanceSwitch,
  *   handleAIAttack,
  *   handleAIDefend,
@@ -45,6 +44,7 @@ import {
   type AnimationState,
 } from "@/systems/animation";
 import { movementPenaltySystem } from "@/systems/bodypart";
+import { inferBodyRegionFromCombatResult } from "@/systems/bodypart/BodyPartDamageIntegration";
 import { clampToArenaBounds, type PhysicsArenaBounds } from "@/types/PhysicsTypes";
 import {
   checkForFall,
@@ -52,6 +52,7 @@ import {
 } from "@/systems/combat/FallIntegration";
 import type { CombatResult } from "@/systems/combat/types";
 import { CombatSystem } from "@/systems/CombatSystem";
+import { BalanceSystem } from "@/systems/combat/BalanceSystem";
 import { HitEffectType } from "@/systems/effects";
 import { KnockbackPhysics } from "@/systems/physics";
 import { StanceManager } from "@/systems/trigram";
@@ -69,6 +70,12 @@ import { CombatActions, CombatScreenState } from "./useCombatState";
  * Produces ±0.2 absolute units (±10% of 2.0 character height)
  */
 const HIT_Y_VARIATION_RANGE = 0.4;
+
+/**
+ * BalanceSystem is stateless for stance transitions (all state lives on
+ * PlayerState), so one shared instance serves the hook's stance switches.
+ */
+const balanceSystem = new BalanceSystem();
 
 export const SCREEN_SHAKE_FRAME_INTERVAL_MS = 50;
 export const SCREEN_SHAKE_FRAME_COUNT = 5;
@@ -172,7 +179,12 @@ function createInjuryFromDamage(
   defenderHealth: number,
   targetPlayerIndex: number,
 ): Injury {
-  const bodyRegion = BodyRegion.TORSO; // TODO: Extract from result when available
+  // Struck region from the shared inference (targeted vital point →
+  // technique target). Previously every injury was pinned to the torso.
+  const bodyRegion = inferBodyRegionFromCombatResult({
+    targetedVitalPointId: result.targetedVitalPointId,
+    technique: result.technique ?? technique,
+  });
 
   let injuryType = determineInjuryType(result, technique);
 
@@ -322,8 +334,14 @@ export interface UseCombatActionsConfig {
 export interface UseCombatActionsReturn {
   readonly handleAttack: (technique?: Technique) => boolean;
   readonly handleDefend: () => void;
-  readonly handleTechniqueExecute: () => void;
   readonly handleStanceSwitch: (stance: TrigramStance) => void;
+  /**
+   * Attempt to escape an active grapple as player 1. Returns true when the
+   * player was grappled and an escape attempt was processed (success or
+   * not); false when not grappled. Wired to the block input while grappled
+   * (mashing block struggles against the grip).
+   */
+  readonly handleGrappleEscape: () => boolean;
   readonly handleStanceSideSwitch: (playerIndex: 0 | 1) => boolean;
   readonly handleAIAttack: (
     technique?: KoreanTechnique,
@@ -447,6 +465,14 @@ export function useCombatActions(
         return false;
 
       const player = validPlayers[0];
+      // A grappled fighter cannot strike, and a grappling controller cannot
+      // throw free strikes while holding the opponent — grapple resolution
+      // flows through the grapple system (struggle/escape), not basics.
+      if (
+        player.combatState === CombatState.GRAPPLED ||
+        player.combatState === CombatState.GRAPPLING
+      )
+        return false;
       const currentStance = player.currentStance;
       const archetype = player.archetype;
 
@@ -478,6 +504,15 @@ export function useCombatActions(
       }
 
       combatActions.setExecutingTechnique(true);
+
+      // Track in-flight technique on PlayerState so the AI can detect
+      // limb-exposure counter windows and isOpponentAttacking is true
+      // during the animation (CombatSystem tick clears it after recovery).
+      onPlayerUpdate(0, {
+        currentTechnique: attackTechnique,
+        currentTechniqueStartedAt: Date.now(),
+        combatState: CombatState.ATTACKING,
+      });
 
       const damage = attackTechnique.damage ?? 10;
       const intensity: AttackIntensity =
@@ -715,87 +750,33 @@ export function useCombatActions(
     combatAudio,
   ]);
 
-  const handleTechniqueExecute = useCallback(() => {
+  const handleGrappleEscape = useCallback((): boolean => {
+    const { validPlayers } = latestActionStateRef.current;
+    const target = validPlayers[0];
     if (
-      combatState.isExecutingTechnique ||
-      !combatState.roundStarted ||
-      combatState.roundEnded
-    )
-      return;
-    if (validPlayers[0].ki < 10 || validPlayers[0].stamina < 15) {
-      addCombatMessage("기력/체력 부족", "Insufficient Ki/Stamina");
-      return;
+      !target ||
+      target.combatState !== CombatState.GRAPPLED ||
+      !target.grappleControl
+    ) {
+      return false;
     }
 
-    combatActions.setExecutingTechnique(true);
-
-    combatAudio?.playSpecialTechniqueSound();
-
-    addHitEffect(HitEffectType.CRITICAL_HIT, playerPositions[0], 1.5);
-
-    clearTimeoutSet(screenShakeTimeoutsRef.current);
-    const shakeIntensity = 8;
-    const shakeFrames = [
-      { x: shakeIntensity, y: -shakeIntensity * 0.5 },
-      { x: -shakeIntensity * 0.7, y: shakeIntensity * 0.8 },
-      { x: shakeIntensity * 0.5, y: shakeIntensity * 0.3 },
-      { x: -shakeIntensity * 0.3, y: -shakeIntensity * 0.6 },
-      { x: 0, y: 0 },
-    ].slice(0, SCREEN_SHAKE_FRAME_COUNT);
-
-    shakeFrames.forEach((shake, index) => {
-      const timeoutId = setTimeout(
-        () => {
-          screenShakeTimeoutsRef.current.delete(timeoutId);
-          combatActions.setScreenShake(shake);
-        },
-        index * SCREEN_SHAKE_FRAME_INTERVAL_MS,
-      );
-      screenShakeTimeoutsRef.current.add(timeoutId);
-    });
-
-    const distance = Math.sqrt(
-      Math.pow(playerPositions[0].x - playerPositions[1].x, 2) +
-        Math.pow(playerPositions[0].y - playerPositions[1].y, 2),
+    const controllerIndex = validPlayers.findIndex(
+      (p) => p?.id === target.grappleControl?.controllerId,
     );
+    if (controllerIndex < 0) return false;
+    const controller = validPlayers[controllerIndex];
+    if (!controller) return false;
 
-    if (distance < 150) {
-      const hitPosition = calculateHitPosition(playerPositions[1]);
+    const result = combatSystem.attemptGrappleEscape(controller, target);
+    onPlayerUpdate(0, result.updatedTarget);
+    onPlayerUpdate(controllerIndex, result.updatedController);
 
-      combatAudio?.playBoneImpactSound({
-        damage: 25,
-        remainingHealth: validPlayers[1].health - 25,
-        vitalPoint: false,
-        hitPosition,
-      });
-
-      onPlayerUpdate(1, {
-        health: Math.max(0, validPlayers[1].health - 25),
-        hitsTaken: validPlayers[1].hitsTaken + 1,
-      });
-      addCombatMessage("특수 기술 성공!", "Special Technique Hit!");
-    } else {
-      addCombatMessage("기술 실패", "Technique Failed");
+    if (result.success) {
+      addCombatMessage("잡기 탈출!", "Grapple Escape!");
     }
-
-    onPlayerUpdate(0, {
-      ki: Math.max(0, validPlayers[0].ki - 10),
-      stamina: Math.max(0, validPlayers[0].stamina - 15),
-    });
-
-    setTimeout(() => combatActions.setExecutingTechnique(false), 800);
-  }, [
-    validPlayers,
-    playerPositions,
-    combatState.isExecutingTechnique,
-    combatState.roundStarted,
-    combatState.roundEnded,
-    combatActions,
-    onPlayerUpdate,
-    addCombatMessage,
-    addHitEffect,
-    combatAudio,
-  ]);
+    return true;
+  }, [combatSystem, onPlayerUpdate, addCombatMessage]);
 
   const handleStanceSwitch = useCallback(
     (stance: TrigramStance) => {
@@ -803,7 +784,19 @@ export function useCombatActions(
 
       combatAudio?.playStanceChangeSound();
 
-      onPlayerUpdate(0, { currentStance: stance });
+      // Route through BalanceSystem so the change opens the 500ms
+      // transition vulnerability window and rapid stance swapping accrues
+      // the rapid-change penalty (previously overwritten directly).
+      const currentPlayer = latestActionStateRef.current.validPlayers[0];
+      if (
+        currentPlayer?.combatState === CombatState.GRAPPLED ||
+        currentPlayer?.combatState === CombatState.GRAPPLING
+      )
+        return;
+      const transitioned = currentPlayer
+        ? balanceSystem.startStanceTransition(currentPlayer, stance, Date.now())
+        : null;
+      onPlayerUpdate(0, transitioned ?? { currentStance: stance });
       addCombatMessage(`자세 변경: ${stance}`, `Stance Change: ${stance}`);
       addHitEffect(HitEffectType.STATUS_EFFECT, playerPositions[0], 0.6);
     },
@@ -829,6 +822,11 @@ export function useCombatActions(
       if (!combatState.roundStarted || combatState.roundEnded) return false;
 
       const player = validPlayers[playerIndex];
+      if (
+        player.combatState === CombatState.GRAPPLED ||
+        player.combatState === CombatState.GRAPPLING
+      )
+        return false;
       const currentLaterality = combatState.playerLaterality[playerIndex];
 
       const result = stanceManagerRef.current.switchStanceSide(
@@ -979,8 +977,15 @@ export function useCombatActions(
       if (!combatState.roundStarted || combatState.roundEnded || aiStrikePendingRef.current ||
           aiPlayer.health <= 0 || aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
           aiPlayer.combatState === CombatState.GRAPPLED ||
+          aiPlayer.combatState === CombatState.GRAPPLING ||
           !KoreanTechniquesSystem.canExecuteTechnique(aiPlayer, attackTechnique)) return false;
       aiStrikePendingRef.current = true;
+
+      onPlayerUpdate(1, {
+        currentTechnique: attackTechnique,
+        currentTechniqueStartedAt: Date.now(),
+        combatState: CombatState.ATTACKING,
+      });
 
       const damage = attackTechnique.damage ?? 10;
       const intensity: AttackIntensity =
@@ -1160,7 +1165,8 @@ export function useCombatActions(
     const aiPlayer = validPlayers[1];
     if (!combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
         aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
-        aiPlayer.combatState === CombatState.GRAPPLED) return false;
+        aiPlayer.combatState === CombatState.GRAPPLED ||
+        aiPlayer.combatState === CombatState.GRAPPLING) return false;
     combatAudio?.playBlockSound(false);
 
     onPlayerUpdate(1, { isBlocking: true });
@@ -1200,6 +1206,7 @@ export function useCombatActions(
       if (!combatState.roundStarted || combatState.roundEnded || aiStrikePendingRef.current ||
           aiPlayer.health <= 0 || aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
           aiPlayer.combatState === CombatState.GRAPPLED ||
+          aiPlayer.combatState === CombatState.GRAPPLING ||
           specialTechnique.stance !== aiPlayer.currentStance) return false;
 
       if (
@@ -1209,6 +1216,12 @@ export function useCombatActions(
         return handleAIAttack(undefined, targetVitalPoint);
       }
       aiStrikePendingRef.current = true;
+
+      onPlayerUpdate(1, {
+        currentTechnique: specialTechnique,
+        currentTechniqueStartedAt: Date.now(),
+        combatState: CombatState.ATTACKING,
+      });
 
       combatAudio?.playSpecialTechniqueSound();
 
@@ -1383,7 +1396,8 @@ export function useCombatActions(
       const aiPlayer = validPlayers[1];
       if (!combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
           aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
-          aiPlayer.combatState === CombatState.GRAPPLED) return false;
+          aiPlayer.combatState === CombatState.GRAPPLED ||
+          aiPlayer.combatState === CombatState.GRAPPLING) return false;
 
       // AI issues movement actions once per decision tick (~200-300ms), not per frame.
       // Take a deliberate footwork step (~0.35m per call => ~1.4 m/s approach speed).
@@ -1469,8 +1483,8 @@ export function useCombatActions(
   return {
     handleAttack,
     handleDefend,
-    handleTechniqueExecute,
     handleStanceSwitch,
+    handleGrappleEscape,
     handleStanceSideSwitch,
     handleAIAttack,
     handleAIDefend,

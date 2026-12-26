@@ -4,65 +4,14 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  PlayerArchetype,
   VitalPointCategory,
   VitalPointSeverity,
 } from "../../types/common";
 import { VitalPoint } from "../vitalpoint/types";
-import {
-  isValidArchetype,
-  isVitalPoint,
-  isVitalPointCategory,
-} from "./typeGuards";
+import { isVitalPoint } from "./typeGuards";
 
 describe("Combat Type Guards", () => {
-  describe("isValidArchetype", () => {
-    it("should return true for valid PlayerArchetype values", () => {
-      expect(isValidArchetype(PlayerArchetype.MUSA)).toBe(true);
-      expect(isValidArchetype(PlayerArchetype.AMSALJA)).toBe(true);
-      expect(isValidArchetype(PlayerArchetype.HACKER)).toBe(true);
-      expect(isValidArchetype(PlayerArchetype.JEONGBO_YOWON)).toBe(true);
-      expect(isValidArchetype(PlayerArchetype.JOJIK_POKRYEOKBAE)).toBe(true);
-    });
 
-    it("should return false for invalid archetype values", () => {
-      expect(isValidArchetype("invalid_archetype")).toBe(false);
-      expect(isValidArchetype("")).toBe(false);
-      expect(isValidArchetype("warrior")).toBe(false);
-    });
-
-    it("should return false for non-string values", () => {
-      expect(isValidArchetype(123)).toBe(false);
-      expect(isValidArchetype(null)).toBe(false);
-      expect(isValidArchetype(undefined)).toBe(false);
-      expect(isValidArchetype({})).toBe(false);
-      expect(isValidArchetype([])).toBe(false);
-      expect(isValidArchetype(true)).toBe(false);
-    });
-  });
-
-  describe("isVitalPointCategory", () => {
-    it("should return true for valid VitalPointCategory values", () => {
-      expect(isVitalPointCategory(VitalPointCategory.NEUROLOGICAL)).toBe(true);
-      expect(isVitalPointCategory(VitalPointCategory.SKELETAL)).toBe(true);
-      expect(isVitalPointCategory(VitalPointCategory.VASCULAR)).toBe(true);
-      expect(isVitalPointCategory(VitalPointCategory.RESPIRATORY)).toBe(true);
-    });
-
-    it("should return false for invalid category values", () => {
-      expect(isVitalPointCategory("invalid_category")).toBe(false);
-      expect(isVitalPointCategory("")).toBe(false);
-      expect(isVitalPointCategory("brain")).toBe(false);
-    });
-
-    it("should return false for non-string values", () => {
-      expect(isVitalPointCategory(123)).toBe(false);
-      expect(isVitalPointCategory(null)).toBe(false);
-      expect(isVitalPointCategory(undefined)).toBe(false);
-      expect(isVitalPointCategory({})).toBe(false);
-      expect(isVitalPointCategory([])).toBe(false);
-    });
-  });
 
   describe("isVitalPoint", () => {
     const validVitalPoint: VitalPoint = {

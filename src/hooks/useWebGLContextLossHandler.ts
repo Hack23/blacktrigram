@@ -24,25 +24,9 @@ let globalContextLossCount = 0;
 let globalIsContextLost = false;
 let lastContextLossTime = 0;
 
-/**
- * Minimum delay between context loss events to prevent thrashing
- */
-export const MIN_CONTEXT_RECOVERY_DELAY = 100; // ms
+ // ms
 
-/**
- * Get global WebGL context state
- */
-export const getWebGLContextState = (): {
-  isLost: boolean;
-  lossCount: number;
-  timeSinceLastLoss: number;
-} => ({
-  isLost: globalIsContextLost,
-  lossCount: globalContextLossCount,
-  timeSinceLastLoss: Date.now() - lastContextLossTime,
-});
-
-export interface WebGLContextLossOptions {
+interface WebGLContextLossOptions {
   /**
    * Callback when context is lost
    */
@@ -76,7 +60,7 @@ export interface WebGLContextLossOptions {
   readonly maxRetries?: number;
 }
 
-export interface WebGLContextState {
+interface WebGLContextState {
   /** Whether context is currently lost */
   readonly isContextLost: boolean;
   /** Number of times context has been lost */
@@ -256,41 +240,3 @@ export const useWebGLContextLossHandler = (
   return contextState;
 };
 
-/**
- * Check if WebGL is available in the current browser
- */
-export const isWebGLAvailable = (): boolean => {
-  try {
-    const canvas = document.createElement("canvas");
-    const gl =
-      canvas.getContext("webgl") ?? canvas.getContext("experimental-webgl");
-    const available = gl !== null;
-    // Help GC by cleaning up WebGL context
-    if (gl && "getExtension" in gl) {
-      const loseContext = gl.getExtension("WEBGL_lose_context");
-      loseContext?.loseContext();
-    }
-    return available;
-  } catch {
-    return false;
-  }
-};
-
-/**
- * Check if WebGL2 is available in the current browser
- */
-export const isWebGL2Available = (): boolean => {
-  try {
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2");
-    const available = gl !== null;
-    // Help GC by cleaning up WebGL context
-    if (gl && "getExtension" in gl) {
-      const loseContext = gl.getExtension("WEBGL_lose_context");
-      loseContext?.loseContext();
-    }
-    return available;
-  } catch {
-    return false;
-  }
-};

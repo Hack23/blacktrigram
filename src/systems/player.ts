@@ -94,6 +94,36 @@ import {
  * @category Player & Archetypes
  * @korean 플레이어상태
  */
+/**
+ * Stance-transition window state.
+ *
+ * Declared locally (mirrors the `currentTechnique` precedent) because
+ * BalanceSystem imports PlayerState from this module; BalanceSystem's
+ * TransitionState is structurally identical and satisfies this shape.
+ */
+export interface StanceTransitionState {
+  /** Whether player is currently transitioning */
+  readonly isTransitioning: boolean;
+  /** Timestamp when transition started (ms) */
+  readonly transitionStartTime: number;
+  /** Damage multiplier during transition (1.5x) */
+  readonly vulnerabilityMultiplier: number;
+  /** Stance transitioning from */
+  readonly fromStance: TrigramStance | null;
+  /** Stance transitioning to */
+  readonly toStance: TrigramStance | null;
+}
+
+/** A single recorded stance change (자세 변경 기록) */
+export interface StanceChangeRecord {
+  /** Timestamp of stance change */
+  readonly timestamp: number;
+  /** Stance changed from */
+  readonly fromStance: TrigramStance;
+  /** Stance changed to */
+  readonly toStance: TrigramStance;
+}
+
 export interface PlayerState {
   /** Unique player identifier */
   readonly id: string;
@@ -183,10 +213,27 @@ export interface PlayerState {
   readonly recoveryTime: number;
   /** Timestamp of last stance transition */
   readonly lastStanceChangeTime: number;
-  /** Timestamps of recent hits for balance state tracking (last 10 hits) */
-  readonly recentHitTimestamps?: readonly number[];
-  /** Timestamp when player last entered HELPLESS state */
-  readonly lastHelplessStateTime?: number;
+  /**
+   * Active stance-transition window (see BalanceSystem.startStanceTransition).
+   * While `isTransitioning` is true the defender takes multiplied damage;
+   * the screen's 200ms tick clears it via CombatSystem.updatePlayerState.
+   */
+  readonly transitionState?: StanceTransitionState;
+  /** Recent stance-change records used for rapid-change penalty detection */
+  readonly stanceChangeHistory?: readonly StanceChangeRecord[];
+  /** Timestamp (ms) until which the rapid stance-change penalty is active */
+  readonly rapidChangePenaltyEnd?: number;
+  /**
+   * Technique currently being executed, set by the screen hooks when an
+   * attack animation starts and cleared by CombatSystem.updatePlayerState
+   * once execution + recovery have elapsed. The AI reads this (with
+   * currentTechniqueStartedAt) to detect limb-exposure counter windows;
+   * previously nothing tracked in-flight techniques, so the AI counter
+   * branch and isOpponentAttacking were permanently false in live play.
+   */
+  readonly currentTechnique?: import("./vitalpoint/types").KoreanTechnique | null;
+  /** Timestamp (ms) when currentTechnique started executing */
+  readonly currentTechniqueStartedAt?: number;
   /** Active grapple control state (잡기 제어) */
   readonly grappleControl?: import("@/types").GrappleControl | null;
 
@@ -232,6 +279,10 @@ export interface PlayerState {
   readonly comboCount?: number;
   /** Maximum combo achieved this match */
   readonly maxCombo?: number;
+  /** Number of completed 3+ hit combo chains this match */
+  readonly combosExecuted?: number;
+  /** Number of clean parries (perfect blocks) this match */
+  readonly perfectBlocks?: number;
   /** Rounds won this match */
   readonly roundsWon?: number;
   /** Total matches won (career) */

@@ -29,7 +29,7 @@ import {
 import type { PlayerAnimation } from "@/types/player-visual";
 import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
 import { DEFAULT_BINDINGS } from "@/utils/controlMapping";
-import { resolveStepIntent } from "@/utils/combatInputResolver";
+import { resolveCombatInput } from "@/utils/combatInputResolver";
 import { getAnimation } from "../../animation/core/AnimationRegistry";
 import {
   DEFAULT_ANIMATION_CONFIGS,
@@ -332,24 +332,33 @@ describe("input bindings reach the new slides (입력 연결)", () => {
       metaKey: false,
       target: null,
       ...over,
-    }) as Parameters<typeof resolveStepIntent>[0];
+    }) as Parameters<typeof resolveCombatInput>[0];
+
+  const ctx = (
+    pressedKeys: ReadonlySet<string>,
+  ): Parameters<typeof resolveCombatInput>[2] => ({
+    enabled: true,
+    currentStance: 0,
+    pressedKeys,
+    showHints: false,
+    dev: false,
+    allowSystemKeys: false,
+  });
 
   it("Alt+Shift+direction triggers L-slides", () => {
-    const intent = resolveStepIntent(
+    const intent = resolveCombatInput(
       ev({ altKey: true, shiftKey: true }),
-      "right",
-      new Set(["d"]),
       DEFAULT_BINDINGS,
+      ctx(new Set(["d"])),
     );
     expect(intent).toMatchObject({ type: "step", action: "footwork_slide_l_right" });
   });
 
   it("Alt + two held direction keys triggers a diagonal slide", () => {
-    const intent = resolveStepIntent(
+    const intent = resolveCombatInput(
       ev({ key: "d", code: "KeyD", altKey: true }),
-      "right",
-      new Set(["w", "d"]),
       DEFAULT_BINDINGS,
+      ctx(new Set(["w", "d"])),
     );
     expect(intent).toMatchObject({
       type: "step",

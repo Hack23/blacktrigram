@@ -8,13 +8,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PerformanceMonitor, PerformanceMetrics, PerformanceThresholds } from './PerformanceMonitor';
 
-export interface UsePerformanceMonitorOptions {
+interface UsePerformanceMonitorOptions {
   readonly enabled?: boolean;
   readonly thresholds?: Partial<PerformanceThresholds>;
   readonly updateInterval?: number; // Update interval in ms for React state
 }
 
-export interface PerformanceMonitorState {
+interface PerformanceMonitorState {
   readonly metrics: PerformanceMetrics;
   readonly isGood: boolean;
   readonly warnings: readonly string[];

@@ -7,55 +7,9 @@ import { describe, expect, it } from "vitest";
 import {
   calculateArenaWorldDimensions,
   calculateArenaConfiguration,
-  getScreenSizeCategory,
-  getPlayerHeightMeters,
 } from "../arenaWorldDimensions";
 
 describe("arenaWorldDimensions", () => {
-  describe("getScreenSizeCategory", () => {
-    it("should categorize small screens (< 768px)", () => {
-      expect(getScreenSizeCategory(320)).toBe("small");
-      expect(getScreenSizeCategory(640)).toBe("small");
-      expect(getScreenSizeCategory(767)).toBe("small");
-    });
-
-    it("should categorize medium screens (768-1199px)", () => {
-      expect(getScreenSizeCategory(768)).toBe("medium");
-      expect(getScreenSizeCategory(1024)).toBe("medium");
-      expect(getScreenSizeCategory(1199)).toBe("medium");
-    });
-
-    it("should categorize large screens (1200-1919px)", () => {
-      expect(getScreenSizeCategory(1200)).toBe("large");
-      expect(getScreenSizeCategory(1600)).toBe("large");
-      expect(getScreenSizeCategory(1919)).toBe("large");
-    });
-
-    it("should categorize xlarge screens (1920-2559px)", () => {
-      expect(getScreenSizeCategory(1920)).toBe("xlarge");
-      expect(getScreenSizeCategory(2048)).toBe("xlarge");
-      expect(getScreenSizeCategory(2559)).toBe("xlarge");
-    });
-
-    it("should categorize ultra screens (≥ 2560px)", () => {
-      expect(getScreenSizeCategory(2560)).toBe("ultra");
-      expect(getScreenSizeCategory(3840)).toBe("ultra");
-      expect(getScreenSizeCategory(7680)).toBe("ultra");
-    });
-
-    it("should handle boundary values correctly", () => {
-      // Test exact boundaries
-      expect(getScreenSizeCategory(767)).toBe("small");
-      expect(getScreenSizeCategory(768)).toBe("medium");
-      expect(getScreenSizeCategory(1199)).toBe("medium");
-      expect(getScreenSizeCategory(1200)).toBe("large");
-      expect(getScreenSizeCategory(1919)).toBe("large");
-      expect(getScreenSizeCategory(1920)).toBe("xlarge");
-      expect(getScreenSizeCategory(2559)).toBe("xlarge");
-      expect(getScreenSizeCategory(2560)).toBe("ultra");
-    });
-  });
-
   describe("calculateArenaWorldDimensions", () => {
     it("should return 6m × 4.5m for small screens (< 768px)", () => {
       const result = calculateArenaWorldDimensions(640);
@@ -124,32 +78,6 @@ describe("arenaWorldDimensions", () => {
       
       expect(result.sizeMeters).toBe(result.widthMeters);
       expect(result.sizeMeters).toBe(12);
-    });
-  });
-
-  describe("getPlayerHeightMeters", () => {
-    it("should convert centimeters to meters correctly", () => {
-      expect(getPlayerHeightMeters(180)).toBe(1.8);
-      expect(getPlayerHeightMeters(175)).toBe(1.75);
-      expect(getPlayerHeightMeters(190)).toBe(1.9);
-    });
-
-    it("should handle short players", () => {
-      expect(getPlayerHeightMeters(150)).toBe(1.5);
-      expect(getPlayerHeightMeters(160)).toBe(1.6);
-    });
-
-    it("should handle tall players", () => {
-      expect(getPlayerHeightMeters(200)).toBe(2.0);
-      expect(getPlayerHeightMeters(210)).toBe(2.1);
-    });
-
-    it("should handle fractional centimeters", () => {
-      expect(getPlayerHeightMeters(182.5)).toBeCloseTo(1.825, 3);
-    });
-
-    it("should handle zero height", () => {
-      expect(getPlayerHeightMeters(0)).toBe(0);
     });
   });
 

@@ -10,7 +10,6 @@ import {
   mapBodyRegionToBodyPart,
   addRandomOffset,
   getInjuryPositionWithOffset,
-  isPositionInBodyPart,
   CHARACTER_DIMENSIONS,
 } from "../BodyPartPositionMapping";
 import { BodyPart } from "../types";
@@ -223,29 +222,4 @@ describe("BodyPartPositionMapping", () => {
     });
   });
 
-  describe("isPositionInBodyPart", () => {
-    it("should return true for position at body part center", () => {
-      const headPosition = getBodyPartPosition(BodyPart.HEAD);
-      expect(isPositionInBodyPart(headPosition, BodyPart.HEAD)).toBe(true);
-    });
-
-    it("should return true for position within tolerance", () => {
-      const headPosition = getBodyPartPosition(BodyPart.HEAD);
-      const nearbyPosition = headPosition.clone().add(new THREE.Vector3(0.1, 0.1, 0));
-
-      expect(isPositionInBodyPart(nearbyPosition, BodyPart.HEAD, 0.3)).toBe(true);
-    });
-
-    it("should return false for position beyond tolerance", () => {
-      const headPosition = getBodyPartPosition(BodyPart.HEAD);
-      const farPosition = headPosition.clone().add(new THREE.Vector3(1, 1, 0));
-
-      expect(isPositionInBodyPart(farPosition, BodyPart.HEAD, 0.3)).toBe(false);
-    });
-
-    it("should return false for position on different body part", () => {
-      const headPosition = getBodyPartPosition(BodyPart.HEAD);
-      expect(isPositionInBodyPart(headPosition, BodyPart.LEG_LEFT)).toBe(false);
-    });
-  });
 });

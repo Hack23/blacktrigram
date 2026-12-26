@@ -26,7 +26,7 @@ const MAX_LAG_SECONDS = 0.3;
 const TELEPORT_DISTANCE = 1.5;
 const ARRIVAL_DISTANCE = 0.01;
 
-export interface GlidingPosition {
+interface GlidingPosition {
   readonly position: Position;
   /** World direction of travel while gliding. */
   readonly heading?: GroundVector;

@@ -10,6 +10,7 @@
 
 import React, { useMemo } from "react";
 import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
+import { getVitalPointSeverityColor } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import { VitalPointSeverity } from "../../../../types/common";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { SPACING } from "../../../../types/constants/ui";
@@ -44,16 +45,10 @@ export interface VitalPointTrainingOverlayHtmlProps {
  *
  * @korean 심각도별색상
  */
-const getSeverityColor = (severity: VitalPointSeverity): number => {
-  const colorMap: Record<VitalPointSeverity, number> = {
-    [VitalPointSeverity.MINOR]: KOREAN_COLORS.POSITIVE_GREEN,
-    [VitalPointSeverity.MODERATE]: KOREAN_COLORS.WARNING_ORANGE,
-    [VitalPointSeverity.MAJOR]: KOREAN_COLORS.ACCENT_GOLD,
-    [VitalPointSeverity.CRITICAL]: KOREAN_COLORS.ACCENT_RED,
-    [VitalPointSeverity.LETHAL]: KOREAN_COLORS.PRIMARY_RED,
-  };
-  return colorMap[severity] ?? KOREAN_COLORS.TEXT_TERTIARY;
-};
+// Canonical severity palette (single source in VitalPointBodyMapping);
+// previously this component hard-coded a divergent color map.
+const getSeverityColor = (severity: VitalPointSeverity): number =>
+  getVitalPointSeverityColor(severity);
 
 /**
  * Get difficulty stars

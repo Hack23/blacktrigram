@@ -54,7 +54,7 @@ export interface ActionFeedback {
 /**
  * Action feedback state
  */
-export interface ActionFeedbackState {
+interface ActionFeedbackState {
   readonly damageNumbers: DamageNumber[];
   readonly actionFeedbacks: ActionFeedback[];
   readonly comboCount: number;
@@ -66,7 +66,7 @@ export interface ActionFeedbackState {
 /**
  * Action feedback actions interface
  */
-export interface ActionFeedbackActions {
+interface ActionFeedbackActions {
   readonly addDamageNumber: (damage: number, position: Position, type?: DamageType) => void;
   readonly addActionFeedback: (type: ActionFeedbackType, text: string, textKorean: string, position: Position) => void;
   readonly incrementCombo: () => void;
@@ -79,7 +79,7 @@ export interface ActionFeedbackActions {
 /**
  * Configuration for useActionFeedback hook
  */
-export interface UseActionFeedbackConfig {
+interface UseActionFeedbackConfig {
   /** Duration in ms for damage numbers to display (default: 1500) */
   readonly damageNumberDuration?: number;
   /** Duration in ms for action feedback to display (default: 1200) */

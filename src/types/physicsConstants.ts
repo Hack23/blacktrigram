@@ -49,6 +49,15 @@
 export const BASE_STAMINA_REGEN_RATE = 15.0 as const;
 
 /**
+ * Base ki regeneration rate per second (기본 기 재생 속도).
+ *
+ * Single source for ki recovery in CombatSystem.updatePlayerState — the
+ * combat screen previously duplicated this tuning inline at a different
+ * rate, so system tests and actual gameplay disagreed.
+ */
+export const BASE_KI_REGEN_RATE = 6.0 as const;
+
+/**
  * Canonical held-movement speeds in m/s (보행·질주 기준 속도).
  *
  * These are the ONE walk/run standard every movement layer must agree on:

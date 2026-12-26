@@ -193,14 +193,6 @@ import {
   TAE_WRIST_LOCK_SEQUENCE,
 } from "../catalogs/TaeJointLockAnimations";
 
-// TODO: Register Tae stance animations when trigram-specific idle/movement system is implemented
-// import {
-//   TAE_IDLE_FLOWING,
-//   TAE_CIRCULAR_SIDESTEP,
-//   TAE_DIAGONAL_CIRCULAR_APPROACH,
-//   TAE_FLEXIBLE_GUARD_TRANSITION,
-// } from "../catalogs/TaeStanceAnimations";
-
 import {
   GAM_FLOWING_BLOCK,
   GAM_FLOWING_RIVER_STRIKE,

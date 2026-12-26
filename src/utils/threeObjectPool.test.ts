@@ -4,13 +4,7 @@
 
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  ThreeObjectPools,
-  withTempColors,
-  withTempEulers,
-  withTempMatrices,
-  withTempVectors,
-} from "./threeObjectPool";
+import { ThreeObjectPools } from "./threeObjectPool";
 
 describe("ThreeObjectPools", () => {
   beforeEach(() => {
@@ -281,127 +275,6 @@ describe("ThreeObjectPools", () => {
     });
   });
 
-  describe("withTempEulers", () => {
-    it("should provide temporary Euler objects", () => {
-      const result = withTempEulers(2, ([euler1, euler2]) => {
-        euler1.set(1, 2, 3);
-        euler2.set(4, 5, 6);
-        return euler1.x + euler2.x;
-      });
-
-      expect(result).toBe(5);
-      expect(ThreeObjectPools.euler.size).toBe(2); // Both released
-    });
-
-    it("should release Eulers even if function throws", () => {
-      expect(() => {
-        withTempEulers(3, () => {
-          throw new Error("Test error");
-        });
-      }).toThrow("Test error");
-
-      expect(ThreeObjectPools.euler.size).toBe(3); // All released
-    });
-
-    it("should work with prewarmed pool", () => {
-      ThreeObjectPools.euler.prewarm(10);
-      expect(ThreeObjectPools.euler.size).toBe(10);
-
-      withTempEulers(3, () => {
-        // Use eulers
-      });
-
-      expect(ThreeObjectPools.euler.size).toBe(10); // Back to original
-    });
-  });
-
-  describe("withTempVectors", () => {
-    it("should provide temporary Vector3 objects", () => {
-      const result = withTempVectors(2, ([v1, v2]) => {
-        v1.set(1, 2, 3);
-        v2.set(4, 5, 6);
-        return v1.distanceTo(v2);
-      });
-
-      expect(result).toBeCloseTo(5.196, 3);
-      expect(ThreeObjectPools.vector3.size).toBe(2);
-    });
-
-    it("should release vectors even if function throws", () => {
-      expect(() => {
-        withTempVectors(2, () => {
-          throw new Error("Test error");
-        });
-      }).toThrow("Test error");
-
-      expect(ThreeObjectPools.vector3.size).toBe(2);
-    });
-  });
-
-  describe("withTempMatrices", () => {
-    it("should provide temporary Matrix4 objects", () => {
-      const result = withTempMatrices(2, ([m1, m2]) => {
-        m1.makeRotationX(Math.PI / 4);
-        m2.makeRotationY(Math.PI / 4);
-        const combined = m1.multiply(m2);
-        return combined.elements[0];
-      });
-
-      expect(result).toBeCloseTo(0.707, 3);
-      expect(ThreeObjectPools.matrix4.size).toBe(2);
-    });
-
-    it("should release matrices even if function throws", () => {
-      expect(() => {
-        withTempMatrices(2, () => {
-          throw new Error("Test error");
-        });
-      }).toThrow("Test error");
-
-      expect(ThreeObjectPools.matrix4.size).toBe(2);
-    });
-  });
-
-  describe("withTempColors", () => {
-    it("should provide temporary Color objects", () => {
-      const result = withTempColors(2, ([c1, c2]) => {
-        c1.setHex(0xff0000); // Red
-        c2.setHex(0x0000ff); // Blue
-        c1.lerp(c2, 0.5); // Mix to purple
-        return c1.getHex();
-      });
-
-      // Color mixing may have slight variations due to floating point precision
-      // Check that it's close to purple (0x7f007f or similar)
-      expect(result).toBeGreaterThan(0x700070);
-      expect(result).toBeLessThan(0xbf00bf);
-      expect(ThreeObjectPools.color.size).toBe(2);
-    });
-
-    it("should release colors even if function throws", () => {
-      expect(() => {
-        withTempColors(3, () => {
-          throw new Error("Test error");
-        });
-      }).toThrow("Test error");
-
-      expect(ThreeObjectPools.color.size).toBe(3);
-    });
-
-    it("should work with prewarmed pool", () => {
-      ThreeObjectPools.color.prewarm(10);
-      expect(ThreeObjectPools.color.size).toBe(10);
-
-      withTempColors(3, ([c1, c2, c3]) => {
-        c1.set(0xff0000);
-        c2.set(0x00ff00);
-        c3.set(0x0000ff);
-      });
-
-      expect(ThreeObjectPools.color.size).toBe(10); // Back to original
-    });
-  });
-
   describe("Real-world animation scenario", () => {
     it("should efficiently handle bone transformation calculations", () => {
       // Simulate 2 characters with 28 bones each
@@ -447,14 +320,13 @@ describe("ThreeObjectPools", () => {
       const NUM_BONES = 28;
 
       for (let frame = 0; frame < NUM_FRAMES; frame++) {
-        withTempEulers(NUM_BONES, (eulers) => {
-          eulers.forEach((euler, i) => {
-            euler.set(
-              (frame + i) * 0.01,
-              (frame + i) * 0.02,
-              (frame + i) * 0.03
-            );
-          });
+        const eulers = Array.from({ length: NUM_BONES }, () => new THREE.Euler());
+        eulers.forEach((euler, i) => {
+          euler.set(
+            (frame + i) * 0.01,
+            (frame + i) * 0.02,
+            (frame + i) * 0.03
+          );
         });
       }
 

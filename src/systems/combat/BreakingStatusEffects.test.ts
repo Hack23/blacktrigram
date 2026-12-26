@@ -10,8 +10,6 @@
 import { describe, it, expect } from "vitest";
 import {
   BREAKING_STATUS_EFFECT_IDS,
-  isBreakingStatusEffectId,
-  getAllBreakingStatusEffectIds,
   type BreakingStatusEffectId,
 } from "./BreakingStatusEffects";
 
@@ -41,69 +39,7 @@ describe("BreakingStatusEffects", () => {
     });
   });
 
-  describe("isBreakingStatusEffectId", () => {
-    it("should return true for valid status effect IDs", () => {
-      expect(isBreakingStatusEffectId("pain")).toBe(true);
-      expect(isBreakingStatusEffectId("severe_injury")).toBe(true);
-      expect(isBreakingStatusEffectId("disabled_limb")).toBe(true);
-      expect(isBreakingStatusEffectId("injured_limb")).toBe(true);
-      expect(isBreakingStatusEffectId("sprained_joint")).toBe(true);
-      expect(isBreakingStatusEffectId("impaired_mobility")).toBe(true);
-      expect(isBreakingStatusEffectId("bleeding")).toBe(true);
-    });
 
-    it("should return false for invalid status effect IDs", () => {
-      expect(isBreakingStatusEffectId("invalid")).toBe(false);
-      expect(isBreakingStatusEffectId("unknown_effect")).toBe(false);
-      expect(isBreakingStatusEffectId("")).toBe(false);
-      expect(isBreakingStatusEffectId("PAIN")).toBe(false); // Wrong case
-    });
-
-    it("should provide type narrowing", () => {
-      const id: string = "pain";
-
-      if (isBreakingStatusEffectId(id)) {
-        // Type should be narrowed to BreakingStatusEffectId
-        const narrowed: BreakingStatusEffectId = id;
-        expect(narrowed).toBe("pain");
-      }
-    });
-  });
-
-  describe("getAllBreakingStatusEffectIds", () => {
-    it("should return all 7 status effect IDs", () => {
-      const allIds = getAllBreakingStatusEffectIds();
-      expect(allIds).toHaveLength(7);
-    });
-
-    it("should include all defined IDs", () => {
-      const allIds = getAllBreakingStatusEffectIds();
-
-      expect(allIds).toContain("pain");
-      expect(allIds).toContain("severe_injury");
-      expect(allIds).toContain("disabled_limb");
-      expect(allIds).toContain("injured_limb");
-      expect(allIds).toContain("sprained_joint");
-      expect(allIds).toContain("impaired_mobility");
-      expect(allIds).toContain("bleeding");
-    });
-
-    it("should return a readonly array", () => {
-      const allIds = getAllBreakingStatusEffectIds();
-
-      // TypeScript enforces readonly at compile time
-      // Runtime behavior: array is still mutable in JS, but type system prevents it
-      expect(Array.isArray(allIds)).toBe(true);
-      expect(allIds.length).toBeGreaterThan(0);
-    });
-
-    it("should not contain duplicate IDs", () => {
-      const allIds = getAllBreakingStatusEffectIds();
-      const uniqueIds = new Set(allIds);
-
-      expect(allIds.length).toBe(uniqueIds.size);
-    });
-  });
 
   describe("Type Safety", () => {
     it("should allow using constants as BreakingStatusEffectId type", () => {
@@ -136,7 +72,7 @@ describe("BreakingStatusEffects", () => {
     });
   });
 
-  describe("Integration with LimbExposureSystem", () => {
+  describe("StatusEffect ID compatibility", () => {
     it("should provide IDs compatible with StatusEffect.id field", () => {
       // StatusEffect.id is of type string
       const statusEffectId: string = BREAKING_STATUS_EFFECT_IDS.PAIN;

@@ -81,31 +81,4 @@ export const BREAKING_STATUS_EFFECT_IDS = {
 export type BreakingStatusEffectId =
   (typeof BREAKING_STATUS_EFFECT_IDS)[keyof typeof BREAKING_STATUS_EFFECT_IDS];
 
-/**
- * Helper function to validate if a string is a valid breaking status effect ID.
- *
- * @param id - The ID to validate
- * @returns true if the ID is a valid breaking status effect
- *
- * @korean 파쇄상태효과ID검증
- */
-export function isBreakingStatusEffectId(
-  id: string
-): id is BreakingStatusEffectId {
-  return Object.values(BREAKING_STATUS_EFFECT_IDS).includes(
-    id as BreakingStatusEffectId
-  );
-}
-
-/**
- * Get all breaking status effect IDs as an array.
- *
- * @returns Array of all breaking status effect ID strings
- *
- * @korean 모든파쇄상태효과ID
- */
-export function getAllBreakingStatusEffectIds(): readonly string[] {
-  return Object.values(BREAKING_STATUS_EFFECT_IDS);
-}
-
 export default BREAKING_STATUS_EFFECT_IDS;

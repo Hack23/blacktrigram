@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { TrigramStance, VitalPointCategory, VitalPointSeverity } from "../../types/common";
+import { VitalPointCategory, VitalPointSeverity } from "../../types/common";
 import {
   KOREAN_VITAL_POINTS,
-  getVitalPointsByCategory,
   getVitalPointsByRegion,
   getVitalPointById,
-  getVitalPointsByStance,
-  getVitalPointsByDifficulty,
-  getVitalPointsBySeverity,
   getVitalPointsStats,
 } from "./KoreanVitalPoints";
 
@@ -187,37 +183,6 @@ describe("KoreanVitalPoints", () => {
     });
   });
 
-  describe("getVitalPointsByCategory", () => {
-    it("should filter vital points by NEUROLOGICAL category", () => {
-      const neurological = getVitalPointsByCategory(VitalPointCategory.NEUROLOGICAL);
-      
-      expect(neurological.length).toBeGreaterThan(0);
-      neurological.forEach((vp) => {
-        expect(vp.category).toBe(VitalPointCategory.NEUROLOGICAL);
-      });
-    });
-
-    it("should filter vital points by VASCULAR category", () => {
-      const vascular = getVitalPointsByCategory(VitalPointCategory.VASCULAR);
-      
-      expect(vascular.length).toBeGreaterThan(0);
-      vascular.forEach((vp) => {
-        expect(vp.category).toBe(VitalPointCategory.VASCULAR);
-      });
-    });
-
-    it("should return empty array for non-existent category", () => {
-      const result = getVitalPointsByCategory("NON_EXISTENT" as VitalPointCategory);
-      expect(result).toEqual([]);
-    });
-
-    it("should return different results for different categories", () => {
-      const neurological = getVitalPointsByCategory(VitalPointCategory.NEUROLOGICAL);
-      const vascular = getVitalPointsByCategory(VitalPointCategory.VASCULAR);
-      
-      expect(neurological.length).not.toBe(vascular.length);
-    });
-  });
 
   describe("getVitalPointsByRegion", () => {
     it("should filter vital points by head_ region prefix", () => {
@@ -307,172 +272,8 @@ describe("KoreanVitalPoints", () => {
     });
   });
 
-  describe("getVitalPointsByStance", () => {
-    it("should filter vital points by GEON stance", () => {
-      const geon = getVitalPointsByStance(TrigramStance.GEON);
-      
-      expect(geon.length).toBeGreaterThan(0);
-      geon.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.GEON);
-      });
-    });
 
-    it("should filter vital points by TAE stance", () => {
-      const tae = getVitalPointsByStance(TrigramStance.TAE);
-      
-      tae.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.TAE);
-      });
-    });
 
-    it("should filter vital points by LI stance", () => {
-      const li = getVitalPointsByStance(TrigramStance.LI);
-      
-      li.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.LI);
-      });
-    });
-
-    it("should filter vital points by JIN stance", () => {
-      const jin = getVitalPointsByStance(TrigramStance.JIN);
-      
-      jin.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.JIN);
-      });
-    });
-
-    it("should filter vital points by SON stance", () => {
-      const son = getVitalPointsByStance(TrigramStance.SON);
-      
-      son.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.SON);
-      });
-    });
-
-    it("should filter vital points by GAM stance", () => {
-      const gam = getVitalPointsByStance(TrigramStance.GAM);
-      
-      gam.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.GAM);
-      });
-    });
-
-    it("should filter vital points by GAN stance", () => {
-      const gan = getVitalPointsByStance(TrigramStance.GAN);
-      
-      gan.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.GAN);
-      });
-    });
-
-    it("should filter vital points by GON stance", () => {
-      const gon = getVitalPointsByStance(TrigramStance.GON);
-      
-      gon.forEach((vp) => {
-        expect(vp.effectiveStances).toContain(TrigramStance.GON);
-      });
-    });
-
-    it("should return different results for different stances", () => {
-      const geon = getVitalPointsByStance(TrigramStance.GEON);
-      const tae = getVitalPointsByStance(TrigramStance.TAE);
-      
-      // Results may overlap but shouldn't be identical for all stances
-      const geonIds = new Set(geon.map((vp) => vp.id));
-      const taeIds = new Set(tae.map((vp) => vp.id));
-      
-      expect(geonIds.size).toBeGreaterThan(0);
-      expect(taeIds.size).toBeGreaterThan(0);
-    });
-  });
-
-  describe("getVitalPointsByDifficulty", () => {
-    it("should filter easy vital points (0-0.5)", () => {
-      const easy = getVitalPointsByDifficulty(0, 0.5);
-      
-      easy.forEach((vp) => {
-        expect(vp.targetingDifficulty).toBeGreaterThanOrEqual(0);
-        expect(vp.targetingDifficulty).toBeLessThanOrEqual(0.5);
-      });
-    });
-
-    it("should filter medium vital points (0.5-0.75)", () => {
-      const medium = getVitalPointsByDifficulty(0.5, 0.75);
-      
-      medium.forEach((vp) => {
-        expect(vp.targetingDifficulty).toBeGreaterThanOrEqual(0.5);
-        expect(vp.targetingDifficulty).toBeLessThanOrEqual(0.75);
-      });
-    });
-
-    it("should filter hard vital points (0.75-1.0)", () => {
-      const hard = getVitalPointsByDifficulty(0.75, 1.0);
-      
-      hard.forEach((vp) => {
-        expect(vp.targetingDifficulty).toBeGreaterThanOrEqual(0.75);
-        expect(vp.targetingDifficulty).toBeLessThanOrEqual(1.0);
-      });
-    });
-
-    it("should return empty array for invalid range", () => {
-      const result = getVitalPointsByDifficulty(2.0, 3.0);
-      expect(result).toEqual([]);
-    });
-
-    it("should handle exact match", () => {
-      // Find a specific difficulty value
-      const vp = KOREAN_VITAL_POINTS[0];
-      const difficulty = vp.targetingDifficulty;
-      
-      const result = getVitalPointsByDifficulty(difficulty, difficulty);
-      expect(result.length).toBeGreaterThan(0);
-    });
-
-    it("should handle min > max gracefully", () => {
-      const result = getVitalPointsByDifficulty(0.9, 0.1);
-      expect(result).toEqual([]);
-    });
-  });
-
-  describe("getVitalPointsBySeverity", () => {
-    it("should filter CRITICAL vital points", () => {
-      const critical = getVitalPointsBySeverity(VitalPointSeverity.CRITICAL);
-      
-      expect(critical.length).toBeGreaterThan(0);
-      critical.forEach((vp) => {
-        expect(vp.severity).toBe(VitalPointSeverity.CRITICAL);
-      });
-    });
-
-    it("should filter MAJOR vital points", () => {
-      const major = getVitalPointsBySeverity(VitalPointSeverity.MAJOR);
-      
-      expect(major.length).toBeGreaterThan(0);
-      major.forEach((vp) => {
-        expect(vp.severity).toBe(VitalPointSeverity.MAJOR);
-      });
-    });
-
-    it("should filter MINOR vital points if any exist", () => {
-      const minor = getVitalPointsBySeverity(VitalPointSeverity.MINOR);
-      
-      minor.forEach((vp) => {
-        expect(vp.severity).toBe(VitalPointSeverity.MINOR);
-      });
-    });
-
-    it("should return different results for different severities", () => {
-      const critical = getVitalPointsBySeverity(VitalPointSeverity.CRITICAL);
-      const major = getVitalPointsBySeverity(VitalPointSeverity.MAJOR);
-      
-      expect(critical.length).not.toBe(major.length);
-    });
-
-    it("should return empty array for non-existent severity", () => {
-      const result = getVitalPointsBySeverity("NON_EXISTENT" as VitalPointSeverity);
-      expect(result).toEqual([]);
-    });
-  });
 
   describe("data integrity", () => {
     it("should have valid base damage values", () => {
@@ -510,8 +311,12 @@ describe("KoreanVitalPoints", () => {
     });
 
     it("should have critical vital points with higher damage", () => {
-      const critical = getVitalPointsBySeverity(VitalPointSeverity.CRITICAL);
-      const major = getVitalPointsBySeverity(VitalPointSeverity.MAJOR);
+      const critical = KOREAN_VITAL_POINTS.filter(
+        (vp) => vp.severity === VitalPointSeverity.CRITICAL,
+      );
+      const major = KOREAN_VITAL_POINTS.filter(
+        (vp) => vp.severity === VitalPointSeverity.MAJOR,
+      );
       
       if (critical.length > 0 && major.length > 0) {
         const avgCriticalDamage = critical.reduce((sum, vp) => sum + (vp.baseDamage || 0), 0) / critical.length;

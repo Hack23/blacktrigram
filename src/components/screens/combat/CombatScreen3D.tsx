@@ -63,7 +63,6 @@ import {
 import {
   BASE_MOVEMENT_ACCELERATION,
   BASE_RUN_SPEED_MPS,
-  BASE_STAMINA_REGEN_RATE,
   BASE_WALK_SPEED_MPS,
 } from "../../../types/physicsConstants";
 import { Injury, InjuryType } from "../../../types/injury";
@@ -284,6 +283,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const [stanceWheelExpanded, setStanceWheelExpanded] = useState(false);
 
   const contextLossCountRef = useRef(0);
+  // Set once any round-end path (timer, prop time, KO) fires so duplicate
+  // timers cannot double-count the round score.
+  const roundEndHandledRef = useRef(false);
+  // Player-1 stance transitions, counted from observed stance changes and
+  // fed to adaptive difficulty (PlayerState has no stance-change counter).
+  const player1StanceChangeCountRef = useRef(0);
+  const player1PreviousStanceRef = useRef<TrigramStance | undefined>(undefined);
 
   useWebGLContextLossHandler({
     onContextLost: () => {
@@ -450,6 +456,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     combatActions.setRoundEnded(false);
     combatActions.setRoundStarted(false);
     combatActions.setRoundDisplayStatus(null);
+    roundEndHandledRef.current = false;
 
     onPlayerUpdate(0, {
       health: 100,
@@ -593,6 +600,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
   const combatSystem = useMemo(() => new CombatSystem(), []);
 
+  // Release CombatSystem GPU-side resources (collision geometry cache)
+  // when the screen unmounts; the memoized instance otherwise lives for
+  // the screen's lifetime.
+  useEffect(() => {
+    return () => combatSystem.dispose();
+  }, [combatSystem]);
+
   const balanceSystem = useMemo(() => new BalanceSystem(), []);
 
   const speedModifierSystem = useMemo(() => new SpeedModifierSystem(), []);
@@ -678,43 +692,134 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     return () => clearInterval(intervalId);
   }, []);
 
-  // Regenerate stamina and ki over time during active rounds for BOTH human and AI.
-  // Without periodic regeneration, a handful of techniques drain stamina to 0 and
-  // lock both fighters out of techniques for the rest of the round.
+  const validPlayers = useMemo((): [PlayerState, PlayerState] => {
+    if (players.length === 0) {
+      const player1 = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+      const player2 = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+
+      return [
+        { ...player1, position: playerPositions[0] },
+        { ...player2, position: playerPositions[1] },
+      ];
+    }
+
+    const player1 = players[0];
+    const player2 =
+      players[1] ?? createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+
+    return [
+      { ...player1, position: playerPositions[0] },
+      { ...player2, position: playerPositions[1] },
+    ];
+  }, [players, playerPositions]);
+
+  const validPlayersRef = useRef<[PlayerState, PlayerState]>(validPlayers);
   useEffect(() => {
-    if (
-      isPaused ||
-      !combatState.roundStarted ||
-      combatState.roundEnded ||
-      players.length === 0
-    ) {
+    validPlayersRef.current = validPlayers;
+  }, [validPlayers]);
+
+  // Unified per-player tick for BOTH human and AI during active rounds.
+  // CombatSystem.updatePlayerState owns ki/stamina regen (with effect and
+  // breathing-disruption modifiers), status-effect expiry, and breathing
+  // recovery; CombatSystem.applyRecovery owns pain dissipation,
+  // consciousness recovery, balance recovery, and derived-stat restoration.
+  // Previously this screen duplicated only ki/stamina regen inline and
+  // never called the system tick at all, so pain, balance loss, and
+  // status effects accumulated permanently during real gameplay.
+  useEffect(() => {
+    if (isPaused || !combatState.roundStarted || combatState.roundEnded) {
       return;
     }
 
-    const REGEN_INTERVAL_MS = 200;
-    const seconds = REGEN_INTERVAL_MS / 1000;
-    const KI_REGEN_PER_SECOND = 6;
-
+    const TICK_MS = 200;
     const intervalId = setInterval(() => {
-      for (let index = 0; index < Math.min(2, players.length); index++) {
-        const p = players[index];
-        if (!p || p.health <= 0) continue;
-        const maxKi = p.maxKi ?? 100;
-        const maxStamina = p.maxStamina ?? 100;
-        if (p.stamina >= maxStamina && p.ki >= maxKi) continue;
+      const currentPlayers = validPlayersRef.current;
+      const nextPlayers = [...currentPlayers];
+      const processedIndices = new Set<number>();
 
-        const nextStamina = Math.min(maxStamina, p.stamina + BASE_STAMINA_REGEN_RATE * seconds);
-        const nextKi = Math.min(maxKi, p.ki + KI_REGEN_PER_SECOND * seconds);
-        onPlayerUpdate(index, { stamina: nextStamina, ki: nextKi });
+      for (let index = 0; index < currentPlayers.length; index++) {
+        const p = currentPlayers[index];
+        if (!p || p.health <= 0) continue;
+        nextPlayers[index] = combatSystem.applyRecovery(
+          combatSystem.updatePlayerState(p, TICK_MS),
+          TICK_MS,
+        );
+        processedIndices.add(index);
       }
-    }, REGEN_INTERVAL_MS);
+
+      // Grapple pair step: tick ongoing grapple control (grip decay,
+      // controller stamina drain, break conditions). Previously nothing
+      // called updateGrappleState, so a secured grapple never decayed and
+      // lasted until round end. The AI additionally attempts escapes here
+      // because its decision loop is gated off while GRAPPLED.
+      const playerA = nextPlayers[0];
+      const playerB = nextPlayers[1];
+      if (playerA && playerB && (playerA.grappleControl || playerB.grappleControl)) {
+        // Inconsistent control state falls back to updateGrappleState's break.
+        const controllerIndex =
+          playerA.grappleControl?.controllerId === playerA.id
+            ? 0
+            : playerB.grappleControl?.controllerId === playerB.id
+              ? 1
+              : playerA.grappleControl
+                ? 0
+                : 1;
+        const targetIndex = 1 - controllerIndex;
+        const controller = nextPlayers[controllerIndex];
+        const target = nextPlayers[targetIndex];
+
+        if (controller.health <= 0) {
+          // Controller is down: the target shakes free.
+          if (processedIndices.has(targetIndex)) {
+            nextPlayers[targetIndex] = {
+              ...target,
+              combatState:
+                target.combatState === CombatState.GRAPPLED
+                  ? CombatState.IDLE
+                  : target.combatState,
+              grappleControl: null,
+            };
+          }
+        } else if (
+          processedIndices.has(controllerIndex) &&
+          processedIndices.has(targetIndex)
+        ) {
+          const stepped = combatSystem.updateGrappleState(
+            controller,
+            target,
+            TICK_MS / 1000,
+            Date.now(),
+          );
+          let updatedController = stepped.updatedController;
+          let updatedTarget = stepped.updatedTarget;
+          if (
+            targetIndex === 1 &&
+            updatedTarget.grappleControl?.canEscape &&
+            Math.random() < 0.35
+          ) {
+            const escape = combatSystem.attemptGrappleEscape(
+              updatedController,
+              updatedTarget,
+            );
+            updatedController = escape.updatedController;
+            updatedTarget = escape.updatedTarget;
+          }
+          nextPlayers[controllerIndex] = updatedController;
+          nextPlayers[targetIndex] = updatedTarget;
+        }
+      }
+
+      for (const index of processedIndices) {
+        onPlayerUpdate(index, nextPlayers[index]);
+      }
+    }, TICK_MS);
 
     return () => clearInterval(intervalId);
   }, [
     isPaused,
     combatState.roundStarted,
     combatState.roundEnded,
-    players,
+    combatSystem,
     onPlayerUpdate,
   ]);
 
@@ -888,7 +993,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       combatState.roundStarted &&
       !combatState.roundEnded &&
       matchCountdownComplete &&
-      !showRoundStart,
+      !showRoundStart &&
+      // Grappled or grappling fighters are rooted: no walking out of (or
+      // dragging) a hold. Block-mash escape stays live via the input router.
+      players[0]?.combatState !== CombatState.GRAPPLED &&
+      players[0]?.combatState !== CombatState.GRAPPLING,
     bounds: movementBounds, // Use memoized bounds object
     onPositionChange: handlePlayer1PositionChange, // Use memoized callback
     initialPositionMeters: player1Position,
@@ -910,7 +1019,16 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     heading: getKeyHeading(player1Movement),
     isRunning: player1IsRunning,
     facing: player1Rotation,
-    moveBy: movePlayer1By,
+    // Gliding comes from the footwork planner; a grappled/grappling fighter
+    // is rooted and must not glide out of (or drag) the hold.
+    moveBy: (delta) => {
+      if (
+        players[0]?.combatState === CombatState.GRAPPLED ||
+        players[0]?.combatState === CombatState.GRAPPLING
+      )
+        return;
+      movePlayer1By(delta);
+    },
   });
   const player2Footwork = useFighterFootwork({
     animation: player2Animation,
@@ -919,31 +1037,29 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     facing: player2Rotation,
   });
 
-  const validPlayers = useMemo((): [PlayerState, PlayerState] => {
-    if (players.length === 0) {
-      const player1 = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
-      const player2 = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
-
-      return [
-        { ...player1, position: playerPositions[0] },
-        { ...player2, position: playerPositions[1] },
-      ];
-    }
-
-    const player1 = players[0];
-    const player2 =
-      players[1] ?? createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
-
-    return [
-      { ...player1, position: playerPositions[0] },
-      { ...player2, position: playerPositions[1] },
-    ];
-  }, [players, playerPositions]);
-
-  const validPlayersRef = useRef<[PlayerState, PlayerState]>(validPlayers);
   useEffect(() => {
-    validPlayersRef.current = validPlayers;
+    const stance = validPlayers[0]?.currentStance;
+    if (!stance) return;
+    const previous = player1PreviousStanceRef.current;
+    if (previous && previous !== stance) {
+      player1StanceChangeCountRef.current += 1;
+    }
+    player1PreviousStanceRef.current = stance;
   }, [validPlayers]);
+
+  // Blood-loss visualization level (0-100) derived from missing health.
+  // PlayerState has no dedicated bloodLoss field; the overlay only renders
+  // at >= 50, i.e. once the player is below half health.
+  const player1BloodLoss = Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round(
+        (1 - validPlayers[0].health / Math.max(1, validPlayers[0].maxHealth)) *
+          100,
+      ),
+    ),
+  );
 
   const getTechniqueAnimationType = useCallback(
     (techniqueId: string | undefined): AnimationType | undefined => {
@@ -1002,7 +1118,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   );
 
   const handleTimeUp = useCallback(() => {
-    if (!combatState.roundEnded) {
+    if (!combatState.roundEnded && !roundEndHandledRef.current) {
+      roundEndHandledRef.current = true;
       combatActions.setRoundEnded(true);
       addCombatMessage("시간 종료!", "Time's Up!");
 
@@ -1054,6 +1171,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     }
     combatActions.setRoundStarted(true);
     combatActions.setRoundEnded(false); // Ensure roundEnded is false
+    roundEndHandledRef.current = false;
     addCombatMessage("라운드 시작!", "Round Start!");
 
     const player = validPlayers[0];
@@ -1127,7 +1245,14 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       if (currentStance === stance) return true;
       if (!player2Animation.transitionToStanceChange(currentStance, stance)) return false;
 
-      onPlayerUpdate(1, { currentStance: stance });
+      // Route through BalanceSystem (same vulnerability/rapid-change
+      // tracking as the human stance switch in useCombatActions).
+      const transitioned = balanceSystem.startStanceTransition(
+        aiPlayer,
+        stance,
+        Date.now(),
+      );
+      onPlayerUpdate(1, transitioned);
       addCombatMessage(
         `AI 자세 변경: ${stance}`,
         `AI Stance Change: ${stance}`,
@@ -1135,7 +1260,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       return true;
     },
     [validPlayers, player2Animation, onPlayerUpdate, addCombatMessage,
-      isPaused, combatState.roundStarted, combatState.roundEnded],
+      balanceSystem, isPaused, combatState.roundStarted, combatState.roundEnded],
   );
 
   const handleEffectComplete = useCallback(
@@ -1236,6 +1361,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     handleAttack,
     handleDefend,
     handleStanceSwitch,
+    handleGrappleEscape,
     handleStanceSideSwitch,
     handleAIAttack,
     handleAIDefend,
@@ -1451,6 +1577,15 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   ]);
 
   const handleDefendWithFeedback = useCallback(() => {
+    // While grappled, the block input (keyboard or mobile button) becomes
+    // a struggle: each press attempts to break the opponent's grip. The
+    // grapple indicator shows a hint in this state. Previously player 1
+    // had no escape input at all and could only wait for grip decay.
+    if (validPlayersRef.current[0]?.combatState === CombatState.GRAPPLED) {
+      handleGrappleEscape();
+      return;
+    }
+
     const defenderPos = playerPositions[0];
     const success = player1Animation.transitionTo(AnimationState.DEFEND);
     if (success) {
@@ -1473,7 +1608,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         defenderPos,
       );
     }
-  }, [handleDefend, playerPositions, feedbackActions, player1Animation]);
+  }, [
+    handleDefend,
+    handleGrappleEscape,
+    playerPositions,
+    feedbackActions,
+    player1Animation,
+  ]);
 
   /**
    * Helper function to execute fallback recovery animation
@@ -1498,6 +1639,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   /** Spend stamina on a step, or tell the player why it did not happen. */
   const performStep = useCallback(
     (action: string) => {
+      if (
+        validPlayers[0].combatState === CombatState.GRAPPLED ||
+        validPlayers[0].combatState === CombatState.GRAPPLING
+      )
+        return;
       const { stamina } = validPlayers[0];
       const result = player1Footwork.step(action, stamina, (cost) =>
         onPlayerUpdate(0, { stamina: Math.max(0, stamina - cost) }),
@@ -1710,40 +1856,17 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
 
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || timeRemaining > 0 || combatState.roundEnded) return;
 
-    if (timeRemaining <= 0 && !combatState.roundEnded) {
-      combatActions.setRoundEnded(true);
-      combatActions.setRoundStarted(false);
-      combatActions.setRoundDisplayStatus("end");
-
-      combatAudio.stopCombatMusic(1000);
-
-      const winner = validPlayers[0].health > validPlayers[1].health ? 0 : 1;
-      const roundWinner = validPlayers[winner];
-
-      updateMatchScore(winner);
-
-      addCombatMessage("라운드 종료!", "Round Over!");
-
-      setTimeout(() => {
-        startTransition(roundWinner, internalRound);
-      }, 1500);
-    }
-  }, [
-    timeRemaining,
-    combatState.roundEnded,
-    combatState.roundStarted,
-    validPlayers,
-    onGameEnd,
-    addCombatMessage,
-    internalRound,
-    isPaused,
-    combatActions,
-    combatAudio,
-    startTransition,
-    updateMatchScore,
-  ]);
+    // Single time-up path (handleTimeUp). This effect previously duplicated
+    // the logic with different tie handling (ties awarded to player 2 here
+    // vs a draw in the timer path) and could double-count the round score
+    // when both timers fired in the same tick.
+    combatActions.setRoundStarted(false);
+    combatActions.setRoundDisplayStatus("end");
+    combatAudio.stopCombatMusic(1000);
+    handleTimeUpRef.current();
+  }, [timeRemaining, combatState.roundEnded, isPaused, combatActions, combatAudio]);
 
   const executeAIActionCallbackRef = useRef<
     | ((
@@ -1794,11 +1917,14 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       adaptiveDifficulty.updateSkillMetrics({
         hitsLanded: player1.hitsLanded ?? 0,
         totalAttacks: (player1.hitsLanded ?? 0) + (player1.misses ?? 0),
-        combosExecuted: 0, // TODO (Phase 2): Track combo count in PlayerState
-        perfectBlockCount: 0, // TODO (Phase 2): Track perfect blocks in PlayerState
-        avgReactionTimeMs: 600, // TODO (Phase 2): Track player reaction time
-        vitalPointsHit: 0, // TODO (Phase 2): Track vital point hits
-        effectiveStanceChanges: 0, // TODO (Phase 2): Track stance changes
+        combosExecuted: player1.combosExecuted ?? player1.maxCombo ?? 0,
+        perfectBlockCount: player1.perfectBlocks ?? 0,
+        // No reaction-time instrumentation exists on PlayerState; 0 tells
+        // AdaptiveDifficulty to keep its previous estimate instead of
+        // blending toward a fabricated constant every round.
+        avgReactionTimeMs: 0,
+        vitalPointsHit: player1.vitalPointHits ?? 0,
+        effectiveStanceChanges: player1StanceChangeCountRef.current,
         damageDealt: player1.totalDamageDealt ?? 0,
         damageTaken: player1.totalDamageReceived ?? 0,
       });
@@ -1965,18 +2091,18 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   useEffect(() => {
     if (combatState.roundEnded && validPlayers.length === 2) {
       const player = validPlayers[0];
-      const totalAttacks = (player.hitsLanded ?? 0) + (player.hitsTaken ?? 0);
+      const totalAttacks = (player.hitsLanded ?? 0) + (player.misses ?? 0);
 
       if (totalAttacks === 0) return;
 
       adaptiveDifficulty.updateSkillMetrics({
         hitsLanded: player.hitsLanded ?? 0,
         totalAttacks,
-        combosExecuted: player.comboCount ?? 0,
-        perfectBlockCount: 0,
-        avgReactionTimeMs: 500,
+        combosExecuted: player.combosExecuted ?? player.maxCombo ?? 0,
+        perfectBlockCount: player.perfectBlocks ?? 0,
+        avgReactionTimeMs: 0,
         vitalPointsHit: player.vitalPointHits ?? 0,
-        effectiveStanceChanges: 0,
+        effectiveStanceChanges: player1StanceChangeCountRef.current,
         damageDealt: player.totalDamageDealt ?? 0,
         damageTaken: player.totalDamageReceived ?? 0,
       });
@@ -1984,12 +2110,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   }, [combatState.roundEnded, adaptiveDifficulty, validPlayers]);
 
   const checkGameEnd = useCallback(() => {
-    if (combatState.roundEnded) return;
+    if (combatState.roundEnded || roundEndHandledRef.current) return;
 
     const p1Defeated = validPlayers[0].health <= 0;
     const p2Defeated = validPlayers[1].health <= 0;
 
     if (p1Defeated || p2Defeated) {
+      roundEndHandledRef.current = true;
       combatActions.setRoundEnded(true);
       combatActions.setRoundStarted(false);
       combatActions.setRoundDisplayStatus("ko");
@@ -2581,7 +2708,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             balanceState={getBalanceState(validPlayers[0].balance)}
             position="left"
             consciousness={validPlayers[0].consciousness}
-            bloodLoss={0} // FIXME: bloodLoss property not yet added to PlayerState interface - overlay will not display until implemented
+            bloodLoss={player1BloodLoss}
             stamina={validPlayers[0].stamina}
             isMobile={isMobile}
             intensityScale={isMobile && isPortrait ? 0.5 : 1}

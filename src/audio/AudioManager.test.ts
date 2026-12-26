@@ -178,7 +178,7 @@ describe("AudioManager", () => {
 
       audioManager.setVolume("master", 0.5);
       expect(audioManager.masterVolume).toBe(0.5);
-      expect(audioManager.getMasterVolume()).toBe(0.5);
+      expect(audioManager.masterVolume).toBe(0.5);
     });
 
     it("should set music volume correctly", async () => {
@@ -187,7 +187,7 @@ describe("AudioManager", () => {
 
       audioManager.setVolume("music", 0.6);
       expect(audioManager.musicVolume).toBe(0.6);
-      expect(audioManager.getMusicVolume()).toBe(0.6);
+      expect(audioManager.musicVolume).toBe(0.6);
     });
 
     it("should set sfx volume correctly", async () => {
@@ -196,7 +196,7 @@ describe("AudioManager", () => {
 
       audioManager.setVolume("sfx", 0.9);
       expect(audioManager.sfxVolume).toBe(0.9);
-      expect(audioManager.getSfxVolume()).toBe(0.9);
+      expect(audioManager.sfxVolume).toBe(0.9);
     });
 
     it("should clamp volume values between 0 and 1", async () => {
@@ -233,15 +233,12 @@ describe("AudioManager", () => {
       expect(audioManager.musicVolume).toBe(0.3);
     });
 
-    // Voice volume is not yet implemented - skip this test until feature is added
-    it.skip("should handle voice volume type", async () => {
+    it("should handle voice volume type", async () => {
       const audioManager = new AudioManager();
       await audioManager.initialize(mockAudioConfig);
 
-      // TODO: Voice volume is currently a placeholder in AudioManager (see line 176-178)
-      // This test should be enabled once voice volume is fully implemented
       audioManager.setVolume("voice", 0.5);
-      // expect(audioManager.voiceVolume).toBe(0.5);
+      expect(audioManager.voiceVolume).toBe(0.5);
     });
   });
 

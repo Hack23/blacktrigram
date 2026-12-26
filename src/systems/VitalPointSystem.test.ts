@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VitalPointSeverity } from "../types/common";
 import { VitalPointSystem } from "./VitalPointSystem";
 import type { VitalPoint } from "./vitalpoint/types";
@@ -8,6 +8,10 @@ describe("VitalPointSystem", () => {
 
   beforeEach(() => {
     system = new VitalPointSystem();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe("initialization", () => {
@@ -460,6 +464,23 @@ describe("VitalPointSystem", () => {
       it("should return correct disruption level", () => {
         system.setMeridianDisruption("triple_burner", 0.45);
         expect(system.getMeridianDisruption("triple_burner")).toBe(0.45);
+      });
+
+      it("should decay disruption over time instead of accumulating permanently", () => {
+        const start = 1_700_000_000_000;
+        let now = start;
+        vi.spyOn(Date, "now").mockImplementation(() => now);
+
+        system.setMeridianDisruption("pericardium", 0.5);
+        expect(system.getMeridianDisruption("pericardium")).toBe(0.5);
+
+        // 10 seconds at 2.5%/s decay → 0.25 remaining.
+        now = start + 10_000;
+        expect(system.getMeridianDisruption("pericardium")).toBeCloseTo(0.25);
+
+        // Fully dissipates after enough elapsed time.
+        now = start + 60_000;
+        expect(system.getMeridianDisruption("pericardium")).toBe(0);
       });
     });
 

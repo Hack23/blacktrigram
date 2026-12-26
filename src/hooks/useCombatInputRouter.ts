@@ -28,7 +28,7 @@ import {
 } from "./useKeyboardControls";
 
 /** Callbacks supplied by the combat screen to the single input router. */
-export interface UseCombatInputRouterConfig {
+interface UseCombatInputRouterConfig {
   /** Whether gameplay keys (stances, techniques, steps, movement) are active. */
   readonly enabled: boolean;
   /** Current stance index (0–7) for same-stance rejection. */
@@ -62,7 +62,7 @@ export interface UseCombatInputRouterConfig {
 }
 
 /** Public state exposed for the input-buffer HUD and F1 hints overlay. */
-export interface UseCombatInputRouterResult {
+interface UseCombatInputRouterResult {
   readonly queuedInputs: readonly QueuedInput[];
   readonly showHints: boolean;
   readonly toggleHints: () => void;

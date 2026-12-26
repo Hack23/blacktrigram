@@ -9,13 +9,6 @@ import { describe, it, expect } from 'vitest';
 import {
   getLayoutConstants,
   getCombatLayoutConstants,
-  getResponsivePadding,
-  getResponsiveHeaderHeight,
-  getResponsiveFooterHeight,
-  getResponsiveSectionSpacing,
-  getResponsiveButtonArea,
-  getDesktopArenaWidthBudget,
-  getHUDPositionScale,
 } from '../responsiveLayoutHelpers';
 
 describe('responsiveLayoutHelpers', () => {
@@ -206,65 +199,6 @@ describe('responsiveLayoutHelpers', () => {
       expect(xlarge.controlsHeight).toBeGreaterThan(desktop.controlsHeight);
       expect(xlarge.footerHeight).toBeGreaterThan(desktop.footerHeight);
       expect(xlarge.healthBarHeight).toBeGreaterThan(desktop.healthBarHeight);
-    });
-  });
-
-  describe('Individual helper functions', () => {
-    it('getDesktopArenaWidthBudget should reserve side HUD space on HD layouts', () => {
-      expect(getDesktopArenaWidthBudget(1280)).toBeCloseTo(870.4, 1);
-      expect(getDesktopArenaWidthBudget(1920)).toBeCloseTo(1305.6, 1);
-    });
-
-    it('getDesktopArenaWidthBudget should cap ultra-wide fill-rate cost', () => {
-      expect(getDesktopArenaWidthBudget(3840)).toBe(2560);
-      expect(getDesktopArenaWidthBudget(7680)).toBe(2560);
-    });
-
-    it('getHUDPositionScale should keep mobile compact and scale large displays', () => {
-      expect(getHUDPositionScale('mobile', true)).toBe(1);
-      expect(getHUDPositionScale('desktop', false)).toBe(1);
-      expect(getHUDPositionScale('large', false)).toBe(1.25);
-      expect(getHUDPositionScale('xlarge', false)).toBe(1.5);
-    });
-
-    it('getResponsivePadding should return correct values', () => {
-      expect(getResponsivePadding('mobile')).toBe(20);
-      expect(getResponsivePadding('tablet')).toBe(25);
-      expect(getResponsivePadding('desktop')).toBe(30);
-      expect(getResponsivePadding('large')).toBe(32);
-      expect(getResponsivePadding('xlarge')).toBe(35);
-    });
-
-    it('getResponsiveHeaderHeight should return correct values', () => {
-      expect(getResponsiveHeaderHeight('mobile')).toBe(90);
-      expect(getResponsiveHeaderHeight('tablet')).toBe(100);
-      expect(getResponsiveHeaderHeight('desktop')).toBe(110);
-      expect(getResponsiveHeaderHeight('large')).toBe(115);
-      expect(getResponsiveHeaderHeight('xlarge')).toBe(120);
-    });
-
-    it('getResponsiveFooterHeight should return correct values', () => {
-      expect(getResponsiveFooterHeight('mobile')).toBe(75);
-      expect(getResponsiveFooterHeight('tablet')).toBe(85);
-      expect(getResponsiveFooterHeight('desktop')).toBe(90);
-      expect(getResponsiveFooterHeight('large')).toBe(95);
-      expect(getResponsiveFooterHeight('xlarge')).toBe(100);
-    });
-
-    it('getResponsiveSectionSpacing should return correct values', () => {
-      expect(getResponsiveSectionSpacing('mobile')).toBe(15);
-      expect(getResponsiveSectionSpacing('tablet')).toBe(18);
-      expect(getResponsiveSectionSpacing('desktop')).toBe(20);
-      expect(getResponsiveSectionSpacing('large')).toBe(22);
-      expect(getResponsiveSectionSpacing('xlarge')).toBe(25);
-    });
-
-    it('getResponsiveButtonArea should return correct values', () => {
-      expect(getResponsiveButtonArea('mobile')).toBe(75);
-      expect(getResponsiveButtonArea('tablet')).toBe(85);
-      expect(getResponsiveButtonArea('desktop')).toBe(95);
-      expect(getResponsiveButtonArea('large')).toBe(102);
-      expect(getResponsiveButtonArea('xlarge')).toBe(110);
     });
   });
 

@@ -232,13 +232,4 @@ export class PerformanceMonitor {
   }
 }
 
-/**
- * Create a performance monitor with optional custom thresholds
- */
-export function createPerformanceMonitor(
-  thresholds?: Partial<PerformanceThresholds>,
-): PerformanceMonitor {
-  return new PerformanceMonitor(thresholds);
-}
-
 export default PerformanceMonitor;

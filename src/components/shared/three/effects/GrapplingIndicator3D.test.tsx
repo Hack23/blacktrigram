@@ -2,10 +2,10 @@
  * Tests for GrapplingIndicator3D component
  */
 
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { Canvas } from "@react-three/fiber";
 import { describe, expect, it, vi } from "vitest";
-import { GrapplingIndicator3D } from "./GrapplingIndicator3D";
+import { GrapplingIndicator3D, GripStrengthMeter } from "./GrapplingIndicator3D";
 import type { GrappleControl } from "../../../../types/common";
 import { GrappleState, GrappleTarget } from "../../../../types/common";
 import React from "react";
@@ -303,5 +303,36 @@ describe("GrapplingIndicator3D", () => {
 
       expect(container.querySelector("canvas")).toBeInTheDocument();
     });
+  });
+});
+
+describe("GripStrengthMeter escape hint", () => {
+  const baseProps = {
+    gripStrength: 60,
+    maxGripStrength: 100,
+    stateText: { korean: "잡기 중", english: "Grappling" },
+    color: 0xff0000,
+  };
+
+  it("shows the escape hint when the grappled player can escape", () => {
+    render(
+      <GripStrengthMeter
+        {...baseProps}
+        escapeHint="방어 키 연타로 탈출! · Mash BLOCK to escape!"
+      />,
+    );
+
+    expect(screen.getByTestId("grapple-escape-hint")).toBeInTheDocument();
+    expect(screen.getByTestId("grapple-escape-hint").textContent).toContain(
+      "Mash BLOCK to escape!",
+    );
+  });
+
+  it("hides the escape hint when none is provided (controller / cannot escape)", () => {
+    render(<GripStrengthMeter {...baseProps} />);
+
+    expect(screen.queryByTestId("grapple-escape-hint")).not.toBeInTheDocument();
+    // The meter itself still renders its state text.
+    expect(screen.getByTestId("grip-strength-meter")).toBeInTheDocument();
   });
 });

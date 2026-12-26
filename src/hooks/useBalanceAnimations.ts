@@ -61,7 +61,7 @@ const hasSignificantSway = (
  * Options for useBalanceAnimations hook
  * @korean 균형애니메이션훅옵션
  */
-export interface UseBalanceAnimationsOptions {
+interface UseBalanceAnimationsOptions {
   /** Current balance state */
   readonly balance?: BalanceState;
 }
@@ -70,7 +70,7 @@ export interface UseBalanceAnimationsOptions {
  * Return type for useBalanceAnimations hook
  * @korean 균형애니메이션훅반환타입
  */
-export interface UseBalanceAnimationsReturn {
+interface UseBalanceAnimationsReturn {
   /** Current sway position offset [x, y, z] */
   readonly swayPosition: [number, number, number];
   /** Current helpless rotation (forward lean) */

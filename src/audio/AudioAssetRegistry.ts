@@ -15,19 +15,19 @@ import {
   VoiceLineId,
 } from "./types";
 
-export type LoadPriority = "critical" | "high" | "normal" | "low";
+type LoadPriority = "critical" | "high" | "normal" | "low";
 
 // Estimated average size per audio asset in MB (based on typical compressed audio file sizes)
 const ESTIMATED_ASSET_SIZE_MB = 0.5;
 
-export interface IAudioAssetRegistry {
+interface IAudioAssetRegistry {
   readonly music: Record<string, MusicTrack>;
   readonly sfx: Record<string, SoundEffect>;
   readonly voice: Record<string, VoiceLine>;
   readonly combat: CombatAudioMap;
 }
 
-export interface EnhancedAudioAsset {
+interface EnhancedAudioAsset {
   readonly id: string;
   readonly type: "sound" | "music" | "voice";
   readonly url: string;
@@ -50,13 +50,8 @@ export interface EnhancedAudioAsset {
   };
 }
 
-// Enhanced audio registry with proper types
-export interface EnhancedAudioAssetRegistry extends AudioAssetRegistry {
-  readonly enhanced?: Record<string, EnhancedAudioAsset>;
-}
-
 // Asset group definition for batch loading
-export interface AssetGroup {
+interface AssetGroup {
   readonly id: string;
   readonly name: string;
   readonly priority: LoadPriority;
@@ -65,7 +60,7 @@ export interface AssetGroup {
 }
 
 // Manifest for efficient asset registration
-export interface AudioAssetManifest {
+interface AudioAssetManifest {
   readonly version: string;
   readonly totalAssets: number;
   readonly totalSizeMB: number;
@@ -74,7 +69,7 @@ export interface AudioAssetManifest {
 }
 
 // Fix: Use class implementation instead of interface merging
-export class AudioAssetRegistry {
+class AudioAssetRegistry {
   private sfxMap = new Map<SoundEffectId, SoundEffect>();
   private musicMap = new Map<MusicTrackId, MusicTrack>();
   private voiceMap = new Map<VoiceLineId, VoiceLine>();

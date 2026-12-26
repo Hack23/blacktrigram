@@ -2,12 +2,20 @@ import * as THREE from "three";
 import { getArchetypePhysicalAttributes } from "../data/archetypePhysicalAttributes";
 import { BodyRegion, CombatAttackType, CombatState, DamageType, GrappleTarget } from "../types";
 import { VitalPointCategory, VitalPointSeverity } from "../types/common";
-import { BASE_STAMINA_REGEN_RATE } from "../types/physicsConstants";
+import {
+  BASE_KI_REGEN_RATE,
+  BASE_STAMINA_REGEN_RATE,
+} from "../types/physicsConstants";
 import { calculateDistance3D } from "../utils/math";
 import { calculateBodyRadius } from "../utils/skeletonScaling";
 import type { DefensiveAnimationType } from "./animation";
 import { AnimationType, isWithinHitWindow } from "./animation";
-import { applyDamageToBodyParts } from "./bodypart/BodyPartDamageIntegration";
+import {
+  applyDamageToBodyParts,
+  getBodyPartCombatEffects,
+  healBodyPartsProportionally,
+  inferBodyRegionFromCombatResult,
+} from "./bodypart/BodyPartDamageIntegration";
 import { playerInjuryManager } from "./bodypart";
 import {
   applyBreathingDisruptionFromVitalPoint,
@@ -22,6 +30,7 @@ import {
   extractVitalPointCategory,
   isHeadTraumaHit,
 } from "./combat/painConsciousnessUtils";
+import { calculateCounterOpportunity } from "./combat/LimbExposureSystem";
 import PainResponseSystem, {
   ShockPainEffect,
 } from "./combat/PainResponseSystem";
@@ -43,6 +52,7 @@ import { TrigramSystem } from "./TrigramSystem";
 import { StatusEffect } from "./types";
 import { KoreanTechnique, VitalPointHitResult } from "./vitalpoint/types";
 import { VitalPointSystem } from "./VitalPointSystem";
+import { DamageCalculator } from "./vitalpoint/DamageCalculator";
 import { calculateVitalQuality } from "./vitalpoint/VitalTargeting";
 import { resolveTechniqueCombatAnimationType } from "../data/techniqueMappings";
 import { GrappleSystem } from "./combat/GrappleSystem";
@@ -67,6 +77,24 @@ export class CombatSystem implements CombatSystemInterface {
   private shockPainEffects: Map<string, ShockPainEffect>;
   // Track last head trauma time per player for consciousness recovery
   private lastHeadTraumaTime: Map<string, number>;
+  // Unpenalized base stats per player, captured on first derivation.
+  // Pain / consciousness / balance penalties are DERIVED from these values
+  // on every application; without this, each hit multiplicatively shrank
+  // the defender's stats again (floor-compounding toward zero).
+  private baseStatsByPlayer: Map<
+    string,
+    {
+      attackPower: number;
+      defense: number;
+      speed: number;
+      technique: number;
+    }
+  >;
+  // Players currently stunned by a pain-overload roll / consciousness loss.
+  // Tracked explicitly so recovery can clear exactly those stuns without
+  // disturbing externally managed stuns (e.g. knockback timers in the UI).
+  private painStunnedPlayers: Set<string>;
+  private consciousnessStunnedPlayers: Set<string>;
 
   // Vital point severity thresholds
   private readonly SEVERITY_MAJOR_THRESHOLD = 30;
@@ -83,21 +111,9 @@ export class CombatSystem implements CombatSystemInterface {
     this.grappleSystem = new GrappleSystem();
     this.shockPainEffects = new Map();
     this.lastHeadTraumaTime = new Map();
-  }
-
-  /**
-   * Cleanup per-player combat state.
-   *
-   * Call this when a player permanently leaves the match or when
-   * match-level cleanup is performed to avoid unbounded Map growth.
-   *
-   * @param playerId - ID of the player to cleanup
-   *
-   * @korean 플레이어데이터정리
-   */
-  public cleanupPlayerData(playerId: string): void {
-    this.shockPainEffects.delete(playerId);
-    this.lastHeadTraumaTime.delete(playerId);
+    this.baseStatsByPlayer = new Map();
+    this.painStunnedPlayers = new Set();
+    this.consciousnessStunnedPlayers = new Set();
   }
 
   /**
@@ -114,6 +130,14 @@ export class CombatSystem implements CombatSystemInterface {
   public dispose(): void {
     // Dispose collision detection resources (cached geometries, raycaster)
     this.collisionDetection.dispose();
+    // Clear per-player tracking state (shock pain, head-trauma timing,
+    // captured base stats, stun ownership) so a long-lived instance does
+    // not retain entries for players who have left.
+    this.shockPainEffects.clear();
+    this.lastHeadTraumaTime.clear();
+    this.baseStatsByPlayer.clear();
+    this.painStunnedPlayers.clear();
+    this.consciousnessStunnedPlayers.clear();
   }
 
   /**
@@ -134,16 +158,6 @@ export class CombatSystem implements CombatSystemInterface {
    */
   public getConsciousnessSystem(): ConsciousnessSystem {
     return this.consciousnessSystem;
-  }
-
-  /**
-   * Get the collision detection system instance.
-   *
-   * @returns CollisionDetection instance
-   * @korean 충돌감지시스템가져오기
-   */
-  public getCollisionDetection(): CollisionDetection {
-    return this.collisionDetection;
   }
 
   /**
@@ -214,6 +228,55 @@ export class CombatSystem implements CombatSystemInterface {
     };
   }
 
+  /** Shared miss result for every early-exit path in resolveAttack. */
+  private missResult(
+    attacker: PlayerState,
+    defender: PlayerState,
+    technique: KoreanTechnique,
+    timestamp: number,
+  ): CombatResult {
+    return {
+      hit: false,
+      damage: 0,
+      criticalHit: false,
+      vitalPointHit: false,
+      effects: [],
+      timestamp,
+      technique,
+      attacker,
+      defender,
+      success: false,
+      isCritical: false,
+      isBlocked: false,
+    };
+  }
+
+  /**
+   * Resolve the defender's block outcome for an incoming strike, or null
+   * when the defender is not actively blocking (or cannot block).
+   *
+   * A "guard_break" outcome is reported but treated as unblocked by callers:
+   * the guard collapses and the strike lands at full effect.
+   */
+  private resolveBlockOutcome(
+    attacker: PlayerState,
+    defender: PlayerState,
+    technique: KoreanTechnique,
+  ): Exclude<DefensiveAnimationType, "guard_recovery"> | null {
+    if (!defender.isBlocking || defender.isStunned) return null;
+    return this.processDefensiveAction(
+      defender,
+      attacker,
+      technique.damage || 15,
+    );
+  }
+
+  private isEffectiveBlock(
+    outcome: Exclude<DefensiveAnimationType, "guard_recovery"> | null,
+  ): boolean {
+    return outcome !== null && outcome !== "guard_break";
+  }
+
   /**
    * Fix: Update resolveAttack to match interface signature and add animation-aware hit detection
    *
@@ -245,37 +308,11 @@ export class CombatSystem implements CombatSystemInterface {
     const timestamp = Date.now();
 
     if (!this.canExecuteTechnique(attacker, technique)) {
-      return {
-        hit: false,
-        damage: 0,
-        criticalHit: false,
-        vitalPointHit: false,
-        effects: [],
-        timestamp,
-        technique,
-        attacker,
-        defender,
-        success: false,
-        isCritical: false,
-        isBlocked: false,
-      };
+      return this.missResult(attacker, defender, technique, timestamp);
     }
 
     if (attacker.combatState === CombatState.GRAPPLED) {
-      return {
-        hit: false,
-        damage: 0,
-        criticalHit: false,
-        vitalPointHit: false,
-        effects: [],
-        timestamp,
-        technique,
-        attacker,
-        defender,
-        success: false,
-        isCritical: false,
-        isBlocked: false,
-      };
+      return this.missResult(attacker, defender, technique, timestamp);
     }
 
     // How comfortably inside max reach the strike lands (1 = point blank).
@@ -287,20 +324,7 @@ export class CombatSystem implements CombatSystemInterface {
       const { animationType, currentTime } = animationContext;
 
       if (!isWithinHitWindow(animationType, currentTime)) {
-        return {
-          hit: false,
-          damage: 0,
-          criticalHit: false,
-          vitalPointHit: false,
-          effects: [],
-          timestamp,
-          technique,
-          attacker,
-          defender,
-          success: false,
-          isCritical: false,
-          isBlocked: false,
-        };
+        return this.missResult(attacker, defender, technique, timestamp);
       }
 
       const attackerPhysical = getArchetypePhysicalAttributes(
@@ -337,20 +361,7 @@ export class CombatSystem implements CombatSystemInterface {
       const distance = Math.max(0, centerToCenterDistance - defenderBodyRadius);
 
       if (distance > reachResult.effectiveReach) {
-        return {
-          hit: false,
-          damage: 0,
-          criticalHit: false,
-          vitalPointHit: false,
-          effects: [],
-          timestamp,
-          technique,
-          attacker,
-          defender,
-          success: false,
-          isCritical: false,
-          isBlocked: false,
-        };
+        return this.missResult(attacker, defender, technique, timestamp);
       }
 
       reachMargin01 = Math.min(
@@ -359,32 +370,16 @@ export class CombatSystem implements CombatSystemInterface {
       );
     }
 
-    // Fix: Use correct method signature
-    const stanceEffectiveness = this.trigramSystem.calculateStanceEffectiveness(
-      attacker.currentStance,
-      defender.currentStance,
-    );
-
-    // Calculate base hit chance
-    const baseAccuracy = technique.accuracy * stanceEffectiveness;
+    // Stance effectiveness modifies DAMAGE (applied in calculateDamage),
+    // not hit chance: the roll is against the technique's own accuracy.
+    // (Previously accuracy was scaled by up to 1.2×, which could push it
+    // past 1.0 and guarantee hits while leaving damage unchanged.)
+    const baseAccuracy = technique.accuracy;
     const hitRoll = Math.random();
     const hit = hitRoll <= baseAccuracy;
 
     if (!hit) {
-      return {
-        hit: false,
-        damage: 0,
-        criticalHit: false,
-        vitalPointHit: false,
-        effects: [],
-        timestamp,
-        technique,
-        attacker,
-        defender,
-        success: false,
-        isCritical: false,
-        isBlocked: false,
-      };
+      return this.missResult(attacker, defender, technique, timestamp);
     }
 
     // Vital target: explicit caller choice (e.g. training selection) wins;
@@ -420,10 +415,16 @@ export class CombatSystem implements CombatSystemInterface {
         ? technique.damage * 0.3 + (grappleVital?.hit ? grappleVital.damage : 0)
         : 0;
 
+      // Critical flag must agree with criticalHit (previously isCritical
+      // reported the vital-point hit instead of the critical roll).
+      const grappleCritical =
+        grappleResult.grappleSuccess &&
+        Math.random() <= (technique.critChance ?? 0.1);
+
       return {
         hit: grappleResult.grappleSuccess,
         damage: grappleDamage,
-        criticalHit: false,
+        criticalHit: grappleCritical,
         vitalPointHit: grappleVital?.hit ?? false,
         effects: grappleVital?.effects ?? [],
         timestamp,
@@ -431,15 +432,24 @@ export class CombatSystem implements CombatSystemInterface {
         attacker: grappleResult.updatedAttacker,
         defender: grappleResult.updatedDefender,
         success: grappleResult.grappleSuccess,
-        isCritical: grappleVital?.hit ?? false,
+        isCritical: grappleCritical,
         isBlocked: false,
+        defensiveOutcome: null,
         targetedVitalPointId: effectiveVitalPointId,
       };
     }
 
+    // Blocking: an intact guard absorbs the strike — no vital-point hit,
+    // reduced damage (applied in calculateDamage), not critical. A broken
+    // guard (guard_break) behaves exactly like an unblocked strike.
+    // (Previously isBlocking was never consulted during resolution at all,
+    // so defending had no mechanical effect.)
+    const blockOutcome = this.resolveBlockOutcome(attacker, defender, technique);
+    const effectivelyBlocked = this.isEffectiveBlock(blockOutcome);
+
     // Process vital point hit if targeted (with archetype parameters)
     let vitalPointResult: VitalPointHitResult | null = null;
-    if (effectiveVitalPointId) {
+    if (effectiveVitalPointId && !effectivelyBlocked) {
       vitalPointResult = this.processVitalPointHit(
         effectiveVitalPointId,
         technique,
@@ -462,7 +472,8 @@ export class CombatSystem implements CombatSystemInterface {
     );
 
     const critRoll = Math.random();
-    const isCritical = critRoll <= (technique.critChance ?? 0.1);
+    const rolledCritical = critRoll <= (technique.critChance ?? 0.1);
+    const isCritical = rolledCritical && !effectivelyBlocked;
 
     // Calculate knockback physics (밀침 물리)
     const knockbackInfo = this.calculateKnockback(
@@ -482,8 +493,12 @@ export class CombatSystem implements CombatSystemInterface {
       attacker,
       defender,
       success: true,
-      isCritical: vitalPointResult?.hit ?? false,
-      isBlocked: false,
+      isCritical,
+      isBlocked: effectivelyBlocked,
+      // Report the defender's actual outcome (including guard_break, which
+      // isBlocked reports as unblocked) so callers can drive the matching
+      // defensive animation; null when the defender was not blocking.
+      defensiveOutcome: blockOutcome,
       targetedVitalPointId: effectiveVitalPointId, // Pass through the attempted vital point ID
       knockback: knockbackInfo, // Add knockback information
     };
@@ -584,6 +599,21 @@ export class CombatSystem implements CombatSystemInterface {
       return GrappleTarget.HAND;
     }
 
+    // Check for both arms - 양팔 (yangpal) BEFORE the single-arm check:
+    // "양팔"/"both arms" contain the substring "팔"/"arm", so the generic
+    // arm check used to swallow every two-arm technique.
+    if (
+      techName.includes("both") ||
+      techName.includes("double") ||
+      techId.includes("both") ||
+      techId.includes("double") ||
+      techNameKorean.includes("양팔") ||
+      techNameKorean.includes("쌍팔") ||
+      techNameKorean.includes("쌍")
+    ) {
+      return GrappleTarget.BOTH_ARMS;
+    }
+
     // Check for arm - 팔 (pal)
     if (
       techName.includes("arm") ||
@@ -609,17 +639,6 @@ export class CombatSystem implements CombatSystemInterface {
       techNameKorean.includes("목")
     ) {
       return GrappleTarget.NECK;
-    }
-
-    // Check for both arms - 양팔 (yangpal)
-    if (
-      techName.includes("both") ||
-      techName.includes("double") ||
-      techId.includes("both") ||
-      techNameKorean.includes("양팔") ||
-      techNameKorean.includes("쌍")
-    ) {
-      return GrappleTarget.BOTH_ARMS;
     }
 
     // Check for torso/body/hip - 몸통 (momtong), 허리 (heori), 몸 (mom)
@@ -729,6 +748,69 @@ export class CombatSystem implements CombatSystemInterface {
   }
 
   /**
+   * Attempt to escape an active grapple (as the grapple target).
+   *
+   * Delegates the escape roll to GrappleSystem.attemptEscape and applies the
+   * outcome to both players: escape cost is deducted from the target either
+   * way; success clears grapple control on both players, failure applies the
+   * weakened grip. The AI uses this from the screen tick while GRAPPLED
+   * (its decision loop is gated off in that state); previously nothing in
+   * production ever attempted an escape, so a grapple could only end when
+   * grip decayed to the minimum.
+   */
+  attemptGrappleEscape(
+    controller: PlayerState,
+    target: PlayerState,
+  ): {
+    updatedController: PlayerState;
+    updatedTarget: PlayerState;
+    success: boolean;
+  } {
+    if (!controller.grappleControl) {
+      return { updatedController: controller, updatedTarget: target, success: false };
+    }
+
+    const result = this.grappleSystem.attemptEscape(
+      controller.grappleControl,
+      controller,
+      target,
+    );
+
+    const targetWithCost = {
+      ...target,
+      stamina: Math.max(0, target.stamina - result.staminaCost),
+    };
+
+    if (result.success) {
+      return {
+        updatedController: {
+          ...controller,
+          combatState: CombatState.IDLE,
+          grappleControl: null,
+        },
+        updatedTarget: {
+          ...targetWithCost,
+          combatState: CombatState.IDLE,
+          grappleControl: null,
+        },
+        success: true,
+      };
+    }
+
+    return {
+      updatedController: {
+        ...controller,
+        grappleControl: result.grappleControl,
+      },
+      updatedTarget: {
+        ...targetWithCost,
+        grappleControl: result.grappleControl,
+      },
+      success: false,
+    };
+  }
+
+  /**
    * Fix: Make applyCombatResult non-static instance method with effect application
    * Enhanced with Pain Response and Consciousness System integration
    */
@@ -739,7 +821,7 @@ export class CombatSystem implements CombatSystemInterface {
   ): { updatedAttacker: PlayerState; updatedDefender: PlayerState } {
     // Start with base result
     const { updatedAttacker, updatedDefender: initialDefender } =
-      CombatSystem.applyCombatResult(result, attacker, defender);
+      CombatSystem.applyBaseCombatResult(result, attacker, defender);
     let updatedDefender = initialDefender;
 
     if (result.hit && result.damage > 0) {
@@ -762,12 +844,10 @@ export class CombatSystem implements CombatSystemInterface {
         this.shockPainEffects.set(updatedDefender.id, newShockEffect);
       }
 
-      // Check for pain overload stun
+      // Pain-overload stun: recorded here, materialized (and later cleared
+      // on pain dissipation) by deriveEffectiveStats.
       if (this.painSystem.shouldTriggerStun(updatedDefender)) {
-        updatedDefender = {
-          ...updatedDefender,
-          isStunned: true,
-        };
+        this.painStunnedPlayers.add(updatedDefender.id);
       }
 
       // Apply consciousness damage for head/neurological hits
@@ -780,28 +860,10 @@ export class CombatSystem implements CombatSystemInterface {
 
         // Track head trauma time for recovery gating
         this.lastHeadTraumaTime.set(updatedDefender.id, Date.now());
-
-        // Check incapacitation threshold
-        if (
-          this.consciousnessSystem.isAtIncapacitationThreshold(updatedDefender)
-        ) {
-          updatedDefender = {
-            ...updatedDefender,
-            isStunned: true,
-            // Could add helpless duration tracking here if needed
-          };
-        }
       }
 
-      // Apply pain and consciousness effects to stats
-      const currentShockEffect = this.shockPainEffects.get(updatedDefender.id);
-      updatedDefender = this.painSystem.applyEffects(
-        updatedDefender,
-        currentShockEffect,
-      );
-      updatedDefender = this.consciousnessSystem.applyEffects(updatedDefender);
-
-      // Apply balance disruption from the hit
+      // Apply balance disruption from the hit (before stat derivation so
+      // balance penalties reflect the disrupted balance immediately)
       // Determine body region from vital point or use default
       const bodyRegion = this.getBodyRegionFromResult(result);
       updatedDefender = this.balanceSystem.disruptBalance(
@@ -838,9 +900,21 @@ export class CombatSystem implements CombatSystemInterface {
           Date.now(),
         );
       }
+
+      // Derive effective stats from captured base stats (pain + shock,
+      // consciousness, balance) — idempotent across repeated hits.
+      updatedDefender = this.deriveEffectiveStats(updatedDefender);
     }
 
-    return { updatedAttacker, updatedDefender };
+    // Record the attacker's action time. Consumers (AI activity checks,
+    // the recovery gate in updatePlayerState) rely on this; it previously
+    // stayed at its creation-time 0 forever because nothing stamped it.
+    const stampedAttacker: PlayerState = {
+      ...updatedAttacker,
+      lastActionTime: Date.now(),
+    };
+
+    return { updatedAttacker: stampedAttacker, updatedDefender };
   }
 
   /**
@@ -909,49 +983,108 @@ export class CombatSystem implements CombatSystemInterface {
    * @korean 신체부위결정
    */
   private getBodyRegionFromResult(result: CombatResult): BodyRegion {
-    // If we have a targeted vital point, try to determine region
-    if (result.targetedVitalPointId) {
-      const vitalPoint = this.vitalPointSystem.getVitalPointById(
-        result.targetedVitalPointId,
-      );
+    return inferBodyRegionFromCombatResult(result);
+  }
 
-      if (vitalPoint) {
-        const pointId = vitalPoint.id.toLowerCase();
+  /**
+   * Capture a player's unpenalized base stats on first derivation.
+   *
+   * Pain, consciousness, and balance penalties are multiplicative and were
+   * previously applied directly onto the live stats on every hit, so a
+   * defender's attackPower/defense/etc. compounded toward zero with each
+   * blow and never recovered. Deriving from captured base stats makes
+   * application idempotent and lets recovery restore full statistics.
+   */
+  private captureBaseStats(player: PlayerState): {
+    attackPower: number;
+    defense: number;
+    speed: number;
+    technique: number;
+  } {
+    const existing = this.baseStatsByPlayer.get(player.id);
+    if (existing) return existing;
+    const base = {
+      attackPower: player.attackPower,
+      defense: player.defense,
+      speed: player.speed,
+      technique: player.technique,
+    };
+    this.baseStatsByPlayer.set(player.id, base);
+    return base;
+  }
 
-        // Check for leg/lower body targets
-        if (
-          pointId.includes("leg") ||
-          pointId.includes("knee") ||
-          pointId.includes("ankle") ||
-          pointId.includes("thigh")
-        ) {
-          return BodyRegion.LEFT_LEG; // Generic leg for balance disruption
-        }
+  /**
+   * Recompute a player's effective stats from captured base stats and the
+   * current pain / consciousness / balance values.
+   *
+   * Also owns pain-overload and consciousness stuns: they are set while
+   * their cause persists (pain ≥ 80 with a triggered roll; consciousness
+   * < 50) and cleared on recovery, while externally managed stuns
+   * (knockback timers owned by the UI layer) pass through untouched.
+   *
+   * @korean 유효능력치계산
+   */
+  private deriveEffectiveStats(
+    player: PlayerState,
+    shockEffect?: ShockPainEffect,
+  ): PlayerState {
+    const base = this.captureBaseStats(player);
+    let derived: PlayerState = {
+      ...player,
+      attackPower: base.attackPower,
+      defense: base.defense,
+      speed: base.speed,
+      technique: base.technique,
+    };
 
-        // Check for head targets
-        if (
-          pointId.includes("head") ||
-          pointId.includes("temple") ||
-          pointId.includes("jaw") ||
-          pointId.includes("nose")
-        ) {
-          return BodyRegion.HEAD;
-        }
+    derived = this.painSystem.applyEffects(derived, shockEffect);
+    derived = this.consciousnessSystem.applyEffects(derived);
+    derived = this.balanceSystem.applyEffects(derived);
 
-        // Check for arm targets
-        if (
-          pointId.includes("arm") ||
-          pointId.includes("elbow") ||
-          pointId.includes("wrist") ||
-          pointId.includes("shoulder")
-        ) {
-          return BodyRegion.LEFT_ARM;
-        }
-      }
+    // Localized body-part damage now feeds capability derivation (it was
+    // previously visualization-only): damaged arms/legs/head reduce attack
+    // output, speed, and technique precision. The threshold modifiers are
+    // 1.0 until the relevant region drops below 50% health, and because
+    // derivation always restarts from base stats this stays idempotent.
+    const bodyPartEffects = getBodyPartCombatEffects(derived);
+    derived = {
+      ...derived,
+      attackPower: Math.floor(
+        derived.attackPower * bodyPartEffects.attackDamageModifier,
+      ),
+      speed: Math.floor(
+        derived.speed * bodyPartEffects.movementSpeedModifier,
+      ),
+      technique: Math.floor(
+        derived.technique * bodyPartEffects.techniqueAccuracyModifier,
+      ),
+    };
+
+    const wasConsciousnessStun = this.consciousnessStunnedPlayers.has(
+      player.id,
+    );
+    const consciousnessStun = derived.consciousness < 50;
+    if (consciousnessStun) {
+      this.consciousnessStunnedPlayers.add(player.id);
+    } else {
+      this.consciousnessStunnedPlayers.delete(player.id);
     }
 
-    // Default to torso for general strikes
-    return BodyRegion.TORSO;
+    const painStunActive =
+      this.painStunnedPlayers.has(player.id) && derived.pain >= 80;
+    if (derived.pain < 80) {
+      this.painStunnedPlayers.delete(player.id);
+    }
+
+    return {
+      ...derived,
+      isStunned:
+        painStunActive ||
+        consciousnessStun ||
+        // Preserve externally managed stuns (e.g. knockback), but clear a
+        // consciousness stun once consciousness has recovered.
+        (derived.isStunned && !wasConsciousnessStun),
+    };
   }
 
   /**
@@ -980,23 +1113,31 @@ export class CombatSystem implements CombatSystemInterface {
     updatedPlayer = this.balanceSystem.applyRecovery(updatedPlayer, deltaTime);
 
     // Clean up expired shock pain effects
+    let activeShockEffect: ShockPainEffect | undefined;
     const shockEffect = this.shockPainEffects.get(player.id);
     if (shockEffect) {
       const elapsed = Date.now() - shockEffect.startTime;
       if (elapsed >= shockEffect.duration) {
         this.shockPainEffects.delete(player.id);
+      } else {
+        activeShockEffect = shockEffect;
       }
     }
 
-    return updatedPlayer;
+    // Re-derive effective stats so recovery restores penalized statistics
+    // (and clears pain/consciousness stuns) instead of leaving earlier
+    // multiplicative penalties permanently applied.
+    return this.deriveEffectiveStats(updatedPlayer, activeShockEffect);
   }
 
   /**
-   * Static version for backwards compatibility with comprehensive effect application
-   * Enhanced with Pain Response and Consciousness System integration
-   * Updated to apply damage to body parts for 8-body-part health visualization
+   * Base combat-result application: body-part damage, injury recording, and
+   * tracking-stat updates. The public instance applyCombatResult delegates
+   * here first, then layers pain/consciousness/balance effects on top.
+   * (Previously a public "backwards compatibility" static; it is an internal
+   * implementation detail now.)
    */
-  static applyCombatResult(
+  private static applyBaseCombatResult(
     result: CombatResult,
     attacker: PlayerState,
     defender: PlayerState,
@@ -1005,10 +1146,10 @@ export class CombatSystem implements CombatSystemInterface {
     let updatedAttacker = attacker;
 
     if (result.hit) {
-      // Determine body region from technique or use random distribution
-      const bodyRegion = CombatSystem.getBodyRegionFromTechnique(
-        result.technique,
-      );
+      // Determine struck region centrally: targeted vital point first,
+      // otherwise the technique's declared target. (Previously this used a
+      // private technique-name table with per-hit random side/torso picks.)
+      const bodyRegion = inferBodyRegionFromCombatResult(result);
 
       // Apply damage to body parts (this also updates aggregate health)
       updatedDefender = applyDamageToBodyParts(
@@ -1036,6 +1177,10 @@ export class CombatSystem implements CombatSystemInterface {
         totalDamageReceived:
           updatedDefender.totalDamageReceived + result.damage,
         hitsTaken: updatedDefender.hitsTaken + 1,
+        // A clean parry deflect (not a plain block) counts as a perfect block.
+        perfectBlocks:
+          (updatedDefender.perfectBlocks ?? 0) +
+          (result.defensiveOutcome === "parry_deflect" ? 1 : 0),
       };
 
       if (result.effects && result.effects.length > 0) {
@@ -1057,113 +1202,34 @@ export class CombatSystem implements CombatSystemInterface {
       }
     }
 
+    // Combo tracking lives on PlayerState (previously comboCount was only
+    // tracked in transient UI feedback state, so match statistics and
+    // adaptive difficulty always read 0). A combo chain of 3+ hits counts
+    // as one executed combo; a miss resets the chain.
+    const previousCombo = attacker.comboCount ?? 0;
+    const comboCount = result.hit ? previousCombo + 1 : 0;
+    const combosExecuted =
+      (attacker.combosExecuted ?? 0) +
+      (result.hit && previousCombo < 3 && comboCount >= 3 ? 1 : 0);
+
     updatedAttacker = {
       ...updatedAttacker,
+      comboCount,
+      maxCombo: Math.max(attacker.maxCombo ?? 0, comboCount),
+      combosExecuted,
       ki: Math.max(0, attacker.ki - 5),
       stamina: Math.max(0, attacker.stamina - 10),
       totalDamageDealt:
         attacker.totalDamageDealt + (result.hit ? result.damage : 0),
       hitsLanded: attacker.hitsLanded + (result.hit ? 1 : 0),
+      // Misses were never tracked, forcing accuracy consumers to misuse
+      // hitsTaken as the denominator.
+      misses: (attacker.misses ?? 0) + (result.hit ? 0 : 1),
     };
 
     return { updatedAttacker, updatedDefender };
   }
 
-  /**
-   * Determine body region from technique name or type
-   *
-   * **Korean**: 기술에서 신체 영역 결정
-   *
-   * @param technique - The technique used in the attack
-   * @returns Body region to apply damage to
-   */
-  private static getBodyRegionFromTechnique(
-    technique?: KoreanTechnique,
-  ): BodyRegion {
-    if (!technique) {
-      return BodyRegion.TORSO;
-    }
-
-    const techniqueName = (
-      technique.name?.english ||
-      technique.englishName ||
-      ""
-    ).toLowerCase();
-    const techniqueId = technique.id?.toLowerCase() || "";
-
-    // Head/face targeting techniques
-    if (
-      techniqueName.includes("head") ||
-      techniqueName.includes("temple") ||
-      techniqueName.includes("jaw") ||
-      techniqueName.includes("face") ||
-      techniqueId.includes("head") ||
-      techniqueId.includes("skull")
-    ) {
-      return BodyRegion.HEAD;
-    }
-
-    // Neck targeting techniques
-    if (
-      techniqueName.includes("neck") ||
-      techniqueName.includes("throat") ||
-      techniqueName.includes("choke") ||
-      techniqueId.includes("neck")
-    ) {
-      return BodyRegion.NECK;
-    }
-
-    // Leg targeting techniques
-    if (
-      techniqueName.includes("kick") ||
-      techniqueName.includes("sweep") ||
-      techniqueName.includes("leg") ||
-      techniqueName.includes("knee") ||
-      techniqueId.includes("kick") ||
-      techniqueId.includes("leg")
-    ) {
-      return Math.random() < 0.5 ? BodyRegion.LEFT_LEG : BodyRegion.RIGHT_LEG;
-    }
-
-    // Arm targeting techniques
-    if (
-      techniqueName.includes("arm") ||
-      techniqueName.includes("shoulder") ||
-      techniqueName.includes("elbow") ||
-      techniqueId.includes("arm")
-    ) {
-      return Math.random() < 0.5 ? BodyRegion.LEFT_ARM : BodyRegion.RIGHT_ARM;
-    }
-
-    // Punch/strike techniques typically target torso
-    if (
-      techniqueName.includes("punch") ||
-      techniqueName.includes("strike") ||
-      techniqueName.includes("jab") ||
-      techniqueName.includes("cross") ||
-      techniqueName.includes("hook") ||
-      techniqueName.includes("uppercut")
-    ) {
-      // Mix of torso and head for punches
-      return Math.random() < 0.7 ? BodyRegion.TORSO : BodyRegion.HEAD;
-    }
-
-    // Body/core targeting techniques
-    if (
-      techniqueName.includes("body") ||
-      techniqueName.includes("solar") ||
-      techniqueName.includes("liver") ||
-      techniqueName.includes("ribs") ||
-      techniqueName.includes("abdomen") ||
-      techniqueId.includes("torso") ||
-      techniqueId.includes("core")
-    ) {
-      return BodyRegion.TORSO;
-    }
-
-    // Default to torso for unmatched techniques
-    return BodyRegion.TORSO;
-  }
 
   /**
    * Fix: Add missing getAvailableTechniques method required by interface
@@ -1193,25 +1259,6 @@ export class CombatSystem implements CombatSystemInterface {
   }
 
   /**
-   * Static methods for backwards compatibility
-   */
-  static resolveAttack(
-    attacker: PlayerState,
-    defender: PlayerState,
-    technique: KoreanTechnique,
-  ): CombatResult {
-    const instance = new CombatSystem();
-    return instance.executeAttack(attacker, defender, technique);
-  }
-
-  /**
-   * Check if a player is defeated
-   */
-  isPlayerDefeated(player: PlayerState): boolean {
-    return player.health <= 0 || player.consciousness <= 0;
-  }
-
-  /**
    * Update player state over time with effect management
    */
   updatePlayerState(player: PlayerState, deltaTime: number): PlayerState {
@@ -1219,15 +1266,60 @@ export class CombatSystem implements CombatSystemInterface {
 
     updatedPlayer = removeExpiredEffects(updatedPlayer);
 
+    // Retire finished technique execution (set by the screen hooks when an
+    // attack starts). The AI reads this to detect limb-exposure counter
+    // windows; without expiry it would latch forever.
+    if (
+      updatedPlayer.currentTechnique &&
+      updatedPlayer.currentTechniqueStartedAt
+    ) {
+      const elapsed =
+        Date.now() - updatedPlayer.currentTechniqueStartedAt;
+      const totalDuration =
+        updatedPlayer.currentTechnique.executionTime +
+        updatedPlayer.currentTechnique.recoveryTime;
+      if (elapsed > totalDuration) {
+        updatedPlayer = {
+          ...updatedPlayer,
+          currentTechnique: null,
+          currentTechniqueStartedAt: 0,
+          combatState:
+            updatedPlayer.combatState === CombatState.ATTACKING
+              ? CombatState.IDLE
+              : updatedPlayer.combatState,
+        };
+      }
+    }
+
+    // Retire finished stance transitions (set by BalanceSystem via the
+    // screen stance-change handlers). After the 500ms window the defender
+    // is no longer mid-transition and stops taking multiplied damage.
+    // Mirrors BalanceSystem.updateTransition / transitionDuration.
+    if (
+      updatedPlayer.transitionState?.isTransitioning &&
+      Date.now() - updatedPlayer.transitionState.transitionStartTime >= 500
+    ) {
+      updatedPlayer = {
+        ...updatedPlayer,
+        transitionState: {
+          ...updatedPlayer.transitionState,
+          isTransitioning: false,
+          vulnerabilityMultiplier: 1.0,
+        },
+      };
+    }
+
     const effectModifiers = getEffectModifiers(updatedPlayer);
 
     const regenRate = deltaTime / 1000;
 
-    // Ki regeneration (slower during combat) - affected by effects
+    // Ki regeneration - affected by effects. Single tuning source:
+    // BASE_KI_REGEN_RATE (the combat screen previously duplicated this
+    // inline at a different rate).
     if (updatedPlayer.ki < updatedPlayer.maxKi) {
       updatedPlayer.ki = Math.min(
         updatedPlayer.maxKi,
-        updatedPlayer.ki + regenRate * 2 * effectModifiers.kiRegen,
+        updatedPlayer.ki + regenRate * BASE_KI_REGEN_RATE * effectModifiers.kiRegen,
       );
     }
 
@@ -1236,7 +1328,11 @@ export class CombatSystem implements CombatSystemInterface {
     // Allows players to move around and attack frequently without running out
     // 체력 재생 속도 - 더 활발한 전투를 위해
     if (updatedPlayer.stamina < updatedPlayer.maxStamina) {
-      const baseStaminaRegen = regenRate * BASE_STAMINA_REGEN_RATE * effectModifiers.staminaRegen;
+      const baseStaminaRegen =
+        regenRate *
+        BASE_STAMINA_REGEN_RATE *
+        effectModifiers.staminaRegen *
+        getBodyPartCombatEffects(updatedPlayer).staminaRegenModifier;
       const modifiedStaminaRegen =
         BreathingDisruptionSystem.calculateStaminaRegen(
           updatedPlayer,
@@ -1248,7 +1344,28 @@ export class CombatSystem implements CombatSystemInterface {
       );
     }
 
+    // Health regeneration: legacy (aggregate-only) players regenerate the
+    // aggregate directly. Body-part-tracked players heal their damaged
+    // parts proportionally at the same rate, and the aggregate advances by
+    // the same amount so the two scales stay in step. (Previously
+    // body-part players never healed at all, making localized damage a
+    // permanent one-way ratchet for the rest of the round.)
     if (
+      updatedPlayer.bodyPartHealth &&
+      updatedPlayer.health < updatedPlayer.maxHealth &&
+      updatedPlayer.health > 0
+    ) {
+      const healAmount = regenRate * 0.5;
+      const healed = healBodyPartsProportionally(updatedPlayer, healAmount);
+      updatedPlayer = {
+        ...healed,
+        health: Math.min(
+          updatedPlayer.maxHealth,
+          updatedPlayer.health + healAmount,
+        ),
+      };
+    } else if (
+      !updatedPlayer.bodyPartHealth &&
       updatedPlayer.health < updatedPlayer.maxHealth &&
       updatedPlayer.health > 0
     ) {
@@ -1270,28 +1387,15 @@ export class CombatSystem implements CombatSystemInterface {
       updatedPlayer.lastActionTime &&
       currentTime - updatedPlayer.lastActionTime > updatedPlayer.recoveryTime
     ) {
-      updatedPlayer.isStunned = false;
+      // Stun lifecycle is owned by derived stats (pain/consciousness stuns,
+      // recomputed in deriveEffectiveStats) and by screen-owned knockdown
+      // timeouts — clearing isStunned here would cut those short. This gate
+      // only retires the transient counter window after the player's own
+      // recovery window has elapsed since their last action.
       updatedPlayer.isCountering = false;
     }
 
     return updatedPlayer;
-  }
-
-  /**
-   * Get combat statistics
-   */
-  getCombatStatistics(player: PlayerState): {
-    healthPercent: number;
-    kiPercent: number;
-    staminaPercent: number;
-    balancePercent: number;
-  } {
-    return {
-      healthPercent: (player.health / player.maxHealth) * 100,
-      kiPercent: (player.ki / player.maxKi) * 100,
-      staminaPercent: (player.stamina / player.maxStamina) * 100,
-      balancePercent: player.balance,
-    };
   }
 
   /**
@@ -1380,7 +1484,7 @@ export class CombatSystem implements CombatSystemInterface {
    *
    * @korean 방어행동처리
    */
-  public processDefensiveAction(
+  private processDefensiveAction(
     defender: PlayerState,
     _attacker: PlayerState,
     attackPower: number,
@@ -1426,65 +1530,6 @@ export class CombatSystem implements CombatSystemInterface {
   }
 
   /**
-   * Execute attack with technique
-   */
-  protected executeAttack(
-    attacker: PlayerState,
-    defender: PlayerState,
-    technique: KoreanTechnique,
-  ): CombatResult {
-    const hitRoll = Math.random();
-    const accuracy = technique.accuracy || 0.8;
-    const hit = hitRoll <= accuracy;
-
-    if (!hit) {
-      return {
-        hit: false,
-        damage: 0,
-        criticalHit: false,
-        vitalPointHit: false,
-        effects: [],
-        timestamp: Date.now(),
-        technique,
-        attacker,
-        defender,
-        success: false,
-        isCritical: false,
-        isBlocked: false,
-      };
-    }
-
-    const vitalPointHit: VitalPointHitResult = {
-      hit: false,
-      damage: 0,
-      effects: [],
-      severity: VitalPointSeverity.MINOR, // Use the enum directly
-    };
-
-    const damageResult = this.calculateDamage(
-      technique,
-      attacker,
-      defender,
-      vitalPointHit,
-    );
-
-    return {
-      hit: true,
-      damage: damageResult.totalDamage,
-      criticalHit: Math.random() < (technique.critChance || 0.1),
-      vitalPointHit: false,
-      effects: damageResult.effectsApplied,
-      timestamp: Date.now(),
-      technique,
-      attacker,
-      defender,
-      success: true,
-      isCritical: false,
-      isBlocked: false,
-    };
-  }
-
-  /**
    * Fix: Add missing calculateDamage method required by interface
    */
   calculateDamage(
@@ -1499,18 +1544,26 @@ export class CombatSystem implements CombatSystemInterface {
     effectsApplied: readonly StatusEffect[];
     finalDefenderState?: Partial<PlayerState>;
   } {
+    // Blocking is resolved here as well as in resolveAttack (same helper,
+    // same inputs → same outcome): an intact guard negates vital-point
+    // damage/effects entirely; a broken guard leaves the strike untouched.
+    const blockOutcome = this.resolveBlockOutcome(attacker, defender, technique);
+    const effectivelyBlocked = this.isEffectiveBlock(blockOutcome);
+    const parried = blockOutcome === "parry_deflect";
+    const vitalLanded =
+      !effectivelyBlocked && hitResult.hit && hitResult.vitalPointHit;
+
     // A landed vital strike deals point-derived damage (its base damage
     // through distance/meridian/vulnerability falloff) when that exceeds
     // the technique's plain damage — never less than the technique itself.
-    const baseDamage =
-      hitResult.hit && hitResult.vitalPointHit
-        ? Math.max(technique.damage || 15, hitResult.damage)
-        : technique.damage || 15;
+    const baseDamage = vitalLanded
+      ? Math.max(technique.damage || 15, hitResult.damage)
+      : technique.damage || 15;
 
     const attackerBonus = attacker.attackPower * 0.1;
 
     let vitalPointMultiplier = 1.0;
-    if (hitResult.hit && hitResult.vitalPointHit) {
+    if (vitalLanded) {
       const severityMultipliers: Record<VitalPointSeverity, number> = {
         [VitalPointSeverity.MINOR]: 1.1,
         [VitalPointSeverity.MODERATE]: 1.3,
@@ -1524,18 +1577,69 @@ export class CombatSystem implements CombatSystemInterface {
 
     const modifierDamage = attackerBonus * vitalPointMultiplier;
 
-    const defenseReduction = defender.defense * 0.05;
-    const totalDamage = Math.max(
-      1,
-      baseDamage + modifierDamage - defenseReduction,
+    // Stance effectiveness (상극) scales DAMAGE here — accuracy rolls are
+    // stance-independent (see resolveAttack).
+    const stanceMultiplier = this.trigramSystem.calculateStanceEffectiveness(
+      attacker.currentStance,
+      defender.currentStance,
     );
 
-    const effectsApplied = [...hitResult.effects];
+    // Defense + blocking share DamageCalculator's percentage model
+    // (previously a flat defense*0.05 subtraction made the defense stat
+    // nearly irrelevant, and blocking had no effect at all).
+    let totalDamage = DamageCalculator.calculateDamageReduction(
+      (baseDamage + modifierDamage) * stanceMultiplier,
+      defender.defense,
+      effectivelyBlocked,
+    );
+    if (parried) {
+      // Successful parry deflects most of the remaining impact.
+      totalDamage *= 0.4;
+    }
+    // Mid-transition defenders are caught flat-footed: BalanceSystem sets
+    // a 1.5x vulnerability multiplier for the 500ms transition window, and
+    // rapid stance swapping additionally leaves the defender destabilized.
+    // (Previously stance changes bypassed BalanceSystem entirely, so this
+    // penalty never applied in live play.)
+    if (
+      !effectivelyBlocked &&
+      defender.transitionState?.isTransitioning
+    ) {
+      totalDamage *= defender.transitionState.vulnerabilityMultiplier;
+    }
+    if (
+      !effectivelyBlocked &&
+      defender.rapidChangePenaltyEnd !== undefined &&
+      Date.now() < defender.rapidChangePenaltyEnd
+    ) {
+      totalDamage *= 1.2;
+    }
+    // Counter-window vulnerability: a defender caught mid-technique with an
+    // exposed limb takes the window's vulnerability multiplier. The window
+    // state lives on the defender (currentTechnique tracked by the screen
+    // hooks); previously the multiplier only influenced AI decision scoring
+    // and never reached damage.
+    if (
+      !effectivelyBlocked &&
+      defender.currentTechnique &&
+      defender.currentTechniqueStartedAt
+    ) {
+      const counterWindow = calculateCounterOpportunity(
+        defender.currentTechnique,
+        Date.now() - defender.currentTechniqueStartedAt,
+      );
+      if (counterWindow) {
+        totalDamage *= counterWindow.vulnerabilityMultiplier;
+      }
+    }
+    totalDamage = Math.max(1, Math.floor(totalDamage));
+
+    const effectsApplied = effectivelyBlocked ? [] : [...hitResult.effects];
 
     return {
       baseDamage,
       modifierDamage,
-      totalDamage: Math.floor(totalDamage),
+      totalDamage,
       effectsApplied,
       finalDefenderState: {
         health: Math.max(0, defender.health - totalDamage),
@@ -1565,7 +1669,10 @@ export function createCombatResult(
     technique: partialResult.technique,
     // Always set criticalHit to match critical for consistency
     criticalHit: partialResult.isCritical ?? partialResult.criticalHit ?? false,
-    timestamp: Date.now(),
+    timestamp: partialResult.timestamp ?? Date.now(),
+    targetedVitalPointId: partialResult.targetedVitalPointId,
+    knockback: partialResult.knockback,
+    defensiveOutcome: partialResult.defensiveOutcome ?? null,
   };
 
   return result;

@@ -7,9 +7,11 @@ import { AnimationType } from "@/systems/animation/builders/MartialArtsConstants
 import { getAnimationHitTiming } from "@/systems/animation";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { CombatSystem } from "@/systems/CombatSystem";
-import { HitEffectType } from "@/systems/effects";
 import {
+  CombatState,
   DamageType,
+  GrappleState,
+  GrappleTarget,
   PlayerArchetype,
   TrigramStance,
   type Technique,
@@ -20,11 +22,7 @@ import { createPlayerFromArchetype } from "@/utils/playerUtils";
 import { useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  SCREEN_SHAKE_FRAME_COUNT,
-  SCREEN_SHAKE_FRAME_INTERVAL_MS,
-  useCombatActions,
-} from "./useCombatActions";
+import { useCombatActions } from "./useCombatActions";
 import { useCombatState } from "./useCombatState";
 
 function peakMsForAnimation(at: AnimationType, fallbackSeconds: number): number {
@@ -356,104 +354,6 @@ describe("useCombatActions", () => {
     });
   });
 
-  describe("handleTechniqueExecute", () => {
-    it("should not execute with insufficient ki", () => {
-      const lowKiPlayer = { ...mockConfig.validPlayers[0], ki: 5 };
-      const config = {
-        ...mockConfig,
-        validPlayers: [lowKiPlayer, mockConfig.validPlayers[1]] as const,
-      };
-
-      const { result } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-      });
-
-      expect(config.addCombatMessage).toHaveBeenCalledWith(
-        "기력/체력 부족",
-        "Insufficient Ki/Stamina",
-      );
-    });
-
-    it("should not execute with insufficient stamina", () => {
-      const lowStaminaPlayer = { ...mockConfig.validPlayers[0], stamina: 10 };
-      const config = {
-        ...mockConfig,
-        validPlayers: [lowStaminaPlayer, mockConfig.validPlayers[1]] as const,
-      };
-
-      const { result } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-      });
-
-      expect(config.addCombatMessage).toHaveBeenCalledWith(
-        "기력/체력 부족",
-        "Insufficient Ki/Stamina",
-      );
-    });
-
-    it("should add critical hit effect", () => {
-      const { result } = renderHook(() => useCombatActions(mockConfig));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-      });
-
-      expect(mockConfig.addHitEffect).toHaveBeenCalledWith(
-        HitEffectType.CRITICAL_HIT,
-        expect.any(Object),
-        1.5,
-      );
-    });
-
-    it("should trigger screen shake", () => {
-      const screenShakeSequenceMs =
-        SCREEN_SHAKE_FRAME_INTERVAL_MS * (SCREEN_SHAKE_FRAME_COUNT - 1);
-      const setScreenShakeMock = vi.fn();
-      const config = {
-        ...mockConfig,
-        combatActions: {
-          ...mockConfig.combatActions,
-          setScreenShake: setScreenShakeMock,
-        },
-      };
-      const { result } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-        vi.advanceTimersByTime(screenShakeSequenceMs);
-      });
-
-      expect(setScreenShakeMock).toHaveBeenCalledTimes(SCREEN_SHAKE_FRAME_COUNT);
-      expect(setScreenShakeMock).toHaveBeenLastCalledWith({ x: 0, y: 0 });
-    });
-
-    it("should clear pending screen shake timers on unmount", () => {
-      const screenShakeSequenceMs =
-        SCREEN_SHAKE_FRAME_INTERVAL_MS * (SCREEN_SHAKE_FRAME_COUNT - 1);
-      const setScreenShakeMock = vi.fn();
-      const config = {
-        ...mockConfig,
-        combatActions: {
-          ...mockConfig.combatActions,
-          setScreenShake: setScreenShakeMock,
-        },
-      };
-      const { result, unmount } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-        unmount();
-        vi.advanceTimersByTime(screenShakeSequenceMs);
-      });
-
-      expect(setScreenShakeMock).not.toHaveBeenCalled();
-    });
-  });
-
   describe("handleStanceSwitch", () => {
     it("should change player stance", () => {
       const { result } = renderHook(() => useCombatActions(mockConfig));
@@ -484,6 +384,264 @@ describe("useCombatActions", () => {
         result.current.handleStanceSwitch(TrigramStance.LI);
       });
 
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("handleGrappleEscape", () => {
+    function grappledPlayers() {
+      const controllerBase = createPlayerFromArchetype(
+        PlayerArchetype.AMSALJA,
+        1,
+      );
+      const grappleControl = {
+        state: GrappleState.CONTROLLING,
+        target: GrappleTarget.BOTH_ARMS,
+        controllerId: controllerBase.id,
+        targetId: "player_1",
+        gripStrength: 80,
+        duration: 1000,
+        startTime: Date.now() - 1000,
+        canEscape: true,
+        staminaCostPerSecond: 5,
+      };
+      // Production sets grappleControl on BOTH players (handleGrappleTechnique)
+      const controller = {
+        ...controllerBase,
+        combatState: CombatState.GRAPPLING,
+        grappleControl,
+      };
+      const target = {
+        ...createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+        combatState: CombatState.GRAPPLED,
+        grappleControl,
+      };
+      return { controller, target };
+    }
+
+    it("frees both players on a successful escape roll", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const { controller, target } = grappledPlayers();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = false;
+      act(() => {
+        handled = result.current.handleGrappleEscape();
+      });
+
+      expect(handled).toBe(true);
+      expect(config.onPlayerUpdate).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          grappleControl: null,
+          combatState: CombatState.IDLE,
+        }),
+      );
+      expect(config.onPlayerUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          grappleControl: null,
+          combatState: CombatState.IDLE,
+        }),
+      );
+      expect(config.addCombatMessage).toHaveBeenCalledWith(
+        "잡기 탈출!",
+        "Grapple Escape!",
+      );
+    });
+
+    it("weakens the grip and charges stamina on a failed escape roll", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0.999);
+      const { controller, target } = grappledPlayers();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = false;
+      act(() => {
+        handled = result.current.handleGrappleEscape();
+      });
+
+      // Attempt processed (block input consumed as struggle), still grappled
+      expect(handled).toBe(true);
+      expect(config.onPlayerUpdate).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          combatState: CombatState.GRAPPLED,
+          stamina: target.stamina - 15,
+          grappleControl: expect.objectContaining({ gripStrength: 70 }),
+        }),
+      );
+    });
+
+    it("does nothing when player 1 is not grappled", () => {
+      const { result } = renderHook(() => useCombatActions(mockConfig));
+
+      let handled = true;
+      act(() => {
+        handled = result.current.handleGrappleEscape();
+      });
+
+      expect(handled).toBe(false);
+      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("grapple action gating", () => {
+    function grappleControlFor(controllerId: string, targetId: string) {
+      return {
+        state: GrappleState.CONTROLLING,
+        target: GrappleTarget.BOTH_ARMS,
+        controllerId,
+        targetId,
+        gripStrength: 80,
+        duration: 60000,
+        startTime: Date.now() - 1000,
+        canEscape: true,
+        staminaCostPerSecond: 5,
+      };
+    }
+
+    // Player 1 held by the AI (index 1 controls).
+    function player1Grappled() {
+      const controllerBase = createPlayerFromArchetype(
+        PlayerArchetype.AMSALJA,
+        1,
+      );
+      const grappleControl = grappleControlFor(controllerBase.id, "player_1");
+      return {
+        target: {
+          ...createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+          combatState: CombatState.GRAPPLED,
+          grappleControl,
+        },
+        controller: {
+          ...controllerBase,
+          combatState: CombatState.GRAPPLING,
+          grappleControl,
+        },
+      };
+    }
+
+    // Player 1 controls the AI (index 1 held).
+    function player1Grappling() {
+      const me = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+      const grappleControl = grappleControlFor(me.id, "player_2");
+      return {
+        me: {
+          ...me,
+          combatState: CombatState.GRAPPLING,
+          grappleControl,
+        },
+        held: {
+          ...createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1),
+          combatState: CombatState.GRAPPLED,
+          grappleControl,
+        },
+      };
+    }
+
+    it("rejects player attacks while grappled", () => {
+      const { target, controller } = player1Grappled();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = true;
+      act(() => {
+        handled = result.current.handleAttack();
+      });
+
+      expect(handled).toBe(false);
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("rejects player attacks while grappling (no free strikes from control)", () => {
+      const { me, held } = player1Grappling();
+      const config = {
+        ...mockConfig,
+        validPlayers: [me, held] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = true;
+      act(() => {
+        handled = result.current.handleAttack();
+      });
+
+      expect(handled).toBe(false);
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("blocks stance switches while grappled or grappling", () => {
+      const grappled = player1Grappled();
+      const grappledConfig = {
+        ...mockConfig,
+        validPlayers: [grappled.target, grappled.controller] as const,
+      };
+      const first = renderHook(() => useCombatActions(grappledConfig));
+      act(() => {
+        first.result.current.handleStanceSwitch(TrigramStance.LI);
+      });
+      expect(grappledConfig.onPlayerUpdate).not.toHaveBeenCalled();
+
+      const grappling = player1Grappling();
+      const grapplingConfig = {
+        ...mockConfig,
+        validPlayers: [grappling.me, grappling.held] as const,
+      };
+      const second = renderHook(() => useCombatActions(grapplingConfig));
+      act(() => {
+        second.result.current.handleStanceSwitch(TrigramStance.LI);
+      });
+      expect(grapplingConfig.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("blocks stance side switches while grappled", () => {
+      const { target, controller } = player1Grappled();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let switched = true;
+      act(() => {
+        switched = result.current.handleStanceSideSwitch(0);
+      });
+
+      expect(switched).toBe(false);
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("rejects AI attacks, defends, and movement while the AI is grappling", () => {
+      const { target, controller } = player1Grappled();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let attacked = true;
+      let defended = true;
+      let moved = true;
+      act(() => {
+        attacked = result.current.handleAIAttack();
+        defended = result.current.handleAIDefend();
+        moved = result.current.moveAIPlayer({ x: 0, y: 0 });
+      });
+
+      expect(attacked).toBe(false);
+      expect(defended).toBe(false);
+      expect(moved).toBe(false);
       expect(config.onPlayerUpdate).not.toHaveBeenCalled();
     });
   });
@@ -1326,7 +1484,16 @@ describe("useCombatActions", () => {
 
       expect(resolveSpy).not.toHaveBeenCalled();
       expect(applySpy).not.toHaveBeenCalled();
-      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
+      // The only initiation-time update is technique-execution tracking
+      // (currentTechnique/combatState) for AI counter detection — damage
+      // resolution still happens exclusively at animation peak.
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledTimes(1);
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          currentTechniqueStartedAt: expect.any(Number),
+        }),
+      );
       expect(mockConfig.addHitEffect).not.toHaveBeenCalled();
 
       const beforePeak = Math.max(0, peakMs - 10);
@@ -1354,7 +1521,14 @@ describe("useCombatActions", () => {
         result.current.handleAIAttack();
       });
       expect(resolveSpy).not.toHaveBeenCalled();
-      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
+      // Initiation only stamps technique-execution tracking (see above).
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledTimes(1);
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          currentTechniqueStartedAt: expect.any(Number),
+        }),
+      );
 
       act(() => {
         vi.advanceTimersByTime(JAB_PEAK_MS);

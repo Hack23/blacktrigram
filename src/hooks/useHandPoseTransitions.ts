@@ -38,7 +38,7 @@ const HAND_STATE_SYNC_FREQUENCY = 20;
  * Options for useHandPoseTransitions hook
  * @korean 손자세전환훅옵션
  */
-export interface UseHandPoseTransitionsOptions {
+interface UseHandPoseTransitionsOptions {
   /** Current animation name */
   readonly currentAnimation: PlayerAnimation;
   /** Specific attack animation name (for attack state) */
@@ -53,7 +53,7 @@ export interface UseHandPoseTransitionsOptions {
  * Return type for useHandPoseTransitions hook
  * @korean 손자세전환훅반환타입
  */
-export interface UseHandPoseTransitionsReturn {
+interface UseHandPoseTransitionsReturn {
   /** Left hand animation state */
   readonly leftHandState: HandAnimationState;
   /** Right hand animation state */

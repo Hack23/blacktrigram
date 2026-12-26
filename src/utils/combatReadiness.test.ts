@@ -5,91 +5,11 @@
 import { describe, expect, it } from "vitest";
 import { createMockPlayerState } from "../test/test-utils";
 import {
-  calculateBodyHealthPercentage,
   calculateCombatReadiness,
-  COMBAT_READINESS_THRESHOLDS,
   getCombatReadinessBars,
   getCombatReadinessColor,
   getCombatReadinessLabel,
 } from "./combatReadiness";
-
-describe("calculateBodyHealthPercentage", () => {
-  it("should return 100% for full health on all body parts", () => {
-    const bodyHealth = {
-      head: 100,
-      neck: 100,
-      torsoUpper: 100,
-      torsoLower: 100,
-      armLeft: 100,
-      armRight: 100,
-      legLeft: 100,
-      legRight: 100,
-    };
-
-    expect(calculateBodyHealthPercentage(bodyHealth)).toBe(100);
-  });
-
-  it("should return 0% when all body parts are at 0", () => {
-    const bodyHealth = {
-      head: 0,
-      neck: 0,
-      torsoUpper: 0,
-      torsoLower: 0,
-      armLeft: 0,
-      armRight: 0,
-      legLeft: 0,
-      legRight: 0,
-    };
-
-    expect(calculateBodyHealthPercentage(bodyHealth)).toBe(0);
-  });
-
-  it("should calculate correct average for mixed health values", () => {
-    const bodyHealth = {
-      head: 80,
-      neck: 80,
-      torsoUpper: 90,
-      torsoLower: 70,
-      armLeft: 85,
-      armRight: 75,
-      legLeft: 65,
-      legRight: 95,
-    };
-
-    // Average = (80+90+70+85+75+65+95)/7 = 560/7 = 80
-    expect(calculateBodyHealthPercentage(bodyHealth)).toBe(80);
-  });
-
-  it("should handle one critically damaged body part", () => {
-    const bodyHealth = {
-      head: 20, // Critical damage
-      neck: 100,
-      torsoUpper: 100,
-      torsoLower: 100,
-      armLeft: 100,
-      armRight: 100,
-      legLeft: 100,
-      legRight: 100,
-    };
-
-    // Average = (20+600)/7 = 620/7 ≈ 88.57 → 89 (rounded)
-    const result = calculateBodyHealthPercentage(bodyHealth);
-    expect(result).toBeGreaterThanOrEqual(88);
-    expect(result).toBeLessThanOrEqual(89);
-  });
-
-  it("should throw error for null bodyHealth", () => {
-    expect(() => calculateBodyHealthPercentage(null as any)).toThrow(
-      "bodyHealth cannot be null or undefined",
-    );
-  });
-
-  it("should throw error for undefined bodyHealth", () => {
-    expect(() => calculateBodyHealthPercentage(undefined as any)).toThrow(
-      "bodyHealth cannot be null or undefined",
-    );
-  });
-});
 
 describe("calculateCombatReadiness", () => {
   it("should return 100% for perfect condition player", () => {
@@ -368,61 +288,61 @@ describe("calculateCombatReadiness", () => {
 describe("getCombatReadinessColor", () => {
   it("should return green for 100-80% (full capability)", () => {
     expect(getCombatReadinessColor(100)).toBe(
-      COMBAT_READINESS_THRESHOLDS.FULL_CAPABILITY.color,
+      0x00ff00,
     );
     expect(getCombatReadinessColor(90)).toBe(
-      COMBAT_READINESS_THRESHOLDS.FULL_CAPABILITY.color,
+      0x00ff00,
     );
     expect(getCombatReadinessColor(80)).toBe(
-      COMBAT_READINESS_THRESHOLDS.FULL_CAPABILITY.color,
+      0x00ff00,
     );
   });
 
   it("should return yellow for 79-60% (light impairment)", () => {
     expect(getCombatReadinessColor(79)).toBe(
-      COMBAT_READINESS_THRESHOLDS.LIGHT_IMPAIRMENT.color,
+      0xffff00,
     );
     expect(getCombatReadinessColor(70)).toBe(
-      COMBAT_READINESS_THRESHOLDS.LIGHT_IMPAIRMENT.color,
+      0xffff00,
     );
     expect(getCombatReadinessColor(60)).toBe(
-      COMBAT_READINESS_THRESHOLDS.LIGHT_IMPAIRMENT.color,
+      0xffff00,
     );
   });
 
   it("should return orange for 59-40% (moderate impairment)", () => {
     expect(getCombatReadinessColor(59)).toBe(
-      COMBAT_READINESS_THRESHOLDS.MODERATE_IMPAIRMENT.color,
+      0xff8800,
     );
     expect(getCombatReadinessColor(50)).toBe(
-      COMBAT_READINESS_THRESHOLDS.MODERATE_IMPAIRMENT.color,
+      0xff8800,
     );
     expect(getCombatReadinessColor(40)).toBe(
-      COMBAT_READINESS_THRESHOLDS.MODERATE_IMPAIRMENT.color,
+      0xff8800,
     );
   });
 
   it("should return red for 39-20% (heavy impairment)", () => {
     expect(getCombatReadinessColor(39)).toBe(
-      COMBAT_READINESS_THRESHOLDS.HEAVY_IMPAIRMENT.color,
+      0xff3333,
     );
     expect(getCombatReadinessColor(30)).toBe(
-      COMBAT_READINESS_THRESHOLDS.HEAVY_IMPAIRMENT.color,
+      0xff3333,
     );
     expect(getCombatReadinessColor(20)).toBe(
-      COMBAT_READINESS_THRESHOLDS.HEAVY_IMPAIRMENT.color,
+      0xff3333,
     );
   });
 
   it("should return dark red for 19-0% (critical)", () => {
     expect(getCombatReadinessColor(19)).toBe(
-      COMBAT_READINESS_THRESHOLDS.CRITICAL.color,
+      0x990000,
     );
     expect(getCombatReadinessColor(10)).toBe(
-      COMBAT_READINESS_THRESHOLDS.CRITICAL.color,
+      0x990000,
     );
     expect(getCombatReadinessColor(0)).toBe(
-      COMBAT_READINESS_THRESHOLDS.CRITICAL.color,
+      0x990000,
     );
   });
 

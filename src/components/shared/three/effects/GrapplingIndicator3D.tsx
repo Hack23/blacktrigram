@@ -28,6 +28,7 @@ import * as THREE from "three";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import type { Position3D } from "../../../../types/physics";
 import { GrappleControl, GrappleState } from "../../../../types/common";
+import { DEFAULT_GRAPPLE_CONFIG } from "../../../../systems/combat/GrappleSystem";
 
 /**
  * Props for GrapplingIndicator3D component
@@ -41,6 +42,8 @@ export interface GrapplingIndicator3DProps {
   readonly isController: boolean;
   /** Whether to use mobile-optimized rendering */
   readonly isMobile?: boolean;
+  /** Grip strength scale maximum (defaults to GrappleSystem's config) */
+  readonly maxGripStrength?: number;
   /** Test ID for component testing */
   readonly "data-testid"?: string;
 }
@@ -273,12 +276,14 @@ const StruggleParticles: React.FC<{
  *
  * Displays grip strength as a horizontal bar with bilingual labels.
  */
-const GripStrengthMeter: React.FC<{
+export const GripStrengthMeter: React.FC<{
   readonly gripStrength: number;
   readonly maxGripStrength: number;
   readonly stateText: { korean: string; english: string };
   readonly color: number;
-}> = ({ gripStrength, maxGripStrength, stateText, color }) => {
+  /** Optional escape hint shown to the grappled player */
+  readonly escapeHint?: string;
+}> = ({ gripStrength, maxGripStrength, stateText, color, escapeHint }) => {
   const percentage = (gripStrength / maxGripStrength) * 100;
   const hexColor = `#${color.toString(16).padStart(6, "0")}`;
 
@@ -344,6 +349,22 @@ const GripStrengthMeter: React.FC<{
       >
         {Math.round(gripStrength)} / {maxGripStrength}
       </div>
+
+      {/* Escape hint for the grappled player */}
+      {escapeHint && (
+        <div
+          style={{
+            textAlign: "center",
+            marginTop: "4px",
+            fontSize: "11px",
+            fontWeight: 700,
+            color: "#ffb020",
+          }}
+          data-testid="grapple-escape-hint"
+        >
+          {escapeHint}
+        </div>
+      )}
     </div>
   );
 };
@@ -359,12 +380,12 @@ export const GrapplingIndicator3D: React.FC<GrapplingIndicator3DProps> = ({
   characterPosition,
   isController,
   isMobile = false,
+  maxGripStrength = DEFAULT_GRAPPLE_CONFIG.maxGripStrength,
   "data-testid": testId = "grappling-indicator-3d",
 }) => {
   if (!grappleControl) return null;
 
-  const { state, gripStrength } = grappleControl;
-  const maxGripStrength = 100; // TODO: Get from config
+  const { state, gripStrength, canEscape } = grappleControl;
 
   const particleCount = isMobile
     ? Math.floor(PARTICLE_COUNT_MAP[state] * 0.6) // Reduce particles on mobile
@@ -397,6 +418,11 @@ export const GrapplingIndicator3D: React.FC<GrapplingIndicator3DProps> = ({
           maxGripStrength={maxGripStrength}
           stateText={stateText}
           color={color}
+          escapeHint={
+            !isController && canEscape
+              ? "방어 키 연타로 탈출! · Mash BLOCK to escape!"
+              : undefined
+          }
         />
       </Html>
     </group>

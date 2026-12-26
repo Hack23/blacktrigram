@@ -7,13 +7,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   detectPlatform,
-  isMobileDevice,
   shouldUseMobileControls,
   getSafeAreaInsets,
   clearPlatformCache,
-  DeviceType,
-  MOBILE_BREAKPOINT,
-  TABLET_BREAKPOINT,
 } from './deviceDetection';
 
 describe('deviceDetection', () => {
@@ -97,7 +93,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('ios');
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
         expect(result.isTablet).toBe(false);
         expect(result.isDesktop).toBe(false);
@@ -118,7 +114,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('ios');
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
         expect(result.isTablet).toBe(false);
         expect(result.hasTouch).toBe(true);
@@ -136,7 +132,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('ios');
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
         // Even in landscape with width > 768, user-agent indicates mobile
       });
@@ -155,7 +151,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('ios');
-        expect(result.deviceType).toBe(DeviceType.TABLET);
+        expect(result.deviceType).toBe("tablet");
         expect(result.isMobile).toBe(false);
         expect(result.isTablet).toBe(true);
         expect(result.isDesktop).toBe(false);
@@ -174,7 +170,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('ios');
-        expect(result.deviceType).toBe(DeviceType.TABLET);
+        expect(result.deviceType).toBe("tablet");
         expect(result.isTablet).toBe(true);
       });
       
@@ -191,7 +187,7 @@ describe('deviceDetection', () => {
 
         // iPadOS in desktop mode should be detected as iOS, not macOS
         expect(result.os).toBe('ios');
-        expect(result.deviceType).toBe(DeviceType.TABLET);
+        expect(result.deviceType).toBe("tablet");
         expect(result.isTablet).toBe(true);
       });
     });
@@ -209,7 +205,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('android');
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
         expect(result.isTablet).toBe(false);
         expect(result.hasTouch).toBe(true);
@@ -227,7 +223,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('android');
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
         // Even with width > 768, user-agent Mobile keyword indicates phone
       });
@@ -244,7 +240,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('android');
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
         expect(result.screenWidth).toBe(1440);
         expect(result.screenHeight).toBe(3168);
@@ -264,7 +260,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('android');
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
         // High-end Android phones with 2K displays are correctly detected
         // via user-agent string, not screen size breakpoint
@@ -284,7 +280,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('android');
-        expect(result.deviceType).toBe(DeviceType.TABLET);
+        expect(result.deviceType).toBe("tablet");
         expect(result.isMobile).toBe(false);
         expect(result.isTablet).toBe(true);
       });
@@ -300,7 +296,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('android');
-        expect(result.deviceType).toBe(DeviceType.TABLET);
+        expect(result.deviceType).toBe("tablet");
         expect(result.isTablet).toBe(true);
       });
     });
@@ -317,7 +313,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('windows');
-        expect(result.deviceType).toBe(DeviceType.DESKTOP);
+        expect(result.deviceType).toBe("desktop");
         expect(result.isMobile).toBe(false);
         expect(result.isTablet).toBe(false);
         expect(result.isDesktop).toBe(true);
@@ -335,7 +331,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('macos');
-        expect(result.deviceType).toBe(DeviceType.DESKTOP);
+        expect(result.deviceType).toBe("desktop");
         expect(result.isDesktop).toBe(true);
       });
 
@@ -350,7 +346,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         expect(result.os).toBe('linux');
-        expect(result.deviceType).toBe(DeviceType.DESKTOP);
+        expect(result.deviceType).toBe("desktop");
         expect(result.isDesktop).toBe(true);
       });
     });
@@ -367,7 +363,7 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         // Small screen without mobile user-agent should still be detected as mobile by size
-        expect(result.deviceType).toBe(DeviceType.MOBILE);
+        expect(result.deviceType).toBe("mobile");
         expect(result.isMobile).toBe(true);
       });
 
@@ -383,44 +379,9 @@ describe('deviceDetection', () => {
         const result = detectPlatform();
 
         // Medium screen with touch support should be tablet
-        expect(result.deviceType).toBe(DeviceType.TABLET);
+        expect(result.deviceType).toBe("tablet");
         expect(result.isTablet).toBe(true);
       });
-    });
-  });
-
-  describe('isMobileDevice', () => {
-    it('should return true for mobile phones', () => {
-      mockEnvironment({
-        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X)',
-        width: 375,
-        height: 667,
-        hasTouch: true,
-      });
-
-      expect(isMobileDevice()).toBe(true);
-    });
-
-    it('should return true for tablets', () => {
-      mockEnvironment({
-        userAgent: 'Mozilla/5.0 (iPad; CPU OS 15_0 like Mac OS X)',
-        width: 768,
-        height: 1024,
-        hasTouch: true,
-      });
-
-      expect(isMobileDevice()).toBe(true);
-    });
-
-    it('should return false for desktop', () => {
-      mockEnvironment({
-        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0',
-        width: 1920,
-        height: 1080,
-        hasTouch: false,
-      });
-
-      expect(isMobileDevice()).toBe(false);
     });
   });
 
@@ -671,13 +632,4 @@ describe('deviceDetection', () => {
     });
   });
 
-  describe('Breakpoints', () => {
-    it('should export correct mobile breakpoint', () => {
-      expect(MOBILE_BREAKPOINT).toBe(768);
-    });
-
-    it('should export correct tablet breakpoint', () => {
-      expect(TABLET_BREAKPOINT).toBe(1024);
-    });
-  });
 });

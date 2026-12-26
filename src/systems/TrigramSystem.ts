@@ -2,7 +2,11 @@ import { KoreanText, TrigramStance } from "../types/common";
 import { PlayerState } from "./player";
 
 import { TRIGRAM_STANCES_ORDER, TrigramTransitionCost } from "./trigram";
-import { TrigramCalculator } from "./trigram/TrigramCalculator";
+import {
+  STANCE_ADVANTAGE_MULTIPLIER,
+  STANCE_COUNTER_MAP,
+  TrigramCalculator,
+} from "./trigram/TrigramCalculator";
 import { PLAYER_ARCHETYPES_DATA } from "./types";
 
 /**
@@ -22,16 +26,11 @@ import { PLAYER_ARCHETYPES_DATA } from "./types";
  * 
  * @korean 팔괘 상극 관계 (Eight Trigram Counter Relationships)
  */
-export const STANCE_COUNTERS: Record<TrigramStance, TrigramStance> = {
-  [TrigramStance.GEON]: TrigramStance.GAM, // Water flows around Heaven
-  [TrigramStance.TAE]: TrigramStance.GON, // Earth grounds Lake
-  [TrigramStance.LI]: TrigramStance.SON, // Wind disperses Fire
-  [TrigramStance.JIN]: TrigramStance.GAN, // Mountain absorbs Thunder
-  [TrigramStance.SON]: TrigramStance.GEON, // Heaven overpowers Wind
-  [TrigramStance.GAM]: TrigramStance.TAE, // Lake contains Water
-  [TrigramStance.GAN]: TrigramStance.LI, // Fire melts Mountain
-  [TrigramStance.GON]: TrigramStance.JIN, // Thunder breaks Earth
-};
+// Single source of truth lives in TrigramCalculator (STANCE_COUNTER_MAP);
+// the effectiveness matrix is derived from it, so counters, effectiveness,
+// and this export can never disagree again.
+export const STANCE_COUNTERS: Record<TrigramStance, TrigramStance> =
+  STANCE_COUNTER_MAP;
 
 /**
  * Counter stance damage multiplier
@@ -39,7 +38,8 @@ export const STANCE_COUNTERS: Record<TrigramStance, TrigramStance> = {
  * 
  * @korean 상극 자세 피해 배율
  */
-export const COUNTER_STANCE_DAMAGE_MULTIPLIER = 1.2;
+export const COUNTER_STANCE_DAMAGE_MULTIPLIER =
+  STANCE_ADVANTAGE_MULTIPLIER;
 
 /**
  * Apply counter stance damage bonus when appropriate.
@@ -274,6 +274,9 @@ export class TrigramSystem {
     let bestScore = Infinity;
 
     for (const to of TRIGRAM_STANCES_ORDER) {
+      // Staying put costs nothing, so the current stance must be excluded —
+      // otherwise the recommendation trivially always equals the current stance.
+      if (to === from) continue;
       const costObj: TrigramTransitionCost = this.getTransitionCost(from, to);
       const score = costObj.ki + costObj.stamina + costObj.timeMilliseconds;
       if (score < bestScore) {
@@ -362,7 +365,7 @@ export class TrigramSystem {
    *
    * @param attackerStance - Attacking player's stance
    * @param defenderStance - Defending player's stance
-   * @returns Effectiveness multiplier (0.5 = disadvantage, 1.0 = neutral, 1.5 = advantage)
+   * @returns Effectiveness multiplier (0.8 = countered, 1.0 = neutral, 1.2 = counters defender)
    *
    * @example
    * ```typescript

@@ -10,11 +10,7 @@
  */
 
 import type { AnimationState, FallType } from "../animation/core/types";
-import {
-  FALL_TYPE_TO_ANIMATION,
-  isFallState,
-  isGroundState,
-} from "../animation/core/types";
+import { FALL_TYPE_TO_ANIMATION } from "../animation/core/types";
 import type { CombatSystem } from "../CombatSystem";
 import type { PlayerState } from "../player";
 
@@ -105,19 +101,6 @@ export function checkForFall(
   };
 }
 
-/**
- * Checks if player is currently in a fall or ground animation state.
- *
- * Used to prevent other actions during falls and ground states.
- *
- * @param animationState - Current animation state
- * @returns True if player is falling or on ground
- *
- * @korean 낙법중확인
- */
-export function isInFallOrGroundState(animationState: AnimationState): boolean {
-  return isFallState(animationState) || isGroundState(animationState);
-}
 
 /**
  * Gets Korean description for fall type.

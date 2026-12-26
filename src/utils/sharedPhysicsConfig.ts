@@ -21,15 +21,6 @@
  * @korean 공유물리설정
  */
 
-import {
-  BASE_STAMINA_REGEN_RATE,
-  BASE_MOVEMENT_ACCELERATION,
-  COMBAT_RANGES_METERS,
-} from "@/types/physicsConstants";
-import {
-  calculateArenaConfiguration,
-  type ArenaConfiguration,
-} from "./arenaWorldDimensions";
 
 /**
  * Camera configuration for 3D rendering.
@@ -37,7 +28,7 @@ import {
  * **Korean**: 카메라 설정
  *
  */
-export interface CameraConfiguration {
+interface CameraConfiguration {
   /** Field of view in degrees */
   readonly fov: number;
   /** Camera position [x, y, z] in meters */
@@ -46,30 +37,6 @@ export interface CameraConfiguration {
   readonly near: number;
   /** Far clipping plane */
   readonly far: number;
-}
-
-/**
- * Complete physics configuration for a game screen.
- *
- * **Korean**: 물리 설정
- *
- * Includes all parameters needed to ensure consistent physics
- * behavior across different screens and device types.
- *
- */
-export interface PhysicsConfiguration {
-  /** Arena configuration with pixel and meter dimensions */
-  readonly arenaConfig: ArenaConfiguration;
-  /** Camera configuration for consistent perspective */
-  readonly cameraConfig: CameraConfiguration;
-  /** Base stamina regeneration rate (stamina/second) */
-  readonly staminaRegenRate: number;
-  /** Base movement acceleration (m/s²) */
-  readonly movementAcceleration: number;
-  /** Combat ranges in meters */
-  readonly combatRanges: typeof COMBAT_RANGES_METERS;
-  /** Pixels per meter ratio for this configuration */
-  readonly pixelsPerMeter: number;
 }
 
 /**
@@ -112,63 +79,3 @@ export function createCameraConfig(isMobile: boolean): CameraConfiguration {
   };
 }
 
-/**
- * Create complete physics configuration for a screen.
- *
- * This is the primary function for setting up physics in both
- * TrainingScreen3D and CombatScreen3D. It ensures consistent
- * physics behavior by using the same calculations and constants.
- *
- * **Korean**: 물리 설정 생성
- *
- * @param screenWidth - Screen width in pixels
- * @param screenHeight - Screen height in pixels
- * @param topOffset - Pixels reserved at top (HUD, headers)
- * @param bottomOffset - Pixels reserved at bottom (controls, footer)
- * @param isMobile - Whether the device is mobile
- * @returns Complete physics configuration
- *
- * @example
- * ```typescript
- * // Training screen
- * const trainingPhysics = createPhysicsConfig(
- *   1920, 1080, 60, 100, false
- * );
- *
- * // Combat screen
- * const combatPhysics = createPhysicsConfig(
- *   1920, 1080, 60, 100, false
- * );
- *
- * // Both have identical physics configuration
- * trainingPhysics.pixelsPerMeter === combatPhysics.pixelsPerMeter; // true
- * ```
- *
- */
-export function createPhysicsConfig(
-  screenWidth: number,
-  screenHeight: number,
-  topOffset: number,
-  bottomOffset: number,
-  isMobile: boolean,
-): PhysicsConfiguration {
-  // Calculate arena dimensions (same for both screens)
-  const arenaConfig = calculateArenaConfiguration(
-    screenWidth,
-    screenHeight,
-    topOffset,
-    bottomOffset,
-  );
-
-  // Create camera config based on device type
-  const cameraConfig = createCameraConfig(isMobile);
-
-  return {
-    arenaConfig,
-    cameraConfig,
-    staminaRegenRate: BASE_STAMINA_REGEN_RATE,
-    movementAcceleration: BASE_MOVEMENT_ACCELERATION,
-    combatRanges: COMBAT_RANGES_METERS,
-    pixelsPerMeter: arenaConfig.pixelsPerMeter,
-  };
-}

@@ -92,10 +92,10 @@ export const KOREAN_COLORS = {
   ACTIVE_BORDER: 0x00e6e6, // Bright cyan for active states (was 0x00ffff)
 
   // Stance-specific colors (Trigram colors)
-  TRIGRAM_GEON_PRIMARY: 0xffd700, // Heaven - White
+  TRIGRAM_GEON_PRIMARY: 0xffd700, // Heaven - Gold
   TRIGRAM_TAE_PRIMARY: 0x87ceeb, // Lake - Sky Blue
   TRIGRAM_LI_PRIMARY: 0xff4500, // Fire - Orange Red
-  TRIGRAM_JIN_PRIMARY: 0x9370db, // Thunder - Yellow
+  TRIGRAM_JIN_PRIMARY: 0x9370db, // Thunder - Medium Purple
   TRIGRAM_SON_PRIMARY: 0x32cd32, // Wind - Light Green
   TRIGRAM_GAM_PRIMARY: 0x1e90ff, // Water - Blue
   TRIGRAM_GAN_PRIMARY: 0x8b4513, // Mountain - Brown

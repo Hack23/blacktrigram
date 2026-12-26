@@ -19,7 +19,6 @@
  * ## Phase 2 Enhancement
  *
  * Enhanced with Gon (Earth) trigram metadata integration:
- * - Uses `controlDuration` from ExtendedGonTechnique
  * - Supports authentic Ssireum/Hapkido control durations
  * - Maintains backward compatibility with non-Gon techniques
  *
@@ -36,8 +35,6 @@ import {
   GrappleTarget,
   TrigramStance,
 } from "@/types";
-import { asExtendedGonTechnique } from "../trigram/types/GonTechniqueExtensions";
-import type { KoreanTechnique } from "../vitalpoint/types";
 
 /**
  * Configuration for grappling mechanics.
@@ -233,9 +230,13 @@ export class GrappleSystem {
     // Check if controller can maintain control
     if (
       controller.stamina < grappleControl.staminaCostPerSecond * deltaTime ||
-      controller.combatState === CombatState.STUNNED
+      controller.combatState === CombatState.STUNNED ||
+      controller.health <= 0
     ) {
-      // Control broken due to stamina or state
+      // Control broken: stamina spent, stunned, or downed — a controller
+      // who is knocked out cannot hold the opponent (the fight ends, but
+      // damage resolution can down the controller before round-end runs,
+      // so the hold must break here rather than rely on screen timing).
       return null;
     }
 
@@ -594,111 +595,6 @@ export class GrappleSystem {
     return lockTargets.includes(grappleControl.target);
   }
 
-  /**
-   * Get technique-specific control duration from Gon metadata.
-   *
-   * **Korean**: 기술별 제어 시간 조회 (Get Technique Control Duration)
-   *
-   * Retrieves the post-throw positional advantage duration from
-   * ExtendedGonTechnique metadata. Falls back to default duration
-   * if technique doesn't have Gon-specific enhancements.
-   *
-   * **Control Duration Philosophy**:
-   * - Traditional Ssireum techniques (800-2000ms) provide longer control
-   * - Aggressive slam techniques (800-1200ms) provide brief control
-   * - Sacrifice throws (1500-2000ms) provide extended ground control
-   *
-   * **Use Cases**:
-   * - Determining follow-up attack windows after throws
-   * - Calculating defender recovery time before counterattack
-   * - Applying post-throw positional advantage in game state
-   *
-   * @param technique - Korean martial arts technique (checks for ExtendedGonTechnique)
-   * @param defaultDuration - Fallback duration if technique has no metadata (default: 1000ms)
-   * @returns Control duration in milliseconds
-   *
-   * @example
-   * ```typescript
-   * const controlTime = grappleSystem.getTechniqueControlDuration(
-   *   ssireumThrowTechnique, // controlDuration: 1800
-   *   1000 // default fallback
-   * );
-   * // Result: 1800ms (uses technique metadata)
-   * ```
-   *
-   * @korean 기술별제어시간조회
-   */
-  getTechniqueControlDuration(
-    technique: KoreanTechnique,
-    defaultDuration: number = 1000,
-  ): number {
-    // Use helper function for safe type casting
-    const gonTechnique = asExtendedGonTechnique(technique);
-    if (!gonTechnique) {
-      // Non-Gon technique: use default duration
-      return defaultDuration;
-    }
-
-    // Extract control duration from validated Gon technique
-    return gonTechnique.controlDuration;
-  }
-
-  /**
-   * Apply post-throw control advantage window.
-   *
-   * **Korean**: 던지기 후 우세 적용 (Apply Post-Throw Advantage)
-   *
-   * Creates a control advantage state after a successful throw,
-   * using the technique's `controlDuration` to determine how long
-   * the attacker maintains positional dominance.
-   *
-   * **Advantage Effects**:
-   * - Attacker gains priority for follow-up attacks
-   * - Defender must wait for control duration to expire
-   * - Applies to throw transitions from grapple control
-   *
-   * @param technique - Throw technique executed
-   * @param attackerId - Player who executed throw
-   * @param defenderId - Player who was thrown
-   * @param currentTime - Current game time in milliseconds
-   * @returns Control advantage state with duration from technique metadata
-   *
-   * @example
-   * ```typescript
-   * const advantage = grappleSystem.applyPostThrowAdvantage(
-   *   ssireumThrowTechnique,
-   *   "player1",
-   *   "player2",
-   *   Date.now()
-   * );
-   * // advantage.duration = 1800ms (from technique metadata)
-   * ```
-   *
-   * @korean 던지기후우세적용
-   */
-  applyPostThrowAdvantage(
-    technique: KoreanTechnique,
-    attackerId: string,
-    defenderId: string,
-    currentTime: number,
-  ): {
-    controllerId: string;
-    targetId: string;
-    duration: number;
-    startTime: number;
-    endTime: number;
-  } {
-    // Get technique-specific control duration with 1200ms fallback
-    const controlDuration = this.getTechniqueControlDuration(technique, 1200);
-
-    return {
-      controllerId: attackerId,
-      targetId: defenderId,
-      duration: controlDuration,
-      startTime: currentTime,
-      endTime: currentTime + controlDuration,
-    };
-  }
 }
 
 export default GrappleSystem;

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerState } from "../../../systems";
 import { PlayerArchetype, TrigramStance } from "../../../types/common";
 import { createPlayerFromArchetype } from "../../../utils/playerUtils";
+import { CombatState, GrappleState, GrappleTarget } from "../../../types";
 import { CombatScreen3D } from "./CombatScreen3D";
 import type { AnimationUpdaterProps } from "./helpers/AnimationUpdater";
 import type { KoreanTechnique } from "../../../systems/vitalpoint/types";
@@ -899,6 +900,93 @@ describe("CombatScreen3D canonical technique playback", () => {
       vi.useRealTimers();
     }
   }, 20_000);
+
+  const grapplePair = (controllerIndex: 0 | 1): PlayerState[] => {
+    const controllerBase = createPlayerFromArchetype(
+      controllerIndex === 1 ? PlayerArchetype.AMSALJA : PlayerArchetype.MUSA,
+      controllerIndex,
+    );
+    const grappleControl = {
+      state: GrappleState.CONTROLLING,
+      target: GrappleTarget.BOTH_ARMS,
+      controllerId: controllerBase.id,
+      targetId: controllerIndex === 1 ? "player_1" : "player_2",
+      gripStrength: 80,
+      duration: 60000,
+      startTime: Date.now() - 1000,
+      canEscape: true,
+      staminaCostPerSecond: 5,
+    };
+    const controller = {
+      ...controllerBase,
+      combatState: CombatState.GRAPPLING,
+      grappleControl,
+    };
+    const target = {
+      ...createPlayerFromArchetype(
+        controllerIndex === 1 ? PlayerArchetype.MUSA : PlayerArchetype.AMSALJA,
+        1 - controllerIndex,
+      ),
+      combatState: CombatState.GRAPPLED,
+      grappleControl,
+    };
+    return controllerIndex === 1
+      ? [target, controller]
+      : [controller, target];
+  };
+
+  const updatesFor = (index: number): Partial<PlayerState>[] =>
+    (
+      onPlayerUpdate as unknown as {
+        mock: { calls: [number, Partial<PlayerState>][] };
+      }
+    ).mock.calls
+      .filter(([i]) => i === index)
+      .map(([, u]) => u);
+
+  it("ticks grapple grip decay while the hold is maintained", () => {
+    vi.useFakeTimers();
+    mockPlayers = grapplePair(1);
+    const { unmount } = mountScreen();
+    try {
+      advance(1_000);
+
+      const targetUpdates = updatesFor(0);
+      const grips = targetUpdates
+        .map((u) => u.grappleControl?.gripStrength)
+        .filter((g): g is number => typeof g === "number");
+      expect(grips.length).toBeGreaterThan(0);
+      // Grip decays 2/s under the tick; the hold itself persists.
+      expect(Math.min(...grips)).toBeLessThan(80);
+      expect(targetUpdates.at(-1)?.combatState).toBe(CombatState.GRAPPLED);
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("frees the AI grappled target through the tick struggle attempt", () => {
+    vi.useFakeTimers();
+    // Gate roll (<0.35) and escape roll both pass at 0.05.
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.05);
+    mockPlayers = grapplePair(0);
+    const { unmount } = mountScreen();
+    try {
+      advance(200);
+
+      expect(onPlayerUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          combatState: CombatState.IDLE,
+          grappleControl: null,
+        }),
+      );
+    } finally {
+      unmount();
+      randomSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("CombatScreen3D guard, steps and movement", () => {

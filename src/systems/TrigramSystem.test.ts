@@ -90,6 +90,15 @@ describe("TrigramSystem", () => {
       const recommendedStance = system.recommendStance(mockPlayerState);
       expect(Object.values(TrigramStance)).toContain(recommendedStance);
     });
+
+    it("should not trivially recommend the current stance", () => {
+      // Staying put has zero transition cost; excluding the current stance
+      // is what makes the recommendation meaningful (cheapest other stance).
+      for (const stance of Object.values(TrigramStance)) {
+        const player = { ...mockPlayerState, currentStance: stance };
+        expect(system.recommendStance(player)).not.toBe(stance);
+      }
+    });
   });
 
   describe("validateTransition", () => {

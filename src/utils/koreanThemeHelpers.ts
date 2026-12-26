@@ -22,7 +22,6 @@ import {
   getHoverStateStyles,
   getFocusStateStyles,
   getBackdropBlurEffect,
-  getTrigramSymbolGlow as getTrigramGlowEffect,
   combineShadowEffects,
   type GlowIntensity,
   type HoverAnimationType,
@@ -32,13 +31,13 @@ import {
  * Bilingual text format options
  * @korean 이중언어형식
  */
-export type BilingualFormat = "pipe" | "parentheses" | "bracket" | "slash";
+type BilingualFormat = "pipe" | "parentheses" | "bracket" | "slash";
 
 /**
  * Button variant types for Korean theme
  * @korean 버튼변형
  */
-export type KoreanButtonVariant =
+type KoreanButtonVariant =
   | "primary"
   | "secondary"
   | "danger"
@@ -49,13 +48,13 @@ export type KoreanButtonVariant =
  * Responsive spacing size
  * @korean 반응형간격크기
  */
-export type SpacingSize = "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
+type SpacingSize = "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
 
 /**
  * Enhanced overlay styles configuration
  * @korean 향상된오버레이스타일설정
  */
-export interface EnhancedOverlayConfig {
+interface EnhancedOverlayConfig {
   readonly opacity?: number;
   readonly glowIntensity?: GlowIntensity;
   readonly includeGradient?: boolean;
@@ -80,7 +79,7 @@ export interface EnhancedOverlayConfig {
  *
  * @korean 한국오버레이기본스타일얻기
  */
-export function getKoreanOverlayBaseStyles(
+function getKoreanOverlayBaseStyles(
   opacity: number = 0.9,
 ): React.CSSProperties {
   return {
@@ -241,7 +240,7 @@ export function formatBilingualText(
  *
  * @korean 한국버튼스타일얻기
  */
-export function getKoreanButtonStyles(
+function getKoreanButtonStyles(
   variant: KoreanButtonVariant = "primary",
   isHovered: boolean = false,
   isPressed: boolean = false,
@@ -317,7 +316,7 @@ export function getKoreanButtonStyles(
  * Enhanced Korean button configuration
  * @korean 향상된한국버튼설정
  */
-export interface EnhancedButtonConfig {
+interface EnhancedButtonConfig {
   readonly variant?: KoreanButtonVariant;
   readonly isHovered?: boolean;
   readonly isPressed?: boolean;
@@ -532,200 +531,3 @@ export function getResponsiveSpacing(
   return isMobile ? Math.round(spacingValue * mobileScale) : spacingValue;
 }
 
-/**
- * Get trigram symbol by name
- *
- * Returns Unicode trigram symbol for visual embellishment
- *
- * @param name - Trigram name in Korean
- * @returns Unicode trigram symbol
- *
- * @example
- * ```tsx
- * <div>{getTrigramSymbol('건')} 건 (Heaven)</div>
- * ```
- *
- * @korean 팔괘기호얻기
- */
-export function getTrigramSymbol(
-  name: "건" | "태" | "리" | "진" | "손" | "감" | "간" | "곤",
-): string {
-  const symbols = {
-    건: "☰", // Heaven - 乾
-    태: "☱", // Lake - 兌
-    리: "☲", // Fire - 離
-    진: "☳", // Thunder - 震
-    손: "☴", // Wind - 巽
-    감: "☵", // Water - 坎
-    간: "☶", // Mountain - 艮
-    곤: "☷", // Earth - 坤
-  };
-  return symbols[name];
-}
-
-/**
- * Get trigram symbol styles with glow effect
- *
- * Enhances trigram symbols (☰☱☲☳☴☵☶☷) with cyberpunk neon glow
- * based on stance-specific colors and active state.
- *
- * @param config - Configuration object
- * @param config.stance - Trigram stance identifier ("geon", "tae", etc.)
- * @param config.isActive - Whether the trigram stance is currently active
- * @param config.size - Font size in pixels (optional, defaults based on active state)
- * @returns React.CSSProperties with trigram-specific glow
- *
- * @example
- * ```tsx
- * const trigramStyle = getTrigramSymbolWithGlow({ stance: 'geon', isActive: true });
- * <div style={trigramStyle}>
- *   ☰ 건 | Geon
- * </div>
- * ```
- *
- * @korean 팔괘기호네온글로우스타일얻기
- */
-export function getTrigramSymbolWithGlow(config: {
-  readonly stance:
-    | "geon"
-    | "tae"
-    | "li"
-    | "jin"
-    | "son"
-    | "gam"
-    | "gan"
-    | "gon";
-  readonly isActive?: boolean;
-  readonly size?: number;
-}): React.CSSProperties & {
-  WebkitUserSelect?: string;
-} {
-  const { stance, isActive = false, size } = config;
-
-  // Map English stance names to Korean
-  const stanceToKorean = {
-    geon: "건",
-    tae: "태",
-    li: "리",
-    jin: "진",
-    son: "손",
-    gam: "감",
-    gan: "간",
-    gon: "곤",
-  };
-
-  const koreanName = stanceToKorean[stance];
-
-  // Trigram-specific colors matching KOREAN_COLORS
-  // Note: Comments reflect actual hex color values
-  // TODO: Fix source constants (colors.ts lines 84, 87) - TRIGRAM_GEON_PRIMARY should say "Gold" not "White",
-  //       TRIGRAM_JIN_PRIMARY should say "Medium Purple" not "Yellow"
-  const trigramColors: Record<string, number> = {
-    건: KOREAN_COLORS.TRIGRAM_GEON_PRIMARY, // Heaven - Gold (0xffd700)
-    태: KOREAN_COLORS.TRIGRAM_TAE_PRIMARY, // Lake - Sky Blue
-    리: KOREAN_COLORS.TRIGRAM_LI_PRIMARY, // Fire - Orange Red
-    진: KOREAN_COLORS.TRIGRAM_JIN_PRIMARY, // Thunder - Medium Purple (0x9370db)
-    손: KOREAN_COLORS.TRIGRAM_SON_PRIMARY, // Wind - Light Green
-    감: KOREAN_COLORS.TRIGRAM_GAM_PRIMARY, // Water - Blue
-    간: KOREAN_COLORS.TRIGRAM_GAN_PRIMARY, // Mountain - Brown
-    곤: KOREAN_COLORS.TRIGRAM_GON_PRIMARY, // Earth - Dark Gray
-  };
-
-  const trigramColor = trigramColors[koreanName];
-
-  // Get glow effect from visualEffects
-  const glowStyles = getTrigramGlowEffect(trigramColor, isActive);
-
-  // Korean font optimization for trigram symbols
-  const fontSize = size ?? (isActive ? 32 : 28);
-  const fontStyles = getKoreanFontOptimization(fontSize, "bold");
-
-  return {
-    ...fontStyles,
-    ...glowStyles,
-    fontFamily: FONT_FAMILY.KOREAN,
-    display: "inline-block",
-    userSelect: "none",
-    WebkitUserSelect: "none",
-  };
-}
-
-/**
- * Get Korean color name for documentation
- *
- * Maps hex color to Korean color name for better documentation
- *
- * @param hexColor - Hex color value from KOREAN_COLORS
- * @returns Korean name and English translation
- *
- * @internal Used primarily for JSDoc documentation
- * @korean 한국색상이름얻기
- */
-export function getKoreanColorName(hexColor: number): {
-  korean: string;
-  english: string;
-} {
-  const colorNames: Record<number, { korean: string; english: string }> = {
-    [KOREAN_COLORS.PRIMARY_CYAN]: { korean: "청록", english: "Cyan" },
-    [KOREAN_COLORS.ACCENT_GOLD]: { korean: "금색", english: "Gold" },
-    [KOREAN_COLORS.ACCENT_RED]: { korean: "빨강", english: "Red" },
-    [KOREAN_COLORS.ACCENT_GREEN]: { korean: "초록", english: "Green" },
-    [KOREAN_COLORS.WARNING_ORANGE]: { korean: "주황", english: "Orange" },
-    [KOREAN_COLORS.TEXT_PRIMARY]: { korean: "흰색", english: "White" },
-    [KOREAN_COLORS.UI_BACKGROUND_DARK]: {
-      korean: "어두운배경",
-      english: "Dark Background",
-    },
-  };
-
-  return colorNames[hexColor] ?? { korean: "알수없음", english: "Unknown" };
-}
-
-/**
- * Format stat row with bilingual labels
- *
- * Creates consistent stat row styling for training/combat statistics
- *
- * @param korean - Korean label
- * @param english - English label
- * @param value - Stat value
- * @param valueColor - Hex color for value text
- * @param isMobile - Mobile responsive mode
- * @returns Stat row configuration object for React rendering
- *
- * @example
- * ```tsx
- * const statConfig = formatStatRow('점수', 'Score', 1500, KOREAN_COLORS.ACCENT_GOLD, false);
- * ```
- *
- * @korean 통계행형식화
- */
-export function formatStatRow(
-  korean: string,
-  english: string,
-  value: string | number,
-  valueColor: number,
-  isMobile: boolean,
-): {
-  korean: string;
-  english: string;
-  value: string | number;
-  valueColor: number;
-  labelSize: string;
-  subLabelSize: string;
-  valueSize: string;
-} {
-  const labelSize = isMobile ? "11px" : "12px";
-  const subLabelSize = isMobile ? "8px" : "9px";
-  const valueSize = isMobile ? "16px" : "18px";
-
-  return {
-    korean,
-    english,
-    value,
-    valueColor,
-    labelSize,
-    subLabelSize,
-    valueSize,
-  };
-}

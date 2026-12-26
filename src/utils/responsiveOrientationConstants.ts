@@ -46,7 +46,7 @@ export const PORTRAIT_FORCE_MAX_WIDTH_PX = 1024;
  * the smaller 180/140 band because its on-screen controls are lighter.
  *
  */
-export const MOBILE_CONTROLS_RESERVED_HEIGHT_PX = {
+const MOBILE_CONTROLS_RESERVED_HEIGHT_PX = {
   /** D-Pad + action buttons + technique bar on combat (standard phones) */
   combatStandard: 200,
   /** Combat controls on extra-small phones (width < 380) */
@@ -65,7 +65,7 @@ export const MOBILE_CONTROLS_RESERVED_HEIGHT_PX = {
  * still keeping the 3D arena above touch controls.
  *
  */
-export const LANDSCAPE_MOBILE_CONTROLS_BOTTOM_CLEARANCE_PX = {
+const LANDSCAPE_MOBILE_CONTROLS_BOTTOM_CLEARANCE_PX = {
   /** Combat bottom band on landscape phones */
   combatStandard: 120,
   /** Combat bottom band on extra-small landscape phones */
@@ -86,7 +86,7 @@ export const LANDSCAPE_MOBILE_CONTROLS_BOTTOM_CLEARANCE_PX = {
  * @param variant - "combat" or "training" (differs in control band size)
  *
  */
-export function portraitMobileControlsBottomBand(
+function portraitMobileControlsBottomBand(
   controlsHeight: number,
   footerHeight: number,
   isExtraSmall: boolean,
@@ -111,7 +111,7 @@ export function portraitMobileControlsBottomBand(
  * @param variant - "combat" or "training"
  *
  */
-export function landscapeMobileControlsBottomClearance(
+function landscapeMobileControlsBottomClearance(
   isExtraSmall: boolean,
   variant: "combat" | "training",
 ): number {

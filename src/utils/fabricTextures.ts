@@ -23,7 +23,7 @@ import * as THREE from "three";
 /**
  * Fabric texture configuration
  */
-export interface FabricTextureConfig {
+interface FabricTextureConfig {
   /** Base color for the fabric */
   readonly baseColor: string;
   /** Weave pattern density (higher = finer weave) */
@@ -164,7 +164,7 @@ const createFallbackTexture = (): THREE.CanvasTexture => {
  *
  * @korean 직물색상맵생성
  */
-export const generateFabricColorMap = (
+const generateFabricColorMap = (
   config: FabricTextureConfig,
 ): THREE.CanvasTexture => {
   // Return fallback for test environments without canvas support
@@ -253,7 +253,7 @@ export const generateFabricColorMap = (
  *
  * @korean 법선맵생성
  */
-export const generateFabricNormalMap = (
+const generateFabricNormalMap = (
   config: FabricTextureConfig,
 ): THREE.CanvasTexture => {
   // Return fallback for test environments without canvas support
@@ -323,7 +323,7 @@ export const generateFabricNormalMap = (
  *
  * @korean 거칠기맵생성
  */
-export const generateFabricRoughnessMap = (
+const generateFabricRoughnessMap = (
   config: FabricTextureConfig,
 ): THREE.CanvasTexture => {
   // Return fallback for test environments without canvas support
@@ -453,23 +453,5 @@ export const generateFabricTextureSet = (
     dispose,
   };
 };
-
-/**
- * Pre-defined dobok colors for Korean martial arts uniforms
- */
-export const DOBOK_COLORS = {
-  /** Traditional white dobok (흰 도복) */
-  WHITE: "#f5f5f5",
-  /** Black dobok for masters (검정 도복) */
-  BLACK: "#1a1a1a",
-  /** Navy blue tactical (남색) */
-  NAVY: "#1a2744",
-  /** Traditional Korean gray (회색) */
-  GRAY: "#2d2d2d",
-  /** Dark red for elite (암적색) */
-  DARK_RED: "#4a1a1a",
-  /** Cyber cyan accent */
-  CYBER_CYAN: "#003333",
-} as const;
 
 export default generateFabricTextureSet;

@@ -31,7 +31,7 @@ export type MatchCountdownState =
 /**
  * Match countdown configuration
  */
-export interface MatchCountdownConfig {
+interface MatchCountdownConfig {
   /** Duration of "Ready?" display in seconds */
   readonly readyDuration?: number;
   /** Duration of each countdown number in seconds */
@@ -45,7 +45,7 @@ export interface MatchCountdownConfig {
 /**
  * Match countdown hook state
  */
-export interface UseMatchCountdownResult {
+interface UseMatchCountdownResult {
   /** Current countdown state */
   readonly state: MatchCountdownState;
   /** Current countdown number (3, 2, 1, or 0) */

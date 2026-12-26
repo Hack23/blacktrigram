@@ -116,7 +116,7 @@ const BASE_LAYOUT_VALUES = {
  * @returns Calculated padding in pixels
  * 
  */
-export function getResponsivePadding(screenSize: ScreenSize): number {
+function getResponsivePadding(screenSize: ScreenSize): number {
   return BASE_LAYOUT_VALUES.padding[screenSize];
 }
 
@@ -127,7 +127,7 @@ export function getResponsivePadding(screenSize: ScreenSize): number {
  * @returns Calculated header height in pixels
  * 
  */
-export function getResponsiveHeaderHeight(screenSize: ScreenSize): number {
+function getResponsiveHeaderHeight(screenSize: ScreenSize): number {
   return BASE_LAYOUT_VALUES.headerHeight[screenSize];
 }
 
@@ -138,7 +138,7 @@ export function getResponsiveHeaderHeight(screenSize: ScreenSize): number {
  * @returns Calculated footer height in pixels
  * 
  */
-export function getResponsiveFooterHeight(screenSize: ScreenSize): number {
+function getResponsiveFooterHeight(screenSize: ScreenSize): number {
   return BASE_LAYOUT_VALUES.footerHeight[screenSize];
 }
 
@@ -149,7 +149,7 @@ export function getResponsiveFooterHeight(screenSize: ScreenSize): number {
  * @returns Calculated section spacing in pixels
  * 
  */
-export function getResponsiveSectionSpacing(screenSize: ScreenSize): number {
+function getResponsiveSectionSpacing(screenSize: ScreenSize): number {
   return BASE_LAYOUT_VALUES.sectionSpacing[screenSize];
 }
 
@@ -160,7 +160,7 @@ export function getResponsiveSectionSpacing(screenSize: ScreenSize): number {
  * @returns Calculated button area in pixels
  * 
  */
-export function getResponsiveButtonArea(screenSize: ScreenSize): number {
+function getResponsiveButtonArea(screenSize: ScreenSize): number {
   return BASE_LAYOUT_VALUES.buttonArea[screenSize];
 }
 

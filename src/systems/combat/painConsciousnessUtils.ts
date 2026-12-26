@@ -3,106 +3,18 @@
  * 
  * **Korean**: 고통 의식 관리 유틸리티
  * 
- * Provides helper functions for managing pain and consciousness effects
- * in combat scenarios, including status checking, effect application,
- * and recovery management.
+ * Provides the vital-point classification helpers CombatSystem uses to
+ * detect head-trauma hits and extract the struck point's category.
+ * (Status/recovery display helpers that had no production callers were
+ * removed; pain and consciousness themselves live in PainResponseSystem
+ * and ConsciousnessSystem.)
  * 
  * @module systems/combat/painConsciousnessUtils
  * @category Combat System
  */
 
-import { PlayerState } from "../player";
 import { VitalPointCategory } from "@/types";
 import { CombatResult } from "./types";
-import PainResponseSystem, { PainLevel, ShockPainEffect } from "./PainResponseSystem";
-import ConsciousnessSystem, { ConsciousnessLevel } from "./ConsciousnessSystem";
-
-/**
- * Pain and consciousness status information.
- */
-export interface PainConsciousnessStatus {
-  /** Current pain level */
-  readonly painLevel: PainLevel;
-  /** Current consciousness level */
-  readonly consciousnessLevel: ConsciousnessLevel;
-  /** Whether player is in pain overload */
-  readonly isInPainOverload: boolean;
-  /** Whether player is at incapacitation threshold */
-  readonly isIncapacitated: boolean;
-  /** Whether player is combat effective */
-  readonly isCombatEffective: boolean;
-  /** Overall combat effectiveness percentage (0-1) */
-  readonly combatEffectiveness: number;
-  /** Bilingual status description */
-  readonly statusDescription: {
-    readonly korean: string;
-    readonly english: string;
-  };
-}
-
-/**
- * Gets comprehensive pain and consciousness status for a player.
- * 
- * @param player - Player to check status for
- * @param painSystem - Pain response system instance
- * @param consciousnessSystem - Consciousness system instance
- * @returns Comprehensive status information
- * 
- * @example
- * ```typescript
- * const status = getPainConsciousnessStatus(player, painSystem, consciousnessSystem);
- * console.log(`Combat effectiveness: ${status.combatEffectiveness * 100}%`);
- * console.log(`Status: ${status.statusDescription.english}`);
- * ```
- * 
- * @korean 상태확인
- */
-export function getPainConsciousnessStatus(
-  player: PlayerState,
-  painSystem: PainResponseSystem,
-  consciousnessSystem: ConsciousnessSystem
-): PainConsciousnessStatus {
-  const painLevel = painSystem.getPainLevel(player.pain);
-  const consciousnessLevel = consciousnessSystem.getLevel(player.consciousness);
-  
-  const isInPainOverload = painSystem.isInPainOverload(player);
-  const isIncapacitated = consciousnessSystem.isAtIncapacitationThreshold(player);
-  
-  // Calculate overall combat effectiveness
-  const painPenalty = painSystem.getEffects(painLevel).performancePenalty;
-  const consciousnessPenalty = consciousnessSystem.getEffects(consciousnessLevel).accuracyPenalty;
-  const combatEffectiveness = Math.max(0, 1 - Math.max(painPenalty, consciousnessPenalty));
-  
-  const isCombatEffective = combatEffectiveness > 0.5;
-  
-  // Generate status description
-  const painName = painSystem.getLevelName(painLevel);
-  const consciousnessName = consciousnessSystem.getLevelName(consciousnessLevel);
-  
-  let statusKorean = `고통: ${painName.korean}, 의식: ${consciousnessName.korean}`;
-  let statusEnglish = `Pain: ${painName.english}, Consciousness: ${consciousnessName.english}`;
-  
-  if (isIncapacitated) {
-    statusKorean = "무력화 상태";
-    statusEnglish = "Incapacitated";
-  } else if (isInPainOverload) {
-    statusKorean = "고통 과부하";
-    statusEnglish = "Pain Overload";
-  }
-  
-  return {
-    painLevel,
-    consciousnessLevel,
-    isInPainOverload,
-    isIncapacitated,
-    isCombatEffective,
-    combatEffectiveness,
-    statusDescription: {
-      korean: statusKorean,
-      english: statusEnglish,
-    },
-  };
-}
 
 /**
  * Determines if a combat result should trigger head trauma.
@@ -192,107 +104,4 @@ export function extractVitalPointCategory(result: CombatResult): VitalPointCateg
   }
   
   return undefined;
-}
-
-/**
- * Calculates recommended recovery time based on player condition.
- * 
- * @param player - Player state
- * @param consciousnessSystem - Consciousness system
- * @returns Estimated recovery time in seconds
- * 
- * @example
- * ```typescript
- * const recoveryTime = getRecommendedRecoveryTime(player, consciousnessSystem);
- * console.log(`Recovery needed: ${recoveryTime}s`);
- * ```
- * 
- * @korean 회복시간계산
- */
-export function getRecommendedRecoveryTime(
-  player: PlayerState,
-  consciousnessSystem: ConsciousnessSystem
-): number {
-  let painRecoveryTime = 0;
-  let consciousnessRecoveryTime = 0;
-  
-  // Pain recovery time (-5 pain/second)
-  if (player.pain > 0) {
-    painRecoveryTime = player.pain / 5;
-  }
-  
-  // Consciousness recovery time (5 points/second after 5s delay)
-  if (player.consciousness < 100) {
-    const consciousnessToRecover = 100 - player.consciousness;
-    const consciousnessLevel = consciousnessSystem.getLevel(player.consciousness);
-    
-    // Account for slower recovery at low consciousness
-    let recoveryRate = 5; // Base rate
-    if (consciousnessLevel === ConsciousnessLevel.STUNNED) {
-      recoveryRate = 2.5; // 50% slower
-    } else if (consciousnessLevel === ConsciousnessLevel.UNCONSCIOUS) {
-      recoveryRate = 1; // 20% of base
-    }
-    
-    consciousnessRecoveryTime = 5 + (consciousnessToRecover / recoveryRate);
-  }
-  
-  // Since pain and consciousness recover in parallel (concurrently in game loop),
-  // return the maximum of the two recovery times, not the sum
-  return Math.ceil(Math.max(painRecoveryTime, consciousnessRecoveryTime));
-}
-
-/**
- * Checks if shock pain effect is still active.
- * 
- * @param shockEffect - Shock pain effect to check
- * @returns True if effect is still active
- * 
- * @korean 충격통활성확인
- */
-export function isShockPainActive(shockEffect: ShockPainEffect): boolean {
-  const elapsed = Date.now() - shockEffect.startTime;
-  return elapsed < shockEffect.duration;
-}
-
-/**
- * Gets remaining shock pain duration.
- * 
- * @param shockEffect - Shock pain effect
- * @returns Remaining duration in milliseconds, or 0 if expired
- * 
- * @korean 충격통잔여시간
- */
-export function getShockPainRemainingDuration(shockEffect: ShockPainEffect): number {
-  const elapsed = Date.now() - shockEffect.startTime;
-  return Math.max(0, shockEffect.duration - elapsed);
-}
-
-/**
- * Formats pain and consciousness values for display.
- * 
- * @param player - Player state
- * @returns Formatted display strings
- * 
- * @example
- * ```typescript
- * const display = formatPainConsciousnessDisplay(player);
- * console.log(display.pain); // "Pain: 45/100"
- * console.log(display.consciousness); // "Consciousness: 85/100"
- * ```
- * 
- * @korean 표시형식
- */
-export function formatPainConsciousnessDisplay(player: PlayerState): {
-  readonly pain: string;
-  readonly consciousness: string;
-  readonly painKorean: string;
-  readonly consciousnessKorean: string;
-} {
-  return {
-    pain: `Pain: ${Math.floor(player.pain)}/100`,
-    consciousness: `Consciousness: ${Math.floor(player.consciousness)}/100`,
-    painKorean: `고통: ${Math.floor(player.pain)}/100`,
-    consciousnessKorean: `의식: ${Math.floor(player.consciousness)}/100`,
-  };
 }

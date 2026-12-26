@@ -4,7 +4,7 @@
 
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useIsMobile, useWindowSize } from "./useWindowSize";
+import { useWindowSize } from "./useWindowSize";
 
 describe("useWindowSize", () => {
   const originalInnerWidth = window.innerWidth;
@@ -112,55 +112,5 @@ describe("useWindowSize", () => {
     );
 
     removeEventListenerSpy.mockRestore();
-  });
-});
-
-describe("useIsMobile", () => {
-  beforeEach(() => {
-    Object.defineProperty(window, "innerWidth", {
-      writable: true,
-      configurable: true,
-      value: 1024,
-    });
-    Object.defineProperty(window, "innerHeight", {
-      writable: true,
-      configurable: true,
-      value: 768,
-    });
-  });
-
-  it("should return false for desktop viewport", () => {
-    const { result } = renderHook(() => useIsMobile());
-    expect(result.current).toBe(false);
-  });
-
-  it("should return true for mobile viewport", () => {
-    Object.defineProperty(window, "innerWidth", { value: 500 });
-
-    const { result } = renderHook(() => useIsMobile());
-    expect(result.current).toBe(true);
-  });
-
-  it("should use custom breakpoint", () => {
-    Object.defineProperty(window, "innerWidth", { value: 900 });
-
-    const { result: result1 } = renderHook(() => useIsMobile(768));
-    expect(result1.current).toBe(false);
-
-    const { result: result2 } = renderHook(() => useIsMobile(1000));
-    expect(result2.current).toBe(true);
-  });
-
-  it("should update when window is resized", () => {
-    const { result } = renderHook(() => useIsMobile());
-
-    expect(result.current).toBe(false);
-
-    act(() => {
-      Object.defineProperty(window, "innerWidth", { value: 500 });
-      window.dispatchEvent(new Event("resize"));
-    });
-
-    expect(result.current).toBe(true);
   });
 });

@@ -15,7 +15,7 @@ import { calculateArenaWorldDimensions } from "./arenaWorldDimensions";
  * Mobile area bounds with world dimensions.
  *
  */
-export interface MobileAreaBounds {
+interface MobileAreaBounds {
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -35,7 +35,7 @@ export interface MobileAreaBounds {
  *   inside a narrow viewport without being occluded by the bottom HUD.
  *
  */
-export type MobileOrientation = "portrait" | "landscape";
+type MobileOrientation = "portrait" | "landscape";
 
 /**
  * Calculate mobile area bounds, orientation-aware.

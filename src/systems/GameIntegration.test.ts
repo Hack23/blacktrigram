@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { PlayerArchetype, TrigramStance } from "../types";
-import {
-  createPlayerFromArchetype,
-  updatePlayerState,
-} from "../utils/playerUtils";
+import { createPlayerFromArchetype } from "../utils/playerUtils";
 import CombatSystem from "./CombatSystem";
 import type { PlayerState } from "./player";
 import { TrigramSystem } from "./TrigramSystem";
@@ -183,11 +180,12 @@ describe("Game Systems Integration", () => {
         );
 
         // Apply stance change
-        const updatedPlayer = updatePlayerState(player1, {
+        const updatedPlayer = {
+          ...player1,
           currentStance: newStance,
           ki: player1.ki - cost.ki,
           stamina: player1.stamina - cost.stamina,
-        });
+        };
 
         expect(updatedPlayer.currentStance).toBe(newStance);
 
@@ -308,7 +306,7 @@ describe("Game Systems Integration", () => {
     });
 
     it("should prevent techniques when resources are insufficient", () => {
-      const exhaustedPlayer = updatePlayerState(player1, { ki: 0, stamina: 0 });
+      const exhaustedPlayer = { ...player1, ki: 0, stamina: 0 };
 
       const techniques = combatSystem.getAvailableTechniques(exhaustedPlayer);
 
@@ -374,7 +372,7 @@ describe("Game Systems Integration", () => {
     });
 
     it("should handle defeat condition", () => {
-      const criticallyDamaged = updatePlayerState(player2, { health: 1 });
+      const criticallyDamaged = { ...player2, health: 1 };
 
       const techniques = combatSystem.getAvailableTechniques(player1);
       if (techniques.length > 0) {

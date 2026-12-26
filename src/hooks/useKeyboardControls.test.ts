@@ -14,10 +14,9 @@ import {
   vi,
   type Mock,
 } from "vitest";
-import {
-  useKeyboardControls,
-  UseKeyboardControlsProps,
-} from "./useKeyboardControls";
+import { useKeyboardControls } from "./useKeyboardControls";
+
+type UseKeyboardControlsProps = Parameters<typeof useKeyboardControls>[0];
 
 describe("useKeyboardControls", () => {
   let onStanceChange: Mock<(stance: number) => void>;

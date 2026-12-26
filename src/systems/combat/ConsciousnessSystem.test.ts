@@ -456,9 +456,9 @@ describe("ConsciousnessSystem", () => {
       expect(currentPlayer.consciousness).toBeGreaterThan(0);
     });
 
-    it("should trigger fall at consciousness < 10", () => {
-      const barelyConscious = { ...player, consciousness: 10 };
-      const unconscious = { ...player, consciousness: 9 };
+    it("should trigger fall at the incapacitation threshold (consciousness < 20)", () => {
+      const barelyConscious = { ...player, consciousness: 20 };
+      const unconscious = { ...player, consciousness: 19 };
       
       expect(consciousnessSystem.shouldTriggerFall(barelyConscious)).toBe(false);
       expect(consciousnessSystem.shouldTriggerFall(unconscious)).toBe(true);
@@ -680,7 +680,7 @@ describe("ConsciousnessSystem", () => {
       players.forEach((p) => {
         const shouldFall = consciousnessSystem.shouldTriggerFall(p);
         
-        if (p.consciousness < 10) {
+        if (p.consciousness < 20) {
           expect(shouldFall).toBe(true);
         } else {
           expect(shouldFall).toBe(false);

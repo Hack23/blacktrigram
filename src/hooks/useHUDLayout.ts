@@ -22,7 +22,6 @@ import { getResponsiveSize, getHUDHeight, getResponsivePadding } from '../utils/
  * HUD position type - left, right, top, or bottom
  * Re-exported from BaseHUDContainer to maintain single source of truth
  */
-export type { HUDPosition };
 
 /**
  * Result of HUD layout calculations

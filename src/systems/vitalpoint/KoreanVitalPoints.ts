@@ -15,7 +15,6 @@
  */
 
 import {
-  TrigramStance,
   VitalPointCategory,
   VitalPointSeverity,
 } from "../../types/common";
@@ -43,20 +42,6 @@ import { VITAL_POINTS_DATA } from "./VitalPointsData";
 export const KOREAN_VITAL_POINTS: readonly VitalPoint[] = VITAL_POINTS_DATA;
 
 /**
- * Filter vital points by category (neurological, skeletal, vascular, etc.)
- *
- * @param category - The vital point category to filter by
- * @returns Array of vital points in that category
- *
- * @korean 범주별급소
- */
-export const getVitalPointsByCategory = (
-  category: VitalPointCategory
-): VitalPoint[] => {
-  return KOREAN_VITAL_POINTS.filter((vp) => vp.category === category);
-};
-
-/**
  * Filter vital points by body region ID prefix (head_, torso_, arm_, leg_)
  *
  * @param regionPrefix - Region prefix to filter by (e.g., "head_", "torso_")
@@ -81,54 +66,6 @@ export const getVitalPointById = (id: string): VitalPoint | undefined => {
 };
 
 /**
- * Get vital points that are most effective with a specific trigram stance
- *
- * @param stance - Trigram stance to check effectiveness for
- * @returns Array of vital points effective for that stance
- *
- * @korean 자세별급소
- */
-export const getVitalPointsByStance = (stance: TrigramStance): VitalPoint[] => {
-  return KOREAN_VITAL_POINTS.filter((vp) =>
-    vp.effectiveStances.includes(stance)
-  );
-};
-
-/**
- * Get vital points by targeting difficulty range
- *
- * @param minDifficulty - Minimum difficulty (0.0 to 1.0)
- * @param maxDifficulty - Maximum difficulty (0.0 to 1.0)
- * @returns Array of vital points within difficulty range
- *
- * @korean 난이도별급소
- */
-export const getVitalPointsByDifficulty = (
-  minDifficulty: number,
-  maxDifficulty: number
-): VitalPoint[] => {
-  return KOREAN_VITAL_POINTS.filter(
-    (vp) =>
-      vp.targetingDifficulty >= minDifficulty &&
-      vp.targetingDifficulty <= maxDifficulty
-  );
-};
-
-/**
- * Get vital points by severity level
- *
- * @param severity - Severity level to filter by
- * @returns Array of vital points at that severity
- *
- * @korean 심각도별급소
- */
-export const getVitalPointsBySeverity = (
-  severity: VitalPointSeverity
-): VitalPoint[] => {
-  return KOREAN_VITAL_POINTS.filter((vp) => vp.severity === severity);
-};
-
-/**
  * Get vital points statistics for the complete 70-point system
  *
  * @returns Statistics about the vital points system
@@ -145,20 +82,20 @@ export const getVitalPointsStats = () => {
       legs: KOREAN_VITAL_POINTS.filter((vp) => vp.id.startsWith("leg_")).length,
     },
     bySeverity: {
-      lethal: getVitalPointsBySeverity(VitalPointSeverity.LETHAL).length,
-      critical: getVitalPointsBySeverity(VitalPointSeverity.CRITICAL).length,
-      major: getVitalPointsBySeverity(VitalPointSeverity.MAJOR).length,
-      moderate: getVitalPointsBySeverity(VitalPointSeverity.MODERATE).length,
-      minor: getVitalPointsBySeverity(VitalPointSeverity.MINOR).length,
+      lethal: KOREAN_VITAL_POINTS.filter((vp) => vp.severity === VitalPointSeverity.LETHAL).length,
+      critical: KOREAN_VITAL_POINTS.filter((vp) => vp.severity === VitalPointSeverity.CRITICAL).length,
+      major: KOREAN_VITAL_POINTS.filter((vp) => vp.severity === VitalPointSeverity.MAJOR).length,
+      moderate: KOREAN_VITAL_POINTS.filter((vp) => vp.severity === VitalPointSeverity.MODERATE).length,
+      minor: KOREAN_VITAL_POINTS.filter((vp) => vp.severity === VitalPointSeverity.MINOR).length,
     },
     byCategory: {
-      neurological: getVitalPointsByCategory(VitalPointCategory.NEUROLOGICAL).length,
-      skeletal: getVitalPointsByCategory(VitalPointCategory.SKELETAL).length,
-      vascular: getVitalPointsByCategory(VitalPointCategory.VASCULAR).length,
-      organ: getVitalPointsByCategory(VitalPointCategory.ORGAN).length,
-      joint: getVitalPointsByCategory(VitalPointCategory.JOINT).length,
-      muscular: getVitalPointsByCategory(VitalPointCategory.MUSCULAR).length,
-      respiratory: getVitalPointsByCategory(VitalPointCategory.RESPIRATORY).length,
+      neurological: KOREAN_VITAL_POINTS.filter((vp) => vp.category === VitalPointCategory.NEUROLOGICAL).length,
+      skeletal: KOREAN_VITAL_POINTS.filter((vp) => vp.category === VitalPointCategory.SKELETAL).length,
+      vascular: KOREAN_VITAL_POINTS.filter((vp) => vp.category === VitalPointCategory.VASCULAR).length,
+      organ: KOREAN_VITAL_POINTS.filter((vp) => vp.category === VitalPointCategory.ORGAN).length,
+      joint: KOREAN_VITAL_POINTS.filter((vp) => vp.category === VitalPointCategory.JOINT).length,
+      muscular: KOREAN_VITAL_POINTS.filter((vp) => vp.category === VitalPointCategory.MUSCULAR).length,
+      respiratory: KOREAN_VITAL_POINTS.filter((vp) => vp.category === VitalPointCategory.RESPIRATORY).length,
     },
   };
   

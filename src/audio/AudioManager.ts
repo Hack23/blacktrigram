@@ -63,6 +63,7 @@ export class AudioManager implements IAudioManager {
   private _masterVolume: number = 1.0;
   private _musicVolume: number = 0.7;
   private _sfxVolume: number = 0.8;
+  private _voiceVolume: number = 0.9;
   private _muted: boolean = false;
   private _currentMusicTrack: string | null = null;
   private _fallbackMode: boolean = false;
@@ -88,6 +89,7 @@ export class AudioManager implements IAudioManager {
       this._masterVolume = config.masterVolume ?? 1.0;
       this._musicVolume = config.musicVolume ?? 0.7;
       this._sfxVolume = config.sfxVolume ?? 0.8;
+      this._voiceVolume = config.voiceVolume ?? 0.9;
     }
 
     this.assetLoader = new AudioAssetLoader();
@@ -148,6 +150,10 @@ export class AudioManager implements IAudioManager {
     return this._musicVolume;
   }
 
+  get voiceVolume(): number {
+    return this._voiceVolume;
+  }
+
   get muted(): boolean {
     return this._muted;
   }
@@ -167,6 +173,7 @@ export class AudioManager implements IAudioManager {
         this._masterVolume = config.masterVolume ?? this._masterVolume;
         this._musicVolume = config.musicVolume ?? this._musicVolume;
         this._sfxVolume = config.sfxVolume ?? this._sfxVolume;
+        this._voiceVolume = config.voiceVolume ?? this._voiceVolume;
       }
 
       // Set memory threshold if configured
@@ -494,6 +501,7 @@ export class AudioManager implements IAudioManager {
         }
         break;
       case "voice":
+        this._voiceVolume = clampedVolume;
         break;
     }
   }
@@ -575,7 +583,7 @@ export class AudioManager implements IAudioManager {
   }
 
   async playVoice(id: string): Promise<void> {
-    return this.playSoundEffect(id);
+    return this.playSFX(id, this._voiceVolume);
   }
 
   async playKoreanTechniqueSound(
@@ -598,19 +606,6 @@ export class AudioManager implements IAudioManager {
 
   async playDojiangAmbience(): Promise<void> {
     return this.playMusic("dojang_ambience");
-  }
-
-  // Legacy getters for backward compatibility
-  getMasterVolume(): number {
-    return this._masterVolume;
-  }
-
-  getMusicVolume(): number {
-    return this._musicVolume;
-  }
-
-  getSfxVolume(): number {
-    return this._sfxVolume;
   }
 
   get initialized(): boolean {
