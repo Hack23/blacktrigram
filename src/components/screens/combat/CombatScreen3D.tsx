@@ -63,7 +63,6 @@ import {
 import {
   BASE_MOVEMENT_ACCELERATION,
   BASE_RUN_SPEED_MPS,
-  BASE_STAMINA_REGEN_RATE,
   BASE_WALK_SPEED_MPS,
 } from "../../../types/physicsConstants";
 import { Injury, InjuryType } from "../../../types/injury";
@@ -284,6 +283,9 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const [stanceWheelExpanded, setStanceWheelExpanded] = useState(false);
 
   const contextLossCountRef = useRef(0);
+  // Set once any round-end path (timer, prop time, KO) fires so duplicate
+  // timers cannot double-count the round score.
+  const roundEndHandledRef = useRef(false);
 
   useWebGLContextLossHandler({
     onContextLost: () => {
@@ -450,6 +452,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     combatActions.setRoundEnded(false);
     combatActions.setRoundStarted(false);
     combatActions.setRoundDisplayStatus(null);
+    roundEndHandledRef.current = false;
 
     onPlayerUpdate(0, {
       health: 100,
@@ -678,43 +681,39 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     return () => clearInterval(intervalId);
   }, []);
 
-  // Regenerate stamina and ki over time during active rounds for BOTH human and AI.
-  // Without periodic regeneration, a handful of techniques drain stamina to 0 and
-  // lock both fighters out of techniques for the rest of the round.
+  // Unified per-player tick for BOTH human and AI during active rounds.
+  // CombatSystem.updatePlayerState owns ki/stamina regen (with effect and
+  // breathing-disruption modifiers), status-effect expiry, and breathing
+  // recovery; CombatSystem.applyRecovery owns pain dissipation,
+  // consciousness recovery, balance recovery, and derived-stat restoration.
+  // Previously this screen duplicated only ki/stamina regen inline and
+  // never called the system tick at all, so pain, balance loss, and
+  // status effects accumulated permanently during real gameplay.
   useEffect(() => {
-    if (
-      isPaused ||
-      !combatState.roundStarted ||
-      combatState.roundEnded ||
-      players.length === 0
-    ) {
+    if (isPaused || !combatState.roundStarted || combatState.roundEnded) {
       return;
     }
 
-    const REGEN_INTERVAL_MS = 200;
-    const seconds = REGEN_INTERVAL_MS / 1000;
-    const KI_REGEN_PER_SECOND = 6;
-
+    const TICK_MS = 200;
     const intervalId = setInterval(() => {
-      for (let index = 0; index < Math.min(2, players.length); index++) {
-        const p = players[index];
+      const currentPlayers = validPlayersRef.current;
+      for (let index = 0; index < currentPlayers.length; index++) {
+        const p = currentPlayers[index];
         if (!p || p.health <= 0) continue;
-        const maxKi = p.maxKi ?? 100;
-        const maxStamina = p.maxStamina ?? 100;
-        if (p.stamina >= maxStamina && p.ki >= maxKi) continue;
-
-        const nextStamina = Math.min(maxStamina, p.stamina + BASE_STAMINA_REGEN_RATE * seconds);
-        const nextKi = Math.min(maxKi, p.ki + KI_REGEN_PER_SECOND * seconds);
-        onPlayerUpdate(index, { stamina: nextStamina, ki: nextKi });
+        const ticked = combatSystem.applyRecovery(
+          combatSystem.updatePlayerState(p, TICK_MS),
+          TICK_MS,
+        );
+        onPlayerUpdate(index, ticked);
       }
-    }, REGEN_INTERVAL_MS);
+    }, TICK_MS);
 
     return () => clearInterval(intervalId);
   }, [
     isPaused,
     combatState.roundStarted,
     combatState.roundEnded,
-    players,
+    combatSystem,
     onPlayerUpdate,
   ]);
 
@@ -1002,7 +1001,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   );
 
   const handleTimeUp = useCallback(() => {
-    if (!combatState.roundEnded) {
+    if (!combatState.roundEnded && !roundEndHandledRef.current) {
+      roundEndHandledRef.current = true;
       combatActions.setRoundEnded(true);
       addCombatMessage("시간 종료!", "Time's Up!");
 
@@ -1054,6 +1054,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     }
     combatActions.setRoundStarted(true);
     combatActions.setRoundEnded(false); // Ensure roundEnded is false
+    roundEndHandledRef.current = false;
     addCombatMessage("라운드 시작!", "Round Start!");
 
     const player = validPlayers[0];
@@ -1710,40 +1711,17 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
 
   useEffect(() => {
-    if (isPaused) return;
+    if (isPaused || timeRemaining > 0 || combatState.roundEnded) return;
 
-    if (timeRemaining <= 0 && !combatState.roundEnded) {
-      combatActions.setRoundEnded(true);
-      combatActions.setRoundStarted(false);
-      combatActions.setRoundDisplayStatus("end");
-
-      combatAudio.stopCombatMusic(1000);
-
-      const winner = validPlayers[0].health > validPlayers[1].health ? 0 : 1;
-      const roundWinner = validPlayers[winner];
-
-      updateMatchScore(winner);
-
-      addCombatMessage("라운드 종료!", "Round Over!");
-
-      setTimeout(() => {
-        startTransition(roundWinner, internalRound);
-      }, 1500);
-    }
-  }, [
-    timeRemaining,
-    combatState.roundEnded,
-    combatState.roundStarted,
-    validPlayers,
-    onGameEnd,
-    addCombatMessage,
-    internalRound,
-    isPaused,
-    combatActions,
-    combatAudio,
-    startTransition,
-    updateMatchScore,
-  ]);
+    // Single time-up path (handleTimeUp). This effect previously duplicated
+    // the logic with different tie handling (ties awarded to player 2 here
+    // vs a draw in the timer path) and could double-count the round score
+    // when both timers fired in the same tick.
+    combatActions.setRoundStarted(false);
+    combatActions.setRoundDisplayStatus("end");
+    combatAudio.stopCombatMusic(1000);
+    handleTimeUpRef.current();
+  }, [timeRemaining, combatState.roundEnded, isPaused, combatActions, combatAudio]);
 
   const executeAIActionCallbackRef = useRef<
     | ((
@@ -1984,12 +1962,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   }, [combatState.roundEnded, adaptiveDifficulty, validPlayers]);
 
   const checkGameEnd = useCallback(() => {
-    if (combatState.roundEnded) return;
+    if (combatState.roundEnded || roundEndHandledRef.current) return;
 
     const p1Defeated = validPlayers[0].health <= 0;
     const p2Defeated = validPlayers[1].health <= 0;
 
     if (p1Defeated || p2Defeated) {
+      roundEndHandledRef.current = true;
       combatActions.setRoundEnded(true);
       combatActions.setRoundStarted(false);
       combatActions.setRoundDisplayStatus("ko");

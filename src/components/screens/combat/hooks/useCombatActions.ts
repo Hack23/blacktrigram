@@ -53,13 +53,15 @@ import {
 import type { CombatResult } from "@/systems/combat/types";
 import { CombatSystem } from "@/systems/CombatSystem";
 import { HitEffectType } from "@/systems/effects";
-import { KnockbackPhysics } from "@/systems/physics";
+import { KnockbackPhysics, physicalReachCalculator } from "@/systems/physics";
 import { StanceManager } from "@/systems/trigram";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { getVitalPointById } from "@/systems/vitalpoint/KoreanVitalPoints";
 import { KoreanTechnique } from "@/systems/vitalpoint/types";
 import { Position, Technique, TrigramStance, BodyRegion, CombatState } from "@/types";
 import { Injury, InjuryType } from "@/types/injury";
+import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttributes";
+import { DEFAULT_BODY_RADIUS_METERS } from "@/types/physicsConstants";
 import { useCallback, useEffect, useRef } from "react";
 import { AttackIntensity } from "./useCombatAudio";
 import { CombatActions, CombatScreenState } from "./useCombatState";
@@ -754,34 +756,96 @@ export function useCombatActions(
       screenShakeTimeoutsRef.current.add(timeoutId);
     });
 
-    const distance = Math.sqrt(
-      Math.pow(playerPositions[0].x - playerPositions[1].x, 2) +
-        Math.pow(playerPositions[0].y - playerPositions[1].y, 2),
+    const player = validPlayers[0];
+    const defender = validPlayers[1];
+    const specialTechnique: KoreanTechnique = {
+      id: "player_special_technique",
+      name: {
+        korean: "특수 기술",
+        english: "Special Technique",
+        romanized: "teuksu_gisul",
+      },
+      koreanName: "특수 기술",
+      englishName: "Special Technique",
+      romanized: "teuksu_gisul",
+      description: { korean: "특수 기술", english: "Special technique" },
+      stance: player.currentStance,
+      type: "technique" as const,
+      damageType: "physical" as const,
+      damage: 25,
+      kiCost: 10,
+      staminaCost: 15,
+      accuracy: 0.85,
+      reachConfig: {
+        bodyPart: "leg" as const,
+        techniqueType: "kick" as const,
+        baseExtension: 1.1,
+      },
+      executionTime: 600,
+      recoveryTime: 800,
+      critChance: 0.15,
+      critMultiplier: 1.8,
+      animationType: AnimationType.SPINNING_HOOK,
+    };
+
+    // Positions are in METERS (physics-first architecture). The previous
+    // threshold (distance < 150) was a legacy pixel constant that passed
+    // at any real separation, and the damage bypassed CombatSystem with a
+    // hardcoded -25 health. Both are fixed: measure against the
+    // technique's physical reach and resolve through CombatSystem.
+    const reach = physicalReachCalculator.calculateMaxReach(
+      getArchetypePhysicalAttributes(player.archetype),
+      AnimationType.SPINNING_HOOK,
+      player.currentStance,
+      specialTechnique.reachConfig,
+      specialTechnique.id,
+    );
+    const gap = Math.max(
+      0,
+      Math.hypot(
+        playerPositions[0].x - playerPositions[1].x,
+        playerPositions[0].y - playerPositions[1].y,
+      ) - DEFAULT_BODY_RADIUS_METERS,
     );
 
-    if (distance < 150) {
-      const hitPosition = calculateHitPosition(playerPositions[1]);
-
-      combatAudio?.playBoneImpactSound({
-        damage: 25,
-        remainingHealth: validPlayers[1].health - 25,
-        vitalPoint: false,
-        hitPosition,
+    const spendCosts = () =>
+      onPlayerUpdate(0, {
+        ki: Math.max(0, player.ki - 10),
+        stamina: Math.max(0, player.stamina - 15),
       });
 
-      onPlayerUpdate(1, {
-        health: Math.max(0, validPlayers[1].health - 25),
-        hitsTaken: validPlayers[1].hitsTaken + 1,
-      });
-      addCombatMessage("특수 기술 성공!", "Special Technique Hit!");
+    if (gap <= reach) {
+      const result = combatSystem.resolveAttack(player, defender, specialTechnique);
+      if (result.hit) {
+        const hitPosition = calculateHitPosition(playerPositions[1]);
+
+        combatAudio?.playBoneImpactSound({
+          damage: result.damage,
+          remainingHealth: defender.health - result.damage,
+          vitalPoint: result.vitalPointHit,
+          hitPosition,
+        });
+
+        const { updatedAttacker, updatedDefender } =
+          combatSystem.applyCombatResult(result, player, defender);
+        onPlayerUpdate(1, updatedDefender);
+        onPlayerUpdate(0, {
+          ...updatedAttacker,
+          ki: Math.max(0, player.ki - (specialTechnique.kiCost ?? 0)),
+          stamina: Math.max(
+            0,
+            player.stamina - (specialTechnique.staminaCost ?? 0),
+          ),
+        });
+        addCombatMessage("특수 기술 성공!", "Special Technique Hit!");
+      } else {
+        spendCosts();
+        addCombatMessage("기술 실패", "Technique Failed");
+      }
     } else {
+      spendCosts();
       addCombatMessage("기술 실패", "Technique Failed");
     }
-
-    onPlayerUpdate(0, {
-      ki: Math.max(0, validPlayers[0].ki - 10),
-      stamina: Math.max(0, validPlayers[0].stamina - 15),
-    });
 
     setTimeout(() => combatActions.setExecutingTechnique(false), 800);
   }, [
@@ -791,6 +855,7 @@ export function useCombatActions(
     combatState.roundStarted,
     combatState.roundEnded,
     combatActions,
+    combatSystem,
     onPlayerUpdate,
     addCombatMessage,
     addHitEffect,

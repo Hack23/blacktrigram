@@ -18,12 +18,71 @@ describe("TrigramCalculator", () => {
 
   describe("calculateStanceEffectiveness", () => {
     it("should return effectiveness values from matrix", () => {
-      const effectiveness = TrigramCalculator.calculateStanceEffectiveness(
-        TrigramStance.GEON,
-        TrigramStance.GON
-      );
+      // Canonical counter cycle: GEON counters SON, SON counters LI, …
+      // GAM counters GEON (Water flows around Heaven).
+      expect(
+        TrigramCalculator.calculateStanceEffectiveness(
+          TrigramStance.GEON,
+          TrigramStance.SON,
+        ),
+      ).toBe(1.2);
+      expect(
+        TrigramCalculator.calculateStanceEffectiveness(
+          TrigramStance.GAM,
+          TrigramStance.GEON,
+        ),
+      ).toBe(1.2);
+      // Reverse matchups are disadvantageous.
+      expect(
+        TrigramCalculator.calculateStanceEffectiveness(
+          TrigramStance.SON,
+          TrigramStance.GEON,
+        ),
+      ).toBe(0.8);
+      expect(
+        TrigramCalculator.calculateStanceEffectiveness(
+          TrigramStance.GEON,
+          TrigramStance.GAM,
+        ),
+      ).toBe(0.8);
+      // Unrelated stances are neutral.
+      expect(
+        TrigramCalculator.calculateStanceEffectiveness(
+          TrigramStance.GEON,
+          TrigramStance.GON,
+        ),
+      ).toBe(1.0);
+    });
 
-      expect(effectiveness).toBe(1.2); // GEON > GON according to matrix
+    it("should form a single eight-cycle of counters", () => {
+      const stances = Object.values(TrigramStance);
+
+      for (const stance of stances) {
+        const counter = TrigramCalculator.getCounterStance(stance);
+        // Every stance is countered by exactly the documented counter…
+        expect(
+          TrigramCalculator.calculateStanceEffectiveness(counter, stance),
+        ).toBe(1.2);
+        // …and that counter matchup is disadvantageous in reverse.
+        expect(
+          TrigramCalculator.calculateStanceEffectiveness(stance, counter),
+        ).toBe(0.8);
+        // Exactly one stance counters each stance and vice versa.
+        expect(
+          stances.filter(
+            (other) =>
+              TrigramCalculator.calculateStanceEffectiveness(other, stance) >
+              1.0,
+          ),
+        ).toHaveLength(1);
+        expect(
+          stances.filter(
+            (other) =>
+              TrigramCalculator.calculateStanceEffectiveness(stance, other) <
+              1.0,
+          ),
+        ).toHaveLength(1);
+      }
     });
 
     it("should return 1.0 for neutral matchups", () => {

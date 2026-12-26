@@ -147,7 +147,9 @@ function registerPracticeImpact(options: TrainingActionOptions, attack: Training
   }
 
   const accuracy = 1 - gap / reach * 0.3;
-  const damage = Math.round(accuracy * 15);
+  // Scale with the technique's own power — previously every non-vital
+  // strike dealt a flat ~15 damage regardless of technique.
+  const damage = Math.max(1, Math.round(accuracy * (technique.damage || 15)));
   const perfect = accuracy > 0.9;
   actions.registerHit(Math.round(accuracy * 100), damage, perfect);
   actions.setFeedback(perfect ? "완벽한 타격! | Perfect Strike!" : "타격 성공 | Strike Success");

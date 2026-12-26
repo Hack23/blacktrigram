@@ -22,6 +22,7 @@ import type { SkeletalAnimation } from "@/types/skeletal";
 import { BoneName } from "@/types/skeletal";
 import * as THREE from "three";
 import type { StanceLaterality } from "../../trigram/types";
+import { TRIGRAM_STANCES_ORDER } from "../../trigram/types";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
 import { getGuardPoseForStance } from "../catalogs/StanceGuardPoses";
 
@@ -35,16 +36,9 @@ import { getGuardPoseForStance } from "../catalogs/StanceGuardPoses";
  *
  * @korean 팔괘순서
  */
-export const TRIGRAM_STANCES_ORDER: readonly TrigramStance[] = [
-  TrigramStance.GEON, // ☰ Heaven
-  TrigramStance.TAE, // ☱ Lake
-  TrigramStance.LI, // ☲ Fire
-  TrigramStance.JIN, // ☳ Thunder
-  TrigramStance.SON, // ☴ Wind
-  TrigramStance.GAM, // ☵ Water
-  TrigramStance.GAN, // ☶ Mountain
-  TrigramStance.GON, // ☷ Earth
-] as const;
+// Canonical stance order is defined once in systems/trigram/types;
+// re-exported here for existing importers.
+export { TRIGRAM_STANCES_ORDER };
 
 /**
  * Calculate transition duration based on stance change magnitude.
