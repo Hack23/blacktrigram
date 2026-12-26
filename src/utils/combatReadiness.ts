@@ -16,7 +16,7 @@ import type { BodyPartHealth } from "../systems/bodypart/types";
 /**
  * Combat readiness level thresholds and colors
  */
-export const COMBAT_READINESS_THRESHOLDS = {
+const COMBAT_READINESS_THRESHOLDS = {
   FULL_CAPABILITY: { min: 80, max: 100, color: 0x00ff00, label: { korean: "전투 준비", english: "Combat Ready" } },
   LIGHT_IMPAIRMENT: { min: 60, max: 79, color: 0xffff00, label: { korean: "경미 손상", english: "Light Damage" } },
   MODERATE_IMPAIRMENT: { min: 40, max: 59, color: 0xff8800, label: { korean: "중간 손상", english: "Moderate Damage" } },
@@ -41,7 +41,7 @@ const READINESS_WEIGHTS = {
  * @returns Average health percentage (0-100)
  * @throws {Error} If bodyHealth is null or undefined
  */
-export function calculateBodyHealthPercentage(bodyHealth: BodyPartHealth): number {
+function calculateBodyHealthPercentage(bodyHealth: BodyPartHealth): number {
   if (!bodyHealth) {
     throw new Error("bodyHealth cannot be null or undefined");
   }

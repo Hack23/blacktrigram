@@ -28,7 +28,7 @@ import { TrigramStance } from "../types/common";
 import type { PlayerAnimation } from "../types/player-visual";
 import type { SkeletalAnimation, SkeletalAnimationState, SkeletalRig } from "../types/skeletal";
 
-export interface UseSkeletalAnimationOptions {
+interface UseSkeletalAnimationOptions {
   readonly currentAnimation: PlayerAnimation;
   /** Resolved clip name/ID; not a request to resolve the technique again. */
   readonly attackAnimation?: string;
@@ -52,7 +52,7 @@ export interface UseSkeletalAnimationOptions {
   readonly onAnimationComplete?: () => void;
 }
 
-export interface UseSkeletalAnimationReturn {
+interface UseSkeletalAnimationReturn {
   readonly animState: SkeletalAnimationState;
   readonly animTimeRef: React.MutableRefObject<number>;
   /**

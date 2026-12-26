@@ -5,9 +5,6 @@
 
 import { describe, it, expect } from "vitest";
 import {
-  BODY_REGION_SOUND_MAP,
-  SOUND_VARIANT_COUNTS,
-  IMPACT_VOLUME_MULTIPLIERS,
   getBoneImpactSoundId,
   calculateImpactIntensity,
   detectAudioBodyRegion,
@@ -16,119 +13,6 @@ import {
 import { AudioBodyRegion, ImpactIntensity } from "./types";
 
 describe("BoneImpactAudioMap", () => {
-  describe("BODY_REGION_SOUND_MAP", () => {
-    it("should have mappings for all body regions", () => {
-      const expectedRegions: AudioBodyRegion[] = [
-        "head",
-        "torso",
-        "arms",
-        "legs",
-        "soft_tissue",
-      ];
-
-      expectedRegions.forEach((region) => {
-        expect(BODY_REGION_SOUND_MAP[region]).toBeDefined();
-        expect(typeof BODY_REGION_SOUND_MAP[region]).toBe("object");
-      });
-    });
-
-    it("should have all intensity levels for each region", () => {
-      const expectedIntensities: ImpactIntensity[] = [
-        "light",
-        "medium",
-        "heavy",
-        "critical",
-        "fracture",
-      ];
-
-      Object.values(BODY_REGION_SOUND_MAP).forEach((regionMap) => {
-        expectedIntensities.forEach((intensity) => {
-          expect(regionMap[intensity]).toBeDefined();
-          expect(typeof regionMap[intensity]).toBe("string");
-        });
-      });
-    });
-
-    it("should use appropriate sounds for head strikes", () => {
-      const headMap = BODY_REGION_SOUND_MAP.head;
-      expect(headMap.light).toBe("hit_light");
-      expect(headMap.medium).toBe("hit_medium");
-      expect(headMap.heavy).toBe("hit_heavy");
-      expect(headMap.critical).toBe("hit_critical");
-      expect(headMap.fracture).toBe("hit_critical"); // Skull fracture
-    });
-
-    it("should use appropriate sounds for soft tissue", () => {
-      const softMap = BODY_REGION_SOUND_MAP.soft_tissue;
-      expect(softMap.light).toBe("hit_flesh");
-      expect(softMap.medium).toBe("hit_flesh");
-      expect(softMap.heavy).toBe("body_realistic_sound");
-    });
-  });
-
-  describe("SOUND_VARIANT_COUNTS", () => {
-    it("should define variant counts for all sound types", () => {
-      const expectedSounds = [
-        "hit_flesh",
-        "hit_light",
-        "hit_medium",
-        "hit_heavy",
-        "hit_critical",
-        "body_realistic_sound",
-      ];
-
-      expectedSounds.forEach((soundType) => {
-        expect(SOUND_VARIANT_COUNTS[soundType]).toBeDefined();
-        expect(typeof SOUND_VARIANT_COUNTS[soundType]).toBe("number");
-        expect(SOUND_VARIANT_COUNTS[soundType]).toBeGreaterThanOrEqual(1);
-      });
-    });
-
-    it("should have 4 variants for most hit sounds", () => {
-      expect(SOUND_VARIANT_COUNTS.hit_light).toBe(4);
-      expect(SOUND_VARIANT_COUNTS.hit_medium).toBe(4);
-      expect(SOUND_VARIANT_COUNTS.hit_heavy).toBe(4);
-      expect(SOUND_VARIANT_COUNTS.hit_critical).toBe(4);
-    });
-  });
-
-  describe("IMPACT_VOLUME_MULTIPLIERS", () => {
-    it("should have multipliers for all intensities", () => {
-      const expectedIntensities: ImpactIntensity[] = [
-        "light",
-        "medium",
-        "heavy",
-        "critical",
-        "fracture",
-      ];
-
-      expectedIntensities.forEach((intensity) => {
-        expect(IMPACT_VOLUME_MULTIPLIERS[intensity]).toBeDefined();
-        expect(typeof IMPACT_VOLUME_MULTIPLIERS[intensity]).toBe("number");
-      });
-    });
-
-    it("should increase volume with intensity", () => {
-      expect(IMPACT_VOLUME_MULTIPLIERS.light).toBeLessThan(
-        IMPACT_VOLUME_MULTIPLIERS.medium
-      );
-      expect(IMPACT_VOLUME_MULTIPLIERS.medium).toBeLessThan(
-        IMPACT_VOLUME_MULTIPLIERS.heavy
-      );
-      expect(IMPACT_VOLUME_MULTIPLIERS.heavy).toBeLessThan(
-        IMPACT_VOLUME_MULTIPLIERS.critical
-      );
-      expect(IMPACT_VOLUME_MULTIPLIERS.critical).toBeLessThan(
-        IMPACT_VOLUME_MULTIPLIERS.fracture
-      );
-    });
-
-    it("should have appropriate volume ranges", () => {
-      expect(IMPACT_VOLUME_MULTIPLIERS.light).toBeGreaterThanOrEqual(0.5);
-      expect(IMPACT_VOLUME_MULTIPLIERS.fracture).toBeLessThanOrEqual(1.5);
-    });
-  });
-
   describe("getBoneImpactSoundId", () => {
     it("should return base sound ID when randomize is false", () => {
       const soundId = getBoneImpactSoundId("head", "heavy", false);

@@ -20,7 +20,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * 
  * @korean 제스처타입
  */
-export type GestureType =
+type GestureType =
   | 'swipe-right'
   | 'swipe-left'
   | 'swipe-up'
@@ -59,7 +59,7 @@ export interface GestureEvent {
 /**
  * Props for useTouchControls hook
  */
-export interface UseTouchControlsProps {
+interface UseTouchControlsProps {
   /** Callback when gesture is detected */
   readonly onGesture: (gesture: GestureEvent) => void;
   /** Whether touch input is enabled */
@@ -77,7 +77,7 @@ export interface UseTouchControlsProps {
 /**
  * Return type for useTouchControls hook
  */
-export interface UseTouchControlsReturn {
+interface UseTouchControlsReturn {
   /** Whether a touch is currently active */
   readonly isTouching: boolean;
 }

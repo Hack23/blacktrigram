@@ -10,7 +10,6 @@ import {
   animationStateToPlayerAnimation,
   convertPlayerStateToProps,
   getBalanceState,
-  getPlayerAnimation,
 } from "./player3DHelpers";
 
 describe("player3DHelpers", () => {
@@ -41,112 +40,6 @@ describe("player3DHelpers", () => {
     it("should return HELPLESS for balance < 20", () => {
       expect(getBalanceState(19)).toBe("HELPLESS");
       expect(getBalanceState(0)).toBe("HELPLESS");
-    });
-  });
-
-  describe("getPlayerAnimation", () => {
-    const basePlayer: PlayerState = {
-      id: "test",
-      name: { korean: "테스트", english: "Test" },
-      archetype: PlayerArchetype.MUSA,
-      health: 100,
-      maxHealth: 100,
-      ki: 100,
-      maxKi: 100,
-      stamina: 100,
-      maxStamina: 100,
-      energy: 100,
-      maxEnergy: 100,
-      attackPower: 10,
-      defense: 10,
-      speed: 10,
-      technique: 10,
-      pain: 0,
-      consciousness: 100,
-      balance: 100,
-      momentum: 0,
-      currentStance: TrigramStance.GEON,
-      combatState: CombatState.IDLE,
-      position: { x: 0, y: 0 },
-      isBlocking: false,
-      isStunned: false,
-      isCountering: false,
-      lastActionTime: 0,
-      recoveryTime: 0,
-      lastStanceChangeTime: 0,
-      statusEffects: [],
-      activeEffects: [],
-      vitalPoints: [],
-      totalDamageReceived: 0,
-      totalDamageDealt: 0,
-      hitsTaken: 0,
-      hitsLanded: 0,
-      perfectStrikes: 0,
-      vitalPointHits: 0,
-    };
-
-    it("should return 'hit' when stunned", () => {
-      const player = { ...basePlayer, isStunned: true };
-      expect(getPlayerAnimation(player)).toBe("hit");
-    });
-
-    it("should return 'defend' when blocking", () => {
-      const player = { ...basePlayer, isBlocking: true };
-      expect(getPlayerAnimation(player)).toBe("defend");
-    });
-
-    it("should return 'counter' when countering", () => {
-      const player = { ...basePlayer, isCountering: true };
-      expect(getPlayerAnimation(player)).toBe("counter");
-    });
-
-    it("should return 'attack' when in attacking state", () => {
-      const player = { ...basePlayer, combatState: CombatState.ATTACKING, isBlocking: true };
-      expect(getPlayerAnimation(player)).toBe("attack");
-    });
-
-    it("uses explicit downed, transition and grapple visuals despite the block flag", () => {
-      expect(getPlayerAnimation({ ...basePlayer, health: 0, isStunned: true })).toBe("death");
-      expect(getPlayerAnimation({ ...basePlayer, combatState: CombatState.TRANSITIONING, isBlocking: true })).toBe("stance_change");
-      expect(getPlayerAnimation({ ...basePlayer, combatState: CombatState.GRAPPLING, isBlocking: true })).toBe("grapple_control");
-      expect(getPlayerAnimation({ ...basePlayer, combatState: CombatState.GRAPPLED })).toBe("grapple_struggle");
-    });
-
-    it("should return 'defend' when in defending state", () => {
-      const player = { ...basePlayer, combatState: CombatState.DEFENDING };
-      expect(getPlayerAnimation(player)).toBe("defend");
-    });
-
-    it("should return stance-specific animation when in idle state", () => {
-      const player = { ...basePlayer, combatState: CombatState.IDLE };
-      expect(getPlayerAnimation(player)).toBe("stance_geon");
-    });
-
-    it("should return stance-specific animation when in recovering state", () => {
-      const player = { ...basePlayer, combatState: CombatState.RECOVERING };
-      expect(getPlayerAnimation(player)).toBe("stance_geon");
-    });
-
-    it("should return different animation for different stances", () => {
-      const playerGeon = {
-        ...basePlayer,
-        currentStance: TrigramStance.GEON,
-        combatState: CombatState.IDLE,
-      };
-      const playerTae = {
-        ...basePlayer,
-        currentStance: TrigramStance.TAE,
-        combatState: CombatState.IDLE,
-      };
-      const playerLi = {
-        ...basePlayer,
-        currentStance: TrigramStance.LI,
-        combatState: CombatState.IDLE,
-      };
-
-      expect(getPlayerAnimation(playerGeon)).toBe("stance_geon");
-      expect(getPlayerAnimation(playerTae)).toBe("stance_tae");
-      expect(getPlayerAnimation(playerLi)).toBe("stance_li");
     });
   });
 

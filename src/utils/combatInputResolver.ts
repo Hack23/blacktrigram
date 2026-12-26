@@ -18,7 +18,7 @@ import type { ControlBinding } from "./controlMapping";
 export type MovementDirection = "up" | "down" | "left" | "right";
 
 /** Minimal event shape required to resolve an intent (easy to unit-test). */
-export interface InputKeyEvent {
+interface InputKeyEvent {
   readonly key: string;
   /** Physical key code (`event.code`), used when modifiers alter `key`. */
   readonly code?: string;
@@ -32,7 +32,7 @@ export interface InputKeyEvent {
 }
 
 /** Context used to choose between competing bindings (grounded, hints, etc.). */
-export interface CombatInputContext {
+interface CombatInputContext {
   /** Whether gameplay actions (stances, techniques, steps, movement) are allowed. */
   readonly enabled: boolean;
   /** Currently selected stance index (0–7). */
@@ -132,7 +132,7 @@ const STEP_DIRECTION_MAP: Readonly<Record<MovementDirection, string>> = {
 };
 
 /** Arrow keys always move, whatever the rebindable WASD keys are. */
-export const ARROW_DIRECTIONS: Readonly<
+const ARROW_DIRECTIONS: Readonly<
   Partial<Record<string, MovementDirection>>
 > = {
   ArrowUp: "up",
@@ -151,7 +151,7 @@ const ARROW_DIRECTIONS_LOWER: Readonly<
 };
 
 /** Footwork chosen by the modifiers held with a direction key. @korean 보법조합키 */
-export const FOOTWORK_BY_MODIFIER: Readonly<
+const FOOTWORK_BY_MODIFIER: Readonly<
   Record<
     "Alt" | "Alt+Shift" | "Shift+Ctrl" | "Ctrl",
     Readonly<Record<MovementDirection, string>>
@@ -185,7 +185,7 @@ export const FOOTWORK_BY_MODIFIER: Readonly<
 };
 
 /** Get the display label for a step/footwork action. */
-export function getStepLabel(action: string): string {
+function getStepLabel(action: string): string {
   return (
     DIAGONAL_KOREAN_TERMS[action] ??
     STEP_KOREAN_TERMS[action] ??
@@ -204,7 +204,7 @@ export function getStepLabel(action: string): string {
  *
  * @korean 물리키코드해석
  */
-export function keyFromCode(code?: string): string | undefined {
+function keyFromCode(code?: string): string | undefined {
   if (!code) return undefined;
   const letter = /^Key([A-Z])$/.exec(code);
   if (letter) return letter[1].toLowerCase();
@@ -285,13 +285,13 @@ export function resolveMovementDirection(
 }
 
 /** Intent produced for a direction key (plain walk or a committed step). */
-export type DirectionIntent = Extract<
+type DirectionIntent = Extract<
   CombatInputIntent,
   { readonly type: "step" | "movement" }
 >;
 
 /** Build the step/footwork intent for a direction key with modifiers held. */
-export function resolveStepIntent(
+function resolveStepIntent(
   event: InputKeyEvent,
   direction: MovementDirection,
   pressedKeys: ReadonlySet<string>,

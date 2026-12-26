@@ -17,7 +17,7 @@
  * 이 목록은 EventManager와 감사 스크립트 간에 공유되어 런타임과 정적 분석 간에
  * 일관된 동작을 보장합니다.
  */
-export const PASSIVE_EVENT_TYPES = [
+const PASSIVE_EVENT_TYPES = [
   "scroll",
   "wheel",
   "touchstart",

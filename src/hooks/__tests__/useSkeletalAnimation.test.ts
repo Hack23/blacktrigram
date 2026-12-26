@@ -10,7 +10,9 @@ import { getArchetypePhysicalAttributes } from "../../data/archetypePhysicalAttr
 import { createScaledHumanoidRig, getAnimation } from "../../systems/animation";
 import { PlayerArchetype, TrigramStance } from "../../types/common";
 import type { PlayerAnimation } from "../../types/player-visual";
-import { useSkeletalAnimation, type UseSkeletalAnimationOptions } from "../useSkeletalAnimation";
+import { useSkeletalAnimation } from "../useSkeletalAnimation";
+
+type UseSkeletalAnimationOptions = Parameters<typeof useSkeletalAnimation>[0];
 
 describe("useSkeletalAnimation", () => {
   let testRig: ReturnType<typeof createScaledHumanoidRig>;

@@ -17,7 +17,7 @@ import { resolveAssetPath } from "../utils/assetConfig";
 
 const MAX_ANISOTROPY = 8; // three.js clamps this to the device limit
 
-export interface StreamedTextureOptions {
+interface StreamedTextureOptions {
   readonly repeatX?: number;
   readonly repeatY?: number;
   /** Vertical wrapping. Mirroring hides seams, so any image tiles cleanly. */

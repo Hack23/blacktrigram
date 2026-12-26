@@ -10,7 +10,6 @@ export * from "./combatInputResolver";
 export * from "./controlMapping";
 export * from "./colorHelpers";
 export * from "./deviceDetection";
-export * from "./effectUtils";
 export * from "./playerUtils";
 export * from "./player3DHelpers";
 export * from "./htmlOverlayHelpers";

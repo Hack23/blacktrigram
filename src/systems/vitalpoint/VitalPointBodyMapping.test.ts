@@ -23,7 +23,10 @@ import {
   VITAL_POINT_BONE_ANCHORS,
   VITAL_POINT_SEVERITY_COLORS,
   VITAL_POINT_SPRITE_BOUNDS,
-  __testing,
+  bindBoneWorldMatrix,
+  computeLandmarks,
+  interpolateHeight,
+  FOOT_HEIGHT,
   getLiveVitalPointPosition,
   getVitalPointAttachment,
   getVitalPointBodyPosition,
@@ -43,8 +46,6 @@ import {
   SkeletalPosePlayback,
 } from "../animation/core/SkeletalPosePlayback";
 import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "../animation/catalogs/StanceAttackAnimations";
-
-const { computeLandmarks, interpolateHeight, FOOT_HEIGHT } = __testing;
 
 describe("VitalPointBodyMapping", () => {
   describe("sprite bounds", () => {
@@ -463,7 +464,7 @@ describe("VitalPointBodyMapping", () => {
         const attachment = getVitalPointAttachment(point, {
           physicalAttributes: MUSA_PHYSICAL,
         });
-        const bind = __testing.bindBoneWorldMatrix(
+        const bind = bindBoneWorldMatrix(
           attachment.bone,
           MUSA_PHYSICAL,
         );

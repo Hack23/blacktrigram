@@ -28,7 +28,7 @@ import type { TrigramStance } from "../types/common";
  *
  * @korean 플레이어애니메이션훅옵션
  */
-export interface UsePlayerAnimationOptions {
+interface UsePlayerAnimationOptions {
   /**
    * Custom animation configurations
    * If not provided, uses DEFAULT_ANIMATION_CONFIGS

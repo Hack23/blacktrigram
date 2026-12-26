@@ -5,11 +5,7 @@
 import { renderHook } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  isWebGL2Available,
-  isWebGLAvailable,
-  useWebGLContextLossHandler,
-} from "./useWebGLContextLossHandler";
+import { useWebGLContextLossHandler } from "./useWebGLContextLossHandler";
 
 describe("useWebGLContextLossHandler", () => {
   let canvas: HTMLCanvasElement;
@@ -173,51 +169,5 @@ describe("useWebGLContextLossHandler", () => {
     // Re-add canvas for cleanup in afterEach
     canvas = document.createElement("canvas");
     document.body.appendChild(canvas);
-  });
-});
-
-describe("isWebGLAvailable", () => {
-  it("should return true if WebGL is available", () => {
-    // In jsdom, WebGL context creation will fail, so we expect false
-    // In a real browser, this would return true
-    const result = isWebGLAvailable();
-    expect(typeof result).toBe("boolean");
-  });
-
-  it("should handle errors gracefully", () => {
-    // Mock getContext to throw an error
-    const originalGetContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = () => {
-      throw new Error("WebGL not supported");
-    };
-
-    const result = isWebGLAvailable();
-    expect(result).toBe(false);
-
-    // Restore original method
-    HTMLCanvasElement.prototype.getContext = originalGetContext;
-  });
-});
-
-describe("isWebGL2Available", () => {
-  it("should return true if WebGL2 is available", () => {
-    // In jsdom, WebGL2 context creation will fail, so we expect false
-    // In a real browser with WebGL2 support, this would return true
-    const result = isWebGL2Available();
-    expect(typeof result).toBe("boolean");
-  });
-
-  it("should handle errors gracefully", () => {
-    // Mock getContext to throw an error
-    const originalGetContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = () => {
-      throw new Error("WebGL2 not supported");
-    };
-
-    const result = isWebGL2Available();
-    expect(result).toBe(false);
-
-    // Restore original method
-    HTMLCanvasElement.prototype.getContext = originalGetContext;
   });
 });

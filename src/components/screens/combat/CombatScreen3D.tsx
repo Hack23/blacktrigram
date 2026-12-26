@@ -1348,6 +1348,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     handleAttack,
     handleDefend,
     handleStanceSwitch,
+    handleGrappleEscape,
     handleStanceSideSwitch,
     handleAIAttack,
     handleAIDefend,
@@ -1563,6 +1564,15 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   ]);
 
   const handleDefendWithFeedback = useCallback(() => {
+    // While grappled, the block input (keyboard or mobile button) becomes
+    // a struggle: each press attempts to break the opponent's grip. The
+    // grapple indicator shows a hint in this state. Previously player 1
+    // had no escape input at all and could only wait for grip decay.
+    if (validPlayersRef.current[0]?.combatState === CombatState.GRAPPLED) {
+      handleGrappleEscape();
+      return;
+    }
+
     const defenderPos = playerPositions[0];
     const success = player1Animation.transitionTo(AnimationState.DEFEND);
     if (success) {
@@ -1585,7 +1595,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         defenderPos,
       );
     }
-  }, [handleDefend, playerPositions, feedbackActions, player1Animation]);
+  }, [
+    handleDefend,
+    handleGrappleEscape,
+    playerPositions,
+    feedbackActions,
+    player1Animation,
+  ]);
 
   /**
    * Helper function to execute fallback recovery animation

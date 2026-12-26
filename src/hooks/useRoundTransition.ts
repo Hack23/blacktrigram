@@ -21,7 +21,7 @@ import { PlayerState } from "../systems";
  *
  * Korean: 라운드 전환 상태
  */
-export type RoundTransitionState =
+type RoundTransitionState =
   | "idle"
   | "announcing"
   | "countdown"
@@ -30,7 +30,7 @@ export type RoundTransitionState =
 /**
  * Round transition configuration
  */
-export interface RoundTransitionConfig {
+interface RoundTransitionConfig {
   /** Duration of announcement display in seconds */
   readonly announcementDuration?: number;
   /** Duration of countdown in seconds */
@@ -42,7 +42,7 @@ export interface RoundTransitionConfig {
 /**
  * Round transition hook state
  */
-export interface UseRoundTransitionResult {
+interface UseRoundTransitionResult {
   /** Current transition state */
   readonly transitionState: RoundTransitionState;
   /** Whether announcement should be visible */

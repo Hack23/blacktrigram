@@ -25,7 +25,7 @@ import {
 import type { UsePlayerAnimationReturn } from "./usePlayerAnimation";
 
 /** What a fighter is asked to do and how to move them. @korean 보법설정 */
-export interface FighterFootworkOptions {
+interface FighterFootworkOptions {
   readonly animation: UsePlayerAnimationReturn;
   readonly stance: TrigramStance;
   /** World direction of travel, or undefined when standing. */
@@ -38,9 +38,9 @@ export interface FighterFootworkOptions {
 }
 
 /** Outcome of asking for a step. @korean 보법결과 */
-export type StepResult = "started" | "refused" | "exhausted" | "unknown";
+type StepResult = "started" | "refused" | "exhausted" | "unknown";
 
-export interface FighterFootwork {
+interface FighterFootwork {
   /** The fighter's animation; its `update` also carries steps across the floor. */
   readonly animation: UsePlayerAnimationReturn;
   /** Travel relative to the fighter, for the model. */

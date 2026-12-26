@@ -30,7 +30,7 @@
  * **Korean**: 화면크기범주 (Screen Size Category)
  *
  */
-export type ScreenSizeCategory =
+type ScreenSizeCategory =
   | "small"
   | "medium"
   | "large"
@@ -42,7 +42,7 @@ export type ScreenSizeCategory =
  * Arenas use 4:3 aspect ratio (height = width × 0.75).
  *
  */
-export const ARENA_SIZES = {
+const ARENA_SIZES = {
   /** Small arena for compact screens (6m × 4.5m) */
   SMALL: 6,
   /** Medium arena for tablets and small laptops (8m × 6m) */
@@ -60,7 +60,7 @@ export const ARENA_SIZES = {
  * Based on common display widths.
  *
  */
-export const RESOLUTION_BREAKPOINTS = {
+const RESOLUTION_BREAKPOINTS = {
   /** Small screens: < 768px (phones, small tablets) */
   SMALL_MAX: 768,
   /** Medium screens: 768-1199px (tablets, small laptops) */
@@ -78,7 +78,7 @@ export const RESOLUTION_BREAKPOINTS = {
  * **Korean**: 세계크기 (World Dimensions)
  *
  */
-export interface WorldDimensions {
+interface WorldDimensions {
   /** Arena width in meters */
   readonly widthMeters: number;
   /** Arena depth in meters (height = width × 0.75 for 4:3 ratio) */
@@ -131,7 +131,7 @@ export interface ArenaConfiguration {
  * ```
  *
  */
-export function getScreenSizeCategory(screenWidth: number): ScreenSizeCategory {
+function getScreenSizeCategory(screenWidth: number): ScreenSizeCategory {
   if (screenWidth < RESOLUTION_BREAKPOINTS.SMALL_MAX) return "small";
   if (screenWidth < RESOLUTION_BREAKPOINTS.MEDIUM_MAX) return "medium";
   if (screenWidth < RESOLUTION_BREAKPOINTS.LARGE_MAX) return "large";
@@ -146,7 +146,7 @@ export function getScreenSizeCategory(screenWidth: number): ScreenSizeCategory {
  * @returns Arena size in meters (square dimension)
  *
  */
-export function getArenaSizeForCategory(category: ScreenSizeCategory): number {
+function getArenaSizeForCategory(category: ScreenSizeCategory): number {
   switch (category) {
     case "small":
       return ARENA_SIZES.SMALL;
@@ -266,42 +266,3 @@ export function calculateArenaConfiguration(
   };
 }
 
-/**
- * Calculate pixels-per-meter ratio from arena dimensions.
- *
- * @param arenaWidthPixels - Arena width in pixels
- * @param arenaWidthMeters - Arena width in meters
- * @returns Pixels per meter ratio
- *
- */
-export function calculatePixelsPerMeter(
-  arenaWidthPixels: number,
-  arenaWidthMeters: number,
-): number {
-  if (arenaWidthMeters <= 0) {
-    throw new Error(`arenaWidthMeters must be positive: ${arenaWidthMeters}`);
-  }
-  return arenaWidthPixels / arenaWidthMeters;
-}
-
-/**
- * Get player height in meters from archetype physical attributes.
- *
- * Converts archetype totalHeight (in centimeters) to meters for physics calculations.
- *
- * **Korean**: 플레이어키 (Player Height)
- *
- * @param archetypeHeightCm - Player height in centimeters from PhysicalAttributes
- * @returns Height in meters
- *
- * @example
- * ```typescript
- * // Musa archetype: 180cm
- * const height = getPlayerHeightMeters(180);
- * // Result: 1.8 meters
- * ```
- *
- */
-export function getPlayerHeightMeters(archetypeHeightCm: number): number {
-  return archetypeHeightCm / 100;
-}

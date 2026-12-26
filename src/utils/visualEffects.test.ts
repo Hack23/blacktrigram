@@ -14,10 +14,7 @@ import {
   getFocusStateStyles,
   getBackdropBlurEffect,
   getTrigramSymbolGlow,
-  getGPUAccelerationHint,
   combineShadowEffects,
-  getPulsingKeyframes,
-  mapGlowIntensityLevel,
 } from "./visualEffects";
 import { KOREAN_COLORS } from "../types/constants";
 
@@ -372,27 +369,6 @@ describe("visualEffects", () => {
     });
   });
 
-  describe("getGPUAccelerationHint", () => {
-    it("should return GPU acceleration hints", () => {
-      const result = getGPUAccelerationHint("transform");
-      
-      expect(result.willChange).toBe("transform");
-      expect(result.transform).toBe("translateZ(0)");
-    });
-
-    it("should support multiple properties", () => {
-      const result = getGPUAccelerationHint("transform, opacity");
-      
-      expect(result.willChange).toBe("transform, opacity");
-    });
-
-    it("should use default transform", () => {
-      const result = getGPUAccelerationHint();
-      
-      expect(result.willChange).toBe("transform");
-    });
-  });
-
   describe("combineShadowEffects", () => {
     it("should combine multiple shadows", () => {
       const shadows = [
@@ -434,108 +410,4 @@ describe("visualEffects", () => {
     });
   });
 
-  describe("getPulsingKeyframes", () => {
-    it("should return CSS keyframes string", () => {
-      const result = getPulsingKeyframes("pulse");
-      
-      expect(result).toContain("@keyframes pulse");
-      expect(result).toContain("0%, 100%");
-      expect(result).toContain("50%");
-    });
-
-    it("should use custom animation name", () => {
-      const result = getPulsingKeyframes("customPulse");
-      
-      expect(result).toContain("@keyframes customPulse");
-    });
-
-    it("should include opacity and scale animations", () => {
-      const result = getPulsingKeyframes();
-      
-      expect(result).toContain("opacity");
-      expect(result).toContain("transform");
-      expect(result).toContain("scale");
-    });
-
-    it("should use default name", () => {
-      const result = getPulsingKeyframes();
-      
-      expect(result).toContain("@keyframes pulse");
-    });
-  });
-
-  describe("Integration tests", () => {
-    it("should combine glow and depth effects", () => {
-      const glow = getNeonGlowEffect(KOREAN_COLORS.PRIMARY_CYAN, "medium");
-      const depth = getLayeredDepthEffect({
-        layers: 2,
-        baseOffset: 2,
-        baseBlur: 4,
-        color: KOREAN_COLORS.BLACK_SOLID,
-        opacity: 0.5,
-      });
-      const combined = combineShadowEffects([glow, depth]);
-      
-      expect(combined).toContain("rgba");
-      expect(combined.split(",").length).toBeGreaterThan(2);
-    });
-
-    it("should create complete button hover effect", () => {
-      const hoverStyles = getHoverStateStyles(
-        KOREAN_COLORS.PRIMARY_CYAN,
-        "combined",
-        "strong"
-      );
-      
-      expect(hoverStyles.transition).toBeDefined();
-      expect(hoverStyles.cursor).toBe("pointer");
-      expect(hoverStyles.transform).toBeDefined();
-      expect(hoverStyles.boxShadow).toBeDefined();
-    });
-
-    it("should combine Korean font optimization with focus", () => {
-      const fontStyles = getKoreanFontOptimization(16, "bold");
-      const focusStyles = getFocusStateStyles(KOREAN_COLORS.ACCENT_GOLD);
-      
-      const combined = { ...fontStyles, ...focusStyles };
-      
-      expect(combined.fontSize).toBe("16px");
-      expect(combined.border).toBeDefined();
-      expect(combined.letterSpacing).toBe("0.02em");
-    });
-  });
-
-  describe("mapGlowIntensityLevel", () => {
-    it("should map low values to subtle", () => {
-      expect(mapGlowIntensityLevel(0)).toBe("subtle");
-      expect(mapGlowIntensityLevel(0.3)).toBe("subtle");
-      expect(mapGlowIntensityLevel(0.59)).toBe("subtle");
-    });
-
-    it("should map medium values to medium", () => {
-      expect(mapGlowIntensityLevel(0.6)).toBe("medium");
-      expect(mapGlowIntensityLevel(0.8)).toBe("medium");
-      expect(mapGlowIntensityLevel(0.99)).toBe("medium");
-    });
-
-    it("should map high values to strong", () => {
-      expect(mapGlowIntensityLevel(1.0)).toBe("strong");
-      expect(mapGlowIntensityLevel(1.2)).toBe("strong");
-      expect(mapGlowIntensityLevel(1.49)).toBe("strong");
-    });
-
-    it("should map very high values to intense", () => {
-      expect(mapGlowIntensityLevel(1.5)).toBe("intense");
-      expect(mapGlowIntensityLevel(2.0)).toBe("intense");
-      expect(mapGlowIntensityLevel(10)).toBe("intense");
-    });
-
-    it("should handle edge cases", () => {
-      expect(mapGlowIntensityLevel(0)).toBe("subtle");
-      expect(mapGlowIntensityLevel(-1)).toBe("subtle"); // Negative values
-      expect(mapGlowIntensityLevel(0.6)).toBe("medium"); // Exact threshold
-      expect(mapGlowIntensityLevel(1.0)).toBe("strong"); // Exact threshold
-      expect(mapGlowIntensityLevel(1.5)).toBe("intense"); // Exact threshold
-    });
-  });
 });

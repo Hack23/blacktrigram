@@ -29,7 +29,7 @@ import { ControlMapper } from "../utils/controlMapping";
 /**
  * Configuration for technique selection hook.
  */
-export interface UseTechniqueSelectionConfig {
+interface UseTechniqueSelectionConfig {
   /** Player state with resources and stance */
   readonly player: PlayerState;
 
@@ -60,7 +60,7 @@ export interface UseTechniqueSelectionConfig {
 /**
  * Technique selection state and actions.
  */
-export interface UseTechniqueSelectionResult {
+interface UseTechniqueSelectionResult {
   /** Available techniques for player archetype */
   readonly availableTechniques: readonly Technique[];
 

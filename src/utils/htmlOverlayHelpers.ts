@@ -20,15 +20,8 @@
 import { Z_INDEX, type ZIndexValue } from "../types/LayoutTypes";
 import type {
   HtmlOverlayLayer,
-  ScreenBounds,
-  ElementBounds,
-  SafePosition,
   HtmlOverlayStyle,
-  TextMeasurement,
-  HtmlOverlayPositionOptions,
-  HtmlOverlayConfig,
 } from "../types/HtmlOverlayTypes";
-import { FONT_FAMILY } from "@/types/constants";
 
 /**
  * Get z-index value for Html overlay layer
@@ -49,7 +42,7 @@ import { FONT_FAMILY } from "@/types/constants";
  * @category Html Overlay Helpers
  * @korean Z인덱스가져오기
  */
-export function getZIndexForLayer(
+function getZIndexForLayer(
   layer: HtmlOverlayLayer,
   offset: number = 0,
 ): ZIndexValue {
@@ -79,142 +72,6 @@ export function getZIndexForLayer(
   const clampedZIndex = Math.max(minZIndex, Math.min(maxZIndex, rawZIndex));
 
   return clampedZIndex as ZIndexValue;
-}
-
-/**
- * Calculate safe position that prevents clipping at screen edges
- *
- * Takes a desired position and element bounds, then ensures the element
- * stays within screen bounds by clamping to safe area.
- *
- * @param position - Desired 3D position [x, y, z]
- * @param elementBounds - Size of the element
- * @param screenBounds - Screen size and safe area insets
- * @returns Safe position with clipping prevention
- *
- * @example
- * ```typescript
- * const safePos = calculateSafePosition(
- *   [100, 50, 0],
- *   { width: 200, height: 100, margin: 10 },
- *   { width: 1920, height: 1080 }
- * );
- * // Returns: { x: 100, y: 50, wasClamped: false }
- * ```
- *
- * @category Html Overlay Helpers
- * @korean 안전위치계산
- */
-export function calculateSafePosition(
-  position: [number, number, number],
-  elementBounds: ElementBounds,
-  screenBounds: ScreenBounds,
-): SafePosition {
-  const [x, y] = position;
-  const margin = elementBounds.margin ?? 0;
-  const safeArea = screenBounds.safeArea ?? {
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  };
-
-  // Calculate effective bounds with safe area and margin
-  const minX = safeArea.left + margin;
-  const maxX =
-    screenBounds.width - safeArea.right - elementBounds.width - margin;
-  const minY = safeArea.top + margin;
-  const maxY =
-    screenBounds.height - safeArea.bottom - elementBounds.height - margin;
-
-  // Clamp position to safe bounds
-  const safeX = Math.max(minX, Math.min(x, maxX));
-  const safeY = Math.max(minY, Math.min(y, maxY));
-
-  // Check if position was clamped
-  const wasClamped = safeX !== x || safeY !== y;
-
-  return {
-    x: safeX,
-    y: safeY,
-    wasClamped,
-  };
-}
-
-/**
- * Measure Korean and English text dimensions
- *
- * Uses canvas-based text measurement to calculate accurate bounds
- * for bilingual text before rendering. Prevents text overflow.
- *
- * @param korean - Korean text content
- * @param english - English text content
- * @param fontSize - Font size in pixels
- * @param fontFamily - Font family to use (default: FONT_FAMILY.KOREAN)
- * @param layout - Text layout direction ('vertical' | 'horizontal')
- * @returns Text measurement with width and height
- *
- * @example
- * ```typescript
- * const bounds = measureTextBounds('공격', 'Attack', 16, FONT_FAMILY.KOREAN, 'vertical');
- * // Returns: { width: 48, height: 42, koreanWidth: 32, englishWidth: 48 }
- * ```
- *
- * @category Html Overlay Helpers
- * @korean 텍스트경계측정
- */
-export function measureTextBounds(
-  korean: string,
-  english: string,
-  fontSize: number,
-  fontFamily: string = FONT_FAMILY.KOREAN,
-  layout: "vertical" | "horizontal" = "vertical",
-): TextMeasurement {
-  // Create canvas for text measurement
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-
-  if (!ctx) {
-    // Fallback if canvas not available
-    return {
-      width: fontSize * Math.max(korean.length, english.length),
-      height: fontSize * 2.4, // Line height * 2 lines
-      koreanWidth: fontSize * korean.length,
-      englishWidth: fontSize * english.length,
-    };
-  }
-
-  // Measure Korean text (larger, bold)
-  ctx.font = `bold ${fontSize}px ${fontFamily}`;
-  const koreanMetrics = ctx.measureText(korean);
-  const koreanWidth = koreanMetrics.width;
-
-  // Measure English text (smaller, italic)
-  const englishFontSize = fontSize * 0.75;
-  ctx.font = `italic ${englishFontSize}px ${fontFamily}`;
-  const englishMetrics = ctx.measureText(english);
-  const englishWidth = englishMetrics.width;
-
-  // Calculate total dimensions based on layout
-  let totalWidth: number;
-  let totalHeight: number;
-
-  if (layout === "vertical") {
-    // Vertical layout: max width, sum heights
-    totalWidth = Math.max(koreanWidth, englishWidth);
-    totalHeight = fontSize * 1.2 + englishFontSize * 1.2 + 4; // Line heights + gap
-  } else {
-    // Horizontal layout: sum widths, max height
-    totalWidth = koreanWidth + 8 + englishWidth; // Add gap between texts
-    totalHeight = Math.max(fontSize * 1.2, englishFontSize * 1.2);
-  }
-
-  return {
-    width: totalWidth,
-    height: totalHeight,
-    koreanWidth,
-    englishWidth,
-  };
 }
 
 /**
@@ -255,102 +112,6 @@ export function applyHtmlOverlayStyles(
     center,
     occlude,
     transform: "translateZ(0)", // GPU acceleration
-  };
-}
-
-/**
- * Create complete Html overlay configuration
- *
- * Combines position calculation, bounds checking, and styling
- * into a single configuration object for Html overlays.
- *
- * @param options - Html overlay positioning options
- * @returns Complete Html overlay configuration
- *
- * @example
- * ```typescript
- * const config = createHtmlOverlayConfig({
- *   position: [0, 2, 0],
- *   layer: 'hud',
- *   screenBounds: { width: 1920, height: 1080 },
- *   elementBounds: { width: 200, height: 100 },
- *   isMobile: false,
- * });
- * ```
- *
- * @category Html Overlay Helpers
- * @korean 오버레이설정생성
- */
-export function createHtmlOverlayConfig(
-  options: HtmlOverlayPositionOptions,
-): HtmlOverlayConfig {
-  const {
-    position,
-    layer,
-    screenBounds,
-    elementBounds,
-    isMobile = false,
-    zIndexOffset = 0,
-  } = options;
-
-  // Calculate safe position if bounds provided
-  let safePosition: SafePosition;
-  if (screenBounds && elementBounds) {
-    safePosition = calculateSafePosition(position, elementBounds, screenBounds);
-  } else {
-    // No bounds checking needed
-    safePosition = {
-      x: position[0],
-      y: position[1],
-      wasClamped: false,
-    };
-  }
-
-  // Create style configuration
-  const style = applyHtmlOverlayStyles(
-    layer,
-    false, // Default to non-interactive for performance
-    isMobile ? 15 : 10, // Larger distance factor for mobile
-    true, // Center by default
-    false, // Don't occlude by default
-    zIndexOffset,
-  );
-
-  return {
-    position: safePosition,
-    style,
-    position3D: position,
-  };
-}
-
-/**
- * Get default safe area insets for mobile devices
- *
- * Provides standard safe area values for devices with notches
- * and home indicators (iPhone X+, modern Android).
- *
- * @param isMobile - Whether device is mobile
- * @returns Safe area insets
- *
- * @category Html Overlay Helpers
- * @korean 기본안전영역
- */
-export function getDefaultSafeArea(isMobile: boolean): {
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  readonly left: number;
-} {
-  if (!isMobile) {
-    return { top: 0, right: 0, bottom: 0, left: 0 };
-  }
-
-  // Standard safe area for mobile devices with notches
-  return {
-    top: 44, // Status bar + notch
-    right: 0,
-    bottom: 34, // Home indicator
-    left: 0,
   };
 }
 

@@ -17,7 +17,7 @@ import { SAFE_AREA_INSETS } from "../types/constants/ui";
  * @category Safe Area
  * @korean 안전영역가장자리타입
  */
-export type SafeAreaEdge = "top" | "bottom" | "left" | "right";
+type SafeAreaEdge = "top" | "bottom" | "left" | "right";
 
 /**
  * Get CSS safe area inset with fallback
@@ -35,7 +35,7 @@ export type SafeAreaEdge = "top" | "bottom" | "left" | "right";
  * 
  * @korean 안전영역삽입얻기
  */
-export function getSafeAreaInset(
+function getSafeAreaInset(
   edge: SafeAreaEdge,
   fallback?: number
 ): string {
@@ -89,113 +89,3 @@ export function getSafeAreaPadding(
   return result;
 }
 
-/**
- * Get safe area aware positioning styles
- * Useful for fixed/absolute positioned elements
- * 
- * @param edge - Which edge to position from
- * @param baseOffset - Base offset in pixels
- * @returns CSS positioning string
- * 
- * @example
- * ```typescript
- * getSafeAreaPosition('bottom', 20);
- * // "calc(20px + env(safe-area-inset-bottom, 34px))"
- * ```
- * 
- * @korean 안전영역위치얻기
- */
-export function getSafeAreaPosition(
-  edge: SafeAreaEdge,
-  baseOffset = 0
-): string {
-  return `calc(${baseOffset}px + ${getSafeAreaInset(edge)})`;
-}
-
-/**
- * Get safe area aware height calculation
- * Useful for full-height containers
- * 
- * @param excludeEdges - Which edges to exclude from height
- * @returns CSS calc() string for height
- * 
- * @example
- * ```typescript
- * getSafeAreaHeight(['top', 'bottom']);
- * // "calc(100vh - env(safe-area-inset-top, 44px) - env(safe-area-inset-bottom, 34px))"
- * ```
- * 
- * @korean 안전영역높이얻기
- */
-export function getSafeAreaHeight(
-  excludeEdges: readonly SafeAreaEdge[]
-): string {
-  const insets = excludeEdges.map((edge) => getSafeAreaInset(edge)).join(" - ");
-  return `calc(100vh - ${insets})`;
-}
-
-/**
- * Check if device likely has safe area insets
- * Uses user agent detection (not perfect but useful)
- * 
- * @returns Whether device likely has safe area insets
- * 
- * @example
- * ```typescript
- * if (hasSafeAreaInsets()) {
- *   // Apply safe area styles
- * }
- * ```
- * 
- * @korean 안전영역삽입여부
- */
-export function hasSafeAreaInsets(): boolean {
-  // Check if CSS env() is supported
-  if (typeof CSS !== "undefined" && CSS.supports) {
-    return CSS.supports("padding-top", "env(safe-area-inset-top)");
-  }
-
-  // Fallback: Check for iPhone X+ user agents
-  const ua = navigator.userAgent;
-  return (
-    /iPhone/.test(ua) &&
-    ((screen.width === 375 && screen.height === 812) || // iPhone X, XS, 11 Pro
-     (screen.width === 414 && screen.height === 896) || // iPhone XR, XS Max, 11, 11 Pro Max
-     (screen.width === 390 && screen.height === 844) || // iPhone 12, 12 Pro, 13, 13 Pro, 14
-     (screen.width === 393 && screen.height === 852) || // iPhone 14 Pro
-     (screen.width === 428 && screen.height === 926)) // iPhone 12/13/14 Pro Max
-  );
-}
-
-/**
- * Get comprehensive safe area styles for a container
- * Combines padding and positioning for complete safe area support
- * 
- * @param options - Configuration options
- * @returns React CSSProperties object
- * 
- * @example
- * ```typescript
- * const styles = getSafeAreaStyles({
- *   applyPadding: ['top', 'bottom'],
- *   additionalPadding: 16,
- *   position: 'fixed'
- * });
- * ```
- * 
- * @korean 안전영역스타일얻기
- */
-export function getSafeAreaStyles(options: {
-  readonly applyPadding?: readonly SafeAreaEdge[];
-  readonly additionalPadding?: number;
-  readonly position?: "fixed" | "absolute" | "sticky";
-}): React.CSSProperties {
-  const { applyPadding = [], additionalPadding = 0, position } = options;
-
-  const paddingStyles = getSafeAreaPadding(applyPadding, additionalPadding);
-
-  return {
-    ...paddingStyles,
-    ...(position && { position }),
-  };
-}

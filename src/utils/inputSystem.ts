@@ -1,4 +1,3 @@
-import { COMBAT_CONTROLS } from "@/systems/types";
 import type { Position } from "@/types/common";
 import type { MovementDirection } from "./combatInputResolver";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -47,7 +46,7 @@ import type { MovementArenaBounds } from "../types/PhysicsTypes";
  * Callers SHOULD provide these values from their layout hooks (useCombatLayout, 
  * useTrainingLayout) for proper arena sizing.
  */
-export interface InputSystemConfig {
+interface InputSystemConfig {
   /** Whether the input system is enabled and processing input */
   readonly enabled?: boolean;
 
@@ -109,7 +108,7 @@ export interface InputSystemConfig {
   readonly listenToKeyboard?: boolean;
 }
 
-export interface MovementState {
+interface MovementState {
   readonly up: boolean;
   readonly down: boolean;
   readonly left: boolean;
@@ -118,7 +117,7 @@ export interface MovementState {
   readonly isMoving: boolean; // Add isMoving to movement state
 }
 
-export interface PlayerMovementResult {
+interface PlayerMovementResult {
   /** Player position in METERS (x = lateral, y = forward/backward in arena) */
   readonly playerPosition: Position;
   readonly movementState: MovementState;
@@ -160,7 +159,7 @@ const MOVEMENT_KEYS: Readonly<Partial<Record<string, MovementKey>>> = {
 };
 
 /** Closest two fighters can stand, center to center, in meters. */
-export const MIN_FIGHTER_SEPARATION_METERS = 0.65;
+const MIN_FIGHTER_SEPARATION_METERS = 0.65;
 
 /** Clamp a ground position to the arena in place. */
 function clampToArena(position: THREE.Vector3, bounds: MovementArenaBounds): void {
@@ -692,181 +691,3 @@ export function usePlayerMovement(
   };
 }
 
-export interface InputEvent {
-  readonly type: "keydown" | "keyup" | "click" | "touchstart" | "touchend";
-  readonly key?: string;
-  readonly target?: EventTarget | null;
-  readonly timestamp: number;
-}
-
-export interface CombatInput {
-  readonly stanceChange?: TrigramStance;
-  readonly attack?: boolean;
-  readonly block?: boolean;
-  readonly movement?: MovementState;
-  readonly timestamp: number;
-}
-
-/**
- * Input system for combat controls
- */
-export class InputSystem {
-  private actionCallbacks = new Map<string, (() => void)[]>();
-  private isEnabled = true;
-
-  constructor() {
-    this.setupEventListeners();
-  }
-
-  private setupEventListeners() {
-    window.addEventListener("keydown", this.handleKeyDown.bind(this));
-    window.addEventListener("keyup", this.handleKeyUp.bind(this));
-  }
-
-  private handleKeyDown(event: KeyboardEvent) {
-    if (!this.isEnabled) return;
-
-    const key = event.key;
-    this.triggerAction(`keydown:${key}`);
-    this.triggerAction("keydown");
-  }
-
-  private handleKeyUp(event: KeyboardEvent) {
-    if (!this.isEnabled) return;
-
-    const key = event.key;
-    this.triggerAction(`keyup:${key}`);
-    this.triggerAction("keyup");
-  }
-
-  registerAction(action: string, callback: () => void) {
-    if (!this.actionCallbacks.has(action)) {
-      this.actionCallbacks.set(action, []);
-    }
-    const callbacks = this.actionCallbacks.get(action);
-    if (callbacks) {
-      callbacks.push(callback);
-    }
-  }
-
-  unregisterAction(action: string, callback?: () => void) {
-    if (!this.actionCallbacks.has(action)) return;
-
-    if (callback) {
-      const callbacks = this.actionCallbacks.get(action);
-      if (callbacks) {
-        const index = callbacks.indexOf(callback);
-        if (index > -1) {
-          callbacks.splice(index, 1);
-        }
-      }
-    } else {
-      this.actionCallbacks.delete(action);
-    }
-  }
-
-  clearActions() {
-    this.actionCallbacks.clear();
-  }
-
-  isActionActive(action: string): boolean {
-    return this.actionCallbacks.has(action);
-  }
-
-  enable() {
-    this.isEnabled = true;
-  }
-
-  disable() {
-    this.isEnabled = false;
-  }
-
-  private triggerAction(action: string) {
-    const callbacks = this.actionCallbacks.get(action);
-    if (callbacks) {
-      callbacks.forEach((callback) => callback());
-    }
-  }
-
-  destroy() {
-    window.removeEventListener("keydown", this.handleKeyDown.bind(this));
-    window.removeEventListener("keyup", this.handleKeyUp.bind(this));
-    this.clearActions();
-  }
-}
-
-/**
- * Get stance from keyboard input
- */
-export function getStanceFromKey(key: string): TrigramStance | null {
-  const stanceKey = key as keyof typeof COMBAT_CONTROLS.stanceControls;
-
-  if (stanceKey in COMBAT_CONTROLS.stanceControls) {
-    return COMBAT_CONTROLS.stanceControls[stanceKey].stance;
-  }
-
-  return null;
-}
-
-/**
- * Process combat input and return structured combat data
- */
-export function processCombatInput(event: KeyboardEvent): CombatInput | null {
-  const key = event.key;
-  const timestamp = performance.now();
-
-  // Check for stance change (1-8 keys)
-  const stance = getStanceFromKey(key);
-  if (stance) {
-    return {
-      stanceChange: stance,
-      timestamp,
-    };
-  }
-
-  // Check for combat actions
-  switch (key.toLowerCase()) {
-    case " ": // Space for attack
-      return {
-        attack: true,
-        timestamp,
-      };
-    case "b": // B blocks; Shift is a footwork modifier
-      return {
-        block: true,
-        timestamp,
-      };
-    default:
-      return null;
-  }
-}
-
-/**
- * Hook for combat input handling
- */
-export function useCombatInput(onCombatInput: (input: CombatInput) => void) {
-  const isEnabled = useRef<boolean>(true);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!isEnabled.current) return;
-
-      const combatInput = processCombatInput(event);
-      if (combatInput) {
-        onCombatInput(combatInput);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onCombatInput]);
-
-  return {
-    enable: () => {
-      isEnabled.current = true;
-    },
-    disable: () => {
-      isEnabled.current = false;
-    },
-  };
-}

@@ -7,15 +7,14 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  keyFromCode,
   resolveBoundKey,
   resolveCombatInput,
   resolveMovementDirection,
-  resolveStepIntent,
   toInputKeyEvent,
-  type CombatInputContext,
-  type InputKeyEvent,
 } from "./combatInputResolver";
+
+type CombatInputContext = Parameters<typeof resolveCombatInput>[2];
+type InputKeyEvent = Parameters<typeof resolveCombatInput>[0];
 import { DEFAULT_BINDINGS, ControlMapper } from "./controlMapping";
 
 const context = (overrides: Partial<CombatInputContext> = {}): CombatInputContext => ({
@@ -232,9 +231,9 @@ describe("resolveCombatInput", () => {
       });
     });
 
-    it("produces a single step intent for resolveStepIntent", () => {
+    it("produces a single step intent for Shift+direction", () => {
       expect(
-        resolveStepIntent(key("w", { shiftKey: true }), "up", new Set(), DEFAULT_BINDINGS),
+        resolveCombatInput(key("w", { shiftKey: true }), DEFAULT_BINDINGS, context()),
       ).toEqual({
         type: "step",
         action: "step_forward",
@@ -302,13 +301,6 @@ describe("resolveCombatInput", () => {
   });
 
   describe("physical key resolution and browser modifiers", () => {
-    it("recovers letters and digits from KeyboardEvent.code", () => {
-      expect(keyFromCode("KeyW")).toBe("w");
-      expect(keyFromCode("Digit8")).toBe("8");
-      expect(keyFromCode("Numpad3")).toBe("3");
-      expect(keyFromCode("Space")).toBeUndefined();
-    });
-
     it("snapshots DOM KeyboardEvent fields for the resolver", () => {
       const event = new KeyboardEvent("keydown", {
         key: "∑",
@@ -370,7 +362,6 @@ describe("resolveCombatInput", () => {
     });
 
     it("resolves Alt+Arrow footwork even when macOS Option rewrites the arrow key", () => {
-      expect(keyFromCode("ArrowUp")).toBe("arrowup");
       expect(
         resolveCombatInput(
           key("˛", { code: "ArrowUp", altKey: true }),

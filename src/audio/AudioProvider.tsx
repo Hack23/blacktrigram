@@ -10,7 +10,7 @@ import { audioAssetRegistry } from "./AudioAssetRegistry";
 import AudioManager from "./AudioManager";
 import { AudioAsset, AudioConfig, IAudioManager } from "./types";
 
-export interface AudioProviderProps {
+interface AudioProviderProps {
   children: React.ReactNode;
   config?: Partial<AudioConfig>;
   manager?: IAudioManager;
@@ -21,7 +21,7 @@ export interface AudioProviderProps {
   deferInitialization?: boolean;
 }
 
-export interface AudioContextValue extends IAudioManager {
+interface AudioContextValue extends IAudioManager {
   /**
    * Initialize audio manager. Must be called after user gesture if deferInitialization is true.
    */

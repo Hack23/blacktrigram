@@ -16,12 +16,6 @@
  * @korean 입자효과체계
  */
 
-export {
-  ParticlePool,
-  globalParticlePool,
-} from "../../../../../utils/particlePool";
-export type { ParticlePoolConfig } from "../../../../../utils/particlePool";
-
 export { BloodParticles3D } from "./BloodParticles3D";
 export type {
   BloodSplatterEffect,

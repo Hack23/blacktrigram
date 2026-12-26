@@ -8,12 +8,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-export interface WindowSize {
+interface WindowSize {
   readonly width: number;
   readonly height: number;
 }
 
-export interface UseWindowSizeOptions {
+interface UseWindowSizeOptions {
   /**
    * Initial width if window is not available (SSR)
    * @default 1200
@@ -95,25 +95,6 @@ export function useWindowSize(options: UseWindowSizeOptions = {}): WindowSize {
   }, [handleResize, debounceMs]);
 
   return size;
-}
-
-/**
- * Hook to determine if current viewport is mobile-sized
- *
- * @korean 현재 뷰포트가 모바일 크기인지 확인하는 훅
- *
- * @param breakpoint - Width threshold for mobile (default: 768)
- * @returns True if viewport width is less than breakpoint
- *
- * @example
- * ```tsx
- * const isMobile = useIsMobile();
- * const isMobileCustom = useIsMobile(640);
- * ```
- */
-export function useIsMobile(breakpoint = 768): boolean {
-  const { width } = useWindowSize();
-  return width < breakpoint;
 }
 
 export default useWindowSize;

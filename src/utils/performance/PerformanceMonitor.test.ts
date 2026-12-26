@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { PerformanceMonitor, createPerformanceMonitor } from './PerformanceMonitor';
+import { PerformanceMonitor } from './PerformanceMonitor';
 
 describe('PerformanceMonitor', () => {
   let monitor: PerformanceMonitor;
@@ -287,21 +287,6 @@ describe('PerformanceMonitor', () => {
       expect(monitor.getAverageFPS()).toBe(0);
       expect(monitor.getMinFPS()).toBe(0);
       expect(monitor.getMaxFPS()).toBe(0);
-    });
-  });
-
-  describe('Factory function', () => {
-    it('should create monitor with createPerformanceMonitor', () => {
-      const createdMonitor = createPerformanceMonitor();
-      expect(createdMonitor).toBeInstanceOf(PerformanceMonitor);
-    });
-
-    it('should create monitor with custom thresholds', () => {
-      const createdMonitor = createPerformanceMonitor({
-        targetFps: 30,
-        minAcceptableFps: 25,
-      });
-      expect(createdMonitor).toBeInstanceOf(PerformanceMonitor);
     });
   });
 

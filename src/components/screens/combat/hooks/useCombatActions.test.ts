@@ -9,7 +9,10 @@ import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { CombatSystem } from "@/systems/CombatSystem";
 import { HitEffectType } from "@/systems/effects";
 import {
+  CombatState,
   DamageType,
+  GrappleState,
+  GrappleTarget,
   PlayerArchetype,
   TrigramStance,
   type Technique,
@@ -387,6 +390,111 @@ describe("useCombatActions", () => {
       });
 
       expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("handleGrappleEscape", () => {
+    function grappledPlayers() {
+      const controllerBase = createPlayerFromArchetype(
+        PlayerArchetype.AMSALJA,
+        1,
+      );
+      const grappleControl = {
+        state: GrappleState.CONTROLLING,
+        target: GrappleTarget.BOTH_ARMS,
+        controllerId: controllerBase.id,
+        targetId: "player_1",
+        gripStrength: 80,
+        duration: 1000,
+        startTime: Date.now() - 1000,
+        canEscape: true,
+        staminaCostPerSecond: 5,
+      };
+      // Production sets grappleControl on BOTH players (handleGrappleTechnique)
+      const controller = {
+        ...controllerBase,
+        combatState: CombatState.GRAPPLING,
+        grappleControl,
+      };
+      const target = {
+        ...createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+        combatState: CombatState.GRAPPLED,
+        grappleControl,
+      };
+      return { controller, target };
+    }
+
+    it("frees both players on a successful escape roll", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const { controller, target } = grappledPlayers();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = false;
+      act(() => {
+        handled = result.current.handleGrappleEscape();
+      });
+
+      expect(handled).toBe(true);
+      expect(config.onPlayerUpdate).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          grappleControl: null,
+          combatState: CombatState.IDLE,
+        }),
+      );
+      expect(config.onPlayerUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          grappleControl: null,
+          combatState: CombatState.IDLE,
+        }),
+      );
+      expect(config.addCombatMessage).toHaveBeenCalledWith(
+        "잡기 탈출!",
+        "Grapple Escape!",
+      );
+    });
+
+    it("weakens the grip and charges stamina on a failed escape roll", () => {
+      vi.spyOn(Math, "random").mockReturnValue(0.999);
+      const { controller, target } = grappledPlayers();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = false;
+      act(() => {
+        handled = result.current.handleGrappleEscape();
+      });
+
+      // Attempt processed (block input consumed as struggle), still grappled
+      expect(handled).toBe(true);
+      expect(config.onPlayerUpdate).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          combatState: CombatState.GRAPPLED,
+          stamina: target.stamina - 15,
+          grappleControl: expect.objectContaining({ gripStrength: 70 }),
+        }),
+      );
+    });
+
+    it("does nothing when player 1 is not grappled", () => {
+      const { result } = renderHook(() => useCombatActions(mockConfig));
+
+      let handled = true;
+      act(() => {
+        handled = result.current.handleGrappleEscape();
+      });
+
+      expect(handled).toBe(false);
+      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
     });
   });
 

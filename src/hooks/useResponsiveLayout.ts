@@ -28,7 +28,6 @@
 import { useMemo } from 'react';
 import { shouldUseMobileControls, getSafeAreaInsets as getDeviceSafeAreaInsets } from '../utils/deviceDetection';
 import {
-  RESPONSIVE_BREAKPOINTS,
   getScreenSize,
   calculateResponsiveValues,
   createTransitionString,
@@ -46,33 +45,9 @@ import type { ScreenSize } from '../systems/ResponsiveScaling';
 const SMALL_MOBILE_MAX_WIDTH = 375;
 
 /**
- * Breakpoints for responsive design exposed by this hook.
- *
- * @deprecated Prefer `RESPONSIVE_BREAKPOINTS` from `../systems/ResponsiveScaling`
- * for the standard mobile / tablet / desktop tiers. This object is retained as
- * a backward-compatible shim for existing tests and external consumers and
- * additionally exposes the hook-local `MOBILE_SMALL` (iPhone SE) threshold.
- */
-export const BREAKPOINTS = Object.freeze({
-  /** Extra small mobile devices (iPhone SE) */
-  MOBILE_SMALL: SMALL_MOBILE_MAX_WIDTH,
-  /** Standard mobile devices */
-  MOBILE: RESPONSIVE_BREAKPOINTS.MOBILE,
-  /** Tablet devices */
-  TABLET: RESPONSIVE_BREAKPOINTS.TABLET,
-  /** Desktop devices */
-  DESKTOP: RESPONSIVE_BREAKPOINTS.LARGE,
-}) as {
-  readonly MOBILE_SMALL: number;
-  readonly MOBILE: number;
-  readonly TABLET: number;
-  readonly DESKTOP: number;
-};
-
-/**
  * Touch target sizes following iOS Human Interface Guidelines
  */
-export interface TouchTargets {
+interface TouchTargets {
   /** Minimum touch target (44x44px iOS guideline) */
   readonly small: number;
   /** Medium touch target for primary actions */
@@ -85,7 +60,7 @@ export interface TouchTargets {
  * Safe area insets for mobile devices
  * Accounts for notch, status bar, and home indicator
  */
-export interface SafeAreaInsets {
+interface SafeAreaInsets {
   /** Top inset (status bar, notch) */
   readonly top: number;
   /** Bottom inset (home indicator) */
@@ -99,7 +74,7 @@ export interface SafeAreaInsets {
 /**
  * Responsive font sizes
  */
-export interface FontSizes {
+interface FontSizes {
   /** Small text (12-14px) */
   readonly small: number;
   /** Body text (14-16px minimum for mobile) */
@@ -115,7 +90,7 @@ export interface FontSizes {
 /**
  * Responsive spacing scale
  */
-export interface Spacing {
+interface Spacing {
   /** Extra small (4-8px) */
   readonly xs: number;
   /** Small (8-12px) */
@@ -131,7 +106,7 @@ export interface Spacing {
 /**
  * Complete responsive layout configuration
  */
-export interface ResponsiveLayout {
+interface ResponsiveLayout {
   /** Whether current viewport is mobile-sized */
   readonly isMobile: boolean;
   /** Whether current viewport is small mobile (< 400px) */
@@ -275,35 +250,3 @@ export function useResponsiveLayout(
   }, [width, height]);
 }
 
-/**
- * Calculate available content area after safe areas and HUD
- * 
- * @param layout - Responsive layout configuration
- * @param hudHeight - Height reserved for HUD elements
- * @param controlsHeight - Height reserved for control elements
- * @returns Available content dimensions
- */
-export function useContentArea(
-  layout: ResponsiveLayout,
-  hudHeight: number = 0,
-  controlsHeight: number = 0
-) {
-  return useMemo(() => {
-    const totalVerticalReserved =
-      layout.safeArea.top +
-      layout.safeArea.bottom +
-      hudHeight +
-      controlsHeight +
-      layout.spacing.md * 2; // Padding
-
-    const totalHorizontalReserved =
-      layout.safeArea.left + layout.safeArea.right + layout.spacing.md * 2;
-
-    return {
-      width: layout.viewport.width - totalHorizontalReserved,
-      height: layout.viewport.height - totalVerticalReserved,
-      x: layout.safeArea.left + layout.spacing.md,
-      y: layout.safeArea.top + hudHeight + layout.spacing.md,
-    };
-  }, [layout, hudHeight, controlsHeight]);
-}

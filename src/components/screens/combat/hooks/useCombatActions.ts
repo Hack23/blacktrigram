@@ -335,6 +335,13 @@ export interface UseCombatActionsReturn {
   readonly handleAttack: (technique?: Technique) => boolean;
   readonly handleDefend: () => void;
   readonly handleStanceSwitch: (stance: TrigramStance) => void;
+  /**
+   * Attempt to escape an active grapple as player 1. Returns true when the
+   * player was grappled and an escape attempt was processed (success or
+   * not); false when not grappled. Wired to the block input while grappled
+   * (mashing block struggles against the grip).
+   */
+  readonly handleGrappleEscape: () => boolean;
   readonly handleStanceSideSwitch: (playerIndex: 0 | 1) => boolean;
   readonly handleAIAttack: (
     technique?: KoreanTechnique,
@@ -734,6 +741,34 @@ export function useCombatActions(
     playerPositions,
     combatAudio,
   ]);
+
+  const handleGrappleEscape = useCallback((): boolean => {
+    const { validPlayers } = latestActionStateRef.current;
+    const target = validPlayers[0];
+    if (
+      !target ||
+      target.combatState !== CombatState.GRAPPLED ||
+      !target.grappleControl
+    ) {
+      return false;
+    }
+
+    const controllerIndex = validPlayers.findIndex(
+      (p) => p?.id === target.grappleControl?.controllerId,
+    );
+    if (controllerIndex < 0) return false;
+    const controller = validPlayers[controllerIndex];
+    if (!controller) return false;
+
+    const result = combatSystem.attemptGrappleEscape(controller, target);
+    onPlayerUpdate(0, result.updatedTarget);
+    onPlayerUpdate(controllerIndex, result.updatedController);
+
+    if (result.success) {
+      addCombatMessage("잡기 탈출!", "Grapple Escape!");
+    }
+    return true;
+  }, [combatSystem, onPlayerUpdate, addCombatMessage]);
 
   const handleStanceSwitch = useCallback(
     (stance: TrigramStance) => {
@@ -1427,6 +1462,7 @@ export function useCombatActions(
     handleAttack,
     handleDefend,
     handleStanceSwitch,
+    handleGrappleEscape,
     handleStanceSideSwitch,
     handleAIAttack,
     handleAIDefend,

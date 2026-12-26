@@ -5,7 +5,7 @@
 
 import type { AudioAsset } from "./types";
 
-export type LoadPriority = "critical" | "high" | "normal" | "low";
+type LoadPriority = "critical" | "high" | "normal" | "low";
 
 export interface LoadOptions {
   readonly priority?: LoadPriority;
@@ -14,7 +14,7 @@ export interface LoadOptions {
   readonly timeout?: number;
 }
 
-export interface LoadResult {
+interface LoadResult {
   readonly success: boolean;
   readonly audio?: HTMLAudioElement;
   readonly error?: Error;
@@ -23,7 +23,7 @@ export interface LoadResult {
   readonly formatUsed?: string;
 }
 
-export interface BatchLoadProgress {
+interface BatchLoadProgress {
   readonly total: number;
   readonly loaded: number;
   readonly failed: number;

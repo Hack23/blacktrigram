@@ -78,16 +78,16 @@ export const VITAL_POINT_SPRITE_BOUNDS = {
 } as const;
 
 /** Ankle / foot height in meters (matches skeleton rig foot bone). */
-const FOOT_HEIGHT = 0.05;
+export const FOOT_HEIGHT = 0.05;
 
 /** Ratio of leg length used for the shin segment (matches skeleton rig). */
-const SHIN_LEG_RATIO = 0.45;
+export const SHIN_LEG_RATIO = 0.45;
 
 /** Multiplier taking shoulder half-width to the hand-out lateral span. */
-const LATERAL_SPREAD_FACTOR = 1.25;
+export const LATERAL_SPREAD_FACTOR = 1.25;
 
 /** Half-depth of the torso for a 75 kg fighter in meters. */
-const TORSO_DEPTH_BASE = 0.12;
+export const TORSO_DEPTH_BASE = 0.12;
 
 /**
  * Where a vital point sits in depth relative to the body center.
@@ -297,7 +297,7 @@ interface BodyLandmarksMeters {
  * @returns Landmark heights in meters
  * @korean 신체기준점계산
  */
-function computeLandmarks(
+export function computeLandmarks(
   attributes: PhysicalAttributes,
 ): BodyLandmarksMeters {
   const totalHeight = cmToMeters(attributes.totalHeight);
@@ -324,7 +324,7 @@ function computeLandmarks(
  * @returns Height above ground in meters (clamped to the body)
  * @korean 높이보간
  */
-function interpolateHeight(
+export function interpolateHeight(
   spriteY: number,
   landmarks: BodyLandmarksMeters,
 ): number {
@@ -448,7 +448,7 @@ function attributesCacheKey(attributes: PhysicalAttributes): string {
 }
 
 /** Compose a custom-rig bone's bind-pose world matrix (root at identity). */
-function bindBoneWorldMatrix(boneName: BoneName, attributes: PhysicalAttributes): THREE.Matrix4 {
+export function bindBoneWorldMatrix(boneName: BoneName, attributes: PhysicalAttributes): THREE.Matrix4 {
   const rig = createScaledHumanoidRig(attributes);
   const bone = rig.bones.get(boneName);
   if (!bone) {
@@ -620,13 +620,3 @@ export function getVitalPointSeverityColor(
 }
 
 
-/** Exposed for validation: internal mapping helpers used by tests. */
-export const __testing = {
-  computeLandmarks,
-  interpolateHeight,
-  bindBoneWorldMatrix,
-  FOOT_HEIGHT,
-  SHIN_LEG_RATIO,
-  LATERAL_SPREAD_FACTOR,
-  TORSO_DEPTH_BASE,
-};

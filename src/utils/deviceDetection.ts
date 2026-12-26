@@ -17,7 +17,7 @@
 /**
  * Device type classification
  */
-export enum DeviceType {
+enum DeviceType {
   /** Desktop computer or laptop */
   DESKTOP = "desktop",
   /** Mobile phone (iOS, Android, etc.) */
@@ -29,7 +29,7 @@ export enum DeviceType {
 /**
  * Platform detection results
  */
-export interface PlatformInfo {
+interface PlatformInfo {
   /** Operating system type */
   readonly os: "ios" | "android" | "windows" | "macos" | "linux" | "unknown";
   /** Device type classification */
@@ -160,13 +160,13 @@ function hasTouchSupport(): boolean {
  * Mobile screen size breakpoint
  * Devices with width <= this value are considered mobile by size
  */
-export const MOBILE_BREAKPOINT = 768;
+const MOBILE_BREAKPOINT = 768;
 
 /**
  * Tablet screen size breakpoint
  * Devices with width > MOBILE_BREAKPOINT and <= TABLET_BREAKPOINT are tablets
  */
-export const TABLET_BREAKPOINT = 1024;
+const TABLET_BREAKPOINT = 1024;
 
 /**
  * Cached CSS environment variable insets
@@ -326,19 +326,6 @@ export function detectPlatform(): PlatformInfo {
   cachedScreenHeight = screenHeight;
 
   return result;
-}
-
-/**
- * Simple mobile check for backward compatibility
- * Returns true for both mobile phones and tablets
- *
- * @returns True if device is mobile or tablet
- *
- * @korean 모바일확인
- */
-export function isMobileDevice(): boolean {
-  const platform = detectPlatform();
-  return platform.isMobile || platform.isTablet;
 }
 
 /**

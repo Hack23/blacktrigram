@@ -59,7 +59,7 @@ interface TrackedListener {
  * Statistics about event listeners managed by EventManager
  * EventManager가 관리하는 이벤트 리스너에 대한 통계
  */
-export interface EventManagerStats {
+interface EventManagerStats {
   /** Total number of active listeners / 활성 리스너 총 개수 */
   readonly totalListeners: number;
   /** Number of unique event types / 고유한 이벤트 유형 수 */
@@ -331,23 +331,3 @@ export class EventManager {
   }
 }
 
-/**
- * Factory function to create a new EventManager instance
- * 새로운 EventManager 인스턴스를 생성하기 위한 팩토리 함수
- *
- * @example
- * ```typescript
- * function MyComponent() {
- *   // Create a shared EventManager instance for this component
- *   const eventManager = useMemo(() => createEventManager(), []);
- *
- *   useEffect(() => {
- *     eventManager.add(window, "keydown", handleKeyDown);
- *     return () => eventManager.cleanup();
- *   }, [eventManager, handleKeyDown]);
- * }
- * ```
- */
-export function createEventManager(): EventManager {
-  return new EventManager();
-}

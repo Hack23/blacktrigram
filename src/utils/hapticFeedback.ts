@@ -19,7 +19,7 @@
  * @category Haptic Feedback
  * @korean 햅틱강도
  */
-export type HapticIntensity = "light" | "medium" | "heavy";
+type HapticIntensity = "light" | "medium" | "heavy";
 
 /**
  * Haptic feedback pattern configuration
@@ -67,7 +67,7 @@ const HAPTIC_PATTERNS: Record<HapticIntensity, HapticPattern> = {
  * 
  * @korean 햅틱지원여부
  */
-export function isHapticSupported(): boolean {
+function isHapticSupported(): boolean {
   if (typeof navigator === "undefined") {
     return false;
   }
@@ -97,7 +97,7 @@ export function isHapticSupported(): boolean {
  * 
  * @korean 햅틱피드백트리거
  */
-export function triggerHapticFeedback(intensity: HapticIntensity): boolean {
+function triggerHapticFeedback(intensity: HapticIntensity): boolean {
   if (!isHapticSupported()) {
     return false;
   }
@@ -139,7 +139,7 @@ export function triggerHapticFeedback(intensity: HapticIntensity): boolean {
  * 
  * @korean 햅틱패턴트리거
  */
-export function triggerHapticPattern(pattern: readonly number[]): boolean {
+function triggerHapticPattern(pattern: readonly number[]): boolean {
   if (!isHapticSupported()) {
     return false;
   }
@@ -189,61 +189,3 @@ export const UIHaptics = {
   success: () => triggerHapticPattern([30, 30, 30, 30, 100]),
 } as const;
 
-/**
- * Combat haptic feedback manager
- * Provides context-aware haptic feedback for combat actions
- * 
- * @category Haptic Feedback
- * @korean 전투햅틱피드백
- */
-export const CombatHaptics = {
-  /** Normal hit feedback @korean 일반타격피드백 */
-  normalHit: () => triggerHapticFeedback("medium"),
-  /** Critical hit feedback with double pulse @korean 치명타피드백 */
-  criticalHit: () => triggerHapticPattern([50, 30, 100]),
-  /** Perfect strike feedback (triple pulse) @korean 완벽타격피드백 */
-  perfectStrike: () => triggerHapticPattern([30, 30, 30, 30, 100]),
-  /** Vital point strike feedback (intense pattern) @korean 급소타격피드백 */
-  vitalPointHit: () => triggerHapticPattern([100, 50, 100, 50, 100]),
-  /** Blocked attack feedback (sharp double pulse) @korean 방어성공피드백 */
-  attackBlocked: () => triggerHapticPattern([30, 30, 30]),
-  /** Miss feedback (quick light pulse) @korean 빗나감피드백 */
-  attackMissed: () => triggerHapticFeedback("light"),
-  /** Counter-attack feedback (building intensity) @korean 반격피드백 */
-  counterAttack: () => triggerHapticPattern([30, 20, 50, 20, 100]),
-  /**
-   * Combo hit feedback (rhythmic pattern)
-   * @korean 콤보타격피드백
-   */
-  comboHit: (comboCount: number) => {
-    const pattern = Array(Math.min(comboCount, 5))
-      .fill(null)
-      .flatMap(() => [30, 20]);
-    pattern.push(50); // Final pulse
-    return triggerHapticPattern(pattern);
-  },
-  /** Heavy damage taken feedback (long intense pulse) @korean 큰피해피드백 */
-  heavyDamage: () => triggerHapticPattern([150, 50, 150]),
-  /** Knockout feedback (dramatic pattern) @korean 녹다운피드백 */
-  knockout: () => triggerHapticPattern([100, 50, 100, 50, 200]),
-} as const;
-
-/**
- * Training mode haptic feedback
- * Provides feedback for training exercises
- * 
- * @category Haptic Feedback
- * @korean 훈련햅틱피드백
- */
-export const TrainingHaptics = {
-  /** Correct technique feedback @korean 정확한기술피드백 */
-  correctTechnique: () => triggerHapticPattern([30, 30, 100]),
-  /** Incorrect technique feedback @korean 부정확한기술피드백 */
-  incorrectTechnique: () => triggerHapticPattern([50, 50, 50]),
-  /** Target hit feedback @korean 표적명중피드백 */
-  targetHit: () => triggerHapticFeedback("medium"),
-  /** Perfect timing feedback @korean 완벽한타이밍피드백 */
-  perfectTiming: () => triggerHapticPattern([20, 20, 20, 20, 80]),
-  /** New skill unlocked feedback @korean 새기술해금피드백 */
-  skillUnlocked: () => triggerHapticPattern([50, 30, 50, 30, 50, 30, 150]),
-} as const;

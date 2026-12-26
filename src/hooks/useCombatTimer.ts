@@ -24,7 +24,7 @@ export type TimerWarningLevel = "none" | "warning" | "urgent";
 /**
  * Configuration for the combat timer hook
  */
-export interface UseCombatTimerConfig {
+interface UseCombatTimerConfig {
   /** Initial time in seconds */
   readonly initialTime: number;
   /** Whether the timer is paused */

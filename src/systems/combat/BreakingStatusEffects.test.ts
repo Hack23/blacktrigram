@@ -72,7 +72,7 @@ describe("BreakingStatusEffects", () => {
     });
   });
 
-  describe("Integration with LimbExposureSystem", () => {
+  describe("StatusEffect ID compatibility", () => {
     it("should provide IDs compatible with StatusEffect.id field", () => {
       // StatusEffect.id is of type string
       const statusEffectId: string = BREAKING_STATUS_EFFECT_IDS.PAIN;

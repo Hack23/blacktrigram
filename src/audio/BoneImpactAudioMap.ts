@@ -17,7 +17,7 @@ import { AudioBodyRegion, ImpactIntensity } from "./types";
  * Body region to sound ID mapping
  * Returns base sound ID without variant number
  */
-export const BODY_REGION_SOUND_MAP: Record<
+const BODY_REGION_SOUND_MAP: Record<
   AudioBodyRegion,
   Record<ImpactIntensity, string>
 > = {
@@ -67,7 +67,7 @@ export const BODY_REGION_SOUND_MAP: Record<
  * Number of audio variants per sound type
  * Used for random selection in combat
  */
-export const SOUND_VARIANT_COUNTS: Record<string, number> = {
+const SOUND_VARIANT_COUNTS: Record<string, number> = {
   hit_flesh: 4,
   hit_light: 4,
   hit_medium: 4,
@@ -80,7 +80,7 @@ export const SOUND_VARIANT_COUNTS: Record<string, number> = {
  * Volume multipliers based on impact intensity
  * Higher damage = louder sounds (as per requirements)
  */
-export const IMPACT_VOLUME_MULTIPLIERS: Record<ImpactIntensity, number> = {
+const IMPACT_VOLUME_MULTIPLIERS: Record<ImpactIntensity, number> = {
   light: 0.7, // -30% volume
   medium: 0.85, // -15% volume
   heavy: 1.0, // Normal volume

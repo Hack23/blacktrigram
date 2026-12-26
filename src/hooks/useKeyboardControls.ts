@@ -32,7 +32,7 @@ export interface QueuedInput {
 /**
  * Props for useKeyboardControls hook
  */
-export interface UseKeyboardControlsProps {
+interface UseKeyboardControlsProps {
   /** Callback when stance changes (receives stance index 0-7) */
   readonly onStanceChange: (stance: number) => void;
   /** Callback for combat actions (attack, block, etc.) */

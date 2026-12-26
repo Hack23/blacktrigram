@@ -79,7 +79,7 @@ export function getBalanceState(balance: number): BalanceState {
  * @returns PlayerAnimation enum value (stance-specific for idle states)
  * @korean 애니메이션상태가져오기
  */
-export function getPlayerAnimation(player: PlayerState): PlayerAnimation {
+function getPlayerAnimation(player: PlayerState): PlayerAnimation {
   if (player.health <= 0) return "death";
   if (player.isStunned || player.combatState === "stunned") return "hit";
   if (player.isCountering || player.combatState === "countering") return "counter";

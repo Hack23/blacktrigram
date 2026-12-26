@@ -9,10 +9,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_BINDINGS } from "../utils/controlMapping";
-import {
-  useCombatInputRouter,
-  type UseCombatInputRouterConfig,
-} from "./useCombatInputRouter";
+import { useCombatInputRouter } from "./useCombatInputRouter";
+
+type UseCombatInputRouterConfig = Parameters<typeof useCombatInputRouter>[0];
 
 const STORAGE_KEY = "blacktrigram_controls";
 
