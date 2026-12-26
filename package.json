@@ -235,7 +235,7 @@
     "sharp": "0.35.6",
     "start-server-and-test": "3.0.13",
     "three": "0.188.0",
-    "ts-morph": "29.1.0",
+    "ts-morph": "29.1.1",
     "ts-node": "10.9.2",
     "tsc-alias": "1.9.12",
     "tsx": "4.23.16",
