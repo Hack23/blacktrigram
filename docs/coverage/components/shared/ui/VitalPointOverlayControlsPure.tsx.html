@@ -35,16 +35,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">34.73% </span>
+                <span class="strong">37.07% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>33/95</span>
+                <span class='fraction'>33/89</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">43.75% </span>
+                <span class="strong">46.66% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>42/96</span>
+                <span class='fraction'>42/90</span>
             </div>
         
             
@@ -56,9 +56,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">32.6% </span>
+                <span class="strong">34.88% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>30/92</span>
+                <span class='fraction'>30/86</span>
             </div>
         
             
@@ -813,18 +813,9 @@
 <a name='L736'></a><a href='#L736'>736</a>
 <a name='L737'></a><a href='#L737'>737</a>
 <a name='L738'></a><a href='#L738'>738</a>
-<a name='L739'></a><a href='#L739'>739</a>
-<a name='L740'></a><a href='#L740'>740</a>
-<a name='L741'></a><a href='#L741'>741</a>
-<a name='L742'></a><a href='#L742'>742</a>
-<a name='L743'></a><a href='#L743'>743</a>
-<a name='L744'></a><a href='#L744'>744</a>
-<a name='L745'></a><a href='#L745'>745</a>
-<a name='L746'></a><a href='#L746'>746</a>
-<a name='L747'></a><a href='#L747'>747</a>
-<a name='L748'></a><a href='#L748'>748</a>
-<a name='L749'></a><a href='#L749'>749</a>
-<a name='L750'></a><a href='#L750'>750</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L739'></a><a href='#L739'>739</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -851,6 +842,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -911,20 +903,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1601,6 +1579,7 @@ import { Z_INDEX } from "../../../types/LayoutTypes";
 import { FONT_FAMILY, KOREAN_COLORS } from "@/types/constants";
 import { hexColorToCSS, hexToRgbaString } from "@/utils/colorUtils";
 import type { BodyRegionFilter } from "../three/effects/VitalPointMarkers3D";
+import { getVitalPointSeverityColor } from "@/systems/vitalpoint/VitalPointBodyMapping";
 &nbsp;
 export type { BodyRegionFilter } from "../three/effects/VitalPointMarkers3D";
 &nbsp;
@@ -1658,22 +1637,10 @@ export interface VitalPointOverlayControlsPureProps {
 /**
  * Get color for severity level
  */
-const <span class="fstat-no" title="function not covered" >getSeverityColor = (s</span>everity: VitalPointSeverity): string =&gt; {
-<span class="cstat-no" title="statement not covered" >  switch (severity) {</span>
-    case VitalPointSeverity.LETHAL:
-<span class="cstat-no" title="statement not covered" >      return hexColorToCSS(KOREAN_COLORS.NEGATIVE_RED);</span>
-    case VitalPointSeverity.CRITICAL:
-<span class="cstat-no" title="statement not covered" >      return hexColorToCSS(KOREAN_COLORS.HEALTH_LOW);</span>
-    case VitalPointSeverity.MAJOR:
-<span class="cstat-no" title="statement not covered" >      return hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD);</span>
-    case VitalPointSeverity.MODERATE:
-<span class="cstat-no" title="statement not covered" >      return hexColorToCSS(KOREAN_COLORS.TRIGRAM_GEON_PRIMARY);</span>
-    case VitalPointSeverity.MINOR:
-<span class="cstat-no" title="statement not covered" >      return hexColorToCSS(KOREAN_COLORS.POSITIVE_GREEN);</span>
-    default:
-<span class="cstat-no" title="statement not covered" >      return hexColorToCSS(KOREAN_COLORS.NEON_CYAN);</span>
-  }
-};
+// Canonical severity palette (single source in VitalPointBodyMapping);
+// previously this component hard-coded a divergent color map.
+const <span class="fstat-no" title="function not covered" >getSeverityColor = (s</span>everity: VitalPointSeverity): string =&gt;
+<span class="cstat-no" title="statement not covered" >  hexColorToCSS(getVitalPointSeverityColor(severity));</span>
 &nbsp;
 /**
  * VitalPointOverlayControlsPure Component
@@ -2329,7 +2296,7 @@ export default VitalPointOverlayControlsPure;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T17:46:59.858Z
+                at 2026-12-26T15:21:02.066Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

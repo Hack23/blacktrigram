@@ -35,16 +35,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">83.33% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>24/24</span>
+                <span class='fraction'>20/24</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">87.17% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>39/39</span>
+                <span class='fraction'>34/39</span>
             </div>
         
             
@@ -56,9 +56,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">88.88% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>18/18</span>
+                <span class='fraction'>16/18</span>
             </div>
         
             
@@ -297,7 +297,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13304x</span>
+<span class="cline-any cline-yes">13502x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -312,7 +312,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13304x</span>
+<span class="cline-any cline-yes">13502x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -323,10 +323,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">23081x</span>
-<span class="cline-any cline-yes">819x</span>
-<span class="cline-any cline-yes">648x</span>
-<span class="cline-any cline-yes">518x</span>
+<span class="cline-any cline-yes">23363x</span>
+<span class="cline-any cline-yes">687x</span>
+<span class="cline-any cline-yes">472x</span>
+<span class="cline-any cline-yes">424x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -341,25 +341,25 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13254x</span>
-<span class="cline-any cline-yes">13253x</span>
-<span class="cline-any cline-yes">13162x</span>
+<span class="cline-any cline-yes">13438x</span>
+<span class="cline-any cline-yes">13438x</span>
+<span class="cline-any cline-yes">13358x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13161x</span>
+<span class="cline-any cline-yes">13358x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">526x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13155x</span>
+<span class="cline-any cline-yes">12820x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -407,7 +407,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13240x</span>
+<span class="cline-any cline-yes">13438x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -524,23 +524,23 @@ export function getBalanceState(balance: number): BalanceState {
  * @returns PlayerAnimation enum value (stance-specific for idle states)
  * @korean 애니메이션상태가져오기
  */
-export function getPlayerAnimation(player: PlayerState): PlayerAnimation {
-  if (player.health &lt;= 0) return "death";
+function getPlayerAnimation(player: PlayerState): PlayerAnimation {
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (player.health &lt;= 0) <span class="cstat-no" title="statement not covered" >return "death";</span>
   if (player.isStunned || player.combatState === "stunned") return "hit";
-  if (player.isCountering || player.combatState === "countering") return "counter";
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (player.isCountering || player.combatState === "countering") <span class="cstat-no" title="statement not covered" >return "counter";</span>
 &nbsp;
   switch (player.combatState) {
     case "attacking":
       return "attack";
-    case "defending":
-      return "defend";
-    case "transitioning":
-      return "stance_change";
+<span class="branch-1 cbranch-no" title="branch not covered" >    case "defending":</span>
+<span class="cstat-no" title="statement not covered" >      return "defend";</span>
+<span class="branch-2 cbranch-no" title="branch not covered" >    case "transitioning":</span>
+<span class="cstat-no" title="statement not covered" >      return "stance_change";</span>
     case "grappling":
       return "grapple_control";
     case "grappled":
       return "grapple_struggle";
-    case "recovering":
+<span class="branch-5 cbranch-no" title="branch not covered" >    case "recovering":</span>
     case "idle":
     default:
       return player.isBlocking ? "defend" : `stance_${player.currentStance}`;
@@ -634,7 +634,7 @@ export function convertPlayerStateToProps(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T17:46:59.858Z
+                at 2026-12-26T15:21:02.066Z
             </div>
         <script src="../prettify.js"></script>
         <script>

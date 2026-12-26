@@ -35,9 +35,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">25.34% </span>
+                <span class="strong">24.82% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>37/146</span>
+                <span class='fraction'>36/145</span>
             </div>
         
             
@@ -56,9 +56,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">27% </span>
+                <span class="strong">26.47% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>37/137</span>
+                <span class='fraction'>36/136</span>
             </div>
         
             
@@ -532,25 +532,7 @@
 <a name='L455'></a><a href='#L455'>455</a>
 <a name='L456'></a><a href='#L456'>456</a>
 <a name='L457'></a><a href='#L457'>457</a>
-<a name='L458'></a><a href='#L458'>458</a>
-<a name='L459'></a><a href='#L459'>459</a>
-<a name='L460'></a><a href='#L460'>460</a>
-<a name='L461'></a><a href='#L461'>461</a>
-<a name='L462'></a><a href='#L462'>462</a>
-<a name='L463'></a><a href='#L463'>463</a>
-<a name='L464'></a><a href='#L464'>464</a>
-<a name='L465'></a><a href='#L465'>465</a>
-<a name='L466'></a><a href='#L466'>466</a>
-<a name='L467'></a><a href='#L467'>467</a>
-<a name='L468'></a><a href='#L468'>468</a>
-<a name='L469'></a><a href='#L469'>469</a>
-<a name='L470'></a><a href='#L470'>470</a>
-<a name='L471'></a><a href='#L471'>471</a>
-<a name='L472'></a><a href='#L472'>472</a>
-<a name='L473'></a><a href='#L473'>473</a>
-<a name='L474'></a><a href='#L474'>474</a>
-<a name='L475'></a><a href='#L475'>475</a>
-<a name='L476'></a><a href='#L476'>476</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L458'></a><a href='#L458'>458</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -999,24 +981,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2968x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">10x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1050,7 +1014,7 @@ import * as THREE from "three";
 /**
  * Fabric texture configuration
  */
-export interface FabricTextureConfig {
+interface FabricTextureConfig {
   /** Base color for the fabric */
   readonly baseColor: string;
   /** Weave pattern density (higher = finer weave) */
@@ -1191,7 +1155,7 @@ const createFallbackTexture = (): THREE.CanvasTexture =&gt; {
  *
  * @korean 직물색상맵생성
  */
-export const generateFabricColorMap = (
+const generateFabricColorMap = (
   config: FabricTextureConfig,
 ): THREE.CanvasTexture =&gt; {
   // Return fallback for test environments without canvas support
@@ -1280,7 +1244,7 @@ export const generateFabricColorMap = (
  *
  * @korean 법선맵생성
  */
-export const generateFabricNormalMap = (
+const generateFabricNormalMap = (
   config: FabricTextureConfig,
 ): THREE.CanvasTexture =&gt; {
   // Return fallback for test environments without canvas support
@@ -1350,7 +1314,7 @@ export const generateFabricNormalMap = (
  *
  * @korean 거칠기맵생성
  */
-export const generateFabricRoughnessMap = (
+const generateFabricRoughnessMap = (
   config: FabricTextureConfig,
 ): THREE.CanvasTexture =&gt; {
   // Return fallback for test environments without canvas support
@@ -1481,24 +1445,6 @@ export const generateFabricTextureSet = (
   };
 };
 &nbsp;
-/**
- * Pre-defined dobok colors for Korean martial arts uniforms
- */
-export const DOBOK_COLORS = {
-  /** Traditional white dobok (흰 도복) */
-  WHITE: "#f5f5f5",
-  /** Black dobok for masters (검정 도복) */
-  BLACK: "#1a1a1a",
-  /** Navy blue tactical (남색) */
-  NAVY: "#1a2744",
-  /** Traditional Korean gray (회색) */
-  GRAY: "#2d2d2d",
-  /** Dark red for elite (암적색) */
-  DARK_RED: "#4a1a1a",
-  /** Cyber cyan accent */
-  CYBER_CYAN: "#003333",
-} as const;
-&nbsp;
 export default generateFabricTextureSet;
 &nbsp;</pre></td></tr></table></pre>
 
@@ -1507,7 +1453,7 @@ export default generateFabricTextureSet;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T17:46:59.858Z
+                at 2026-12-26T15:21:02.066Z
             </div>
         <script src="../prettify.js"></script>
         <script>

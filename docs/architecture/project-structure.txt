@@ -431,11 +431,8 @@ src/audio/AudioMonitor.ts
 src/audio/AudioPool.test.ts
 src/audio/AudioPool.ts
 src/audio/AudioProvider.tsx
-src/audio/AudioUtils.test.ts
-src/audio/AudioUtils.ts
 src/audio/BoneImpactAudioMap.test.ts
 src/audio/BoneImpactAudioMap.ts
-src/audio/VariantSelector.ts
 src/audio/__tests__/AudioProvider.deferred.test.tsx
 src/audio/index.ts
 src/audio/types.ts
@@ -954,8 +951,6 @@ src/hooks/useCombatTimer.test.ts
 src/hooks/useCombatTimer.ts
 src/hooks/useDPadKeys.test.ts
 src/hooks/useDPadKeys.ts
-src/hooks/useDebounce.test.ts
-src/hooks/useDebounce.ts
 src/hooks/useFighterFootwork.test.ts
 src/hooks/useFighterFootwork.ts
 src/hooks/useGlidingPosition.test.ts
@@ -968,8 +963,6 @@ src/hooks/useKeyboardControls.ts
 src/hooks/useMatchCountdown.test.ts
 src/hooks/useMatchCountdown.ts
 src/hooks/useMuscleActivation.ts
-src/hooks/usePauseMenu.test.ts
-src/hooks/usePauseMenu.ts
 src/hooks/usePlayerAnimation.guard-integration.test.ts
 src/hooks/usePlayerAnimation.stance-transition.test.ts
 src/hooks/usePlayerAnimation.test.ts
@@ -1000,6 +993,7 @@ src/index.ts
 src/main.tsx
 src/systems/CombatSystem.defensive.test.ts
 src/systems/CombatSystem.grappling.test.ts
+src/systems/CombatSystem.regression.test.ts
 src/systems/CombatSystem.test.ts
 src/systems/CombatSystem.ts
 src/systems/CombatSystemIntegration.test.ts
@@ -1229,7 +1223,6 @@ src/systems/bodypart/BodyPartDamageIntegration.ts
 src/systems/bodypart/BodyPartHealthSystem.ts
 src/systems/bodypart/BodyPartPositionMapping.ts
 src/systems/bodypart/CombatInjuryIntegration.ts
-src/systems/bodypart/InjuryIntegration.ts
 src/systems/bodypart/InjuryTracker.ts
 src/systems/bodypart/MovementPenaltySystem.ts
 src/systems/bodypart/PlayerInjuryTrackingManager.ts
@@ -1249,18 +1242,14 @@ src/systems/breathing/feedback.ts
 src/systems/breathing/index.ts
 src/systems/breathing/integration.test.ts
 src/systems/breathing/integration.ts
-src/systems/combat/AICounterAttackIntegration.ts
 src/systems/combat/BalanceSystem.fall.test.ts
 src/systems/combat/BalanceSystem.recovery.test.ts
 src/systems/combat/BalanceSystem.ts
 src/systems/combat/BreakingStatusEffects.test.ts
 src/systems/combat/BreakingStatusEffects.ts
-src/systems/combat/CombatStateSystem.test.ts
-src/systems/combat/CombatStateSystem.ts
 src/systems/combat/ConsciousnessSystem.test.ts
 src/systems/combat/ConsciousnessSystem.ts
 src/systems/combat/FallIntegration.ts
-src/systems/combat/GonTechniqueIntegration.test.ts
 src/systems/combat/GrappleSystem.test.ts
 src/systems/combat/GrappleSystem.ts
 src/systems/combat/LimbExposureIntegration.test.ts
@@ -1268,8 +1257,6 @@ src/systems/combat/LimbExposureSystem.test.ts
 src/systems/combat/LimbExposureSystem.ts
 src/systems/combat/PainResponseSystem.test.ts
 src/systems/combat/PainResponseSystem.ts
-src/systems/combat/SlowMotionController.test.ts
-src/systems/combat/SlowMotionController.ts
 src/systems/combat/__tests__/BalanceSystem.comprehensive.test.ts
 src/systems/combat/__tests__/PainConsciousnessIntegration.test.ts
 src/systems/combat/index.ts
@@ -1352,8 +1339,6 @@ src/systems/types.ts
 src/systems/vitalpoint/DamageCalculator.test.ts
 src/systems/vitalpoint/DamageCalculator.ts
 src/systems/vitalpoint/EnhancedAnatomy.test.ts
-src/systems/vitalpoint/HitDetection.test.ts
-src/systems/vitalpoint/HitDetection.ts
 src/systems/vitalpoint/KoreanAnatomy.test.ts
 src/systems/vitalpoint/KoreanAnatomy.ts
 src/systems/vitalpoint/KoreanVitalPoints.test.ts
@@ -1409,11 +1394,9 @@ src/utils/EventManager.test.ts
 src/utils/EventManager.ts
 src/utils/__tests__/arenaCoordinateConversion.test.ts
 src/utils/__tests__/arenaWorldDimensions.test.ts
-src/utils/__tests__/crossScreenPhysicsValidation.test.ts
 src/utils/__tests__/highResMobile.test.ts
 src/utils/__tests__/injectCloudflareAnalytics.test.ts
 src/utils/__tests__/lowEndMobile.test.ts
-src/utils/__tests__/particlePool.test.ts
 src/utils/__tests__/responsiveLayoutHelpers.test.ts
 src/utils/__tests__/sharedPhysicsConfig.test.ts
 src/utils/__tests__/stanceAnimationPath.test.ts
@@ -1427,10 +1410,6 @@ src/utils/assetConfig.ts
 src/utils/attackPresentation.test.ts
 src/utils/attackPresentation.ts
 src/utils/characterScaling.ts
-src/utils/clothingColors.test.ts
-src/utils/clothingColors.ts
-src/utils/clothingMaterials.test.ts
-src/utils/clothingMaterials.ts
 src/utils/colorHelpers.test.ts
 src/utils/colorHelpers.ts
 src/utils/colorUtils.ts
@@ -1443,7 +1422,6 @@ src/utils/controlMapping.test.ts
 src/utils/controlMapping.ts
 src/utils/deviceDetection.test.ts
 src/utils/deviceDetection.ts
-src/utils/effectUtils.ts
 src/utils/eventConstants.ts
 src/utils/fabricTextures.ts
 src/utils/hapticFeedback.ts
@@ -1461,7 +1439,6 @@ src/utils/mobileControlLayout.test.ts
 src/utils/mobileControlLayout.ts
 src/utils/mobileLayoutHelpers.ts
 src/utils/mobileUIUtils.ts
-src/utils/particlePool.ts
 src/utils/performance/PerformanceMonitor.test.ts
 src/utils/performance/PerformanceMonitor.ts
 src/utils/performance/PerformanceOverlay3D.tsx

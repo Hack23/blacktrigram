@@ -35,9 +35,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">95% </span>
+                <span class="strong">94.95% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>114/120</span>
+                <span class='fraction'>113/119</span>
             </div>
         
             
@@ -56,9 +56,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">95.65% </span>
+                <span class="strong">95.61% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>110/115</span>
+                <span class='fraction'>109/114</span>
             </div>
         
             
@@ -1007,13 +1007,8 @@
 <a name='L930'></a><a href='#L930'>930</a>
 <a name='L931'></a><a href='#L931'>931</a>
 <a name='L932'></a><a href='#L932'>932</a>
-<a name='L933'></a><a href='#L933'>933</a>
-<a name='L934'></a><a href='#L934'>934</a>
-<a name='L935'></a><a href='#L935'>935</a>
-<a name='L936'></a><a href='#L936'>936</a>
-<a name='L937'></a><a href='#L937'>937</a>
-<a name='L938'></a><a href='#L938'>938</a>
-<a name='L939'></a><a href='#L939'>939</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L933'></a><a href='#L933'>933</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1128,13 +1123,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">110x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1188,7 +1176,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">10915x</span>
+<span class="cline-any cline-yes">11014x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1214,7 +1202,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8596x</span>
+<span class="cline-any cline-yes">8606x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1570,23 +1558,23 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8723x</span>
+<span class="cline-any cline-yes">8729x</span>
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13426995x</span>
+<span class="cline-any cline-yes">13436259x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8714x</span>
+<span class="cline-any cline-yes">8720x</span>
 <span class="cline-any cline-yes">29x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8685x</span>
+<span class="cline-any cline-yes">8691x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8685x</span>
+<span class="cline-any cline-yes">8691x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1974,6 +1962,7 @@
 &nbsp;
 import { KoreanText } from "@/types";
 import { TrigramStance } from "@/types/common";
+import { TRIGRAM_STANCES_ORDER } from "@/systems/trigram/types";
 import {
   AnimationState,
   FALL_TO_GROUND_MAP,
@@ -2066,16 +2055,9 @@ export interface StanceTransition {
  *
  * @korean 팔괘순서
  */
-export const TRIGRAM_STANCES_ORDER: readonly TrigramStance[] = [
-  TrigramStance.GEON, // ☰ Heaven
-  TrigramStance.TAE, // ☱ Lake
-  TrigramStance.LI, // ☲ Fire
-  TrigramStance.JIN, // ☳ Thunder
-  TrigramStance.SON, // ☴ Wind
-  TrigramStance.GAM, // ☵ Water
-  TrigramStance.GAN, // ☶ Mountain
-  TrigramStance.GON, // ☷ Earth
-] as const;
+// Canonical stance order is defined once in systems/trigram/types;
+// re-exported here for existing importers.
+export { TRIGRAM_STANCES_ORDER };
 &nbsp;
 /**
  * Fall animation states (낙법 상태)
@@ -2896,7 +2878,7 @@ initializeStanceTransitions();
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T17:47:00.168Z
+                at 2026-12-26T15:21:02.412Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

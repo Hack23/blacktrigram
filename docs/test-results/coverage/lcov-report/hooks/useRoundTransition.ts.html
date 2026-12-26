@@ -415,30 +415,30 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
-<span class="cline-any cline-yes">5428x</span>
+<span class="cline-any cline-yes">5527x</span>
+<span class="cline-any cline-yes">5527x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
-<span class="cline-any cline-yes">5428x</span>
-<span class="cline-any cline-yes">5428x</span>
+<span class="cline-any cline-yes">5527x</span>
+<span class="cline-any cline-yes">5527x</span>
+<span class="cline-any cline-yes">5527x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
-<span class="cline-any cline-yes">5428x</span>
-<span class="cline-any cline-yes">5428x</span>
+<span class="cline-any cline-yes">5527x</span>
+<span class="cline-any cline-yes">5527x</span>
+<span class="cline-any cline-yes">5527x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
-<span class="cline-any cline-yes">125x</span>
+<span class="cline-any cline-yes">5527x</span>
+<span class="cline-any cline-yes">127x</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">125x</span>
+<span class="cline-any cline-yes">127x</span>
 <span class="cline-any cline-yes">17x</span>
 <span class="cline-any cline-yes">17x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -447,7 +447,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
+<span class="cline-any cline-yes">5527x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">16x</span>
 <span class="cline-any cline-yes">16x</span>
@@ -482,7 +482,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
+<span class="cline-any cline-yes">5527x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
@@ -504,7 +504,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
+<span class="cline-any cline-yes">5527x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
@@ -515,14 +515,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
-<span class="cline-any cline-yes">106x</span>
-<span class="cline-any cline-yes">106x</span>
-<span class="cline-any cline-yes">106x</span>
+<span class="cline-any cline-yes">5527x</span>
+<span class="cline-any cline-yes">108x</span>
+<span class="cline-any cline-yes">108x</span>
+<span class="cline-any cline-yes">108x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5428x</span>
+<span class="cline-any cline-yes">5527x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -558,7 +558,7 @@ import { PlayerState } from "../systems";
  *
  * Korean: 라운드 전환 상태
  */
-export type RoundTransitionState =
+type RoundTransitionState =
   | "idle"
   | "announcing"
   | "countdown"
@@ -567,7 +567,7 @@ export type RoundTransitionState =
 /**
  * Round transition configuration
  */
-export interface RoundTransitionConfig {
+interface RoundTransitionConfig {
   /** Duration of announcement display in seconds */
   readonly announcementDuration?: number;
   /** Duration of countdown in seconds */
@@ -579,7 +579,7 @@ export interface RoundTransitionConfig {
 /**
  * Round transition hook state
  */
-export interface UseRoundTransitionResult {
+interface UseRoundTransitionResult {
   /** Current transition state */
   readonly transitionState: RoundTransitionState;
   /** Whether announcement should be visible */
@@ -772,7 +772,7 @@ export default useRoundTransition;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-25T17:47:00.168Z
+                at 2026-12-26T15:21:02.412Z
             </div>
         <script src="../prettify.js"></script>
         <script>
