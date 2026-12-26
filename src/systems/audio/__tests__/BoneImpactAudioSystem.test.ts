@@ -80,7 +80,6 @@ describe("BoneImpactAudioSystem", () => {
       expect(config.masterVolume).toBe(1.0);
       expect(config.minPlayInterval).toBe(50);
       expect(config.characterHeight).toBe(2.0);
-      expect(config.enableBilingualCues).toBe(false);
     });
 
     it("should initialize with custom config", () => {
@@ -89,7 +88,6 @@ describe("BoneImpactAudioSystem", () => {
         masterVolume: 0.7,
         minPlayInterval: 100,
         characterHeight: 1.8,
-        enableBilingualCues: true,
       };
 
       const customSystem = new BoneImpactAudioSystem(
@@ -102,7 +100,6 @@ describe("BoneImpactAudioSystem", () => {
       expect(config.masterVolume).toBe(0.7);
       expect(config.minPlayInterval).toBe(100);
       expect(config.characterHeight).toBe(1.8);
-      expect(config.enableBilingualCues).toBe(true);
     });
 
     it("should initialize with empty statistics", () => {

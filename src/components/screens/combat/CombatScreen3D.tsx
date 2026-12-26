@@ -286,6 +286,10 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   // Set once any round-end path (timer, prop time, KO) fires so duplicate
   // timers cannot double-count the round score.
   const roundEndHandledRef = useRef(false);
+  // Player-1 stance transitions, counted from observed stance changes and
+  // fed to adaptive difficulty (PlayerState has no stance-change counter).
+  const player1StanceChangeCountRef = useRef(0);
+  const player1PreviousStanceRef = useRef<TrigramStance | undefined>(undefined);
 
   useWebGLContextLossHandler({
     onContextLost: () => {
@@ -944,6 +948,30 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     validPlayersRef.current = validPlayers;
   }, [validPlayers]);
 
+  useEffect(() => {
+    const stance = validPlayers[0]?.currentStance;
+    if (!stance) return;
+    const previous = player1PreviousStanceRef.current;
+    if (previous && previous !== stance) {
+      player1StanceChangeCountRef.current += 1;
+    }
+    player1PreviousStanceRef.current = stance;
+  }, [validPlayers]);
+
+  // Blood-loss visualization level (0-100) derived from missing health.
+  // PlayerState has no dedicated bloodLoss field; the overlay only renders
+  // at >= 50, i.e. once the player is below half health.
+  const player1BloodLoss = Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round(
+        (1 - validPlayers[0].health / Math.max(1, validPlayers[0].maxHealth)) *
+          100,
+      ),
+    ),
+  );
+
   const getTechniqueAnimationType = useCallback(
     (techniqueId: string | undefined): AnimationType | undefined => {
       if (!techniqueId) return undefined;
@@ -1128,7 +1156,14 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       if (currentStance === stance) return true;
       if (!player2Animation.transitionToStanceChange(currentStance, stance)) return false;
 
-      onPlayerUpdate(1, { currentStance: stance });
+      // Route through BalanceSystem (same vulnerability/rapid-change
+      // tracking as the human stance switch in useCombatActions).
+      const transitioned = balanceSystem.startStanceTransition(
+        aiPlayer,
+        stance,
+        Date.now(),
+      );
+      onPlayerUpdate(1, transitioned);
       addCombatMessage(
         `AI 자세 변경: ${stance}`,
         `AI Stance Change: ${stance}`,
@@ -1772,11 +1807,14 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       adaptiveDifficulty.updateSkillMetrics({
         hitsLanded: player1.hitsLanded ?? 0,
         totalAttacks: (player1.hitsLanded ?? 0) + (player1.misses ?? 0),
-        combosExecuted: 0, // TODO (Phase 2): Track combo count in PlayerState
-        perfectBlockCount: 0, // TODO (Phase 2): Track perfect blocks in PlayerState
-        avgReactionTimeMs: 600, // TODO (Phase 2): Track player reaction time
-        vitalPointsHit: 0, // TODO (Phase 2): Track vital point hits
-        effectiveStanceChanges: 0, // TODO (Phase 2): Track stance changes
+        combosExecuted: player1.combosExecuted ?? player1.maxCombo ?? 0,
+        perfectBlockCount: player1.perfectBlocks ?? 0,
+        // No reaction-time instrumentation exists on PlayerState; 0 tells
+        // AdaptiveDifficulty to keep its previous estimate instead of
+        // blending toward a fabricated constant every round.
+        avgReactionTimeMs: 0,
+        vitalPointsHit: player1.vitalPointHits ?? 0,
+        effectiveStanceChanges: player1StanceChangeCountRef.current,
         damageDealt: player1.totalDamageDealt ?? 0,
         damageTaken: player1.totalDamageReceived ?? 0,
       });
@@ -1943,18 +1981,18 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   useEffect(() => {
     if (combatState.roundEnded && validPlayers.length === 2) {
       const player = validPlayers[0];
-      const totalAttacks = (player.hitsLanded ?? 0) + (player.hitsTaken ?? 0);
+      const totalAttacks = (player.hitsLanded ?? 0) + (player.misses ?? 0);
 
       if (totalAttacks === 0) return;
 
       adaptiveDifficulty.updateSkillMetrics({
         hitsLanded: player.hitsLanded ?? 0,
         totalAttacks,
-        combosExecuted: player.comboCount ?? 0,
-        perfectBlockCount: 0,
-        avgReactionTimeMs: 500,
+        combosExecuted: player.combosExecuted ?? player.maxCombo ?? 0,
+        perfectBlockCount: player.perfectBlocks ?? 0,
+        avgReactionTimeMs: 0,
         vitalPointsHit: player.vitalPointHits ?? 0,
-        effectiveStanceChanges: 0,
+        effectiveStanceChanges: player1StanceChangeCountRef.current,
         damageDealt: player.totalDamageDealt ?? 0,
         damageTaken: player.totalDamageReceived ?? 0,
       });
@@ -2560,7 +2598,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             balanceState={getBalanceState(validPlayers[0].balance)}
             position="left"
             consciousness={validPlayers[0].consciousness}
-            bloodLoss={0} // FIXME: bloodLoss property not yet added to PlayerState interface - overlay will not display until implemented
+            bloodLoss={player1BloodLoss}
             stamina={validPlayers[0].stamina}
             isMobile={isMobile}
             intensityScale={isMobile && isPortrait ? 0.5 : 1}

@@ -27,21 +27,56 @@ export interface BodyPartDamageTarget {
 }
 
 /**
- * Map vital point to its corresponding body region.
- *
- * **Korean**: 급소에서 신체 영역 매핑
- *
- * Analyzes a vital point's location and category to determine which
- * BodyRegion it belongs to, enabling proper damage distribution.
- *
- * @param vitalPoint - Vital point that was struck
- * @returns Corresponding body region
- *
+ * Structural technique hints used for body-region inference. Keeping this
+ * structural (instead of importing KoreanTechnique) avoids a dependency
+ * cycle with the technique/vital-point data layers.
  */
-export function getBodyRegionFromVitalPoint(
-  vitalPoint: VitalPoint
+export interface TechniqueRegionHints {
+  readonly id?: string;
+  readonly englishName?: string;
+  readonly koreanName?: string;
+  readonly name?: {
+    readonly english?: string;
+    readonly korean?: string;
+  };
+  readonly type?: string;
+  readonly reachConfig?: {
+    readonly bodyPart?: string;
+    readonly techniqueType?: string;
+  };
+}
+
+/** Minimal combat-result shape needed for body-region inference. */
+export interface CombatResultRegionHints {
+  readonly targetedVitalPointId?: string;
+  readonly technique?: TechniqueRegionHints | null;
+}
+
+function inferLimbSide(text: string): BodyRegion {
+  return text.includes("right") || text.includes("오른")
+    ? BodyRegion.RIGHT_ARM
+    : BodyRegion.LEFT_ARM;
+}
+
+function inferLegSide(text: string): BodyRegion {
+  return text.includes("right") || text.includes("오른")
+    ? BodyRegion.RIGHT_LEG
+    : BodyRegion.LEFT_LEG;
+}
+
+/**
+ * Map a vital point ID to its corresponding body region.
+ *
+ * This is the single source of truth for vital-point → body-region mapping;
+ * CombatSystem, injury visualization, and training all route through it
+ * instead of keeping private substring tables that drift apart.
+ *
+ * **Korean**: 급소 ID에서 신체 영역 매핑
+ */
+export function getBodyRegionFromVitalPointId(
+  vitalPointId: string
 ): BodyRegion {
-  const pointId = vitalPoint.id.toLowerCase();
+  const pointId = vitalPointId.toLowerCase();
 
   // Head region vital points
   if (
@@ -53,7 +88,9 @@ export function getBodyRegionFromVitalPoint(
     pointId.includes("eye") ||
     pointId.includes("nose") ||
     pointId.includes("ear") ||
-    pointId.includes("skull")
+    pointId.includes("skull") ||
+    pointId.includes("brain") ||
+    pointId.includes("face")
   ) {
     return BodyRegion.HEAD;
   }
@@ -63,7 +100,8 @@ export function getBodyRegionFromVitalPoint(
     pointId.includes("neck") ||
     pointId.includes("throat") ||
     pointId.includes("carotid") ||
-    pointId.includes("cervical")
+    pointId.includes("cervical") ||
+    pointId.includes("jugular")
   ) {
     return BodyRegion.NECK;
   }
@@ -71,13 +109,16 @@ export function getBodyRegionFromVitalPoint(
   // Torso region vital points
   if (
     pointId.includes("torso_") ||
+    pointId.includes("torso") ||
     pointId.includes("chest") ||
     pointId.includes("solar_plexus") ||
+    pointId.includes("solarplexus") ||
     pointId.includes("ribs") ||
     pointId.includes("sternum") ||
     pointId.includes("heart") ||
     pointId.includes("lung") ||
-    pointId.includes("abdomen")
+    pointId.includes("abdomen") ||
+    pointId.includes("diaphragm")
   ) {
     return BodyRegion.TORSO;
   }
@@ -89,58 +130,139 @@ export function getBodyRegionFromVitalPoint(
     pointId.includes("kidney") ||
     pointId.includes("liver") ||
     pointId.includes("spleen") ||
-    pointId.includes("bladder")
+    pointId.includes("bladder") ||
+    pointId.includes("navel")
   ) {
     return BodyRegion.CORE;
   }
 
-  // Left arm vital points
+  // Limb vital points. Side is read from the ID when present; generic limb
+  // points default to the left side deterministically (previously each
+  // caller picked its own side or rolled randomly per hit).
   if (
-    pointId.includes("arm_left") ||
-    pointId.includes("left_shoulder") ||
-    pointId.includes("left_elbow") ||
-    pointId.includes("left_wrist") ||
-    pointId.includes("left_hand")
+    pointId.includes("arm") ||
+    pointId.includes("elbow") ||
+    pointId.includes("wrist") ||
+    pointId.includes("shoulder") ||
+    pointId.includes("hand") ||
+    pointId.includes("forearm") ||
+    pointId.includes("bicep") ||
+    pointId.includes("tricep")
   ) {
-    return BodyRegion.LEFT_ARM;
+    return inferLimbSide(pointId);
   }
 
-  // Right arm vital points
   if (
-    pointId.includes("arm_right") ||
-    pointId.includes("right_shoulder") ||
-    pointId.includes("right_elbow") ||
-    pointId.includes("right_wrist") ||
-    pointId.includes("right_hand")
+    pointId.includes("leg") ||
+    pointId.includes("knee") ||
+    pointId.includes("ankle") ||
+    pointId.includes("foot") ||
+    pointId.includes("thigh") ||
+    pointId.includes("shin") ||
+    pointId.includes("calf")
   ) {
-    return BodyRegion.RIGHT_ARM;
-  }
-
-  // Left leg vital points
-  if (
-    pointId.includes("leg_left") ||
-    pointId.includes("left_knee") ||
-    pointId.includes("left_ankle") ||
-    pointId.includes("left_foot") ||
-    pointId.includes("left_thigh")
-  ) {
-    return BodyRegion.LEFT_LEG;
-  }
-
-  // Right leg vital points
-  if (
-    pointId.includes("leg_right") ||
-    pointId.includes("right_knee") ||
-    pointId.includes("right_ankle") ||
-    pointId.includes("right_foot") ||
-    pointId.includes("right_thigh")
-  ) {
-    return BodyRegion.RIGHT_LEG;
+    return inferLegSide(pointId);
   }
 
   // Default to torso for unmatched points
   return BodyRegion.TORSO;
 }
+
+/**
+ * Map vital point to its corresponding body region.
+ *
+ * **Korean**: 급소에서 신체 영역 매핑
+ *
+ * @param vitalPoint - Vital point that was struck
+ * @returns Corresponding body region
+ */
+export function getBodyRegionFromVitalPoint(
+  vitalPoint: VitalPoint
+): BodyRegion {
+  return getBodyRegionFromVitalPointId(vitalPoint.id);
+}
+
+/**
+ * Infer the defender body region a technique is aimed at.
+ *
+ * Deterministic replacement for the previous per-caller substring tables
+ * (one of which rolled random left/right and torso/head outcomes per hit,
+ * so the same technique damaged different body parts on every call).
+ *
+ * Priority: explicit grapple reach config → head/neck/core target words →
+ * leg/arm target words → torso. Generic punches/strikes with no target
+ * hint land on the torso.
+ *
+ * **Korean**: 기술에서 목표 신체 영역 추정
+ */
+export function inferBodyRegionFromTechnique(
+  technique?: TechniqueRegionHints | null
+): BodyRegion {
+  if (!technique) {
+    return BodyRegion.TORSO;
+  }
+
+  const englishText = [
+    technique.id ?? "",
+    technique.englishName ?? "",
+    technique.name?.english ?? "",
+    technique.reachConfig?.bodyPart ?? "",
+    technique.reachConfig?.techniqueType ?? "",
+  ]
+    .join(" ")
+    .toLowerCase();
+  const koreanText = [
+    technique.koreanName ?? "",
+    technique.name?.korean ?? "",
+  ].join(" ");
+
+  const has = (...words: string[]) =>
+    words.some((w) => englishText.includes(w) || koreanText.includes(w));
+
+  // Grapple techniques explicitly declare the limb they seize.
+  if (technique.type === "grapple") {
+    if (technique.reachConfig?.bodyPart === "leg" || has("leg", "다리")) {
+      return inferLegSide(englishText + koreanText);
+    }
+    if (technique.reachConfig?.bodyPart === "arm" || has("arm", "팔")) {
+      return inferLimbSide(englishText + koreanText);
+    }
+  }
+
+  if (has("head", "temple", "jaw", "face", "skull", "crown", "forehead", "머리", "얼굴", "관자", "턱")) {
+    return BodyRegion.HEAD;
+  }
+  if (has("neck", "throat", "choke", "cervical", "목")) {
+    return BodyRegion.NECK;
+  }
+  if (has("solar", "liver", "kidney", "dantian", "navel", "abdomen", "core", "명치", "간", "신장", "단전")) {
+    return BodyRegion.CORE;
+  }
+  if (has("kick", "sweep", "leg", "knee", "ankle", "foot", "thigh", "shin", "발", "다리", "무릎", "발목", "정강이")) {
+    return inferLegSide(englishText + koreanText);
+  }
+  if (has("arm", "elbow", "wrist", "shoulder", "팔", "팔꿈치", "손목", "어깨")) {
+    return inferLimbSide(englishText + koreanText);
+  }
+
+  return BodyRegion.TORSO;
+}
+
+/**
+ * Infer the struck body region from a combat result: the targeted vital
+ * point when one was declared, otherwise the technique's target region.
+ *
+ * **Korean**: 전투 결과에서 신체 영역 추정
+ */
+export function inferBodyRegionFromCombatResult(
+  result: CombatResultRegionHints
+): BodyRegion {
+  if (result.targetedVitalPointId) {
+    return getBodyRegionFromVitalPointId(result.targetedVitalPointId);
+  }
+  return inferBodyRegionFromTechnique(result.technique);
+}
+
 
 /**
  * Apply damage to player's body parts based on hit location.

@@ -137,8 +137,9 @@ describe("LimbExposureSystem", () => {
       );
 
       expect(result).toBeDefined();
-      expect(result?.recommendedCounters).toContain("leg_sweep");
-      expect(result?.recommendedCounters).toContain("ankle_break");
+      // Real library techniques targeting the leg/ankle region
+      expect(result?.recommendedCounters).toContain("gon_leg_sweep");
+      expect(result?.recommendedCounters).toContain("gon_ankle_pick");
     });
 
     it("should recommend joint locks for arm exposures with breaking", () => {
@@ -163,8 +164,9 @@ describe("LimbExposureSystem", () => {
       );
 
       expect(result).toBeDefined();
-      expect(result?.recommendedCounters).toContain("arm_bar");
-      expect(result?.recommendedCounters).toContain("elbow_break");
+      // Real library techniques targeting the arm region (JOINT ranked first)
+      expect(result?.recommendedCounters).toContain("tae_arm_bar");
+      expect(result?.recommendedCounters).toContain("tae_elbow_lock");
     });
   });
 

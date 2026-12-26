@@ -19,6 +19,8 @@
  */
 
 import type { KoreanTechnique } from "../vitalpoint/types";
+import { KoreanTechniquesSystem } from "../trigram/KoreanTechniques";
+import { DamageType } from "../../types/common";
 import type {
   BreakingResult,
   BreakingTarget,
@@ -114,17 +116,18 @@ export function calculateCounterOpportunity(
  *
  * **Korean**: 추천 반격 기술 조회
  *
- * Returns technique IDs that would be effective against the exposed limb.
- * These IDs are string-based and should match techniques in the game's
- * technique library. When implementing, validate these IDs exist.
- *
- * **Note**: These are example/placeholder IDs. Actual implementation should
- * reference real technique definitions or use a typed enum of technique IDs.
+ * Resolves against the live technique library
+ * (`KoreanTechniquesSystem.getAllTechniques()`), so every returned ID is a
+ * real technique. Matching is anatomical: a technique qualifies when one of
+ * its `targetVitalPointIds` lies on the exposed limb's region. When breaking
+ * is allowed, joint-damage techniques targeting the exposed region rank
+ * first, followed by any other technique targeting that region and finally
+ * techniques delivered with the same body part as the attack being countered.
  *
  * @param exposedLimb - The limb that is exposed
  * @param reachConfig - Reach configuration of the attacking technique
  * @param allowsBreaking - Whether breaking techniques are viable
- * @returns Array of recommended counter-technique IDs (unvalidated strings)
+ * @returns Ordered array of real technique IDs that counter the exposed limb
  *
  * @internal
  * @korean 추천반격기술조회
@@ -134,36 +137,52 @@ function getRecommendedCounters(
   reachConfig: PhysicalReachConfig,
   allowsBreaking: boolean
 ): readonly string[] {
-  const counters: string[] = [];
+  // Limb segment → vital-point ID prefixes on that segment.
+  // Side-specific limbs match both sides of the segment.
+  const segmentPrefixes: readonly string[] = exposedLimb.includes("ankle")
+    ? ["_ankle", "_achilles"]
+    : exposedLimb.includes("knee")
+      ? ["_knee"]
+      : exposedLimb.includes("wrist")
+        ? ["_wrist"]
+        : exposedLimb.includes("elbow")
+          ? ["_elbow", "_forearm"]
+          : exposedLimb.includes("leg")
+            ? ["leg_left_", "leg_right_"]
+            : ["arm_left_", "arm_right_"];
 
-  // Breaking techniques for overextended limbs
-  if (allowsBreaking) {
-    if (exposedLimb.includes("leg") || exposedLimb.includes("ankle")) {
-      counters.push("leg_sweep", "ankle_break", "knee_stomp");
-    } else if (exposedLimb.includes("knee")) {
-      counters.push("knee_break", "hyperextension_kick");
-    } else if (exposedLimb.includes("arm") || exposedLimb.includes("elbow")) {
-      counters.push("arm_bar", "elbow_break", "joint_lock");
-    } else if (exposedLimb.includes("wrist")) {
-      counters.push("wrist_lock", "wrist_break");
+  const targetsSegment = (technique: KoreanTechnique): boolean =>
+    (technique.targetVitalPointIds ?? []).some((vp) =>
+      segmentPrefixes.some((prefix) => vp.includes(prefix))
+    );
+
+  const jointCounters: string[] = [];
+  const regionCounters: string[] = [];
+  const sameBodyPartCounters: string[] = [];
+
+  for (const technique of KoreanTechniquesSystem.getAllTechniques()) {
+    if (!targetsSegment(technique)) continue;
+    if (allowsBreaking && technique.damageType === DamageType.JOINT) {
+      jointCounters.push(technique.id);
+    } else {
+      regionCounters.push(technique.id);
     }
   }
 
-  // Vital point strikes on exposed limbs
-  if (exposedLimb.includes("arm")) {
-    counters.push("ulnar_nerve_strike", "radial_nerve_pressure");
-  } else if (exposedLimb.includes("leg")) {
-    counters.push("peroneal_nerve_strike", "thigh_pressure_point");
+  // Counter-strikes delivered with the same body part as the exposed attack
+  if (reachConfig.bodyPart === "leg" || reachConfig.bodyPart === "arm") {
+    for (const technique of KoreanTechniquesSystem.getAllTechniques()) {
+      if (
+        technique.reachConfig?.bodyPart === reachConfig.bodyPart &&
+        !jointCounters.includes(technique.id) &&
+        !regionCounters.includes(technique.id)
+      ) {
+        sameBodyPartCounters.push(technique.id);
+      }
+    }
   }
 
-  // Counter-strikes based on body part type
-  if (reachConfig.bodyPart === "leg") {
-    counters.push("leg_parry_counter", "inside_leg_kick");
-  } else if (reachConfig.bodyPart === "arm") {
-    counters.push("arm_trap_counter", "redirect_punch");
-  }
-
-  return counters;
+  return [...jointCounters, ...regionCounters, ...sameBodyPartCounters];
 }
 
 /**

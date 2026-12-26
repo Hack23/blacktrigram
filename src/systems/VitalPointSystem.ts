@@ -77,9 +77,19 @@ import { VITAL_POINTS_DATA } from "./vitalpoint/VitalPointsData";
  */
 const DISRUPTION_INCREMENT_PER_HIT = 0.15;
 
+/**
+ * Meridian disruption decay per second (2.5%/s → a single hit's disruption
+ * dissipates over ~6 seconds; a fully blocked meridian needs ~40s).
+ * Previously disruption only ever increased and was cleared only by an
+ * explicit clearMeridianDisruptions() call that no gameplay path made, so
+ * the training singleton accumulated permanent meridian blockage.
+ */
+const DISRUPTION_DECAY_PER_SECOND = 0.025;
+
 export class VitalPointSystem {
   private vitalPoints: VitalPoint[] = [];
   private meridianStates: Map<string, number> = new Map(); // Tracks disruption level per meridian
+  private meridianDisruptionUpdatedAt: Map<string, number> = new Map(); // Last decay timestamp per meridian
   private currentHour: number = 12; // Default to noon
 
   /**
@@ -145,6 +155,7 @@ export class VitalPointSystem {
       meridianId,
       Math.max(0, Math.min(1, disruptionLevel)),
     );
+    this.meridianDisruptionUpdatedAt.set(meridianId, Date.now());
   }
 
   /**
@@ -158,7 +169,39 @@ export class VitalPointSystem {
    * @korean 경락차단조회
    */
   getMeridianDisruption(meridianId: string): number {
-    return this.meridianStates.get(meridianId) ?? 0;
+    const stored = this.meridianStates.get(meridianId);
+    if (stored === undefined || stored <= 0) {
+      return 0;
+    }
+
+    // Decay disruption toward 0 based on elapsed time since last update.
+    const now = Date.now();
+    const lastUpdated = this.meridianDisruptionUpdatedAt.get(meridianId);
+    if (lastUpdated === undefined) {
+      this.meridianDisruptionUpdatedAt.set(meridianId, now);
+      return stored;
+    }
+
+    const elapsedSeconds = Math.max(0, (now - lastUpdated) / 1000);
+    // Decay applies in whole-second ticks so immediate reads after a hit
+    // return the exact stored level.
+    if (elapsedSeconds < 1) {
+      return stored;
+    }
+
+    const decayed = Math.max(
+      0,
+      stored - elapsedSeconds * DISRUPTION_DECAY_PER_SECOND,
+    );
+    if (decayed <= 0) {
+      this.meridianStates.delete(meridianId);
+      this.meridianDisruptionUpdatedAt.delete(meridianId);
+      return 0;
+    }
+
+    this.meridianStates.set(meridianId, decayed);
+    this.meridianDisruptionUpdatedAt.set(meridianId, now);
+    return decayed;
   }
 
   /**
@@ -170,6 +213,7 @@ export class VitalPointSystem {
    */
   clearMeridianDisruptions(): void {
     this.meridianStates.clear();
+    this.meridianDisruptionUpdatedAt.clear();
   }
 
   /**

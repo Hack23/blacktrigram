@@ -16,7 +16,11 @@ import {
   getVitalPointById,
 } from "@/systems/vitalpoint/KoreanVitalPoints";
 import { PlayerArchetype, Position, TrigramStance } from "@/types";
-import { AI_MOVEMENT_METERS } from "@/types/physicsConstants";
+import { physicalReachCalculator } from "@/systems/physics/PhysicalReachCalculator";
+import {
+  AI_MOVEMENT_METERS,
+  DEFAULT_BODY_RADIUS_METERS,
+} from "@/types/physicsConstants";
 import type { CounterOpportunity, ExposedLimbType } from "@/types/physics";
 import { DifficultyParameters } from "./AdaptiveDifficulty";
 import { AIPersonality, getArchetypeBehavior } from "./AIPersonality";
@@ -34,60 +38,15 @@ export { AIActionType } from "./types"; // Enum (value + type)
 export type { AIDecision, CombatContext, VulnerabilityContext } from "./types"; // Type-only
 
 /**
- * Body pivot contributions for reach calculations (meters)
- * 
- * These values represent additional reach gained from body mechanics:
- * - Hip rotation and torso lean for kicks
- * - Shoulder offset and torso rotation for punches
- * 
- * Heuristically aligned with PhysicalReachCalculator.ts but intentionally
- * simplified for AI decision-making (e.g., omits stance/animation modifiers).
- * 
- * **NOTE ON BODY RADIUS**: The body pivot values approximate the body radius
- * effect for AI range calculations. For precise hit detection in CombatSystem,
- * use calculateBodyRadius() which accounts for individual archetype differences.
- * 
- * AI decision-making trade-off:
- * - Punch body pivot (shoulder offset + torso rotation): ~0.3-0.35m
- * - Actual body radius (shoulder width * 0.5 / 100): ~0.215-0.27m
- * - Difference: AI slightly overestimates close-range effectiveness
- * - Impact: AI may attempt attacks at marginally longer range than optimal
- * - Benefit: Simplified calculations, acceptable gameplay behavior
- * 
- * @korean 신체 회전 도달 거리 증가 (AI 의사결정을 위한 근사치)
+ * Archetype-level range bands use PhysicalReachCalculator's shared neutral
+ * limb reach (calculateLimbReachMeters) plus DEFAULT_BODY_RADIUS_METERS to
+ * convert surface reach into center-to-center distance. Per-technique
+ * execution re-checks exact reach with animation timing in useAICombat /
+ * CombatSystem, so these bands only need archetype-level accuracy.
+ *
+ * @korean 원형별 범위 구간 (공유 도달 거리)
  */
-const BODY_PIVOT_METERS = {
-  /** Hip rotation + torso lean for kicks (meters) */
-  KICK: 0.25,
-  /** Torso rotation for punches (meters) */
-  TORSO_ROTATION: 0.1,
-} as const;
 
-/**
- * Average technique extension multipliers
- * 
- * Based on analysis of technique baseExtension values:
- * - Punches: 0.9-0.95 (average 0.95)
- * - Kicks: 1.0-1.05 (average 1.05)
- * 
- * TODO: Consider implementing technique-specific lookup based on actual
- * technique data for more precise range calculations. Current averages
- * are sufficient for AI decision-making but may need refinement.
- * 
- * @korean 기술 연장 배수
- */
-const TECHNIQUE_EXTENSION = {
-  /** Average punch baseExtension multiplier */
-  PUNCH: 0.95,
-  /** Average kick baseExtension multiplier */
-  KICK: 1.05,
-} as const;
-
-/**
- * Average defender body radius (meters) subtracted from center-to-center distance
- * in CombatSystem.resolveAttack (effectiveReach is measured to the limb surface).
- */
-const DEFENDER_BODY_RADIUS_METERS = 0.23;
 
 /**
  * Center-to-center distance (meters) the AI aims to step into when approaching.
@@ -289,16 +248,17 @@ export class AIDecisionTree {
    * - Body pivot contribution (hip rotation + torso lean)
    * - Average baseExtension for kicks (1.05x multiplier)
    *
-   * Formula: (legLength/100 + BODY_PIVOT_METERS.KICK) × TECHNIQUE_EXTENSION.KICK
+   * Shared formula: PhysicalReachCalculator.calculateLimbReachMeters(…, "leg")
    *
    * @param archetype - Player archetype to calculate reach for
    * @returns Kick reach in meters
    * @korean 발차기 도달 거리 (미터)
    */
   private getKickReachMeters(archetype: PlayerArchetype): number {
-    const physical = getArchetypePhysicalAttributes(archetype);
-    // Leg length in cm -> meters + body pivot * average kick baseExtension
-    return (physical.legLength / 100 + BODY_PIVOT_METERS.KICK) * TECHNIQUE_EXTENSION.KICK;
+    return physicalReachCalculator.calculateLimbReachMeters(
+      getArchetypePhysicalAttributes(archetype),
+      "leg",
+    );
   }
 
   /**
@@ -310,18 +270,17 @@ export class AIDecisionTree {
    * - Body pivot (shoulder offset + torso rotation)
    * - Average baseExtension for punches (0.95x multiplier)
    *
-   * Formula: (armLength/100 + shoulderOffset + torsoRotation) × TECHNIQUE_EXTENSION.PUNCH
+   * Shared formula: PhysicalReachCalculator.calculateLimbReachMeters(…, "arm")
    *
    * @param archetype - Player archetype to calculate reach for
    * @returns Punch reach in meters
    * @korean 주먹 도달 거리 (미터)
    */
   private getPunchReachMeters(archetype: PlayerArchetype): number {
-    const physical = getArchetypePhysicalAttributes(archetype);
-    // Arm length in cm -> meters + body pivot * average punch baseExtension
-    const shoulderOffset = physical.shoulderWidth / 2 / 100; // Convert cm to meters
-    const bodyPivot = shoulderOffset + BODY_PIVOT_METERS.TORSO_ROTATION;
-    return (physical.armLength / 100 + bodyPivot) * TECHNIQUE_EXTENSION.PUNCH;
+    return physicalReachCalculator.calculateLimbReachMeters(
+      getArchetypePhysicalAttributes(archetype),
+      "arm",
+    );
   }
 
   /**
@@ -330,8 +289,9 @@ export class AIDecisionTree {
    * **Physics-First**: Returns reach in METERS based on leg length.
    * Kicks have the longest reach (~1.0-1.3m with body pivot contribution).
    *
-   * Note: This is a heuristic approximation. Actual reach also depends on
-   * stance modifiers and animation timing not included in AI range calculations.
+   * Note: Archetype-level approximation via the shared limb-reach helper;
+   * stance modifiers and animation timing are applied per-technique at
+   * execution time (useAICombat / CombatSystem).
    *
    * @param archetype - Player archetype to calculate reach for
    * @returns Maximum combat reach in meters
@@ -347,9 +307,9 @@ export class AIDecisionTree {
    * 
    * Uses the shared punch reach calculation helper for consistency.
    * 
-   * TODO: Extract to shared utility function with PhysicalReachCalculator.ts
-   * to maintain consistency between AI range calculations and actual hit detection.
-   * Consider handling elbow techniques separately with different body pivot values.
+   * Delegates to PhysicalReachCalculator.calculateLimbReachMeters (shared
+   * with hit detection's fallback path) so AI range bands cannot drift from
+   * actual reach. Elbow techniques are resolved per-technique at execution.
    *
    * @param archetype - Player archetype
    * @returns Close range threshold in meters
@@ -920,10 +880,10 @@ export class AIDecisionTree {
     // 1.6m-2.4m where strikes cannot land (creating the mid-range attack dead zone).
     const punchStrikeRange =
       this.getArchetypeCloseRange(personality.archetype) +
-      DEFENDER_BODY_RADIUS_METERS; // ~1.2-1.38m center-to-center
+      DEFAULT_BODY_RADIUS_METERS; // ~1.2-1.38m center-to-center
     const maxStrikeRange =
       this.getArchetypeMaxReach(personality.archetype) +
-      DEFENDER_BODY_RADIUS_METERS; // ~1.45-1.58m center-to-center
+      DEFAULT_BODY_RADIUS_METERS; // ~1.45-1.58m center-to-center
 
     if (distance <= punchStrikeRange) {
       // Within punch reach of defender's body - use close-range attacks/techniques

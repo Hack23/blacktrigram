@@ -34,6 +34,21 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: ["./src/test/test-setup.ts"],
+    // Suppress React DOM warnings caused by R3F intrinsic elements
+    // (e.g. <meshBasicMaterial transparent>) rendering as DOM nodes under
+    // mocked-Canvas tests. These are test-harness artifacts only — the
+    // real R3F reconciler handles the props in production. Returning
+    // false from onConsoleLog is the supported interception point (the
+    // console overrides in test setup cannot intercept worker-forwarded
+    // output).
+    onConsoleLog: (log) => {
+      if (
+        log.includes("for a non-boolean attribute") ||
+        log.includes("React does not recognize the `")
+      ) {
+        return false;
+      }
+    },
     css: true,
     // Korean martial arts specific test configuration
     testTimeout: 10000, // Allow longer tests for complex combat calculations

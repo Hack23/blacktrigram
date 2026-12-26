@@ -647,22 +647,11 @@ export class CollisionDetection {
   /**
    * Organizes vital points by anatomical region for efficient lookup.
    *
-   * NOTE: This categorization currently uses y-coordinate thresholds that assume
-   * positions are in meters. However, VITAL_POINTS_DATA uses pixel coordinates
-   * (e.g., y: 50), which will cause incorrect categorization. Most vital points
-   * will end up in the "legs" region since pixel y-coordinates are typically less
-   * than 0.8.
-   *
-   * TODO: After implementing 2D→3D coordinate mapping, update this method to use
-   * the converted 3D positions, or use the anatomical region data that may already
-   * exist in the vital points data structure.
-   *
-   * Categorizes the 70 vital points into their respective regions:
-   * - Head: 10 vital points
-   * - Neck: 8 vital points
-   * - Torso: 20 vital points
-   * - Arms: 16 vital points
-   * - Legs: 16 vital points
+   * Categorization is by vital-point ID prefix (head_/torso_/arm_left_/…),
+   * which follows the VITAL_POINTS_DATA naming convention and is independent
+   * of the pixel-space coordinates stored on each point. Neck-related IDs are
+   * checked before the broader head prefix; uncategorized points (e.g. core
+   * points) fall back to the torso region.
    *
    * @private
    * @korean 급소영역별정리

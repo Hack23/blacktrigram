@@ -20,7 +20,9 @@
 
 import {
   CombatAttackType,
+  CombatState,
   DamageType,
+  GrappleTarget,
   PlayerArchetype,
   TrigramStance,
 } from "@/types";
@@ -28,7 +30,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CombatSystem, { createCombatResult } from "./CombatSystem";
 import type { PlayerState } from "./player";
 import { createPlayerFromArchetype } from "../utils/playerUtils";
-import type { KoreanTechnique } from "./vitalpoint/types";
+import type { KoreanTechnique, VitalPointHitResult } from "./vitalpoint/types";
 
 function makeTechnique(
   overrides: Partial<KoreanTechnique> = {},
@@ -311,5 +313,310 @@ describe("CombatSystem regression fixes", () => {
       expect(updated.isCountering).toBe(false);
       expect(updated.isStunned).toBe(true);
     });
+  });
+  describe("grapple target inference", () => {
+    it("classifies two-arm techniques as BOTH_ARMS, not single arm", () => {
+      const getTarget = (
+        combatSystem as unknown as {
+          getGrappleTargetFromTechnique(t: KoreanTechnique): GrappleTarget;
+        }
+      ).getGrappleTargetFromTechnique.bind(combatSystem);
+
+      const bothArms = makeTechnique({
+        id: "both_arms_lock",
+        englishName: "Both Arms Lock",
+        koreanName: "양팔꺾기",
+        name: {
+          korean: "양팔꺾기",
+          english: "Both Arms Lock",
+          romanized: "yangpal kkeokki",
+        },
+      });
+      const singleArm = makeTechnique({
+        id: "arm_bar",
+        englishName: "Arm Bar",
+        koreanName: "팔꺾기",
+        name: {
+          korean: "팔꺾기",
+          english: "Arm Bar",
+          romanized: "pal kkeokki",
+        },
+      });
+
+      // "양팔" contains "팔" and "both arms" contains "arm": the both-arms
+      // check must run before the generic arm check.
+      expect(getTarget(bothArms)).toBe(GrappleTarget.BOTH_ARMS);
+      expect(getTarget(singleArm)).toBe(GrappleTarget.ARM);
+    });
+  });
+
+  describe("body region inference", () => {
+    it("damages the targeted vital point region", () => {
+      const result = createCombatResult({
+        hit: true,
+        success: true,
+        damage: 20,
+        technique: makeTechnique(),
+        attacker,
+        defender,
+        effects: [],
+        targetedVitalPointId: "leg_right_knee",
+      });
+
+      const { updatedDefender } = combatSystem.applyCombatResult(
+        result,
+        attacker,
+        defender,
+      );
+
+      expect(updatedDefender.bodyPartHealth?.legRight).toBeLessThan(90);
+      expect(updatedDefender.bodyPartHealth?.head).toBe(100);
+    });
+
+    it("damages the head for head-targeted techniques", () => {
+      const result = createCombatResult({
+        hit: true,
+        success: true,
+        damage: 20,
+        technique: makeTechnique({ id: "head_strike" }),
+        attacker,
+        defender,
+        effects: [],
+      });
+
+      const { updatedDefender } = combatSystem.applyCombatResult(
+        result,
+        attacker,
+        defender,
+      );
+
+      expect(updatedDefender.bodyPartHealth?.head).toBeLessThan(90);
+      expect(updatedDefender.bodyPartHealth?.legRight).toBe(100);
+    });
+  });
+
+  describe("match stat tracking", () => {
+    it("tracks combo chains, executed combos, misses, and perfect blocks", () => {
+      const hitResult = (defensiveOutcome: "parry_deflect" | null) =>
+        createCombatResult({
+          hit: true,
+          success: true,
+          damage: 5,
+          technique: makeTechnique(),
+          attacker,
+          defender,
+          effects: [],
+          defensiveOutcome,
+        });
+
+      let atk = attacker;
+      let def = defender;
+      for (let i = 0; i < 3; i++) {
+        const applied = combatSystem.applyCombatResult(
+          hitResult(i === 0 ? "parry_deflect" : null),
+          atk,
+          def,
+        );
+        atk = applied.updatedAttacker;
+        def = applied.updatedDefender;
+      }
+
+      expect(atk.comboCount).toBe(3);
+      expect(atk.combosExecuted).toBe(1);
+      expect(atk.maxCombo).toBe(3);
+      expect(def.perfectBlocks).toBe(1);
+
+      const miss = combatSystem.applyCombatResult(
+        createCombatResult({
+          hit: false,
+          success: false,
+          damage: 0,
+          technique: makeTechnique(),
+          attacker: atk,
+          defender: def,
+          effects: [],
+        }),
+        atk,
+        def,
+      );
+      expect(miss.updatedAttacker.comboCount).toBe(0);
+      expect(miss.updatedAttacker.misses).toBe(1);
+    });
+
+    it("reduces attack power when both arms are below half health", () => {
+      const damagedDefender: PlayerState = {
+        ...defender,
+        pain: 0,
+        consciousness: 100,
+        balance: 100,
+        bodyPartHealth: {
+          head: 100,
+          neck: 100,
+          torsoUpper: 100,
+          torsoLower: 100,
+          armLeft: 20,
+          armRight: 20,
+          legLeft: 100,
+          legRight: 100,
+        },
+        bodyPartMaxHealth: {
+          head: 100,
+          neck: 100,
+          torsoUpper: 100,
+          torsoLower: 100,
+          armLeft: 100,
+          armRight: 100,
+          legLeft: 100,
+          legRight: 100,
+        },
+      };
+      const baseAttack = damagedDefender.attackPower;
+
+      const { updatedDefender } = combatSystem.applyCombatResult(
+        createCombatResult({
+          hit: true,
+          success: true,
+          damage: 4,
+          technique: makeTechnique(),
+          attacker,
+          defender: damagedDefender,
+          effects: [],
+        }),
+        attacker,
+        damagedDefender,
+      );
+
+      // BodyPartHealthSystem arm threshold: -30% attack damage below 50%.
+      expect(updatedDefender.attackPower).toBe(Math.floor(baseAttack * 0.7));
+    });
+
+    it("clears expired currentTechnique and ATTACKING state in updatePlayerState", () => {
+      const now = 1_700_000_000_000;
+      vi.spyOn(Date, "now").mockReturnValue(now);
+      const executing: PlayerState = {
+        ...attacker,
+        combatState: CombatState.ATTACKING,
+        currentTechnique: makeTechnique({
+          executionTime: 300,
+          recoveryTime: 500,
+        }),
+        currentTechniqueStartedAt: now - 1000,
+      };
+
+      const updated = combatSystem.updatePlayerState(executing, 16);
+
+      expect(updated.currentTechnique).toBeNull();
+      expect(updated.combatState).toBe(CombatState.IDLE);
+    });
+  });
+
+});
+
+describe("Stance transition vulnerability (round-2)", () => {
+  const NO_HIT = {
+    hit: false,
+    vitalPointHit: false,
+    damage: 0,
+    effects: [],
+    severity: undefined,
+  } as unknown as VitalPointHitResult;
+
+  function makePlayer(
+    overrides: Partial<PlayerState>,
+  ): PlayerState {
+    return {
+      ...createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+      position: { x: 0, y: 0 },
+      ...overrides,
+    } as PlayerState;
+  }
+
+  it("applies the transition vulnerability multiplier when the defender is mid-transition", () => {
+    const system = new CombatSystem();
+    const attacker = makePlayer({});
+    const defender = makePlayer({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+      transitionState: {
+        isTransitioning: true,
+        transitionStartTime: Date.now(),
+        vulnerabilityMultiplier: 1.5,
+        fromStance: TrigramStance.LI,
+        toStance: TrigramStance.GAM,
+      },
+    });
+    const steadyDefender = makePlayer({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+    });
+
+    const result = system.calculateDamage(
+      makeTechnique(),
+      attacker,
+      defender,
+      NO_HIT,
+    );
+    const baseline = system.calculateDamage(
+      makeTechnique(),
+      attacker,
+      steadyDefender,
+      NO_HIT,
+    );
+
+    expect(result.totalDamage).toBeGreaterThan(baseline.totalDamage);
+    expect(result.totalDamage).toBe(
+      Math.max(1, Math.floor(baseline.totalDamage * 1.5)),
+    );
+  });
+
+  it("clears an expired transition in updatePlayerState", () => {
+    const system = new CombatSystem();
+    const player = makePlayer({
+      transitionState: {
+        isTransitioning: true,
+        transitionStartTime: Date.now() - 600,
+        vulnerabilityMultiplier: 1.5,
+        fromStance: TrigramStance.LI,
+        toStance: TrigramStance.GAM,
+      },
+    });
+
+    const updated = system.updatePlayerState(player, 200);
+
+    expect(updated.transitionState?.isTransitioning).toBe(false);
+    expect(updated.transitionState?.vulnerabilityMultiplier).toBe(1.0);
+  });
+
+  it("applies the rapid-change penalty multiplier while active", () => {
+    const system = new CombatSystem();
+    const attacker = makePlayer({});
+    const defender = makePlayer({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+      rapidChangePenaltyEnd: Date.now() + 1000,
+    });
+    const steadyDefender = makePlayer({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+    });
+
+    // Use a high-damage technique so the 1.2x multiplier is not lost to
+    // integer flooring at low damage values.
+    const penalized = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      defender,
+      NO_HIT,
+    );
+    const baseline = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      steadyDefender,
+      NO_HIT,
+    );
+
+    expect(penalized.totalDamage).toBeGreaterThan(baseline.totalDamage);
+    // 1.2x applied to the pre-floor total, so allow ±1 of exact scaling.
+    expect(Math.abs(penalized.totalDamage - baseline.totalDamage * 1.2)).toBeLessThanOrEqual(1);
   });
 });

@@ -285,19 +285,44 @@ describe("CombatSystem", () => {
       expect(updated.health).toBeLessThanOrEqual(lowHealthPlayer.maxHealth);
     });
 
-    it("should not regenerate aggregate health for body-part-tracked players", () => {
-      // Body-part health is the damage source of truth in combat; silently
-      // regenerating aggregate health would desynchronize the two and grant
-      // unintended mid-round healing.
+    it("should heal body parts proportionally for body-part-tracked players", () => {
+      // Body-part-tracked players heal their damaged parts at the same slow
+      // rate legacy players regenerate aggregate health, with the aggregate
+      // advancing by the same amount so the two scales stay in step.
+      // (Previously they never healed at all.)
       const lowHealthPlayer: PlayerState = {
         ...player1,
         health: 50,
         maxHealth: 100,
+        bodyPartHealth: {
+          head: 100,
+          neck: 100,
+          torsoUpper: 50,
+          torsoLower: 50,
+          armLeft: 100,
+          armRight: 100,
+          legLeft: 100,
+          legRight: 100,
+        },
+        bodyPartMaxHealth: {
+          head: 100,
+          neck: 100,
+          torsoUpper: 100,
+          torsoLower: 100,
+          armLeft: 100,
+          armRight: 100,
+          legLeft: 100,
+          legRight: 100,
+        },
       };
 
       const updated = combatSystem.updatePlayerState(lowHealthPlayer, 1000);
 
-      expect(updated.health).toBe(lowHealthPlayer.health);
+      expect(updated.health).toBeCloseTo(50.5);
+      expect(updated.bodyPartHealth?.torsoUpper).toBeGreaterThan(50);
+      expect(updated.bodyPartHealth?.torsoLower).toBeGreaterThan(50);
+      // Undamaged parts stay at max.
+      expect(updated.bodyPartHealth?.head).toBe(100);
     });
 
     it("should not exceed max ki", () => {

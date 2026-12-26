@@ -17,7 +17,10 @@ import {
   applyVitalPointDamageToBodyParts,
   getBodyPartCombatEffects,
   getBodyRegionFromVitalPoint,
+  getBodyRegionFromVitalPointId,
   healBodyPartsProportionally,
+  inferBodyRegionFromCombatResult,
+  inferBodyRegionFromTechnique,
   initializeBodyPartHealthForPlayer,
   isPlayerIncapacitatedByBodyDamage,
 } from "../BodyPartDamageIntegration";
@@ -377,4 +380,51 @@ describe("BodyPartDamageIntegration", () => {
       expect(healed).toBe(player);
     });
   });
+  describe("body region inference (shared)", () => {
+    it("maps vital point IDs to regions with side detection", () => {
+      expect(getBodyRegionFromVitalPointId("head_temple")).toBe(BodyRegion.HEAD);
+      expect(getBodyRegionFromVitalPointId("neck_carotid")).toBe(BodyRegion.NECK);
+      expect(getBodyRegionFromVitalPointId("torso_solar_plexus")).toBe(
+        BodyRegion.TORSO,
+      );
+      expect(getBodyRegionFromVitalPointId("arm_left_wrist")).toBe(
+        BodyRegion.LEFT_ARM,
+      );
+      expect(getBodyRegionFromVitalPointId("leg_right_knee")).toBe(
+        BodyRegion.RIGHT_LEG,
+      );
+      // Generic limb/knee points without a side default deterministically.
+      expect(getBodyRegionFromVitalPointId("knee")).toBe(BodyRegion.LEFT_LEG);
+      expect(getBodyRegionFromVitalPointId("unknown_point")).toBe(
+        BodyRegion.TORSO,
+      );
+    });
+
+    it("infers technique target regions deterministically (no random side)", () => {
+      expect(inferBodyRegionFromTechnique({ id: "geon_head_strike" })).toBe(
+        BodyRegion.HEAD,
+      );
+      expect(
+        inferBodyRegionFromTechnique({ englishName: "Right Leg Kick" }),
+      ).toBe(BodyRegion.RIGHT_LEG);
+      expect(inferBodyRegionFromTechnique({ englishName: "Leg Sweep" })).toBe(
+        BodyRegion.LEFT_LEG,
+      );
+      expect(inferBodyRegionFromTechnique({ englishName: "Straight Punch" })).toBe(
+        BodyRegion.TORSO,
+      );
+      expect(inferBodyRegionFromTechnique(null)).toBe(BodyRegion.TORSO);
+      expect(inferBodyRegionFromTechnique(undefined)).toBe(BodyRegion.TORSO);
+    });
+
+    it("prefers the targeted vital point over the technique hint", () => {
+      expect(
+        inferBodyRegionFromCombatResult({
+          targetedVitalPointId: "head_temple",
+          technique: { id: "leg_kick" },
+        }),
+      ).toBe(BodyRegion.HEAD);
+    });
+  });
+
 });

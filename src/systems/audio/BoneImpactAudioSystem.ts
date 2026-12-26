@@ -13,7 +13,6 @@
  * - Impact intensity scaling (light 70% → fracture 130% volume)
  * - Fracture detection when health < 30%
  * - Spatial audio positioning (planned feature, not yet implemented in AudioManager)
- * - Korean-English bilingual audio cues
  */
 
 import {
@@ -71,8 +70,6 @@ export interface BoneImpactAudioConfig {
   /** Character height for body region detection (default: 2.0) */
   readonly characterHeight?: number;
   
-  /** Enable Korean-English audio cues (default: false - not implemented yet) */
-  readonly enableBilingualCues?: boolean;
 }
 
 /**
@@ -136,7 +133,6 @@ export class BoneImpactAudioSystem {
       masterVolume: config?.masterVolume ?? 1.0,
       minPlayInterval: config?.minPlayInterval ?? 50,
       characterHeight: config?.characterHeight ?? 2.0,
-      enableBilingualCues: config?.enableBilingualCues ?? false,
     };
   }
 
@@ -187,10 +183,6 @@ export class BoneImpactAudioSystem {
       // Play the sound (without spatial audio for now)
       await this.audioManager.playSFX(soundId, finalVolume);
 
-      // Play Korean-English audio cue if enabled (future feature)
-      if (this.config.enableBilingualCues && intensity === "fracture") {
-        await this.playBilingualCue("bone_fracture");
-      }
     } catch (error) {
       console.warn(
         `Failed to play bone impact sound: ${soundId}`,
@@ -385,18 +377,6 @@ export class BoneImpactAudioSystem {
         this.stats.vitalPointStrikes + (vitalPoint ? 1 : 0),
       lastImpactTime: Date.now(),
     };
-  }
-
-  /**
-   * Play Korean-English bilingual audio cue
-   * (Future feature - placeholder for now)
-   * 
-   * @param cueId - Audio cue ID (e.g., "bone_fracture")
-   */
-  private async playBilingualCue(_cueId: string): Promise<void> {
-    // TODO: Implement Korean-English audio cues
-    // Example: "뼈 골절 | Bone Fracture"
-    // This would require voice line assets
   }
 
   /**

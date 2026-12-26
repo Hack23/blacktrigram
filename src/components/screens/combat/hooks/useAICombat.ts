@@ -64,6 +64,7 @@ import {
 } from "@/systems/ai";
 import { AnimationType } from "@/systems/animation";
 import { physicalReachCalculator } from "@/systems/physics";
+import { calculateCounterOpportunity } from "@/systems/combat/LimbExposureSystem";
 import { PlayerState } from "@/systems/player";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { KOREAN_VITAL_POINTS } from "@/systems/vitalpoint/KoreanVitalPoints";
@@ -1354,6 +1355,22 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
     const opponentBalance = getBalanceState(opponent.balance);
 
+    // Limb-exposure counter window from the opponent's in-flight technique
+    // (tracked on PlayerState by useCombatActions). This was never populated
+    // before, so DecisionTree's limb-exposure counter branch was dead in
+    // live play despite being fully unit-tested with synthetic contexts.
+    const opponentTechniqueElapsedMs =
+      opponent.currentTechnique && opponent.currentTechniqueStartedAt
+        ? Date.now() - opponent.currentTechniqueStartedAt
+        : undefined;
+    const counterOpportunity =
+      opponent.currentTechnique && opponentTechniqueElapsedMs !== undefined
+        ? calculateCounterOpportunity(
+            opponent.currentTechnique,
+            opponentTechniqueElapsedMs,
+          )
+        : undefined;
+
     return {
       playerPosition: player.position,
       opponentPosition: opponent.position,
@@ -1369,7 +1386,10 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
       playerStance: player.currentStance,
       distanceToOpponent: distanceInMeters, // Physics-first: distance in meters
       timeInMatch: Date.now() - matchStartTimeRef.current,
-      isOpponentAttacking: opponent.combatState === "attacking",
+      isOpponentAttacking:
+        opponent.combatState === "attacking" ||
+        opponent.currentTechnique != null,
+      counterOpportunity,
       recentDamageTaken,
       opponentBalance, // Added for kill mode detection
       opponentStamina: opponent.stamina, // Added for vulnerability exploitation (Issue #enhance-intelligence-operative-ai)

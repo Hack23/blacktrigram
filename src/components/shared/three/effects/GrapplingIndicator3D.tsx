@@ -28,6 +28,7 @@ import * as THREE from "three";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import type { Position3D } from "../../../../types/physics";
 import { GrappleControl, GrappleState } from "../../../../types/common";
+import { DEFAULT_GRAPPLE_CONFIG } from "../../../../systems/combat/GrappleSystem";
 
 /**
  * Props for GrapplingIndicator3D component
@@ -41,6 +42,8 @@ export interface GrapplingIndicator3DProps {
   readonly isController: boolean;
   /** Whether to use mobile-optimized rendering */
   readonly isMobile?: boolean;
+  /** Grip strength scale maximum (defaults to GrappleSystem's config) */
+  readonly maxGripStrength?: number;
   /** Test ID for component testing */
   readonly "data-testid"?: string;
 }
@@ -359,12 +362,12 @@ export const GrapplingIndicator3D: React.FC<GrapplingIndicator3DProps> = ({
   characterPosition,
   isController,
   isMobile = false,
+  maxGripStrength = DEFAULT_GRAPPLE_CONFIG.maxGripStrength,
   "data-testid": testId = "grappling-indicator-3d",
 }) => {
   if (!grappleControl) return null;
 
   const { state, gripStrength } = grappleControl;
-  const maxGripStrength = 100; // TODO: Get from config
 
   const particleCount = isMobile
     ? Math.floor(PARTICLE_COUNT_MAP[state] * 0.6) // Reduce particles on mobile

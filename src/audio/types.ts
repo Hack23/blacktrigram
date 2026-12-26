@@ -151,6 +151,7 @@ export interface AudioConfig {
   masterVolume?: number;
   musicVolume?: number;
   sfxVolume?: number;
+  voiceVolume?: number;
 }
 
 export interface AudioEvent {

@@ -49,7 +49,7 @@ import type {
   GroundState,
   RecoveryAnimationType,
 } from "../animation/core/types";
-import { PlayerState } from "../player";
+import type { PlayerState, StanceChangeRecord } from "../player";
 
 /**
  * Stance transition state tracking.
@@ -59,32 +59,15 @@ import { PlayerState } from "../player";
  * Tracks when a player is transitioning between stances, creating a
  * 0.5s vulnerability window with increased damage multiplier.
  */
-export interface TransitionState {
-  /** Whether player is currently transitioning */
-  readonly isTransitioning: boolean;
-  /** Timestamp when transition started (ms) */
-  readonly transitionStartTime: number;
-  /** Damage multiplier during transition (1.5x) */
-  readonly vulnerabilityMultiplier: number;
-  /** Stance transitioning from */
-  readonly fromStance: TrigramStance | null;
-  /** Stance transitioning to */
-  readonly toStance: TrigramStance | null;
-}
+export type TransitionState = import("../player").StanceTransitionState;
 
 /**
  * Stance change history entry.
  *
  * **Korean**: 자세 변경 기록 (Stance Change Record)
  */
-interface StanceChangeRecord {
-  /** Timestamp of stance change */
-  readonly timestamp: number;
-  /** Stance changed from */
-  readonly fromStance: TrigramStance;
-  /** Stance changed to */
-  readonly toStance: TrigramStance;
-}
+// StanceChangeRecord lives in player.ts (re-exported via the systems barrel);
+// BalanceSystem references it through its PlayerState import above.
 
 /**
  * Extended player state with balance system data.
@@ -92,12 +75,9 @@ interface StanceChangeRecord {
  * Extends PlayerState with additional balance-specific tracking.
  */
 export interface BalancePlayerState extends PlayerState {
-  /** Stance transition state */
-  readonly transitionState?: TransitionState;
-  /** Stance change history (last 5 changes) */
-  readonly stanceChangeHistory?: readonly StanceChangeRecord[];
-  /** Rapid change penalty end timestamp */
-  readonly rapidChangePenaltyEnd?: number;
+  // transitionState / stanceChangeHistory / rapidChangePenaltyEnd now live on
+  // PlayerState itself (see player.ts) so screen stance changes route through
+  // startStanceTransition without a separate extended state type.
 }
 
 /**

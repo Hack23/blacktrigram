@@ -106,6 +106,11 @@ export function createPlayerFromArchetype(
     lastActionTime: 0,
     recoveryTime: 0,
     lastStanceChangeTime: 0,
+    transitionState: undefined,
+    stanceChangeHistory: [],
+    rapidChangePenaltyEnd: undefined,
+    currentTechnique: null,
+    currentTechniqueStartedAt: 0,
 
     // Status and effects
     statusEffects: [],
@@ -121,6 +126,10 @@ export function createPlayerFromArchetype(
     hitsLanded: 0,
     perfectStrikes: 0,
     vitalPointHits: 0,
+    comboCount: 0,
+    maxCombo: 0,
+    combosExecuted: 0,
+    perfectBlocks: 0,
   };
 }
 

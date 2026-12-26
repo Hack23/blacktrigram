@@ -10,7 +10,12 @@ import { calculateDistance3D } from "../utils/math";
 import { calculateBodyRadius } from "../utils/skeletonScaling";
 import type { DefensiveAnimationType } from "./animation";
 import { AnimationType, isWithinHitWindow } from "./animation";
-import { applyDamageToBodyParts } from "./bodypart/BodyPartDamageIntegration";
+import {
+  applyDamageToBodyParts,
+  getBodyPartCombatEffects,
+  healBodyPartsProportionally,
+  inferBodyRegionFromCombatResult,
+} from "./bodypart/BodyPartDamageIntegration";
 import { playerInjuryManager } from "./bodypart";
 import {
   applyBreathingDisruptionFromVitalPoint,
@@ -448,6 +453,7 @@ export class CombatSystem implements CombatSystemInterface {
         success: grappleResult.grappleSuccess,
         isCritical: grappleCritical,
         isBlocked: false,
+        defensiveOutcome: null,
         targetedVitalPointId: effectiveVitalPointId,
       };
     }
@@ -508,6 +514,7 @@ export class CombatSystem implements CombatSystemInterface {
       success: true,
       isCritical,
       isBlocked: effectivelyBlocked,
+      defensiveOutcome: effectivelyBlocked ? blockOutcome : null,
       targetedVitalPointId: effectiveVitalPointId, // Pass through the attempted vital point ID
       knockback: knockbackInfo, // Add knockback information
     };
@@ -608,6 +615,21 @@ export class CombatSystem implements CombatSystemInterface {
       return GrappleTarget.HAND;
     }
 
+    // Check for both arms - 양팔 (yangpal) BEFORE the single-arm check:
+    // "양팔"/"both arms" contain the substring "팔"/"arm", so the generic
+    // arm check used to swallow every two-arm technique.
+    if (
+      techName.includes("both") ||
+      techName.includes("double") ||
+      techId.includes("both") ||
+      techId.includes("double") ||
+      techNameKorean.includes("양팔") ||
+      techNameKorean.includes("쌍팔") ||
+      techNameKorean.includes("쌍")
+    ) {
+      return GrappleTarget.BOTH_ARMS;
+    }
+
     // Check for arm - 팔 (pal)
     if (
       techName.includes("arm") ||
@@ -633,17 +655,6 @@ export class CombatSystem implements CombatSystemInterface {
       techNameKorean.includes("목")
     ) {
       return GrappleTarget.NECK;
-    }
-
-    // Check for both arms - 양팔 (yangpal)
-    if (
-      techName.includes("both") ||
-      techName.includes("double") ||
-      techId.includes("both") ||
-      techNameKorean.includes("양팔") ||
-      techNameKorean.includes("쌍")
-    ) {
-      return GrappleTarget.BOTH_ARMS;
     }
 
     // Check for torso/body/hip - 몸통 (momtong), 허리 (heori), 몸 (mom)
@@ -925,49 +936,7 @@ export class CombatSystem implements CombatSystemInterface {
    * @korean 신체부위결정
    */
   private getBodyRegionFromResult(result: CombatResult): BodyRegion {
-    // If we have a targeted vital point, try to determine region
-    if (result.targetedVitalPointId) {
-      const vitalPoint = this.vitalPointSystem.getVitalPointById(
-        result.targetedVitalPointId,
-      );
-
-      if (vitalPoint) {
-        const pointId = vitalPoint.id.toLowerCase();
-
-        // Check for leg/lower body targets
-        if (
-          pointId.includes("leg") ||
-          pointId.includes("knee") ||
-          pointId.includes("ankle") ||
-          pointId.includes("thigh")
-        ) {
-          return BodyRegion.LEFT_LEG; // Generic leg for balance disruption
-        }
-
-        // Check for head targets
-        if (
-          pointId.includes("head") ||
-          pointId.includes("temple") ||
-          pointId.includes("jaw") ||
-          pointId.includes("nose")
-        ) {
-          return BodyRegion.HEAD;
-        }
-
-        // Check for arm targets
-        if (
-          pointId.includes("arm") ||
-          pointId.includes("elbow") ||
-          pointId.includes("wrist") ||
-          pointId.includes("shoulder")
-        ) {
-          return BodyRegion.LEFT_ARM;
-        }
-      }
-    }
-
-    // Default to torso for general strikes
-    return BodyRegion.TORSO;
+    return inferBodyRegionFromCombatResult(result);
   }
 
   /**
@@ -1024,6 +993,25 @@ export class CombatSystem implements CombatSystemInterface {
     derived = this.painSystem.applyEffects(derived, shockEffect);
     derived = this.consciousnessSystem.applyEffects(derived);
     derived = this.balanceSystem.applyEffects(derived);
+
+    // Localized body-part damage now feeds capability derivation (it was
+    // previously visualization-only): damaged arms/legs/head reduce attack
+    // output, speed, and technique precision. The threshold modifiers are
+    // 1.0 until the relevant region drops below 50% health, and because
+    // derivation always restarts from base stats this stays idempotent.
+    const bodyPartEffects = getBodyPartCombatEffects(derived);
+    derived = {
+      ...derived,
+      attackPower: Math.floor(
+        derived.attackPower * bodyPartEffects.attackDamageModifier,
+      ),
+      speed: Math.floor(
+        derived.speed * bodyPartEffects.movementSpeedModifier,
+      ),
+      technique: Math.floor(
+        derived.technique * bodyPartEffects.techniqueAccuracyModifier,
+      ),
+    };
 
     const wasConsciousnessStun = this.consciousnessStunnedPlayers.has(
       player.id,
@@ -1109,10 +1097,10 @@ export class CombatSystem implements CombatSystemInterface {
     let updatedAttacker = attacker;
 
     if (result.hit) {
-      // Determine body region from technique or use random distribution
-      const bodyRegion = CombatSystem.getBodyRegionFromTechnique(
-        result.technique,
-      );
+      // Determine struck region centrally: targeted vital point first,
+      // otherwise the technique's declared target. (Previously this used a
+      // private technique-name table with per-hit random side/torso picks.)
+      const bodyRegion = inferBodyRegionFromCombatResult(result);
 
       // Apply damage to body parts (this also updates aggregate health)
       updatedDefender = applyDamageToBodyParts(
@@ -1140,6 +1128,10 @@ export class CombatSystem implements CombatSystemInterface {
         totalDamageReceived:
           updatedDefender.totalDamageReceived + result.damage,
         hitsTaken: updatedDefender.hitsTaken + 1,
+        // A clean parry deflect (not a plain block) counts as a perfect block.
+        perfectBlocks:
+          (updatedDefender.perfectBlocks ?? 0) +
+          (result.defensiveOutcome === "parry_deflect" ? 1 : 0),
       };
 
       if (result.effects && result.effects.length > 0) {
@@ -1161,113 +1153,34 @@ export class CombatSystem implements CombatSystemInterface {
       }
     }
 
+    // Combo tracking lives on PlayerState (previously comboCount was only
+    // tracked in transient UI feedback state, so match statistics and
+    // adaptive difficulty always read 0). A combo chain of 3+ hits counts
+    // as one executed combo; a miss resets the chain.
+    const previousCombo = attacker.comboCount ?? 0;
+    const comboCount = result.hit ? previousCombo + 1 : 0;
+    const combosExecuted =
+      (attacker.combosExecuted ?? 0) +
+      (result.hit && previousCombo < 3 && comboCount >= 3 ? 1 : 0);
+
     updatedAttacker = {
       ...updatedAttacker,
+      comboCount,
+      maxCombo: Math.max(attacker.maxCombo ?? 0, comboCount),
+      combosExecuted,
       ki: Math.max(0, attacker.ki - 5),
       stamina: Math.max(0, attacker.stamina - 10),
       totalDamageDealt:
         attacker.totalDamageDealt + (result.hit ? result.damage : 0),
       hitsLanded: attacker.hitsLanded + (result.hit ? 1 : 0),
+      // Misses were never tracked, forcing accuracy consumers to misuse
+      // hitsTaken as the denominator.
+      misses: (attacker.misses ?? 0) + (result.hit ? 0 : 1),
     };
 
     return { updatedAttacker, updatedDefender };
   }
 
-  /**
-   * Determine body region from technique name or type
-   *
-   * **Korean**: 기술에서 신체 영역 결정
-   *
-   * @param technique - The technique used in the attack
-   * @returns Body region to apply damage to
-   */
-  private static getBodyRegionFromTechnique(
-    technique?: KoreanTechnique,
-  ): BodyRegion {
-    if (!technique) {
-      return BodyRegion.TORSO;
-    }
-
-    const techniqueName = (
-      technique.name?.english ||
-      technique.englishName ||
-      ""
-    ).toLowerCase();
-    const techniqueId = technique.id?.toLowerCase() || "";
-
-    // Head/face targeting techniques
-    if (
-      techniqueName.includes("head") ||
-      techniqueName.includes("temple") ||
-      techniqueName.includes("jaw") ||
-      techniqueName.includes("face") ||
-      techniqueId.includes("head") ||
-      techniqueId.includes("skull")
-    ) {
-      return BodyRegion.HEAD;
-    }
-
-    // Neck targeting techniques
-    if (
-      techniqueName.includes("neck") ||
-      techniqueName.includes("throat") ||
-      techniqueName.includes("choke") ||
-      techniqueId.includes("neck")
-    ) {
-      return BodyRegion.NECK;
-    }
-
-    // Leg targeting techniques
-    if (
-      techniqueName.includes("kick") ||
-      techniqueName.includes("sweep") ||
-      techniqueName.includes("leg") ||
-      techniqueName.includes("knee") ||
-      techniqueId.includes("kick") ||
-      techniqueId.includes("leg")
-    ) {
-      return Math.random() < 0.5 ? BodyRegion.LEFT_LEG : BodyRegion.RIGHT_LEG;
-    }
-
-    // Arm targeting techniques
-    if (
-      techniqueName.includes("arm") ||
-      techniqueName.includes("shoulder") ||
-      techniqueName.includes("elbow") ||
-      techniqueId.includes("arm")
-    ) {
-      return Math.random() < 0.5 ? BodyRegion.LEFT_ARM : BodyRegion.RIGHT_ARM;
-    }
-
-    // Punch/strike techniques typically target torso
-    if (
-      techniqueName.includes("punch") ||
-      techniqueName.includes("strike") ||
-      techniqueName.includes("jab") ||
-      techniqueName.includes("cross") ||
-      techniqueName.includes("hook") ||
-      techniqueName.includes("uppercut")
-    ) {
-      // Mix of torso and head for punches
-      return Math.random() < 0.7 ? BodyRegion.TORSO : BodyRegion.HEAD;
-    }
-
-    // Body/core targeting techniques
-    if (
-      techniqueName.includes("body") ||
-      techniqueName.includes("solar") ||
-      techniqueName.includes("liver") ||
-      techniqueName.includes("ribs") ||
-      techniqueName.includes("abdomen") ||
-      techniqueId.includes("torso") ||
-      techniqueId.includes("core")
-    ) {
-      return BodyRegion.TORSO;
-    }
-
-    // Default to torso for unmatched techniques
-    return BodyRegion.TORSO;
-  }
 
   /**
    * Fix: Add missing getAvailableTechniques method required by interface
@@ -1323,6 +1236,49 @@ export class CombatSystem implements CombatSystemInterface {
 
     updatedPlayer = removeExpiredEffects(updatedPlayer);
 
+    // Retire finished technique execution (set by the screen hooks when an
+    // attack starts). The AI reads this to detect limb-exposure counter
+    // windows; without expiry it would latch forever.
+    if (
+      updatedPlayer.currentTechnique &&
+      updatedPlayer.currentTechniqueStartedAt
+    ) {
+      const elapsed =
+        Date.now() - updatedPlayer.currentTechniqueStartedAt;
+      const totalDuration =
+        updatedPlayer.currentTechnique.executionTime +
+        updatedPlayer.currentTechnique.recoveryTime;
+      if (elapsed > totalDuration) {
+        updatedPlayer = {
+          ...updatedPlayer,
+          currentTechnique: null,
+          currentTechniqueStartedAt: 0,
+          combatState:
+            updatedPlayer.combatState === CombatState.ATTACKING
+              ? CombatState.IDLE
+              : updatedPlayer.combatState,
+        };
+      }
+    }
+
+    // Retire finished stance transitions (set by BalanceSystem via the
+    // screen stance-change handlers). After the 500ms window the defender
+    // is no longer mid-transition and stops taking multiplied damage.
+    // Mirrors BalanceSystem.updateTransition / transitionDuration.
+    if (
+      updatedPlayer.transitionState?.isTransitioning &&
+      Date.now() - updatedPlayer.transitionState.transitionStartTime >= 500
+    ) {
+      updatedPlayer = {
+        ...updatedPlayer,
+        transitionState: {
+          ...updatedPlayer.transitionState,
+          isTransitioning: false,
+          vulnerabilityMultiplier: 1.0,
+        },
+      };
+    }
+
     const effectModifiers = getEffectModifiers(updatedPlayer);
 
     const regenRate = deltaTime / 1000;
@@ -1342,7 +1298,11 @@ export class CombatSystem implements CombatSystemInterface {
     // Allows players to move around and attack frequently without running out
     // 체력 재생 속도 - 더 활발한 전투를 위해
     if (updatedPlayer.stamina < updatedPlayer.maxStamina) {
-      const baseStaminaRegen = regenRate * BASE_STAMINA_REGEN_RATE * effectModifiers.staminaRegen;
+      const baseStaminaRegen =
+        regenRate *
+        BASE_STAMINA_REGEN_RATE *
+        effectModifiers.staminaRegen *
+        getBodyPartCombatEffects(updatedPlayer).staminaRegenModifier;
       const modifiedStaminaRegen =
         BreathingDisruptionSystem.calculateStaminaRegen(
           updatedPlayer,
@@ -1354,11 +1314,27 @@ export class CombatSystem implements CombatSystemInterface {
       );
     }
 
-    // Aggregate health regeneration is legacy-only: players tracked by the
-    // body-part system derive damage from body-part health, so regenerating
-    // the aggregate alone would desynchronize the two (and grant free
-    // mid-round healing the combat screen never intended).
+    // Health regeneration: legacy (aggregate-only) players regenerate the
+    // aggregate directly. Body-part-tracked players heal their damaged
+    // parts proportionally at the same rate, and the aggregate advances by
+    // the same amount so the two scales stay in step. (Previously
+    // body-part players never healed at all, making localized damage a
+    // permanent one-way ratchet for the rest of the round.)
     if (
+      updatedPlayer.bodyPartHealth &&
+      updatedPlayer.health < updatedPlayer.maxHealth &&
+      updatedPlayer.health > 0
+    ) {
+      const healAmount = regenRate * 0.5;
+      const healed = healBodyPartsProportionally(updatedPlayer, healAmount);
+      updatedPlayer = {
+        ...healed,
+        health: Math.min(
+          updatedPlayer.maxHealth,
+          updatedPlayer.health + healAmount,
+        ),
+      };
+    } else if (
       !updatedPlayer.bodyPartHealth &&
       updatedPlayer.health < updatedPlayer.maxHealth &&
       updatedPlayer.health > 0
@@ -1603,6 +1579,7 @@ export class CombatSystem implements CombatSystemInterface {
       success: true,
       isCritical: rolledCritical,
       isBlocked: effectivelyBlocked,
+      defensiveOutcome: effectivelyBlocked ? blockOutcome : null,
     };
   }
 
@@ -1673,6 +1650,24 @@ export class CombatSystem implements CombatSystemInterface {
       // Successful parry deflects most of the remaining impact.
       totalDamage *= 0.4;
     }
+    // Mid-transition defenders are caught flat-footed: BalanceSystem sets
+    // a 1.5x vulnerability multiplier for the 500ms transition window, and
+    // rapid stance swapping additionally leaves the defender destabilized.
+    // (Previously stance changes bypassed BalanceSystem entirely, so this
+    // penalty never applied in live play.)
+    if (
+      !effectivelyBlocked &&
+      defender.transitionState?.isTransitioning
+    ) {
+      totalDamage *= defender.transitionState.vulnerabilityMultiplier;
+    }
+    if (
+      !effectivelyBlocked &&
+      defender.rapidChangePenaltyEnd !== undefined &&
+      Date.now() < defender.rapidChangePenaltyEnd
+    ) {
+      totalDamage *= 1.2;
+    }
     totalDamage = Math.max(1, Math.floor(totalDamage));
 
     const effectsApplied = effectivelyBlocked ? [] : [...hitResult.effects];
@@ -1710,7 +1705,10 @@ export function createCombatResult(
     technique: partialResult.technique,
     // Always set criticalHit to match critical for consistency
     criticalHit: partialResult.isCritical ?? partialResult.criticalHit ?? false,
-    timestamp: Date.now(),
+    timestamp: partialResult.timestamp ?? Date.now(),
+    targetedVitalPointId: partialResult.targetedVitalPointId,
+    knockback: partialResult.knockback,
+    defensiveOutcome: partialResult.defensiveOutcome ?? null,
   };
 
   return result;

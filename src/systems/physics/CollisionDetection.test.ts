@@ -247,9 +247,7 @@ describe("CollisionDetection", () => {
   });
 
   describe("Vital Points Organization", () => {
-    // Note: Skipped due to coordinate mapping issue - vital points use 2D coordinates
-    // TODO: Enable after implementing proper coordinate mapper
-    // Track progress: https://github.com/Hack23/blacktrigram/issues/[COORDINATE_MAPPING_ISSUE]
+    // Vital points are organized by ID prefix (see organizeVitalPointsByRegion).
     it("should organize vital points by anatomical region", () => {
       const headPoints = collision.getVitalPointsInRegion("head");
       const neckPoints = collision.getVitalPointsInRegion("neck");

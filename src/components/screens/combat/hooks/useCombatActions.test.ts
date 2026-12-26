@@ -356,104 +356,6 @@ describe("useCombatActions", () => {
     });
   });
 
-  describe("handleTechniqueExecute", () => {
-    it("should not execute with insufficient ki", () => {
-      const lowKiPlayer = { ...mockConfig.validPlayers[0], ki: 5 };
-      const config = {
-        ...mockConfig,
-        validPlayers: [lowKiPlayer, mockConfig.validPlayers[1]] as const,
-      };
-
-      const { result } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-      });
-
-      expect(config.addCombatMessage).toHaveBeenCalledWith(
-        "기력/체력 부족",
-        "Insufficient Ki/Stamina",
-      );
-    });
-
-    it("should not execute with insufficient stamina", () => {
-      const lowStaminaPlayer = { ...mockConfig.validPlayers[0], stamina: 10 };
-      const config = {
-        ...mockConfig,
-        validPlayers: [lowStaminaPlayer, mockConfig.validPlayers[1]] as const,
-      };
-
-      const { result } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-      });
-
-      expect(config.addCombatMessage).toHaveBeenCalledWith(
-        "기력/체력 부족",
-        "Insufficient Ki/Stamina",
-      );
-    });
-
-    it("should add critical hit effect", () => {
-      const { result } = renderHook(() => useCombatActions(mockConfig));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-      });
-
-      expect(mockConfig.addHitEffect).toHaveBeenCalledWith(
-        HitEffectType.CRITICAL_HIT,
-        expect.any(Object),
-        1.5,
-      );
-    });
-
-    it("should trigger screen shake", () => {
-      const screenShakeSequenceMs =
-        SCREEN_SHAKE_FRAME_INTERVAL_MS * (SCREEN_SHAKE_FRAME_COUNT - 1);
-      const setScreenShakeMock = vi.fn();
-      const config = {
-        ...mockConfig,
-        combatActions: {
-          ...mockConfig.combatActions,
-          setScreenShake: setScreenShakeMock,
-        },
-      };
-      const { result } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-        vi.advanceTimersByTime(screenShakeSequenceMs);
-      });
-
-      expect(setScreenShakeMock).toHaveBeenCalledTimes(SCREEN_SHAKE_FRAME_COUNT);
-      expect(setScreenShakeMock).toHaveBeenLastCalledWith({ x: 0, y: 0 });
-    });
-
-    it("should clear pending screen shake timers on unmount", () => {
-      const screenShakeSequenceMs =
-        SCREEN_SHAKE_FRAME_INTERVAL_MS * (SCREEN_SHAKE_FRAME_COUNT - 1);
-      const setScreenShakeMock = vi.fn();
-      const config = {
-        ...mockConfig,
-        combatActions: {
-          ...mockConfig.combatActions,
-          setScreenShake: setScreenShakeMock,
-        },
-      };
-      const { result, unmount } = renderHook(() => useCombatActions(config));
-
-      act(() => {
-        result.current.handleTechniqueExecute();
-        unmount();
-        vi.advanceTimersByTime(screenShakeSequenceMs);
-      });
-
-      expect(setScreenShakeMock).not.toHaveBeenCalled();
-    });
-  });
-
   describe("handleStanceSwitch", () => {
     it("should change player stance", () => {
       const { result } = renderHook(() => useCombatActions(mockConfig));
@@ -1326,7 +1228,16 @@ describe("useCombatActions", () => {
 
       expect(resolveSpy).not.toHaveBeenCalled();
       expect(applySpy).not.toHaveBeenCalled();
-      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
+      // The only initiation-time update is technique-execution tracking
+      // (currentTechnique/combatState) for AI counter detection — damage
+      // resolution still happens exclusively at animation peak.
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledTimes(1);
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          currentTechniqueStartedAt: expect.any(Number),
+        }),
+      );
       expect(mockConfig.addHitEffect).not.toHaveBeenCalled();
 
       const beforePeak = Math.max(0, peakMs - 10);
@@ -1354,7 +1265,14 @@ describe("useCombatActions", () => {
         result.current.handleAIAttack();
       });
       expect(resolveSpy).not.toHaveBeenCalled();
-      expect(mockConfig.onPlayerUpdate).not.toHaveBeenCalled();
+      // Initiation only stamps technique-execution tracking (see above).
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledTimes(1);
+      expect(mockConfig.onPlayerUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          currentTechniqueStartedAt: expect.any(Number),
+        }),
+      );
 
       act(() => {
         vi.advanceTimersByTime(JAB_PEAK_MS);

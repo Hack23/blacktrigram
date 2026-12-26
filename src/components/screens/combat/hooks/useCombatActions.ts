@@ -17,7 +17,6 @@
  * const {
  *   handleAttack,
  *   handleDefend,
- *   handleTechniqueExecute,
  *   handleStanceSwitch,
  *   handleAIAttack,
  *   handleAIDefend,
@@ -45,6 +44,7 @@ import {
   type AnimationState,
 } from "@/systems/animation";
 import { movementPenaltySystem } from "@/systems/bodypart";
+import { inferBodyRegionFromCombatResult } from "@/systems/bodypart/BodyPartDamageIntegration";
 import { clampToArenaBounds, type PhysicsArenaBounds } from "@/types/PhysicsTypes";
 import {
   checkForFall,
@@ -52,16 +52,15 @@ import {
 } from "@/systems/combat/FallIntegration";
 import type { CombatResult } from "@/systems/combat/types";
 import { CombatSystem } from "@/systems/CombatSystem";
+import { BalanceSystem } from "@/systems/combat/BalanceSystem";
 import { HitEffectType } from "@/systems/effects";
-import { KnockbackPhysics, physicalReachCalculator } from "@/systems/physics";
+import { KnockbackPhysics } from "@/systems/physics";
 import { StanceManager } from "@/systems/trigram";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
 import { getVitalPointById } from "@/systems/vitalpoint/KoreanVitalPoints";
 import { KoreanTechnique } from "@/systems/vitalpoint/types";
 import { Position, Technique, TrigramStance, BodyRegion, CombatState } from "@/types";
 import { Injury, InjuryType } from "@/types/injury";
-import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttributes";
-import { DEFAULT_BODY_RADIUS_METERS } from "@/types/physicsConstants";
 import { useCallback, useEffect, useRef } from "react";
 import { AttackIntensity } from "./useCombatAudio";
 import { CombatActions, CombatScreenState } from "./useCombatState";
@@ -71,6 +70,12 @@ import { CombatActions, CombatScreenState } from "./useCombatState";
  * Produces ±0.2 absolute units (±10% of 2.0 character height)
  */
 const HIT_Y_VARIATION_RANGE = 0.4;
+
+/**
+ * BalanceSystem is stateless for stance transitions (all state lives on
+ * PlayerState), so one shared instance serves the hook's stance switches.
+ */
+const balanceSystem = new BalanceSystem();
 
 export const SCREEN_SHAKE_FRAME_INTERVAL_MS = 50;
 export const SCREEN_SHAKE_FRAME_COUNT = 5;
@@ -174,7 +179,12 @@ function createInjuryFromDamage(
   defenderHealth: number,
   targetPlayerIndex: number,
 ): Injury {
-  const bodyRegion = BodyRegion.TORSO; // TODO: Extract from result when available
+  // Struck region from the shared inference (targeted vital point →
+  // technique target). Previously every injury was pinned to the torso.
+  const bodyRegion = inferBodyRegionFromCombatResult({
+    targetedVitalPointId: result.targetedVitalPointId,
+    technique: result.technique ?? technique,
+  });
 
   let injuryType = determineInjuryType(result, technique);
 
@@ -324,7 +334,6 @@ export interface UseCombatActionsConfig {
 export interface UseCombatActionsReturn {
   readonly handleAttack: (technique?: Technique) => boolean;
   readonly handleDefend: () => void;
-  readonly handleTechniqueExecute: () => void;
   readonly handleStanceSwitch: (stance: TrigramStance) => void;
   readonly handleStanceSideSwitch: (playerIndex: 0 | 1) => boolean;
   readonly handleAIAttack: (
@@ -480,6 +489,15 @@ export function useCombatActions(
       }
 
       combatActions.setExecutingTechnique(true);
+
+      // Track in-flight technique on PlayerState so the AI can detect
+      // limb-exposure counter windows and isOpponentAttacking is true
+      // during the animation (CombatSystem tick clears it after recovery).
+      onPlayerUpdate(0, {
+        currentTechnique: attackTechnique,
+        currentTechniqueStartedAt: Date.now(),
+        combatState: CombatState.ATTACKING,
+      });
 
       const damage = attackTechnique.damage ?? 10;
       const intensity: AttackIntensity =
@@ -717,158 +735,20 @@ export function useCombatActions(
     combatAudio,
   ]);
 
-  const handleTechniqueExecute = useCallback(() => {
-    if (
-      combatState.isExecutingTechnique ||
-      !combatState.roundStarted ||
-      combatState.roundEnded
-    )
-      return;
-    if (validPlayers[0].ki < 10 || validPlayers[0].stamina < 15) {
-      addCombatMessage("기력/체력 부족", "Insufficient Ki/Stamina");
-      return;
-    }
-
-    combatActions.setExecutingTechnique(true);
-
-    combatAudio?.playSpecialTechniqueSound();
-
-    addHitEffect(HitEffectType.CRITICAL_HIT, playerPositions[0], 1.5);
-
-    clearTimeoutSet(screenShakeTimeoutsRef.current);
-    const shakeIntensity = 8;
-    const shakeFrames = [
-      { x: shakeIntensity, y: -shakeIntensity * 0.5 },
-      { x: -shakeIntensity * 0.7, y: shakeIntensity * 0.8 },
-      { x: shakeIntensity * 0.5, y: shakeIntensity * 0.3 },
-      { x: -shakeIntensity * 0.3, y: -shakeIntensity * 0.6 },
-      { x: 0, y: 0 },
-    ].slice(0, SCREEN_SHAKE_FRAME_COUNT);
-
-    shakeFrames.forEach((shake, index) => {
-      const timeoutId = setTimeout(
-        () => {
-          screenShakeTimeoutsRef.current.delete(timeoutId);
-          combatActions.setScreenShake(shake);
-        },
-        index * SCREEN_SHAKE_FRAME_INTERVAL_MS,
-      );
-      screenShakeTimeoutsRef.current.add(timeoutId);
-    });
-
-    const player = validPlayers[0];
-    const defender = validPlayers[1];
-    const specialTechnique: KoreanTechnique = {
-      id: "player_special_technique",
-      name: {
-        korean: "특수 기술",
-        english: "Special Technique",
-        romanized: "teuksu_gisul",
-      },
-      koreanName: "특수 기술",
-      englishName: "Special Technique",
-      romanized: "teuksu_gisul",
-      description: { korean: "특수 기술", english: "Special technique" },
-      stance: player.currentStance,
-      type: "technique" as const,
-      damageType: "physical" as const,
-      damage: 25,
-      kiCost: 10,
-      staminaCost: 15,
-      accuracy: 0.85,
-      reachConfig: {
-        bodyPart: "leg" as const,
-        techniqueType: "kick" as const,
-        baseExtension: 1.1,
-      },
-      executionTime: 600,
-      recoveryTime: 800,
-      critChance: 0.15,
-      critMultiplier: 1.8,
-      animationType: AnimationType.SPINNING_HOOK,
-    };
-
-    // Positions are in METERS (physics-first architecture). The previous
-    // threshold (distance < 150) was a legacy pixel constant that passed
-    // at any real separation, and the damage bypassed CombatSystem with a
-    // hardcoded -25 health. Both are fixed: measure against the
-    // technique's physical reach and resolve through CombatSystem.
-    const reach = physicalReachCalculator.calculateMaxReach(
-      getArchetypePhysicalAttributes(player.archetype),
-      AnimationType.SPINNING_HOOK,
-      player.currentStance,
-      specialTechnique.reachConfig,
-      specialTechnique.id,
-    );
-    const gap = Math.max(
-      0,
-      Math.hypot(
-        playerPositions[0].x - playerPositions[1].x,
-        playerPositions[0].y - playerPositions[1].y,
-      ) - DEFAULT_BODY_RADIUS_METERS,
-    );
-
-    const spendCosts = () =>
-      onPlayerUpdate(0, {
-        ki: Math.max(0, player.ki - 10),
-        stamina: Math.max(0, player.stamina - 15),
-      });
-
-    if (gap <= reach) {
-      const result = combatSystem.resolveAttack(player, defender, specialTechnique);
-      if (result.hit) {
-        const hitPosition = calculateHitPosition(playerPositions[1]);
-
-        combatAudio?.playBoneImpactSound({
-          damage: result.damage,
-          remainingHealth: defender.health - result.damage,
-          vitalPoint: result.vitalPointHit,
-          hitPosition,
-        });
-
-        const { updatedAttacker, updatedDefender } =
-          combatSystem.applyCombatResult(result, player, defender);
-        onPlayerUpdate(1, updatedDefender);
-        onPlayerUpdate(0, {
-          ...updatedAttacker,
-          ki: Math.max(0, player.ki - (specialTechnique.kiCost ?? 0)),
-          stamina: Math.max(
-            0,
-            player.stamina - (specialTechnique.staminaCost ?? 0),
-          ),
-        });
-        addCombatMessage("특수 기술 성공!", "Special Technique Hit!");
-      } else {
-        spendCosts();
-        addCombatMessage("기술 실패", "Technique Failed");
-      }
-    } else {
-      spendCosts();
-      addCombatMessage("기술 실패", "Technique Failed");
-    }
-
-    setTimeout(() => combatActions.setExecutingTechnique(false), 800);
-  }, [
-    validPlayers,
-    playerPositions,
-    combatState.isExecutingTechnique,
-    combatState.roundStarted,
-    combatState.roundEnded,
-    combatActions,
-    combatSystem,
-    onPlayerUpdate,
-    addCombatMessage,
-    addHitEffect,
-    combatAudio,
-  ]);
-
   const handleStanceSwitch = useCallback(
     (stance: TrigramStance) => {
       if (!combatState.roundStarted || combatState.roundEnded) return;
 
       combatAudio?.playStanceChangeSound();
 
-      onPlayerUpdate(0, { currentStance: stance });
+      // Route through BalanceSystem so the change opens the 500ms
+      // transition vulnerability window and rapid stance swapping accrues
+      // the rapid-change penalty (previously overwritten directly).
+      const currentPlayer = latestActionStateRef.current.validPlayers[0];
+      const transitioned = currentPlayer
+        ? balanceSystem.startStanceTransition(currentPlayer, stance, Date.now())
+        : null;
+      onPlayerUpdate(0, transitioned ?? { currentStance: stance });
       addCombatMessage(`자세 변경: ${stance}`, `Stance Change: ${stance}`);
       addHitEffect(HitEffectType.STATUS_EFFECT, playerPositions[0], 0.6);
     },
@@ -1046,6 +926,12 @@ export function useCombatActions(
           aiPlayer.combatState === CombatState.GRAPPLED ||
           !KoreanTechniquesSystem.canExecuteTechnique(aiPlayer, attackTechnique)) return false;
       aiStrikePendingRef.current = true;
+
+      onPlayerUpdate(1, {
+        currentTechnique: attackTechnique,
+        currentTechniqueStartedAt: Date.now(),
+        combatState: CombatState.ATTACKING,
+      });
 
       const damage = attackTechnique.damage ?? 10;
       const intensity: AttackIntensity =
@@ -1274,6 +1160,12 @@ export function useCombatActions(
         return handleAIAttack(undefined, targetVitalPoint);
       }
       aiStrikePendingRef.current = true;
+
+      onPlayerUpdate(1, {
+        currentTechnique: specialTechnique,
+        currentTechniqueStartedAt: Date.now(),
+        combatState: CombatState.ATTACKING,
+      });
 
       combatAudio?.playSpecialTechniqueSound();
 
@@ -1534,7 +1426,6 @@ export function useCombatActions(
   return {
     handleAttack,
     handleDefend,
-    handleTechniqueExecute,
     handleStanceSwitch,
     handleStanceSideSwitch,
     handleAIAttack,

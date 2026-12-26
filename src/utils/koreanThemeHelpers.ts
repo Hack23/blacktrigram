@@ -618,8 +618,6 @@ export function getTrigramSymbolWithGlow(config: {
 
   // Trigram-specific colors matching KOREAN_COLORS
   // Note: Comments reflect actual hex color values
-  // TODO: Fix source constants (colors.ts lines 84, 87) - TRIGRAM_GEON_PRIMARY should say "Gold" not "White",
-  //       TRIGRAM_JIN_PRIMARY should say "Medium Purple" not "Yellow"
   const trigramColors: Record<string, number> = {
     건: KOREAN_COLORS.TRIGRAM_GEON_PRIMARY, // Heaven - Gold (0xffd700)
     태: KOREAN_COLORS.TRIGRAM_TAE_PRIMARY, // Lake - Sky Blue

@@ -462,6 +462,34 @@ export class PhysicalReachCalculator {
   }
 
   /**
+   * Limb reach at neutral stance/animation for archetype-level range checks.
+   *
+   * **Korean**: 중립 자세 사지 도달 거리
+   *
+   * Shared by AI range-band decisions (DecisionTree) so they cannot drift
+   * from the hit-detection fallback path in calculateReach: same body-pivot
+   * contributions (kick hip rotation + torso lean 0.25m; punch shoulder
+   * offset + torso rotation 0.1m) and the average designer extensions
+   * (kick 1.05, punch 0.95) that calculateReach uses when no technique
+   * reach config is supplied. Per-technique execution still uses
+   * calculateMaxReach/calculateReach with the real animation timing.
+   *
+   * @param physicalAttributes - Fighter's physical attributes
+   * @param bodyPart - Limb to measure
+   * @returns Reach in meters from body center to limb surface at peak
+   */
+  calculateLimbReachMeters(
+    physicalAttributes: PhysicalAttributes,
+    bodyPart: "arm" | "leg",
+  ): number {
+    if (bodyPart === "leg") {
+      return (physicalAttributes.legLength / 100 + 0.25) * 1.05;
+    }
+    const shoulderOffset = physicalAttributes.shoulderWidth / 2 / 100;
+    return (physicalAttributes.armLength / 100 + shoulderOffset + 0.1) * 0.95;
+  }
+
+  /**
    * Get limb length for a technique type.
    *
    * **Korean**: 기술 유형에 대한 팔다리 길이 가져오기
