@@ -967,7 +967,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       combatState.roundStarted &&
       !combatState.roundEnded &&
       matchCountdownComplete &&
-      !showRoundStart,
+      !showRoundStart &&
+      // Grappled or grappling fighters are rooted: no walking out of (or
+      // dragging) a hold. Block-mash escape stays live via the input router.
+      players[0]?.combatState !== CombatState.GRAPPLED &&
+      players[0]?.combatState !== CombatState.GRAPPLING,
     bounds: movementBounds, // Use memoized bounds object
     onPositionChange: handlePlayer1PositionChange, // Use memoized callback
     initialPositionMeters: player1Position,
@@ -989,7 +993,16 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     heading: getKeyHeading(player1Movement),
     isRunning: player1IsRunning,
     facing: player1Rotation,
-    moveBy: movePlayer1By,
+    // Gliding comes from the footwork planner; a grappled/grappling fighter
+    // is rooted and must not glide out of (or drag) the hold.
+    moveBy: (delta) => {
+      if (
+        players[0]?.combatState === CombatState.GRAPPLED ||
+        players[0]?.combatState === CombatState.GRAPPLING
+      )
+        return;
+      movePlayer1By(delta);
+    },
   });
   const player2Footwork = useFighterFootwork({
     animation: player2Animation,
@@ -1626,6 +1639,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   /** Spend stamina on a step, or tell the player why it did not happen. */
   const performStep = useCallback(
     (action: string) => {
+      if (
+        validPlayers[0].combatState === CombatState.GRAPPLED ||
+        validPlayers[0].combatState === CombatState.GRAPPLING
+      )
+        return;
       const { stamina } = validPlayers[0];
       const result = player1Footwork.step(action, stamina, (cost) =>
         onPlayerUpdate(0, { stamina: Math.max(0, stamina - cost) }),

@@ -1437,7 +1437,12 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
 
       if (now < nextActionRef.current || player.health <= 0 ||
           player.isStunned || player.combatState === CombatState.STUNNED ||
-          player.combatState === CombatState.GRAPPLED) {
+          player.combatState === CombatState.GRAPPLED ||
+          player.combatState === CombatState.GRAPPLING) {
+        // Grappled: struggle handled by the screen grapple tick. Grappling:
+        // the controller stands firm maintaining the hold until the tick
+        // resolves it (grip decay / stamina / escape) — no free strikes,
+        // stance swaps, or walking while holding the opponent.
         return;
       }
 

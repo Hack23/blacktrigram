@@ -721,6 +721,74 @@ describe("Counter-window vulnerability & grapple escape (round-3)", () => {
     expect(early.totalDamage).toBe(baseline.totalDamage);
   });
 
+  it("stacks the rapid-change penalty multiplicatively with the counter window", () => {
+    const system = new CombatSystem();
+    const attacker = makePlayerR3({});
+    const exposedRapidDefender = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+      currentTechnique: exposedKick,
+      currentTechniqueStartedAt: Date.now() - 600, // inside [400, 800]
+      rapidChangePenaltyEnd: Date.now() + 1000,
+    });
+    const steadyDefender = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+    });
+
+    const stacked = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      exposedRapidDefender,
+      NO_HIT_R3,
+    );
+    const baseline = system.calculateDamage(
+      makeTechnique({ damage: 100 }),
+      attacker,
+      steadyDefender,
+      NO_HIT_R3,
+    );
+
+    // Window (2.2) x rapid-change (1.2): reckless mid-swap attacks that
+    // expose a limb are punished multiplicatively, by design.
+    expect(stacked.totalDamage / baseline.totalDamage).toBeCloseTo(2.2 * 1.2, 1);
+  });
+
+  it("does not apply the counter window to an effectively blocking defender", () => {
+    const system = new CombatSystem();
+    const attacker = makePlayerR3({});
+    const blocker = { balance: 100, stamina: 100, defense: 15, isBlocking: true };
+    const exposedBlocker = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+      currentTechnique: exposedKick,
+      currentTechniqueStartedAt: Date.now() - 600,
+      ...blocker,
+    });
+    const steadyBlocker = makePlayerR3({
+      id: "1",
+      currentStance: TrigramStance.GAM,
+      ...blocker,
+    });
+
+    const exposed = system.calculateDamage(
+      makeTechnique({ damage: 30 }),
+      attacker,
+      exposedBlocker,
+      NO_HIT_R3,
+    );
+    const steady = system.calculateDamage(
+      makeTechnique({ damage: 30 }),
+      attacker,
+      steadyBlocker,
+      NO_HIT_R3,
+    );
+
+    // Both defenders block identically; blocking negates window
+    // vulnerability, so the exposure must not widen the gap.
+    expect(exposed.totalDamage).toBe(steady.totalDamage);
+  });
+
   describe("attemptGrappleEscape", () => {
     function grapplePair() {
       const controller = makePlayerR3({
@@ -791,6 +859,57 @@ describe("Counter-window vulnerability & grapple escape (round-3)", () => {
 
       expect(result.success).toBe(false);
       expect(result.updatedController).toBe(controller);
+    });
+  });
+
+  describe("updateGrappleState", () => {
+    it("frees both players when the controller is down", () => {
+      const system = new CombatSystem();
+      const grappleControl = {
+        state: GrappleState.CONTROLLING,
+        target: GrappleTarget.BOTH_ARMS,
+        controllerId: "0",
+        targetId: "1",
+        gripStrength: 80,
+        duration: 1000,
+        startTime: Date.now() - 1000,
+        canEscape: true,
+        staminaCostPerSecond: 5,
+      };
+      const controller = {
+        ...makePlayerR3({
+          id: "0",
+          combatState: CombatState.GRAPPLING,
+          stamina: 100,
+          health: 0,
+        }),
+        grappleControl,
+      };
+      const target = makePlayerR3({
+        id: "1",
+        combatState: CombatState.GRAPPLED,
+        grappleControl,
+      });
+
+      const result = system.updateGrappleState(
+        controller,
+        target,
+        0.2,
+        Date.now(),
+      );
+
+      expect(result.updatedController).toEqual(
+        expect.objectContaining({
+          combatState: CombatState.IDLE,
+          grappleControl: null,
+        }),
+      );
+      expect(result.updatedTarget).toEqual(
+        expect.objectContaining({
+          combatState: CombatState.IDLE,
+          grappleControl: null,
+        }),
+      );
     });
   });
 });

@@ -465,6 +465,14 @@ export function useCombatActions(
         return false;
 
       const player = validPlayers[0];
+      // A grappled fighter cannot strike, and a grappling controller cannot
+      // throw free strikes while holding the opponent — grapple resolution
+      // flows through the grapple system (struggle/escape), not basics.
+      if (
+        player.combatState === CombatState.GRAPPLED ||
+        player.combatState === CombatState.GRAPPLING
+      )
+        return false;
       const currentStance = player.currentStance;
       const archetype = player.archetype;
 
@@ -780,6 +788,11 @@ export function useCombatActions(
       // transition vulnerability window and rapid stance swapping accrues
       // the rapid-change penalty (previously overwritten directly).
       const currentPlayer = latestActionStateRef.current.validPlayers[0];
+      if (
+        currentPlayer?.combatState === CombatState.GRAPPLED ||
+        currentPlayer?.combatState === CombatState.GRAPPLING
+      )
+        return;
       const transitioned = currentPlayer
         ? balanceSystem.startStanceTransition(currentPlayer, stance, Date.now())
         : null;
@@ -809,6 +822,11 @@ export function useCombatActions(
       if (!combatState.roundStarted || combatState.roundEnded) return false;
 
       const player = validPlayers[playerIndex];
+      if (
+        player.combatState === CombatState.GRAPPLED ||
+        player.combatState === CombatState.GRAPPLING
+      )
+        return false;
       const currentLaterality = combatState.playerLaterality[playerIndex];
 
       const result = stanceManagerRef.current.switchStanceSide(
@@ -959,6 +977,7 @@ export function useCombatActions(
       if (!combatState.roundStarted || combatState.roundEnded || aiStrikePendingRef.current ||
           aiPlayer.health <= 0 || aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
           aiPlayer.combatState === CombatState.GRAPPLED ||
+          aiPlayer.combatState === CombatState.GRAPPLING ||
           !KoreanTechniquesSystem.canExecuteTechnique(aiPlayer, attackTechnique)) return false;
       aiStrikePendingRef.current = true;
 
@@ -1146,7 +1165,8 @@ export function useCombatActions(
     const aiPlayer = validPlayers[1];
     if (!combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
         aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
-        aiPlayer.combatState === CombatState.GRAPPLED) return false;
+        aiPlayer.combatState === CombatState.GRAPPLED ||
+        aiPlayer.combatState === CombatState.GRAPPLING) return false;
     combatAudio?.playBlockSound(false);
 
     onPlayerUpdate(1, { isBlocking: true });
@@ -1186,6 +1206,7 @@ export function useCombatActions(
       if (!combatState.roundStarted || combatState.roundEnded || aiStrikePendingRef.current ||
           aiPlayer.health <= 0 || aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
           aiPlayer.combatState === CombatState.GRAPPLED ||
+          aiPlayer.combatState === CombatState.GRAPPLING ||
           specialTechnique.stance !== aiPlayer.currentStance) return false;
 
       if (
@@ -1375,7 +1396,8 @@ export function useCombatActions(
       const aiPlayer = validPlayers[1];
       if (!combatState.roundStarted || combatState.roundEnded || aiPlayer.health <= 0 ||
           aiPlayer.isStunned || aiPlayer.combatState === CombatState.STUNNED ||
-          aiPlayer.combatState === CombatState.GRAPPLED) return false;
+          aiPlayer.combatState === CombatState.GRAPPLED ||
+          aiPlayer.combatState === CombatState.GRAPPLING) return false;
 
       // AI issues movement actions once per decision tick (~200-300ms), not per frame.
       // Take a deliberate footwork step (~0.35m per call => ~1.4 m/s approach speed).

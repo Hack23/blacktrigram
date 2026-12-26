@@ -230,9 +230,13 @@ export class GrappleSystem {
     // Check if controller can maintain control
     if (
       controller.stamina < grappleControl.staminaCostPerSecond * deltaTime ||
-      controller.combatState === CombatState.STUNNED
+      controller.combatState === CombatState.STUNNED ||
+      controller.health <= 0
     ) {
-      // Control broken due to stamina or state
+      // Control broken: stamina spent, stunned, or downed — a controller
+      // who is knocked out cannot hold the opponent (the fight ends, but
+      // damage resolution can down the controller before round-end runs,
+      // so the hold must break here rather than rely on screen timing).
       return null;
     }
 

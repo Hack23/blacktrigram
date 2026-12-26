@@ -276,7 +276,7 @@ const StruggleParticles: React.FC<{
  *
  * Displays grip strength as a horizontal bar with bilingual labels.
  */
-const GripStrengthMeter: React.FC<{
+export const GripStrengthMeter: React.FC<{
   readonly gripStrength: number;
   readonly maxGripStrength: number;
   readonly stateText: { korean: string; english: string };

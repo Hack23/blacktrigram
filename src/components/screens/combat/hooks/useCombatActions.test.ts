@@ -498,6 +498,159 @@ describe("useCombatActions", () => {
     });
   });
 
+  describe("grapple action gating", () => {
+    function grappleControlFor(controllerId: string, targetId: string) {
+      return {
+        state: GrappleState.CONTROLLING,
+        target: GrappleTarget.BOTH_ARMS,
+        controllerId,
+        targetId,
+        gripStrength: 80,
+        duration: 60000,
+        startTime: Date.now() - 1000,
+        canEscape: true,
+        staminaCostPerSecond: 5,
+      };
+    }
+
+    // Player 1 held by the AI (index 1 controls).
+    function player1Grappled() {
+      const controllerBase = createPlayerFromArchetype(
+        PlayerArchetype.AMSALJA,
+        1,
+      );
+      const grappleControl = grappleControlFor(controllerBase.id, "player_1");
+      return {
+        target: {
+          ...createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+          combatState: CombatState.GRAPPLED,
+          grappleControl,
+        },
+        controller: {
+          ...controllerBase,
+          combatState: CombatState.GRAPPLING,
+          grappleControl,
+        },
+      };
+    }
+
+    // Player 1 controls the AI (index 1 held).
+    function player1Grappling() {
+      const me = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+      const grappleControl = grappleControlFor(me.id, "player_2");
+      return {
+        me: {
+          ...me,
+          combatState: CombatState.GRAPPLING,
+          grappleControl,
+        },
+        held: {
+          ...createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1),
+          combatState: CombatState.GRAPPLED,
+          grappleControl,
+        },
+      };
+    }
+
+    it("rejects player attacks while grappled", () => {
+      const { target, controller } = player1Grappled();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = true;
+      act(() => {
+        handled = result.current.handleAttack();
+      });
+
+      expect(handled).toBe(false);
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("rejects player attacks while grappling (no free strikes from control)", () => {
+      const { me, held } = player1Grappling();
+      const config = {
+        ...mockConfig,
+        validPlayers: [me, held] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let handled = true;
+      act(() => {
+        handled = result.current.handleAttack();
+      });
+
+      expect(handled).toBe(false);
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("blocks stance switches while grappled or grappling", () => {
+      const grappled = player1Grappled();
+      const grappledConfig = {
+        ...mockConfig,
+        validPlayers: [grappled.target, grappled.controller] as const,
+      };
+      const first = renderHook(() => useCombatActions(grappledConfig));
+      act(() => {
+        first.result.current.handleStanceSwitch(TrigramStance.LI);
+      });
+      expect(grappledConfig.onPlayerUpdate).not.toHaveBeenCalled();
+
+      const grappling = player1Grappling();
+      const grapplingConfig = {
+        ...mockConfig,
+        validPlayers: [grappling.me, grappling.held] as const,
+      };
+      const second = renderHook(() => useCombatActions(grapplingConfig));
+      act(() => {
+        second.result.current.handleStanceSwitch(TrigramStance.LI);
+      });
+      expect(grapplingConfig.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("blocks stance side switches while grappled", () => {
+      const { target, controller } = player1Grappled();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let switched = true;
+      act(() => {
+        switched = result.current.handleStanceSideSwitch(0);
+      });
+
+      expect(switched).toBe(false);
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+
+    it("rejects AI attacks, defends, and movement while the AI is grappling", () => {
+      const { target, controller } = player1Grappled();
+      const config = {
+        ...mockConfig,
+        validPlayers: [target, controller] as const,
+      };
+      const { result } = renderHook(() => useCombatActions(config));
+
+      let attacked = true;
+      let defended = true;
+      let moved = true;
+      act(() => {
+        attacked = result.current.handleAIAttack();
+        defended = result.current.handleAIDefend();
+        moved = result.current.moveAIPlayer({ x: 0, y: 0 });
+      });
+
+      expect(attacked).toBe(false);
+      expect(defended).toBe(false);
+      expect(moved).toBe(false);
+      expect(config.onPlayerUpdate).not.toHaveBeenCalled();
+    });
+  });
+
   describe("AI actions", () => {
     it("reports rejection for wrong stance, a pending strike, and ended rounds", () => {
       const wrongStance = { ...mockConfig.validPlayers[1], currentStance: TrigramStance.TAE };
