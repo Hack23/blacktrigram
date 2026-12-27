@@ -74,6 +74,7 @@ describe("useFitToHeight", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("returns scale 1 when measurements are unavailable", () => {
@@ -121,5 +122,32 @@ describe("useFitToHeight", () => {
     });
 
     expect(screen.getByTestId("probe")).toHaveTextContent("scale:1");
+  });
+
+  it("observes every direct section, including later HUD panels", () => {
+    const observe = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = vi.fn();
+      },
+    );
+
+    const ContentProbe = () => {
+      const { ref } = useFitToHeight();
+      return (
+        <div data-testid="observer-probe" ref={ref}>
+          <div>first section</div>
+          <div>later guard section</div>
+        </div>
+      );
+    };
+
+    render(<ContentProbe />);
+    const element = screen.getByTestId("observer-probe");
+    expect(observe).toHaveBeenCalledWith(element);
+    expect(observe).toHaveBeenCalledWith(element.children[0]);
+    expect(observe).toHaveBeenCalledWith(element.children[1]);
   });
 });

@@ -128,6 +128,7 @@ export const TrainingRightHUD: React.FC<TrainingRightHUDProps> = ({
         style={{
           pointerEvents: "all",
           width: "100%",
+          minWidth: 0,
           flexShrink: 0,
         }}
         data-testid="training-right-hud-stats-section"
@@ -146,6 +147,7 @@ export const TrainingRightHUD: React.FC<TrainingRightHUDProps> = ({
         style={{
           pointerEvents: "all",
           width: "100%",
+          minWidth: 0,
           flexShrink: 0,
         }}
         data-testid="training-right-hud-mode-section"
@@ -157,16 +159,19 @@ export const TrainingRightHUD: React.FC<TrainingRightHUDProps> = ({
         />
       </div>
 
-      {/* BOTTOM: Vital Point / Footwork - scrollable for long lists.
-          minHeight keeps a usable slice visible so the fit-to-height scaling
-          never collapses this section to zero on short viewports. */}
+      {/* BOTTOM: Vital Point / Footwork. This section owns its overflow instead
+          of forcing the whole side HUD to rescale when a list or mode changes.
+          A zero min-height lets it use the remaining space and scroll internally. */}
       <div
         style={{
           pointerEvents: "all",
           width: "100%",
-          flex: 1,
-          overflow: "auto",
-          minHeight: 160,
+          minWidth: 0,
+          flex: "1 1 0",
+          minHeight: 0,
+          overflowY: "auto",
+          overflowX: "hidden",
+          overscrollBehavior: "contain",
         }}
         data-testid="training-right-hud-bottom-section"
       >

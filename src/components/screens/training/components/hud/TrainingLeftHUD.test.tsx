@@ -157,6 +157,18 @@ describe("TrainingLeftHUD", () => {
   });
 
   describe("Layout", () => {
+    it("should keep the guard slot mounted across guard state changes", () => {
+      const { rerender } = render(<TrainingLeftHUD {...defaultProps} />);
+      const section = screen.getByTestId("training-left-hud-guard-section");
+      const minHeight = section.style.minHeight;
+
+      rerender(<TrainingLeftHUD {...defaultProps} isInGuard={true} />);
+
+      expect(screen.getByTestId("training-left-hud-guard-section")).toBe(section);
+      expect(section.style.minHeight).toBe(minHeight);
+      expect(section).toHaveStyle({ flexShrink: "0" });
+    });
+
     it("should use flex column layout", () => {
       render(<TrainingLeftHUD {...defaultProps} />);
       const container = screen.getByTestId("training-left-hud");

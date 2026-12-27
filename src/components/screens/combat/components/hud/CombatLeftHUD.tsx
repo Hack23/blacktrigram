@@ -26,6 +26,7 @@ import { GuardIndicator } from "../../../../shared/three/indicators/GuardIndicat
 import { PlayerHUD } from "../../../../shared/three/ui/PlayerHUD";
 import { SpeedIndicatorHUD } from "../../../../shared/three/ui/SpeedIndicatorHUD";
 import { BodyPartHealthDisplay } from "../../../../shared/three/ui/BodyPartHealthDisplay";
+import { UNTRACKED_BODY_PART_HEALTH } from "../../../../shared/three/ui/bodyPartHealthLayout";
 
 export interface CombatLeftHUDProps {
   /** Screen width for layout calculations */
@@ -75,6 +76,7 @@ export const CombatLeftHUD: React.FC<CombatLeftHUDProps> = ({
     'left',
     'combat'
   );
+  const hasBodyPartHealth = Boolean(player.bodyPartHealth);
 
   return (
     <BaseHUDContainer
@@ -92,6 +94,9 @@ export const CombatLeftHUD: React.FC<CombatLeftHUDProps> = ({
         style={{
           pointerEvents: "none",
           position: "relative",
+          flexShrink: 0,
+          width: "100%",
+          minWidth: 0,
         }}
         data-testid="combat-left-hud-player-section"
       >
@@ -108,6 +113,9 @@ export const CombatLeftHUD: React.FC<CombatLeftHUDProps> = ({
         style={{
           pointerEvents: "none",
           position: "relative",
+          flexShrink: 0,
+          width: "100%",
+          minWidth: 0,
         }}
         data-testid="combat-left-hud-speed-section"
       >
@@ -120,32 +128,46 @@ export const CombatLeftHUD: React.FC<CombatLeftHUDProps> = ({
         />
       </div>
 
-      {/* Body Part Health - REUSING BodyPartHealthDisplay component */}
-      {player.bodyPartHealth && (
-        <div
-          style={{
-            pointerEvents: "none",
-            position: "relative",
-          }}
-          data-testid="combat-left-hud-bodypart-section"
-        >
-          <BodyPartHealthDisplay
-            bodyPartHealth={player.bodyPartHealth}
-            playerId={player.id}
-            position="left"
-            isMobile={isMobile}
-          />
-        </div>
-      )}
+      {/* Body Part Health - keep a flexible, scrollable slot mounted so tracking
+          availability cannot resize the rest of the left HUD. The fallback is
+          hidden and aria-hidden until real body-part data is available. */}
+      <div
+        style={{
+          position: "relative",
+          flex: "1 1 0",
+          minHeight: 0,
+          width: "100%",
+          minWidth: 0,
+          overflowY: "auto",
+          overflowX: "hidden",
+          pointerEvents: hasBodyPartHealth ? "all" : "none",
+          visibility: hasBodyPartHealth ? "visible" : "hidden",
+        }}
+        aria-hidden={!hasBodyPartHealth}
+        data-testid="combat-left-hud-bodypart-section"
+      >
+        <BodyPartHealthDisplay
+          bodyPartHealth={
+            player.bodyPartHealth ?? UNTRACKED_BODY_PART_HEALTH
+          }
+          playerId={player.id}
+          position="left"
+          isMobile={isMobile}
+        />
+      </div>
 
       {/* Breathing indicator is rendered inside PlayerHUD above */}
 
-      {/* Guard Indicator - at bottom of HUD */}
+      {/* Guard Indicator - normal flow keeps its position stable when other
+          sections update; an auto margin would re-pin it on every height change. */}
       <div
         style={{
           pointerEvents: "none",
-          marginTop: "auto",
           position: "relative",
+          flexShrink: 0,
+          width: "100%",
+          minWidth: 0,
+          minHeight: isMobile ? 140 : 160,
         }}
         data-testid="combat-left-hud-guard-section"
       >

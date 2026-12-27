@@ -79,7 +79,8 @@ export const TrainingLeftHUD: React.FC<TrainingLeftHUDProps> = ({
   );
 
   const currentStance: TrigramStance =
-    TRIGRAM_STANCES_ORDER[currentStanceIndex];
+    TRIGRAM_STANCES_ORDER[currentStanceIndex] ??
+    TRIGRAM_STANCES_ORDER[0];
   const anatomyControlsWidth =
     layout.hudWidth > layout.padding * 2
       ? layout.hudWidth - layout.padding * 2
@@ -101,7 +102,10 @@ export const TrainingLeftHUD: React.FC<TrainingLeftHUDProps> = ({
           pointerEvents: "all",
           display: "flex",
           flexDirection: "column",
+          flexShrink: 0,
           gap: `${layout.gap}px`,
+          width: "100%",
+          minWidth: 0,
           maxWidth: "100%",
         }}
         data-testid="training-left-hud-anatomy-section"
@@ -120,7 +124,14 @@ export const TrainingLeftHUD: React.FC<TrainingLeftHUDProps> = ({
 
       {/* Guard Indicator */}
       <div
-        style={{ pointerEvents: "none", maxWidth: "100%" }}
+        style={{
+          pointerEvents: "none",
+          flexShrink: 0,
+          width: "100%",
+          minWidth: 0,
+          minHeight: isMobile ? 140 : 160,
+          maxWidth: "100%",
+        }}
         data-testid="training-left-hud-guard-section"
       >
         <GuardIndicator

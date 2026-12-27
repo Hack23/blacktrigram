@@ -265,6 +265,16 @@ describe("TrainingRightHUD", () => {
   });
 
   describe("Layout", () => {
+    it("should let the bottom panel scroll without forcing whole-HUD resizing", () => {
+      render(<TrainingRightHUD {...defaultProps} />);
+      expect(screen.getByTestId("training-right-hud-bottom-section")).toHaveStyle({
+        flex: "1 1 0",
+        minHeight: "0px",
+        overflowY: "auto",
+        overflowX: "hidden",
+      });
+    });
+
     it("should use flex column layout", () => {
       render(<TrainingRightHUD {...defaultProps} />);
       const container = screen.getByTestId("training-right-hud");

@@ -12,7 +12,7 @@ import { GuardIndicator } from "./GuardIndicator";
 
 describe("GuardIndicator", () => {
   describe("Rendering", () => {
-    it("should render nothing when not in guard state", () => {
+    it("should keep a stable, inactive stance panel when not in guard state", () => {
       const { container } = render(
         <GuardIndicator
           currentStance={TrigramStance.GEON}
@@ -22,7 +22,12 @@ describe("GuardIndicator", () => {
         />,
       );
 
-      expect(container.firstChild).toBeNull();
+      const indicator = screen.getByTestId("guard-indicator");
+      expect(container.firstChild).toBe(indicator);
+      expect(indicator).toHaveAttribute("data-in-guard", "false");
+      expect(indicator).toHaveStyle({ opacity: "0.58" });
+      expect(indicator).toHaveTextContent("STANCE");
+      expect(indicator).toHaveStyle({ flexShrink: "0" });
     });
 
     it("should render guard indicator when in guard state", () => {
@@ -464,9 +469,9 @@ describe("GuardIndicator", () => {
     });
   });
 
-  describe("Performance Optimization", () => {
-    it("should not re-render when isInGuard stays false", () => {
-      const { rerender, container } = render(
+  describe("Stable layout", () => {
+    it("should keep the same panel mounted while inactive stance data changes", () => {
+      const { rerender } = render(
         <GuardIndicator
           currentStance={TrigramStance.GEON}
           isInGuard={false}
@@ -475,8 +480,7 @@ describe("GuardIndicator", () => {
         />,
       );
 
-      expect(container.firstChild).toBeNull();
-
+      const indicator = screen.getByTestId("guard-indicator");
       rerender(
         <GuardIndicator
           currentStance={TrigramStance.TAE}
@@ -486,7 +490,37 @@ describe("GuardIndicator", () => {
         />,
       );
 
-      expect(container.firstChild).toBeNull();
+      expect(screen.getByTestId("guard-indicator")).toBe(indicator);
+      expect(indicator).toHaveAttribute("data-in-guard", "false");
+      expect(indicator).toHaveTextContent("범서기");
+      expect(indicator).toHaveTextContent("Beom Seogi");
+    });
+
+    it("should preserve the panel footprint when guard state toggles", () => {
+      const { rerender } = render(
+        <GuardIndicator
+          currentStance={TrigramStance.LI}
+          isInGuard={false}
+          position="left"
+          isMobile={false}
+        />,
+      );
+      const indicator = screen.getByTestId("guard-indicator");
+      const minHeight = indicator.style.minHeight;
+
+      rerender(
+        <GuardIndicator
+          currentStance={TrigramStance.LI}
+          isInGuard={true}
+          position="left"
+          isMobile={false}
+        />,
+      );
+
+      expect(screen.getByTestId("guard-indicator")).toBe(indicator);
+      expect(indicator.style.minHeight).toBe(minHeight);
+      expect(indicator).toHaveAttribute("data-in-guard", "true");
+      expect(indicator).toHaveTextContent("GUARD");
     });
   });
 });

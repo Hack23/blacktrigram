@@ -12,9 +12,10 @@
  * - Returns scale = 1 in environments where measurement is unavailable
  *   (e.g. jsdom returns 0 for clientHeight/scrollHeight), so unit tests and
  *   SSR are unaffected.
- * - Re-measures when the content node resizes (ResizeObserver when
- *   available), on window resize, and whenever `deps` change (content
- *   updates from React).
+ * - Re-measures when the content node resizes, when direct sections resize,
+ *   when children are added/removed, on window resize, and whenever `deps`
+ *   change. Observing every direct section is important: a guard or body-part
+ *   panel is often a later child, not the first child.
  * - The scale only shrinks (never exceeds 1) to avoid blurry upscale.
  *
  * @module components/shared/ui/useFitToHeight
@@ -78,31 +79,61 @@ export function useFitToHeight(
     setScale((prev) => (Math.abs(prev - next) > 0.0001 ? next : prev));
   }, [node]);
 
-  // Re-measure whenever content deps change.
+  // Measure after every React commit, not only when a dependency identity
+  // changes. This catches text/conditional-content updates before paint while
+  // the state setter remains a no-op when the scale is already correct.
   useLayoutEffect(() => {
     measure();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [measure, ...deps]);
+  });
 
-  // Observe container resizes (and content-driven size changes).
   useLayoutEffect(() => {
-    if (!node) return;
+    const contentNode = node;
+    if (!contentNode) return;
 
     const onResize = () => measure();
-
     const observer =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
-    observer?.observe(node);
-    // Observe the first child too: content height changes come from children.
-    const firstChild = node.firstElementChild as HTMLElement | null;
-    if (observer && firstChild) observer.observe(firstChild);
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(onResize)
+        : null;
 
-    window.addEventListener("resize", onResize);
+    // A fixed-height flex column does not necessarily resize when one of its
+    // children changes. Observe every direct section, and reattach when the
+    // child list changes so later-child panels are covered too.
+    const observeContent = () => {
+      observer?.disconnect();
+      observer?.observe(contentNode);
+      Array.from(contentNode.children).forEach((child) => {
+        observer?.observe(child);
+      });
+    };
+    observeContent();
+
+    const mutationObserver =
+      typeof MutationObserver !== "undefined"
+        ? new MutationObserver(() => {
+            observeContent();
+            measure();
+          })
+        : null;
+    mutationObserver?.observe(contentNode, {
+      childList: true,
+      subtree: true,
+    });
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", onResize);
+    }
+
     return () => {
       observer?.disconnect();
-      window.removeEventListener("resize", onResize);
+      mutationObserver?.disconnect();
+      if (typeof window !== "undefined") {
+        window.removeEventListener("resize", onResize);
+      }
     };
-  }, [node, measure]);
+    // The caller may supply content identities as explicit re-measure triggers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node, measure, ...deps]);
 
   const ref = useCallback((next: HTMLElement | null) => {
     setNode(next);
