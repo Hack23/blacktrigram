@@ -300,6 +300,10 @@ export const PlayerHUD = React.memo(
 
     const bodyPartHealthSame =
       prevProps.player.bodyPartHealth === nextProps.player.bodyPartHealth;
+    // Breathing recovery also depends on the per-part maximum health. Without
+    // this comparison a memoized PlayerHUD can keep a stale Recovering label.
+    const bodyPartMaxHealthSame =
+      prevProps.player.bodyPartMaxHealth === nextProps.player.bodyPartMaxHealth;
     const painSame = prevProps.player.pain === nextProps.player.pain;
     const consciousnessSame =
       prevProps.player.consciousness === nextProps.player.consciousness;
@@ -320,6 +324,7 @@ export const PlayerHUD = React.memo(
       nameSame &&
       statusEffectsSame &&
       bodyPartHealthSame &&
+      bodyPartMaxHealthSame &&
       painSame &&
       consciousnessSame &&
       balanceSame &&

@@ -92,13 +92,27 @@ describe("CombatRightHUD", () => {
     expect(topValue).toBeCloseTo(97.2, 1);
   });
 
-  it("should not render body part health when not available", () => {
+  it("should reserve a hidden body part slot when health is unavailable", () => {
     const playerWithoutBodyParts = createMockPlayerState({
       bodyPartHealth: undefined,
     });
-    render(<CombatRightHUD {...defaultProps} player={playerWithoutBodyParts} />);
-    
-    expect(screen.queryByTestId("combat-right-hud-bodypart-section")).not.toBeInTheDocument();
+    const { rerender } = render(
+      <CombatRightHUD {...defaultProps} player={playerWithoutBodyParts} />,
+    );
+
+    const section = screen.getByTestId("combat-right-hud-bodypart-section");
+    expect(section).toHaveAttribute("aria-hidden", "true");
+    expect(section).toHaveStyle({
+      visibility: "hidden",
+      flex: "1 1 0",
+      minHeight: "0px",
+      overflowY: "auto",
+    });
+
+    rerender(<CombatRightHUD {...defaultProps} />);
+    expect(screen.getByTestId("combat-right-hud-bodypart-section")).toBe(section);
+    expect(section).toHaveAttribute("aria-hidden", "false");
+    expect(section).toHaveStyle({ visibility: "visible" });
   });
 
   it("should handle different difficulty tiers", () => {

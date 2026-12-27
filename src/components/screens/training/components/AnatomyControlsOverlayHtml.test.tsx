@@ -268,4 +268,35 @@ describe("AnatomyControlsOverlayHtml", () => {
     expect(onShowAll).toHaveBeenCalledOnce();
     expect(onHideAll).toHaveBeenCalledOnce();
   });
+
+  it("should update opacity and callbacks when memoized props change", () => {
+    const onOpacityChange = vi.fn();
+    const firstShowAll = vi.fn();
+    const nextShowAll = vi.fn();
+    const props = {
+      visibleLayers: ["skeleton"] as AnatomyLayer[],
+      onLayerToggle: vi.fn(),
+      onOpacityChange,
+      onShowAll: firstShowAll,
+    };
+    const { rerender } = render(
+      <AnatomyControlsOverlayHtml {...props} opacity={0.6} />,
+    );
+
+    rerender(<AnatomyControlsOverlayHtml {...props} opacity={0.85} />);
+    expect(
+      (screen.getByTestId("anatomy-opacity") as HTMLInputElement).value,
+    ).toBe("0.85");
+
+    rerender(
+      <AnatomyControlsOverlayHtml
+        {...props}
+        opacity={0.85}
+        onShowAll={nextShowAll}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("anatomy-show-all"));
+    expect(firstShowAll).not.toHaveBeenCalled();
+    expect(nextShowAll).toHaveBeenCalledOnce();
+  });
 });

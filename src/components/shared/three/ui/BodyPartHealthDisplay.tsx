@@ -33,9 +33,7 @@ export interface BodyPartHealthDisplayProps {
   readonly isMobile: boolean;
 }
 
-/**
- * Body part names in Korean and English
- */
+/** Body part names in Korean and English. */
 const BODY_PART_NAMES: Record<BodyPart, { korean: string; english: string }> = {
   [BodyPart.HEAD]: { korean: "두부", english: "Head" },
   [BodyPart.NECK]: { korean: "경부", english: "Neck" },
@@ -121,6 +119,8 @@ export const BodyPartHealthDisplay: React.FC<BodyPartHealthDisplayProps> = ({
         )}`,
         pointerEvents: "none",
         width: "100%",
+        minWidth: 0,
+        flexShrink: 0,
         boxSizing: "border-box" as const,
         fontSize: `${fontSize}px`,
         padding: `${scalePx(isMobile ? 6 : 8, hudScale)}px`,
@@ -165,7 +165,12 @@ export const BodyPartHealthDisplay: React.FC<BodyPartHealthDisplayProps> = ({
 
           {/* Body parts in group */}
           {group.parts.map((part) => {
-            const health = bodyPartHealth[part];
+            // Runtime player snapshots can be partial even though the type is
+            // complete. Keep the row geometry stable and avoid rendering NaN.
+            const health = Math.max(
+              0,
+              Math.min(100, bodyPartHealth[part] ?? 100),
+            );
             const names = BODY_PART_NAMES[part];
             const healthColor = getHealthColor(health);
             const shouldPulse = health < 20;
@@ -191,12 +196,26 @@ export const BodyPartHealthDisplay: React.FC<BodyPartHealthDisplayProps> = ({
                     color: hexToRgbaString(healthColor, 1),
                   }}
                 >
-                  <span style={{ fontWeight: health < 40 ? "bold" : "normal" }}>
+                  <span
+                    style={{
+                      fontWeight: health < 40 ? "bold" : "normal",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      minWidth: 0,
+                    }}
+                  >
                     {isMobile
                       ? names.korean
                       : `${names.korean} | ${names.english}`}
                   </span>
-                  <span style={{ fontSize: `${fontSize - 1}px` }}>
+                  <span
+                    style={{
+                      fontSize: `${fontSize - 1}px`,
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
+                    }}
+                  >
                     {Math.round(health)}%
                   </span>
                 </div>

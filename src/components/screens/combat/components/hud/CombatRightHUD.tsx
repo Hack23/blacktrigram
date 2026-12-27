@@ -23,6 +23,7 @@ import { PlayerState } from "../../../../../systems";
 import type { StanceLaterality } from "../../../../../systems/trigram/types";
 import { BaseHUDContainer } from "../../../../shared/ui/BaseHUDContainer";
 import { BodyPartHealthDisplay } from "../../../../shared/three/ui/BodyPartHealthDisplay";
+import { UNTRACKED_BODY_PART_HEALTH } from "../../../../shared/three/ui/bodyPartHealthLayout";
 import { PlayerHUD } from "../../../../shared/three/ui/PlayerHUD";
 import { SpeedIndicatorHUD } from "../../../../shared/three/ui/SpeedIndicatorHUD";
 import { DifficultyIndicator } from "./DifficultyIndicator";
@@ -75,6 +76,7 @@ export const CombatRightHUD: React.FC<CombatRightHUDProps> = ({
     'right',
     'combat'
   );
+  const hasBodyPartHealth = Boolean(player.bodyPartHealth);
 
   return (
     <BaseHUDContainer
@@ -92,6 +94,9 @@ export const CombatRightHUD: React.FC<CombatRightHUDProps> = ({
         style={{
           pointerEvents: "none",
           position: "relative",
+          flexShrink: 0,
+          width: "100%",
+          minWidth: 0,
         }}
         data-testid="combat-right-hud-player-section"
       >
@@ -108,6 +113,9 @@ export const CombatRightHUD: React.FC<CombatRightHUDProps> = ({
         style={{
           pointerEvents: "none",
           position: "relative",
+          flexShrink: 0,
+          width: "100%",
+          minWidth: 0,
         }}
         data-testid="combat-right-hud-difficulty-section"
       >
@@ -119,6 +127,9 @@ export const CombatRightHUD: React.FC<CombatRightHUDProps> = ({
         style={{
           pointerEvents: "none",
           position: "relative",
+          flexShrink: 0,
+          width: "100%",
+          minWidth: 0,
         }}
         data-testid="combat-right-hud-speed-section"
       >
@@ -131,24 +142,33 @@ export const CombatRightHUD: React.FC<CombatRightHUDProps> = ({
         />
       </div>
 
-      {/* Body Part Health - REUSING BodyPartHealthDisplay component */}
-      {player.bodyPartHealth && (
-        <div
-          style={{
-            pointerEvents: "none",
-            position: "relative",
-            marginTop: "auto",
-          }}
-          data-testid="combat-right-hud-bodypart-section"
-        >
-          <BodyPartHealthDisplay
-            bodyPartHealth={player.bodyPartHealth}
-            playerId={player.id}
-            position="right"
-            isMobile={isMobile}
-          />
-        </div>
-      )}
+      {/* Body Part Health - reserve a flexible, scrollable slot whether or not
+          tracking is available. This avoids conditional mounting, auto-margin
+          re-pinning, and whole-HUD rescaling when the snapshot changes. */}
+      <div
+        style={{
+          position: "relative",
+          flex: "1 1 0",
+          minHeight: 0,
+          width: "100%",
+          minWidth: 0,
+          overflowY: "auto",
+          overflowX: "hidden",
+          pointerEvents: hasBodyPartHealth ? "all" : "none",
+          visibility: hasBodyPartHealth ? "visible" : "hidden",
+        }}
+        aria-hidden={!hasBodyPartHealth}
+        data-testid="combat-right-hud-bodypart-section"
+      >
+        <BodyPartHealthDisplay
+          bodyPartHealth={
+            player.bodyPartHealth ?? UNTRACKED_BODY_PART_HEALTH
+          }
+          playerId={player.id}
+          position="right"
+          isMobile={isMobile}
+        />
+      </div>
 
       {/* Breathing indicator is rendered inside PlayerHUD above */}
     </BaseHUDContainer>

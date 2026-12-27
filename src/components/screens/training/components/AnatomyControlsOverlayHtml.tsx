@@ -250,7 +250,7 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
         })}
       </div>
 
-      {(onOpacityChange || onShowAll || onHideAll) && (
+      {(onOpacityChange ?? onShowAll ?? onHideAll) && (
         <div
           style={{
             display: "flex",
@@ -358,7 +358,11 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
     prevProps.visibleLayers === nextProps.visibleLayers &&
     prevProps.isMobile === nextProps.isMobile &&
     prevProps.width === nextProps.width &&
-    prevProps.onLayerToggle === nextProps.onLayerToggle
+    prevProps.onLayerToggle === nextProps.onLayerToggle &&
+    prevProps.opacity === nextProps.opacity &&
+    prevProps.onOpacityChange === nextProps.onOpacityChange &&
+    prevProps.onShowAll === nextProps.onShowAll &&
+    prevProps.onHideAll === nextProps.onHideAll
   );
 });
 

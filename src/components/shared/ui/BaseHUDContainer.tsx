@@ -130,9 +130,10 @@ export const BaseHUDContainer: React.FC<BaseHUDContainerProps> = ({
   // be taller on short viewports. Instead of clipping with overflow:hidden,
   // the inner content column is scaled down just enough to fit.
   const isSidePosition = position === "left" || position === "right";
-  const { scale: fitScale, ref: fitRef } = useFitToHeight(
-    isSidePosition ? [children] : [],
-  );
+  // Let the hook observe section mounts and size changes itself. Its layout
+  // effect measures each React commit, so a children-array dependency is not
+  // needed and would only rebuild the observers on every render.
+  const { scale: fitScale, ref: fitRef } = useFitToHeight();
 
   const containerStyle = React.useMemo<React.CSSProperties>(() => {
     const baseStyle: React.CSSProperties = {

@@ -92,12 +92,26 @@ describe("CombatLeftHUD", () => {
     expect(topValue).toBeCloseTo(97.2, 1);
   });
 
-  it("should not render body part health when not available", () => {
+  it("should reserve a hidden body part slot when health is unavailable", () => {
     const playerWithoutBodyParts = createMockPlayerState({
       bodyPartHealth: undefined,
     });
-    render(<CombatLeftHUD {...defaultProps} player={playerWithoutBodyParts} />);
-    
-    expect(screen.queryByTestId("combat-left-hud-bodypart-section")).not.toBeInTheDocument();
+    const { rerender } = render(
+      <CombatLeftHUD {...defaultProps} player={playerWithoutBodyParts} />,
+    );
+
+    const section = screen.getByTestId("combat-left-hud-bodypart-section");
+    expect(section).toHaveAttribute("aria-hidden", "true");
+    expect(section).toHaveStyle({
+      visibility: "hidden",
+      flex: "1 1 0",
+      minHeight: "0px",
+      overflowY: "auto",
+    });
+
+    rerender(<CombatLeftHUD {...defaultProps} />);
+    expect(screen.getByTestId("combat-left-hud-bodypart-section")).toBe(section);
+    expect(section).toHaveAttribute("aria-hidden", "false");
+    expect(section).toHaveStyle({ visibility: "visible" });
   });
 });

@@ -97,7 +97,9 @@ function getWeightIcon(weight: "forward" | "neutral" | "back"): string {
  * GuardIndicator Component
  *
  * Displays current guard position information with Korean martial arts terminology.
- * Shows only when player is in a stance guard animation state.
+ * The panel stays mounted in both guard and movement states so embedding it in a
+ * side HUD cannot change the height of the surrounding layout. While moving it
+ * shows the current stance in a subdued, inactive state instead of disappearing.
  *
  * Features:
  * - Traditional Korean stance name (앞서기, 앞굽이, etc.)
@@ -163,6 +165,10 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
         ? `${scalePx(6, hudScale)}px ${scalePx(10, hudScale)}px`
         : `${scalePx(8, hudScale)}px ${scalePx(12, hudScale)}px`,
       gap: `${scalePx(isMobile ? 3 : 4, hudScale)}px`,
+      // Reserve a consistent footprint even when a font or browser gives the
+      // content a slightly different intrinsic height. The rows below also
+      // have fixed line boxes, so stance names cannot make this panel jump.
+      minHeight: scalePx(isMobile ? 140 : 160, hudScale),
     }),
     [isMobile, hudScale],
   );
@@ -179,31 +185,44 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
       padding: layout.padding,
       pointerEvents: "none" as const,
       width: "100%",
+      minWidth: 0,
+      minHeight: `${layout.minHeight}px`,
+      flexShrink: 0 as const,
       boxSizing: "border-box" as const,
       boxShadow: `0 0 15px ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.3)}`,
+      opacity: isInGuard ? 1 : 0.58,
+      transition: "opacity 120ms ease-out",
     }),
-    [layout],
+    [layout, isInGuard],
   );
 
-  if (!isInGuard) return null;
+  const ariaLabel = isInGuard
+    ? `Guard position: ${stanceName.romanized}, ${guardHeight.english} guard, ${config.guardPose.weight} weight`
+    : `Stance: ${stanceName.romanized}. Guard is inactive while moving.`;
 
   return (
     <div
       data-testid="guard-indicator"
+      data-in-guard={isInGuard}
       role="status"
       aria-live="polite"
-      aria-label={`Guard position: ${stanceName.romanized}, ${guardHeight.english} guard, ${config.guardPose.weight} weight`}
+      aria-label={ariaLabel}
       style={containerStyle}
     >
       {/* Title: GUARD with trigram symbol */}
       <div
         style={{
           fontSize: layout.titleSize,
-          color: hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 1),
+          lineHeight: `${layout.titleSize + 2}px`,
+          color: hexToRgbaString(
+            isInGuard ? KOREAN_COLORS.ACCENT_GOLD : KOREAN_COLORS.PRIMARY_CYAN,
+            1,
+          ),
           fontWeight: "bold",
           textAlign: "center",
+          whiteSpace: "nowrap",
           textShadow: `0 0 10px ${hexToRgbaString(
-            KOREAN_COLORS.ACCENT_GOLD,
+            isInGuard ? KOREAN_COLORS.ACCENT_GOLD : KOREAN_COLORS.PRIMARY_CYAN,
             0.6,
           )}`,
           borderBottom: `1px solid ${hexToRgbaString(
@@ -213,17 +232,23 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
           paddingBottom: layout.gap,
         }}
       >
-        {trigramData.symbol} GUARD
+        {trigramData.symbol} {isInGuard ? "GUARD" : "STANCE"}
       </div>
 
       {/* Traditional stance name (Korean) */}
       <div
         style={{
           fontSize: layout.fontSize,
+          lineHeight: `${layout.fontSize + 2}px`,
           color: hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 1),
           textAlign: "center",
           fontWeight: "600",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          minWidth: 0,
         }}
+        title={stanceName.korean}
       >
         {stanceName.korean}
       </div>
@@ -232,10 +257,16 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
       <div
         style={{
           fontSize: layout.fontSize,
+          lineHeight: `${layout.fontSize + 2}px`,
           color: hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.8),
           textAlign: "center",
           fontStyle: "italic",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          minWidth: 0,
         }}
+        title={stanceName.romanized}
       >
         {stanceName.romanized}
       </div>
@@ -245,6 +276,8 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
         style={{
           display: "flex",
           justifyContent: "space-around",
+          flexShrink: 0,
+          minWidth: 0,
           marginTop: layout.gap,
           paddingTop: layout.gap,
           borderTop: `1px solid ${hexToRgbaString(
@@ -254,10 +287,11 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
         }}
       >
         {/* Guard height */}
-        <div style={{ textAlign: "center" }}>
+        <div style={{ textAlign: "center", minWidth: 0 }}>
           <div
             style={{
               fontSize: layout.iconSize,
+              lineHeight: `${layout.iconSize}px`,
               color: hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 1),
             }}
           >
@@ -266,6 +300,8 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
           <div
             style={{
               fontSize: layout.fontSize - 1,
+              lineHeight: `${layout.fontSize + 1}px`,
+              whiteSpace: "nowrap",
               color: hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.9),
             }}
           >
@@ -274,6 +310,8 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
           <div
             style={{
               fontSize: layout.fontSize - 2,
+              lineHeight: `${layout.fontSize}px`,
+              whiteSpace: "nowrap",
               color: hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.6),
             }}
           >
@@ -282,10 +320,11 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
         </div>
 
         {/* Weight distribution */}
-        <div style={{ textAlign: "center" }}>
+        <div style={{ textAlign: "center", minWidth: 0 }}>
           <div
             style={{
               fontSize: layout.iconSize,
+              lineHeight: `${layout.iconSize}px`,
               color: hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 1),
             }}
           >
@@ -294,6 +333,8 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
           <div
             style={{
               fontSize: layout.fontSize - 1,
+              lineHeight: `${layout.fontSize + 1}px`,
+              whiteSpace: "nowrap",
               color: hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.9),
             }}
           >
@@ -304,6 +345,8 @@ export const GuardIndicator: React.FC<GuardIndicatorProps> = ({
           <div
             style={{
               fontSize: layout.fontSize - 2,
+              lineHeight: `${layout.fontSize}px`,
+              whiteSpace: "nowrap",
               color: hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.6),
               textTransform: "capitalize" as const,
             }}
