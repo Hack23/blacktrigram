@@ -879,6 +879,7 @@ src/components/shared/three/ui/VitalPointOverlayControlsHtml.test.tsx
 src/components/shared/three/ui/VitalPointOverlayControlsHtml.tsx
 src/components/shared/three/ui/VulnerabilityWindowHUD.test.tsx
 src/components/shared/three/ui/VulnerabilityWindowHUD.tsx
+src/components/shared/three/ui/bodyPartHealthLayout.ts
 src/components/shared/ui/BackButton.test.tsx
 src/components/shared/ui/BackButton.tsx
 src/components/shared/ui/BaseHUDContainer.test.tsx
