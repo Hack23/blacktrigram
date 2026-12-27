@@ -17,13 +17,12 @@ import React, { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
 import {
-  getLiveVitalPointPosition,
   getVitalPointAttachment,
-  getVitalPointBodyPosition,
   getVitalPointMarkerRadius,
   getVitalPointSeverityColor,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import type { VitalPointAttachment } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { BoneAttachedGroup } from "../models/BoneAttachedGroup";
 import { useSkeletalRigContext } from "../models/SkeletalRigContext";
 import type { SkeletalRig } from "../../../../types/skeletal";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
@@ -95,10 +94,12 @@ const colorToRgbaHex = (color: number, alpha: string = "ff"): string => {
 interface VitalPointMarkerProps {
   readonly vitalPoint: VitalPoint;
   readonly position3D: [number, number, number];
-  /** Live rig to track when bone-attached; null = static bind pose. */
+  /** Live custom rig fallback when no costume skeleton is available. */
   readonly rig?: SkeletalRig | null;
+  /** Actual rendered costume skeleton, preferred for bone attachment. */
+  readonly skeleton?: THREE.Skeleton | null;
   /** Bone attachment (anchor bone + bone-local offset) for live tracking. */
-  readonly attachment?: VitalPointAttachment | null;
+  readonly attachment: VitalPointAttachment;
   readonly selected: boolean;
   readonly hovered: boolean;
   readonly showLabel: boolean;
@@ -113,6 +114,7 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
   vitalPoint,
   position3D,
   rig,
+  skeleton,
   attachment,
   selected,
   hovered,
@@ -125,16 +127,8 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
 }) => {
   const coreRef = useRef<THREE.Mesh>(null);
   const ringRef = useRef<THREE.Mesh>(null);
-  const groupRef = useRef<THREE.Group>(null);
-  const livePosRef = useRef(new THREE.Vector3());
 
   useFrame((state) => {
-    // Bone tracking runs every frame (independent of the pulse animation)
-    // so the marker rides its anchor bone through the rendered pose.
-    if (rig && attachment && groupRef.current) {
-      const live = getLiveVitalPointPosition(attachment, rig, livePosRef.current);
-      groupRef.current.position.set(live.x, live.y, live.z);
-    }
     if (!animated && !selected && !hovered) return;
 
     // Gentle breathing pulse around 1.0 — never compounds with `scale`
@@ -175,7 +169,13 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
   const isHot = selected || hovered;
 
   return (
-    <group position={position3D}>
+    <BoneAttachedGroup
+      attachment={attachment}
+      skeleton={skeleton}
+      rig={rig}
+      fallbackPosition={position3D}
+      name={`vital-point-attachment-${vitalPoint.id}`}
+    >
       {/* Compact glowing core */}
       <mesh
         ref={coreRef}
@@ -252,7 +252,7 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
           </div>
         </Html>
       )}
-    </group>
+    </BoneAttachedGroup>
   );
 };
 
@@ -332,16 +332,12 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
   return (
     <group position={rigContext ? [0, 0, 0] : position}>
       {visiblePoints.map((vitalPoint) => {
-        const attachment = rigContext
-          ? getVitalPointAttachment(vitalPoint, {
-              physicalAttributes: rigContext.physicalAttributes,
-            })
-          : null;
-        const position3D: [number, number, number] = attachment
-          ? [...attachment.desired]
-          : getVitalPointBodyPosition(vitalPoint.id, vitalPoint.position, {
-              physicalAttributes,
-            });
+        const attributes = rigContext?.physicalAttributes ?? physicalAttributes;
+        const attachment = getVitalPointAttachment(vitalPoint, {
+          physicalAttributes: attributes,
+          archetype: rigContext?.archetype,
+        });
+        const position3D: [number, number, number] = [...attachment.desired];
 
         return (
           <VitalPointMarker
@@ -349,13 +345,14 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
             vitalPoint={vitalPoint}
             position3D={position3D}
             rig={rigContext?.rig ?? null}
+            skeleton={rigContext?.skeleton ?? null}
             attachment={attachment}
             selected={selectedPoint === vitalPoint.id}
             hovered={hoveredPoint === vitalPoint.id}
             showLabel={showLabels}
             scale={scale}
             animated={animated}
-            physicalAttributes={physicalAttributes}
+            physicalAttributes={attributes}
             onHover={(hovered) => handlePointHover(vitalPoint.id, hovered)}
             onClick={() => handlePointClick(vitalPoint.id)}
           />

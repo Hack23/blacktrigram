@@ -197,7 +197,8 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "geon_axe_kick",
-    targetVitalPointIds: ["head_crown", "head_temple"],
+    // The descending boot meets the temple at contact; the crown is the secondary high target.
+    targetVitalPointIds: ["head_temple", "head_crown"],
     name: {
       korean: "내려차기",
       english: "Axe Kick",

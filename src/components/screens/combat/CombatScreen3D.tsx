@@ -370,6 +370,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
 
   const [overlayVisible, setOverlayVisible] = useState(false);
+  const [selectedVitalPoint, setSelectedVitalPoint] = useState<string | null>(null);
   const [severityFilters, setSeverityFilters] = useState<
     import("../../../types/common").VitalPointSeverity[]
   >([]);
@@ -1423,7 +1424,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         // Hit resolution, technique resource costs, and effects are scheduled once
         // at the animation's hitWindow.peakTime inside handleAttack. If handleAttack
         // rejects (insufficient ki/stamina or wrong stance), do not play fake animation.
-        const started = handleAttack(technique);
+        const started = handleAttack(technique, selectedVitalPoint ?? undefined);
         if (!started) {
           return false;
         }
@@ -1454,6 +1455,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         combatState.isExecutingTechnique,
         feedbackActions,
         handleAttack,
+        selectedVitalPoint,
         addCombatMessage,
         player1Animation,
         preparePlayer1AttackTiming,
@@ -2313,8 +2315,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
                 scale={scale}
                 animated={animated}
                 physicalAttributes={validPlayers[0].physicalAttributes}
-                onPointClick={() => {
-                }}
               />
             )}
           </Player3DWithTransitions>
@@ -2344,7 +2344,23 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             enableTransitionEffects={!isMobile}
             enableStanceSymbol={false}
             enableStanceAudio={true}
-          />
+          >
+            {/* Player 2 uses the same live, bone-attached anatomy overlay. */}
+            {overlayVisible && (
+              <VitalPointMarkers3D
+                visible={overlayVisible}
+                severityFilter={severityFilters}
+                regionFilter={regionFilter}
+                searchQuery={searchQuery}
+                showLabels={showLabels}
+                scale={scale}
+                animated={animated}
+                physicalAttributes={validPlayers[1].physicalAttributes}
+                selectedPoint={selectedVitalPoint}
+                onPointClick={setSelectedVitalPoint}
+              />
+            )}
+          </Player3DWithTransitions>
 
           {/* Movement Status Indicators - Korean/English Bilingual */}
           {/* Player 1 Movement Status */}

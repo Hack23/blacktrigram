@@ -494,6 +494,25 @@ describe("TrainingScreen3D", () => {
       );
       expect(screenDiv).toHaveStyle({ width: "375px", height: "667px" });
     });
+
+    it("should keep anatomy controls available in the mobile drawer", () => {
+      render(
+        <TrainingScreen3D
+          onPlayerUpdate={mockOnPlayerUpdate}
+          onReturnToMenu={mockOnReturnToMenu}
+          width={375}
+          height={667}
+        />,
+      );
+
+      const toggle = screen.getByTestId("training-toggle-anatomy");
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByTestId("anatomy-controls-html")).not.toBeInTheDocument();
+      fireEvent.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByTestId("anatomy-controls-html")).toBeInTheDocument();
+      expect(screen.getByLabelText("Anatomy opacity")).toBeInTheDocument();
+    });
   });
 
   describe("Archetype Selection", () => {

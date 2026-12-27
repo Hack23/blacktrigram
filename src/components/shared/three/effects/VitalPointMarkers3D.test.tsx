@@ -6,6 +6,7 @@ import { render } from "@testing-library/react";
 import { Canvas } from "@react-three/fiber";
 import { describe, expect, it, vi } from "vitest";
 import { Suspense } from "react";
+import * as THREE from "three";
 import {
   AMSALJA_PHYSICAL,
   HACKER_PHYSICAL,
@@ -15,10 +16,14 @@ import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalP
 import {
   VITAL_POINT_SEVERITY_COLORS,
   getVitalPointBodyPosition,
+  getVitalPointRigPosition,
   getVitalPointMarkerRadius,
   getVitalPointSeverityColor,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
-import { VitalPointSeverity } from "../../../../types/common";
+import { PlayerArchetype, VitalPointSeverity } from "../../../../types/common";
+import { createScaledHumanoidRig } from "../../../../systems/animation/builders/SkeletonRig";
+import { createFighterCostume, disposeFighterCostume } from "../models/fighterCostume";
+import { getFighterHead } from "../models/fighterHead";
 import type { BodyRegionFilter } from "./VitalPointMarkers3D";
 import VitalPointMarkers3D from "./VitalPointMarkers3D";
 
@@ -305,18 +310,28 @@ describe("VitalPointMarkers3D", () => {
       expect(props.physicalAttributes.shoulderWidth).toBe(46);
     });
 
-    it("should map each vital point inside the fighter's body volume", () => {
-      const height = MUSA_PHYSICAL.totalHeight / 100;
-      for (const point of KOREAN_VITAL_POINTS) {
-        const [x, y, z] = getVitalPointBodyPosition(
-          point.id,
-          point.position,
-          { physicalAttributes: MUSA_PHYSICAL },
-        );
-        expect(y).toBeGreaterThanOrEqual(0);
-        expect(y).toBeLessThanOrEqual(height);
-        expect(Math.abs(x)).toBeLessThanOrEqual(0.6);
-        expect(Math.abs(z)).toBeLessThanOrEqual(0.25);
+    it("should map each vital point inside the rendered costume bind volume", () => {
+      const rig = createScaledHumanoidRig(MUSA_PHYSICAL);
+      const costume = createFighterCostume(rig, PlayerArchetype.MUSA, true);
+      const head = getFighterHead(costume)!;
+      const bounds = new THREE.Box3();
+      try {
+        for (const geometry of [costume.geometry, head.geometry]) {
+          geometry.computeBoundingBox();
+          bounds.union(geometry.boundingBox!);
+        }
+        for (const point of KOREAN_VITAL_POINTS) {
+          const position = getVitalPointRigPosition(point.id, point.position, {
+            physicalAttributes: MUSA_PHYSICAL,
+            archetype: PlayerArchetype.MUSA,
+          });
+          expect(
+            bounds.containsPoint(new THREE.Vector3(...position)),
+            point.id,
+          ).toBe(true);
+        }
+      } finally {
+        disposeFighterCostume(costume);
       }
     });
 

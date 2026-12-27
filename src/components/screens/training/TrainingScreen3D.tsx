@@ -103,8 +103,10 @@ import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { VitalPointOverlayControlsPure } from "../../shared/ui/VitalPointOverlayControlsPure";
 import { HUDScaleProvider } from "../../shared/ui/HUDScaleContext";
 import AnatomyOverlay3D, {
+  ANATOMY_LAYER_ORDER,
   type AnatomyLayer,
 } from "./components/AnatomyOverlay3D";
+import AnatomyControlsOverlayHtml from "./components/AnatomyControlsOverlayHtml";
 import FootPlacementMarkers3D from "./components/FootPlacementMarkers3D";
 import { getFootworkMarkers } from "./footworkMarkers";
 import HitFeedbackEffect3D from "./components/HitFeedbackEffect3D";
@@ -178,6 +180,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     React.useState<PlayerArchetype>(initialArchetype);
 
   const [overlayVisible, setOverlayVisible] = React.useState(false);
+  const [anatomyPanelOpen, setAnatomyPanelOpen] = React.useState(false);
   const [severityFilters, setSeverityFilters] = React.useState<
     import("../../../types/common").VitalPointSeverity[]
   >([]);
@@ -672,6 +675,23 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     [trainingActions, audio],
   );
 
+  const handleAnatomyOpacityChange = useCallback(
+    (opacity: number) => {
+      trainingActions.setAnatomyOpacity(opacity);
+    },
+    [trainingActions],
+  );
+
+  const handleAnatomyShowAll = useCallback(() => {
+    trainingActions.setAnatomyLayers([...ANATOMY_LAYER_ORDER]);
+    audio.playSFX("menu_click");
+  }, [trainingActions, audio]);
+
+  const handleAnatomyHideAll = useCallback(() => {
+    trainingActions.setAnatomyLayers([]);
+    audio.playSFX("menu_click");
+  }, [trainingActions, audio]);
+
   const handleVitalPointClick = useCallback(
     (pointId: string) => {
       trainingActions.setSelectedVitalPoint(pointId);
@@ -774,6 +794,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           vitalPointCount={0}
           isMobile={isMobile}
           archetype={selectedArchetype}
+          anatomyActive={trainingState.visibleAnatomyLayers.length > 0}
           opponentPosition={player3DPosition}
         >
           {overlayVisible && (
@@ -792,17 +813,15 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
               onPointClick={handleVitalPointClick}
             />
           )}
+          {/* Anatomy and vital points share the dummy's live fighter context. */}
+          {trainingState.visibleAnatomyLayers.length > 0 && (
+            <AnatomyOverlay3D
+              visibleLayers={trainingState.visibleAnatomyLayers}
+              opacity={trainingState.anatomyOpacity}
+              isMobile={isMobile}
+            />
+          )}
         </TrainingDummy3D>
-
-        {/* Anatomy overlay for educational visualization */}
-        {trainingState.visibleAnatomyLayers.length > 0 && (
-          <AnatomyOverlay3D
-            position={dummyPosition}
-            visibleLayers={trainingState.visibleAnatomyLayers}
-            opacity={0.6}
-            isMobile={isMobile}
-          />
-        )}
 
         {/* Player model */}
         <Player3DWithTransitions
@@ -896,9 +915,70 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
               positionScale={positionScale}
               visibleAnatomyLayers={trainingState.visibleAnatomyLayers}
               onAnatomyLayerToggle={handleAnatomyLayerToggle}
+              anatomyOpacity={trainingState.anatomyOpacity}
+              onAnatomyOpacityChange={handleAnatomyOpacityChange}
+              onAnatomyShowAll={handleAnatomyShowAll}
+              onAnatomyHideAll={handleAnatomyHideAll}
               currentStanceIndex={trainingState.currentStanceIndex}
               isInGuard={playerAnimation.isInStanceGuard()}
             />
+          )}
+
+          {/* The desktop side panel is intentionally hidden on mobile. Keep
+              the same anatomy controls available in a compact, scrollable
+              drawer instead of removing the x-ray workflow on small screens. */}
+          {isMobile && (
+            <div
+              style={{
+                position: "absolute",
+                top: "72px",
+                left: "8px",
+                width: "min(260px, calc(100% - 16px))",
+                pointerEvents: "none",
+              }}
+              data-testid="training-mobile-anatomy-controls"
+            >
+              <button
+                type="button"
+                onClick={() => setAnatomyPanelOpen((open) => !open)}
+                aria-label="Toggle anatomy controls"
+                aria-expanded={anatomyPanelOpen}
+                data-testid="training-toggle-anatomy"
+                style={{
+                  pointerEvents: "all",
+                  padding: "6px 10px",
+                  border: "1px solid rgba(0, 229, 255, 0.5)",
+                  borderRadius: "6px",
+                  background: "rgba(8, 18, 28, 0.9)",
+                  color: "#00e5ff",
+                  cursor: "pointer",
+                  fontSize: "11px",
+                }}
+              >
+                해부학 | Anatomy
+              </button>
+              {anatomyPanelOpen && (
+                <div
+                  style={{
+                    pointerEvents: "all",
+                    marginTop: "8px",
+                    maxHeight: "calc(100vh - 170px)",
+                    overflowY: "auto",
+                  }}
+                >
+                  <AnatomyControlsOverlayHtml
+                    visibleLayers={trainingState.visibleAnatomyLayers}
+                    onLayerToggle={handleAnatomyLayerToggle}
+                    opacity={trainingState.anatomyOpacity}
+                    onOpacityChange={handleAnatomyOpacityChange}
+                    onShowAll={handleAnatomyShowAll}
+                    onHideAll={handleAnatomyHideAll}
+                    isMobile
+                    width={260}
+                  />
+                </div>
+              )}
+            </div>
           )}
 
           {/* Top HUD - Training Controls, Archetype Selector, Return Button. */}

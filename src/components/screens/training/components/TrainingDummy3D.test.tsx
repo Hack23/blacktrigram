@@ -16,11 +16,29 @@ import {
 import {
   AMSALJA_PHYSICAL,
   HACKER_PHYSICAL,
+  MUSA_PHYSICAL,
 } from "../../../../data/archetypePhysicalAttributes";
 import { PlayerArchetype } from "../../../../types/common";
+import { BoneName } from "../../../../types/skeletal";
+import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
+import { HEAD_SKIN_TOP } from "../../../shared/three/models/fighterHead";
+import {
+  createScaledHumanoidRig,
+  getBoneWorldPosition,
+} from "../../../../systems/animation/builders/SkeletonRig";
+import { getVitalPointBindGroundOffset } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 
-/** Musa total height in meters (180 cm) */
-const MUSA_TOTAL_HEIGHT = 1.8;
+/** Expected crown height from the actual rig and sculpted head, in metres. */
+const expectedCrownHeight = (
+  attributes: typeof MUSA_PHYSICAL,
+): number => {
+  const rig = createScaledHumanoidRig(attributes);
+  return (
+    getBoneWorldPosition(rig.bones.get(BoneName.HEAD)!).y +
+    HEAD_SKIN_TOP +
+    getVitalPointBindGroundOffset(rig)
+  );
+};
 
 // Mock React Three Fiber hooks
 vi.mock("@react-three/fiber", async (importOriginal) => {
@@ -91,14 +109,21 @@ describe("getVitalPointPosition", () => {
     const crown = getVitalPointById("head_crown");
     expect(crown).toBeDefined();
     const [, y] = getVitalPointPosition(crown!, PlayerArchetype.MUSA);
-    expect(y).toBeCloseTo(MUSA_TOTAL_HEIGHT, 5);
+    expect(y).toBeCloseTo(expectedCrownHeight(MUSA_PHYSICAL), 5);
   });
 
-  it("should place the feet at ground level", () => {
+  it("should place the foot marker on the boot above its sole", () => {
     const foot = getVitalPointById("leg_left_foot");
     expect(foot).toBeDefined();
     const [, y] = getVitalPointPosition(foot!, PlayerArchetype.MUSA);
-    expect(y).toBeCloseTo(0, 5);
+    const rig = createScaledHumanoidRig(MUSA_PHYSICAL);
+    const sole =
+      getBoneWorldPosition(rig.bones.get(BoneName.FOOT_L)!).y -
+      FIGHTER_FOOT_SOLE_OFFSET_Y +
+      getVitalPointBindGroundOffset(rig);
+    expect(sole).toBeCloseTo(0, 5);
+    expect(y).toBeGreaterThan(sole + 0.05);
+    expect(y).toBeLessThan(sole + 0.2);
   });
 
   it("should keep every vital point above ground", () => {
@@ -113,8 +138,8 @@ describe("getVitalPointPosition", () => {
     const tall = getVitalPointPosition(crown, PlayerArchetype.AMSALJA);
     const short = getVitalPointPosition(crown, PlayerArchetype.HACKER);
     expect(tall[1]).toBeGreaterThan(short[1]);
-    expect(tall[1]).toBeCloseTo(AMSALJA_PHYSICAL.totalHeight / 100, 5);
-    expect(short[1]).toBeCloseTo(HACKER_PHYSICAL.totalHeight / 100, 5);
+    expect(tall[1]).toBeCloseTo(expectedCrownHeight(AMSALJA_PHYSICAL), 5);
+    expect(short[1]).toBeCloseTo(expectedCrownHeight(HACKER_PHYSICAL), 5);
   });
 
   it("should align with the archetype's shoulder width (lateral spread)", () => {

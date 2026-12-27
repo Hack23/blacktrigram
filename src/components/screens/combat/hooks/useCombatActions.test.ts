@@ -200,6 +200,23 @@ describe("useCombatActions", () => {
       expect(mockConfig.addHitEffect).toHaveBeenCalledTimes(1);
     });
 
+    it("passes a selected vital point to hit resolution at peakTime", () => {
+      const resolveAttackSpy = vi.spyOn(mockCombatSystem, "resolveAttack");
+      const { result } = renderHook(() => useCombatActions(mockConfig));
+
+      act(() => {
+        result.current.handleAttack(undefined, "torso_heart");
+      });
+      expect(resolveAttackSpy).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(defaultPlayerAttackPeakMs(mockConfig));
+      });
+
+      expect(resolveAttackSpy).toHaveBeenCalledTimes(1);
+      expect(resolveAttackSpy.mock.calls[0]?.[3]).toBe("torso_heart");
+    });
+
     it("should execute with custom technique", () => {
       const mockTechnique = {
         id: "test_technique",

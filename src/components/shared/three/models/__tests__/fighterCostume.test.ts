@@ -7,7 +7,8 @@ import { ALL_TRIGRAM_IDLE_ANIMATIONS } from "../../../../../systems/animation/ca
 import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { BoneName } from "../../../../../types/skeletal";
-import { createFighterCostume, disposeFighterCostume, FINGER_CURL_SPLIT, getBootSupportHeight, THUMB_CURL, updateFighterCostume } from "../fighterCostume";
+import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, FINGER_CURL_SPLIT, getBootSupportHeight, THUMB_CURL, updateFighterCostume } from "../fighterCostume";
+import { getFighterHead } from "../fighterHead";
 import { FighterMeshGeometry } from "../fighterMeshGeometry";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
@@ -33,6 +34,35 @@ function createCostume(archetype: PlayerArchetype, mobile = false) {
 }
 
 describe("fighter costumes", () => {
+  it("restores body and head materials after the anatomy x-ray mode", () => {
+    const { mesh, dispose } = createCostume(PlayerArchetype.MUSA);
+    const head = getFighterHead(mesh);
+    if (!head) throw new Error("Missing fighter head");
+    const parts = [mesh, head];
+    const original = parts.map((part) => ({
+      transparent: part.material.transparent,
+      opacity: part.material.opacity,
+      depthWrite: part.material.depthWrite,
+    }));
+
+    try {
+      const restore = applyFighterCostumeXray(mesh, 0.2);
+      for (const part of parts) {
+        expect(part.material.transparent).toBe(true);
+        expect(part.material.opacity).toBe(0.2);
+        expect(part.material.depthWrite).toBe(false);
+      }
+      restore();
+      parts.forEach((part, index) => {
+        expect(part.material.transparent).toBe(original[index].transparent);
+        expect(part.material.opacity).toBe(original[index].opacity);
+        expect(part.material.depthWrite).toBe(original[index].depthWrite);
+      });
+    } finally {
+      dispose();
+    }
+  });
+
   it.each([-1, 1])("keeps flat sleeve caps and smooth outward walls on side %i", (side) => {
     const body = new FighterMeshGeometry(new Map([["arm", 0], ["elbow", 1]]), new Map(), 8);
     body.tube({

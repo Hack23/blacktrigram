@@ -122,6 +122,16 @@ export function cmToMeters(cm: number): number {
   return cm / 100;
 }
 
+/**
+ * Vertical distance from a fighter foot bone origin to the sole in the
+ * rendered costume. Kept here so bind-pose anatomy and costume grounding use
+ * the same measurement instead of maintaining two independent constants.
+ */
+export const FIGHTER_FOOT_SOLE_OFFSET_Y = 0.035;
+
+/** Maximum vertical correction applied by the fighter costume mounter. */
+export const FIGHTER_MAX_GROUND_CORRECTION_METERS = 0.24;
+
 // ============================================================================
 // SKELETON DIMENSIONS
 // ============================================================================

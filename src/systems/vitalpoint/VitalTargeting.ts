@@ -21,17 +21,26 @@
  */
 
 import type { PhysicalAttributes } from "@/types";
-import { CombatAttackType } from "@/types/common";
+import { CombatAttackType, DamageType } from "@/types/common";
 import type { AnimationType } from "../animation/builders/MartialArtsAnimationBuilder";
 import {
   getStrikeProfile,
   scaleStrikeHeight,
 } from "../animation/core/StrikeProfile";
 import type { KoreanTechnique, VitalPoint } from "./types";
-import { getVitalPointBodyPosition } from "./VitalPointBodyMapping";
+import { getVitalPointRigPosition } from "./VitalPointBodyMapping";
 
 /** Height error (m) at which strike quality decays to zero. */
 export const VITAL_HEIGHT_BAND_M = 0.3;
+
+/** Joint control and grappling resolve by control/reach, not a strike-height band. */
+export function isControlBasedTechnique(technique: KoreanTechnique): boolean {
+  return (
+    technique.type === CombatAttackType.GRAPPLE ||
+    technique.type === CombatAttackType.THROW ||
+    technique.damageType === DamageType.JOINT
+  );
+}
 
 export interface VitalQualityInput {
   readonly vitalPoint: VitalPoint;
@@ -53,7 +62,7 @@ export function calculateVitalQuality(input: VitalQualityInput): number {
   const difficulty = vitalPoint.targetingDifficulty ?? 0.5;
   const difficultyFactor = 1 - difficulty * 0.45;
 
-  if (technique.type === CombatAttackType.GRAPPLE) {
+  if (isControlBasedTechnique(technique)) {
     return difficultyFactor * (0.7 + 0.3 * reachMargin01);
   }
 
@@ -68,7 +77,7 @@ export function calculateVitalQuality(input: VitalQualityInput): number {
     profile,
     input.attackerAttributes,
   );
-  const pointHeight = getVitalPointBodyPosition(
+  const pointHeight = getVitalPointRigPosition(
     vitalPoint.id,
     vitalPoint.position,
     { physicalAttributes: input.defenderAttributes },

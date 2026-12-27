@@ -243,4 +243,29 @@ describe("AnatomyControlsOverlayHtml", () => {
     expect(skeletonButton).toHaveAttribute("aria-pressed", "true");
     expect(nervesButton).toHaveAttribute("aria-pressed", "false");
   });
+
+  it("should adjust opacity and show or hide every anatomy layer", () => {
+    const onOpacityChange = vi.fn();
+    const onShowAll = vi.fn();
+    const onHideAll = vi.fn();
+    render(
+      <AnatomyControlsOverlayHtml
+        visibleLayers={["skeleton"]}
+        onLayerToggle={vi.fn()}
+        opacity={0.6}
+        onOpacityChange={onOpacityChange}
+        onShowAll={onShowAll}
+        onHideAll={onHideAll}
+      />
+    );
+
+    fireEvent.change(screen.getByLabelText("Anatomy opacity"), {
+      target: { value: "0.85" },
+    });
+    expect(onOpacityChange).toHaveBeenCalledWith(0.85);
+    fireEvent.click(screen.getByLabelText("Show all anatomy layers"));
+    fireEvent.click(screen.getByLabelText("Hide all anatomy layers"));
+    expect(onShowAll).toHaveBeenCalledOnce();
+    expect(onHideAll).toHaveBeenCalledOnce();
+  });
 });

@@ -1,571 +1,486 @@
 /**
- * AnatomyOverlay3D - Toggleable anatomy visualization layers
+ * AnatomyOverlay3D - live anatomical layers for the rendered fighter.
  *
- * Provides skeleton, nerves, vascular, and surface anatomy overlays
- * for educational training visualization
+ * The overlay must be rendered inside `SkeletalPlayer3D` (normally through
+ * `TrainingDummy3D`). Its geometry is portalled into the costume's actual
+ * `THREE.Bone` objects, so bones, nerves, vessels, surface volumes and vital
+ * markers all follow the same pose and root transforms.
+ *
+ * There is intentionally no hard-coded standing-body fallback: displaying an
+ * anatomy chart beside an animated fighter would teach the wrong locations.
+ * Skeleton-debug mode uses the existing custom-rig `BoneRenderer` for the
+ * skeleton layer; the other layers require the rendered costume skeleton.
+ *
+ * @korean 실시간해부학오버레이
  */
 
-import { useFrame } from "@react-three/fiber";
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useMemo } from "react";
 import * as THREE from "three";
 import { KOREAN_COLORS } from "../../../../types/constants";
+import { BoneName } from "../../../../types/skeletal";
+import type { PhysicalAttributes, PlayerArchetype } from "../../../../types/common";
+import type { SkeletalRig } from "../../../../types/skeletal";
+import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalPoints";
+import {
+  getVitalPointAttachment,
+  VITAL_POINT_ANATOMY,
+} from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import BoneRenderer from "../../../shared/three/anatomy/BoneRenderer";
+import { BonePortalGroup } from "../../../shared/three/models/BoneAttachedGroup";
+import { useSkeletalRigContext } from "../../../shared/three/models/SkeletalRigContext";
 
-const SKELETON_EMISSIVE_INTENSITY = 1.0; // Enhanced glow for skeletal structure
-const NERVE_EMISSIVE_INTENSITY = 1.5; // Balanced for bloom without performance impact
-const VASCULAR_EMISSIVE_INTENSITY = 2.0; // Moderate intensity for blood vessels
-const VASCULAR_PULSE_BASE = 1.0; // Base intensity for vascular pulse animation
-const VASCULAR_PULSE_AMPLITUDE = 0.5; // Pulse variation amplitude (max 1.5 total)
+const SKELETON_EMISSIVE_INTENSITY = 1.0;
+const NERVE_EMISSIVE_INTENSITY = 1.5;
+const VASCULAR_EMISSIVE_INTENSITY = 2.0;
 
-const SKELETON_MAJOR_TRANSMISSION = 0.1; // Reduced transmission for more solid bone appearance (was 0.3)
-const SKELETON_MAJOR_THICKNESS = 0.5; // Increased thickness for realistic bone structure (was 0.3)
-const SKELETON_LIMB_TRANSMISSION = 0.05; // Reduced transmission for limbs (was 0.2)
-const SKELETON_LIMB_THICKNESS = 0.4; // Increased thickness for limb bones (was 0.2)
-const VASCULAR_TRANSMISSION = 0.2; // All vascular system meshes
-const VASCULAR_THICKNESS = 0.2;
-
-/**
- * Anatomy layer types
- */
 export type AnatomyLayer = "skeleton" | "nerves" | "vascular" | "surface";
 
-/**
- * Props for AnatomyOverlay3D component
- */
+export const ANATOMY_LAYER_ORDER: readonly AnatomyLayer[] = [
+  "skeleton",
+  "nerves",
+  "vascular",
+  "surface",
+];
+
+const ANATOMY_RENDER_ORDER: Readonly<Record<AnatomyLayer, number>> = {
+  surface: 10,
+  skeleton: 20,
+  nerves: 21,
+  vascular: 22,
+};
+
 export interface AnatomyOverlay3DProps {
-  /** Position of the anatomy overlay (typically the dummy position) */
-  readonly position: [number, number, number];
-  /** Which anatomy layers to display */
+  /**
+   * Legacy standalone position. Live overlays ignore it because their parent
+   * bone supplies the fighter transform; it is retained for API compatibility.
+   */
+  readonly position?: [number, number, number];
   readonly visibleLayers: readonly AnatomyLayer[];
-  /** Opacity of the overlay (0-1) */
   readonly opacity?: number;
-  /** Whether on mobile device (reserved for future mobile-specific optimizations) */
   readonly isMobile?: boolean;
 }
 
-/**
- * Skeleton Layer Component
- * Simplified skeletal structure visualization with glass-like transmission
- */
-const SkeletonLayer: React.FC<{ opacity: number }> = ({ opacity }) => {
-  const groupRef = useRef<THREE.Group>(null);
+type Vec3 = readonly [number, number, number];
 
-  const skullGeometry = useMemo(() => new THREE.SphereGeometry(0.25, 16, 16), []);
+const vec = (value: THREE.Vector3): Vec3 => [value.x, value.y, value.z];
+const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+interface SegmentProps {
+  readonly bone: THREE.Bone;
+  readonly start: Vec3;
+  readonly end: Vec3;
+  readonly radius: number;
+  readonly color: number;
+  readonly opacity: number;
+  readonly emissiveIntensity?: number;
+  readonly name?: string;
+  readonly radialSegments?: number;
+  readonly renderOrder?: number;
+}
 
-  useEffect(() => {
-    return () => {
-      skullGeometry.dispose();
-    };
-  }, [skullGeometry]);
-
-  useFrame((state) => {
-    if (!groupRef.current) return;
-
-    const pulse = Math.sin(state.clock.elapsedTime * 2) * 0.4 + 0.6;
-
-    const meshes: THREE.Mesh[] = [];
-    groupRef.current.traverse((child) => {
-      if (
-        child instanceof THREE.Mesh &&
-        child.material instanceof THREE.MeshPhysicalMaterial
-      ) {
-        meshes.push(child);
-      }
-    });
-
-    meshes.forEach((mesh) => {
-      if (mesh.material instanceof THREE.MeshPhysicalMaterial) {
-        mesh.material.emissiveIntensity = pulse;
-      }
-    });
-  });
-
-  return (
-    <group ref={groupRef}>
-      {/* Spine - vertical line */}
-      <mesh position={[0, 1.0, -0.05]}>
-        <cylinderGeometry args={[0.03, 0.03, 1.6, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.WHITE_SOLID}
-          transparent
-          opacity={opacity}
-          transmission={SKELETON_MAJOR_TRANSMISSION}
-          thickness={SKELETON_MAJOR_THICKNESS}
-          roughness={0.4} // Increased roughness for bone texture (was 0.1)
-          clearcoat={0.3}
-          metalness={0} // Bone is non-metallic
-          emissive={KOREAN_COLORS.PRIMARY_CYAN}
-          emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
-          ior={1.55} // Index of refraction for bone
-          sheen={0.1} // Slight sheen for bone surface
-          sheenRoughness={0.9}
-        />
-      </mesh>
-
-      {/* Skull - wireframe sphere */}
-      <lineSegments position={[0, 1.6, 0]}>
-        <edgesGeometry args={[skullGeometry]} />
-        <lineBasicMaterial
-          color={KOREAN_COLORS.WHITE_SOLID}
-          transparent
-          opacity={opacity}
-        />
-      </lineSegments>
-
-      {/* Rib cage - horizontal lines */}
-      {[1.3, 1.15, 1.0, 0.85, 0.7].map((y, i) => (
-        <mesh key={i} position={[0, y, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[0.25 - i * 0.02, 0.02, 8, 16]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.WHITE_SOLID}
-            transparent
-            opacity={opacity * 0.7}
-            transmission={SKELETON_MAJOR_TRANSMISSION}
-            thickness={SKELETON_MAJOR_THICKNESS}
-            roughness={0.4} // Bone texture (consistent with spine)
-            clearcoat={0.3}
-            metalness={0} // Bone is non-metallic
-            emissive={KOREAN_COLORS.PRIMARY_CYAN}
-            emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
-            ior={1.55} // Index of refraction for bone
-            sheen={0.1} // Slight sheen for bone surface
-            sheenRoughness={0.9}
-          />
-        </mesh>
-      ))}
-
-      {/* Pelvis - simplified structure */}
-      <mesh position={[0, 0.5, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <torusGeometry args={[0.25, 0.03, 8, 16]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.WHITE_SOLID}
-          transparent
-          opacity={opacity}
-          transmission={SKELETON_MAJOR_TRANSMISSION}
-          thickness={SKELETON_MAJOR_THICKNESS}
-          roughness={0.4} // Bone texture (consistent with spine)
-          clearcoat={0.3}
-          metalness={0} // Bone is non-metallic
-          emissive={KOREAN_COLORS.PRIMARY_CYAN}
-          emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
-          ior={1.55} // Index of refraction for bone
-          sheen={0.1} // Slight sheen for bone surface
-          sheenRoughness={0.9}
-        />
-      </mesh>
-
-      {/* Left arm bones */}
-      <mesh position={[-0.4, 1.0, 0]} rotation={[0, 0, Math.PI / 6]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.6, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.WHITE_SOLID}
-          transparent
-          opacity={opacity * 0.8}
-          transmission={SKELETON_LIMB_TRANSMISSION}
-          thickness={SKELETON_LIMB_THICKNESS}
-          roughness={0.4} // Bone texture (consistent with spine)
-          metalness={0} // Bone is non-metallic
-          emissive={KOREAN_COLORS.PRIMARY_CYAN}
-          emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
-          ior={1.55} // Index of refraction for bone
-          sheen={0.1} // Slight sheen for bone surface
-          sheenRoughness={0.9}
-        />
-      </mesh>
-
-      {/* Right arm bones */}
-      <mesh position={[0.4, 1.0, 0]} rotation={[0, 0, -Math.PI / 6]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.6, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.WHITE_SOLID}
-          transparent
-          opacity={opacity * 0.8}
-          transmission={SKELETON_LIMB_TRANSMISSION}
-          thickness={SKELETON_LIMB_THICKNESS}
-          roughness={0.4} // Bone texture (consistent with spine)
-          metalness={0} // Bone is non-metallic
-          emissive={KOREAN_COLORS.PRIMARY_CYAN}
-          emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
-          ior={1.55} // Index of refraction for bone
-          sheen={0.1} // Slight sheen for bone surface
-          sheenRoughness={0.9}
-        />
-      </mesh>
-
-      {/* Leg bones */}
-      <mesh position={[-0.2, 0.3, 0]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.5, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.WHITE_SOLID}
-          transparent
-          opacity={opacity * 0.8}
-          transmission={SKELETON_LIMB_TRANSMISSION}
-          thickness={SKELETON_LIMB_THICKNESS}
-          roughness={0.4} // Bone texture (consistent with spine)
-          metalness={0} // Bone is non-metallic
-          emissive={KOREAN_COLORS.PRIMARY_CYAN}
-          emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
-          ior={1.55} // Index of refraction for bone
-          sheen={0.1} // Slight sheen for bone surface
-          sheenRoughness={0.9}
-        />
-      </mesh>
-      <mesh position={[0.2, 0.3, 0]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.5, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.WHITE_SOLID}
-          transparent
-          opacity={opacity * 0.8}
-          transmission={SKELETON_LIMB_TRANSMISSION}
-          thickness={SKELETON_LIMB_THICKNESS}
-          roughness={0.4} // Bone texture (consistent with spine)
-          metalness={0} // Bone is non-metallic
-          emissive={KOREAN_COLORS.PRIMARY_CYAN}
-          emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
-          ior={1.55} // Index of refraction for bone
-          sheen={0.1} // Slight sheen for bone surface
-          sheenRoughness={0.9}
-        />
-      </mesh>
-    </group>
-  );
-};
-
-/**
- * Nerves Layer Component
- * Nervous system pathways visualization
- */
-const NervesLayer: React.FC<{ opacity: number }> = ({ opacity }) => {
-  const groupRef = useRef<THREE.Group>(null);
-
-  useFrame((state) => {
-    if (!groupRef.current) return;
-
-    const pulse = Math.sin(state.clock.elapsedTime * 3) * 0.5 + 0.5;
-    const targetIntensity = 1.0 + pulse * 0.5;
-
-    const meshes: THREE.Mesh[] = [];
-    groupRef.current.traverse((child) => {
-      if (
-        child instanceof THREE.Mesh &&
-        child.material instanceof THREE.MeshPhysicalMaterial
-      ) {
-        meshes.push(child);
-      }
-    });
-
-    meshes.forEach((mesh) => {
-      if (mesh.material instanceof THREE.MeshPhysicalMaterial) {
-        mesh.material.emissiveIntensity = targetIntensity;
-      }
-    });
-  });
-
-  return (
-    <group ref={groupRef}>
-      {/* Spinal cord - central nerve */}
-      <mesh position={[0, 1.0, -0.08]}>
-        <cylinderGeometry args={[0.025, 0.025, 1.6, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.SECONDARY_YELLOW}
-          transparent
-          opacity={opacity}
-          emissive={KOREAN_COLORS.SECONDARY_YELLOW}
-          emissiveIntensity={NERVE_EMISSIVE_INTENSITY}
-          roughness={0.2}
-          clearcoat={1.0}
-        />
-      </mesh>
-
-      {/* Nerve branches - from spine to limbs */}
-      {/* Cervical nerves (neck area) */}
-      {[-0.15, 0.15].map((x, i) => (
-        <mesh
-          key={`cervical-${i}`}
-          position={[x, 1.4, -0.08]}
-          rotation={[0, 0, x > 0 ? -Math.PI / 4 : Math.PI / 4]}
-        >
-          <cylinderGeometry args={[0.015, 0.015, 0.2, 6]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_GOLD}
-            transparent
-            opacity={opacity * 0.8}
-            emissive={KOREAN_COLORS.ACCENT_GOLD}
-            emissiveIntensity={1.5}
-            roughness={0.2}
-            clearcoat={1.0}
-          />
-        </mesh>
-      ))}
-
-      {/* Brachial plexus (arm nerves) */}
-      {[-0.3, 0.3].map((x, i) => (
-        <mesh
-          key={`brachial-${i}`}
-          position={[x, 1.1, -0.08]}
-          rotation={[0, 0, x > 0 ? -Math.PI / 3 : Math.PI / 3]}
-        >
-          <cylinderGeometry args={[0.015, 0.01, 0.3, 6]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_GOLD}
-            transparent
-            opacity={opacity * 0.7}
-            emissive={KOREAN_COLORS.ACCENT_GOLD}
-            emissiveIntensity={NERVE_EMISSIVE_INTENSITY}
-            roughness={0.2}
-            clearcoat={1.0}
-          />
-        </mesh>
-      ))}
-
-      {/* Lumbar/sacral nerves (leg nerves) */}
-      {[-0.15, 0.15].map((x, i) => (
-        <mesh
-          key={`lumbar-${i}`}
-          position={[x, 0.5, -0.08]}
-          rotation={[0, 0, x > 0 ? -Math.PI / 6 : Math.PI / 6]}
-        >
-          <cylinderGeometry args={[0.015, 0.01, 0.4, 6]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_GOLD}
-            transparent
-            opacity={opacity * 0.7}
-            emissive={KOREAN_COLORS.ACCENT_GOLD}
-            emissiveIntensity={NERVE_EMISSIVE_INTENSITY}
-            roughness={0.2}
-            clearcoat={1.0}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-};
-
-/**
- * Vascular Layer Component
- * Blood vessel system visualization with glass-like transmission
- */
-const VascularLayer: React.FC<{ opacity: number }> = ({ opacity }) => {
-  const groupRef = useRef<THREE.Group>(null);
-
-  useFrame((state) => {
-    if (!groupRef.current) return;
-
-    const pulse = Math.sin(state.clock.elapsedTime * 2) * 0.5 + 0.5;
-    const targetIntensity = VASCULAR_PULSE_BASE + pulse * VASCULAR_PULSE_AMPLITUDE;
-
-    const meshes: THREE.Mesh[] = [];
-    groupRef.current.traverse((child) => {
-      if (
-        child instanceof THREE.Mesh &&
-        child.material instanceof THREE.MeshPhysicalMaterial
-      ) {
-        meshes.push(child);
-      }
-    });
-
-    meshes.forEach((mesh) => {
-      if (mesh.material instanceof THREE.MeshPhysicalMaterial) {
-        mesh.material.emissiveIntensity = targetIntensity;
-      }
-    });
-  });
-
-  return (
-    <group ref={groupRef}>
-      {/* Aorta - main artery */}
-      <mesh position={[0, 1.0, -0.1]}>
-        <cylinderGeometry args={[0.02, 0.02, 1.4, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.ACCENT_RED}
-          transparent
-          opacity={opacity}
-          transmission={VASCULAR_TRANSMISSION}
-          thickness={VASCULAR_THICKNESS}
-          roughness={0.2}
-          clearcoat={0.8}
-          emissive={KOREAN_COLORS.ACCENT_RED}
-          emissiveIntensity={VASCULAR_EMISSIVE_INTENSITY}
-        />
-      </mesh>
-
-      {/* Carotid arteries (neck) */}
-      {[-0.1, 0.1].map((x, i) => (
-        <mesh key={`carotid-${i}`} position={[x, 1.4, -0.05]}>
-          <cylinderGeometry args={[0.015, 0.015, 0.3, 6]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_RED}
-            transparent
-            opacity={opacity * 0.9}
-            transmission={VASCULAR_TRANSMISSION}
-            thickness={VASCULAR_THICKNESS}
-            roughness={0.2}
-            clearcoat={0.8}
-            emissive={KOREAN_COLORS.ACCENT_RED}
-            emissiveIntensity={VASCULAR_EMISSIVE_INTENSITY}
-          />
-        </mesh>
-      ))}
-
-      {/* Subclavian/axillary arteries (shoulder to arm) */}
-      {[-0.25, 0.25].map((x, i) => (
-        <mesh
-          key={`subclavian-${i}`}
-          position={[x, 1.15, -0.08]}
-          rotation={[0, 0, x > 0 ? -Math.PI / 4 : Math.PI / 4]}
-        >
-          <cylinderGeometry args={[0.012, 0.012, 0.25, 6]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_RED}
-            transparent
-            opacity={opacity * 0.8}
-            transmission={VASCULAR_TRANSMISSION}
-            thickness={VASCULAR_THICKNESS}
-            roughness={0.2}
-            clearcoat={0.8}
-            emissive={KOREAN_COLORS.ACCENT_RED}
-            emissiveIntensity={VASCULAR_EMISSIVE_INTENSITY}
-          />
-        </mesh>
-      ))}
-
-      {/* Femoral arteries (legs) */}
-      {[-0.15, 0.15].map((x, i) => (
-        <mesh key={`femoral-${i}`} position={[x, 0.4, -0.08]}>
-          <cylinderGeometry args={[0.012, 0.012, 0.35, 6]} />
-          <meshPhysicalMaterial
-            color={KOREAN_COLORS.ACCENT_RED}
-            transparent
-            opacity={opacity * 0.8}
-            transmission={VASCULAR_TRANSMISSION}
-            thickness={VASCULAR_THICKNESS}
-            roughness={0.2}
-            clearcoat={0.8}
-            emissive={KOREAN_COLORS.ACCENT_RED}
-            emissiveIntensity={VASCULAR_EMISSIVE_INTENSITY}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-};
-
-/**
- * Surface Layer Component
- * Surface anatomy landmarks and skin layer
- */
-const SurfaceLayer: React.FC<{ opacity: number }> = ({ opacity }) => {
-  return (
-    <group>
-      {/* Glass Skin Shell - Slightly larger than dummy to envelop internals */}
-      <mesh position={[0, 1.6, 0]}>
-        <sphereGeometry args={[0.26, 32, 32]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.PRIMARY_CYAN}
-          roughness={0.2}
-          transmission={0.9}
-          thickness={0.5}
-          transparent
-          opacity={opacity * 0.5}
-        />
-      </mesh>
-
-      <mesh position={[0, 1.0, 0]}>
-        <capsuleGeometry args={[0.31, 0.8, 8, 16]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.PRIMARY_CYAN}
-          roughness={0.2}
-          transmission={0.9}
-          thickness={0.5}
-          transparent
-          opacity={opacity * 0.5}
-        />
-      </mesh>
-
-      {/* Arms */}
-      <mesh position={[-0.4, 1.0, 0]} rotation={[0, 0, Math.PI / 6]}>
-        <capsuleGeometry args={[0.11, 0.6, 4, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.PRIMARY_CYAN}
-          roughness={0.2}
-          transmission={0.9}
-          thickness={0.5}
-          transparent
-          opacity={opacity * 0.5}
-        />
-      </mesh>
-      <mesh position={[0.4, 1.0, 0]} rotation={[0, 0, -Math.PI / 6]}>
-        <capsuleGeometry args={[0.11, 0.6, 4, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.PRIMARY_CYAN}
-          roughness={0.2}
-          transmission={0.9}
-          thickness={0.5}
-          transparent
-          opacity={opacity * 0.5}
-        />
-      </mesh>
-
-      {/* Legs */}
-      <mesh position={[-0.2, 0.3, 0]}>
-        <capsuleGeometry args={[0.13, 0.5, 4, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.PRIMARY_CYAN}
-          roughness={0.2}
-          transmission={0.9}
-          thickness={0.5}
-          transparent
-          opacity={opacity * 0.5}
-        />
-      </mesh>
-      <mesh position={[0.2, 0.3, 0]}>
-        <capsuleGeometry args={[0.13, 0.5, 4, 8]} />
-        <meshPhysicalMaterial
-          color={KOREAN_COLORS.PRIMARY_CYAN}
-          roughness={0.2}
-          transmission={0.9}
-          thickness={0.5}
-          transparent
-          opacity={opacity * 0.5}
-        />
-      </mesh>
-    </group>
-  );
-};
-
-/**
- * AnatomyOverlay3D Component
- * Main component that manages all anatomy layers
- */
-export const AnatomyOverlay3D: React.FC<AnatomyOverlay3DProps> = ({
-  position,
-  visibleLayers,
-  opacity = 0.7,
+/** A cylinder between two points in one bone's local coordinate system. */
+const AnatomySegment: React.FC<SegmentProps> = ({
+  bone,
+  start,
+  end,
+  radius,
+  color,
+  opacity,
+  emissiveIntensity = 0.8,
+  name,
+  radialSegments = 8,
+  renderOrder = ANATOMY_RENDER_ORDER.skeleton,
 }) => {
-  const showSkeleton = useMemo(
-    () => visibleLayers.includes("skeleton"),
-    [visibleLayers]
+  const transform = useMemo(() => {
+    const from = new THREE.Vector3(...start);
+    const to = new THREE.Vector3(...end);
+    const direction = to.clone().sub(from);
+    const length = direction.length();
+    if (length < 1e-5) return null;
+    const midpoint = from.clone().add(to).multiplyScalar(0.5);
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      direction.normalize(),
+    );
+    return { midpoint, quaternion, length };
+  }, [start, end]);
+
+  if (!transform) return null;
+  const { midpoint, quaternion, length } = transform;
+  return (
+    <BonePortalGroup bone={bone} name={name}>
+      <mesh
+        position={vec(midpoint)}
+        quaternion={[quaternion.x, quaternion.y, quaternion.z, quaternion.w]}
+        renderOrder={renderOrder}
+      >
+        <cylinderGeometry args={[radius, radius, length, radialSegments]} />
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={emissiveIntensity}
+          transparent
+          opacity={opacity}
+          depthTest={false}
+          depthWrite={false}
+          roughness={0.45}
+        />
+      </mesh>
+    </BonePortalGroup>
   );
-  const showNerves = useMemo(
-    () => visibleLayers.includes("nerves"),
-    [visibleLayers]
+};
+
+interface VolumeProps {
+  readonly bone: THREE.Bone;
+  readonly position: Vec3;
+  readonly size: Vec3;
+  readonly color: number;
+  readonly opacity: number;
+  readonly name?: string;
+  readonly renderOrder?: number;
+}
+
+/** Ellipsoidal surface/organ volume attached to a bone. */
+const AnatomyVolume: React.FC<VolumeProps> = ({
+  bone,
+  position,
+  size,
+  color,
+  opacity,
+  name,
+  renderOrder = ANATOMY_RENDER_ORDER.surface,
+}) => (
+  <BonePortalGroup bone={bone} name={name}>
+    <mesh position={position} scale={size} renderOrder={renderOrder}>
+      <sphereGeometry args={[1, 12, 8]} />
+      <meshStandardMaterial
+        color={color}
+        emissive={color}
+        emissiveIntensity={0.25}
+        transparent
+        opacity={opacity}
+        depthTest={false}
+        depthWrite={false}
+        roughness={0.7}
+      />
+    </mesh>
+  </BonePortalGroup>
+);
+
+const skeletalNames = new Set<string>(Object.values(BoneName));
+
+interface LiveAnatomyProps {
+  readonly skeleton: THREE.Skeleton;
+  readonly physicalAttributes: PhysicalAttributes;
+  readonly archetype?: PlayerArchetype;
+  readonly visibleLayers: readonly AnatomyLayer[];
+  readonly opacity: number;
+  readonly isMobile: boolean;
+}
+
+/** Build bone segments from parent/child joint offsets, never world heights. */
+function useLiveAnatomyGeometry(skeleton: THREE.Skeleton) {
+  return useMemo(() => {
+    const bones = new Map(skeleton.bones.map((bone) => [bone.name, bone]));
+    const skeletalSegments: SegmentProps[] = [];
+    const joints: { bone: THREE.Bone; name: string }[] = [];
+
+    for (const bone of skeleton.bones) {
+      if (!skeletalNames.has(bone.name)) continue;
+      joints.push({ bone, name: `anatomy-joint-${bone.name}` });
+      for (const child of bone.children) {
+        if (!skeletalNames.has(child.name)) continue;
+        skeletalSegments.push({
+          bone,
+          start: [0, 0, 0],
+          end: vec(child.position),
+          radius: 0.018,
+          color: KOREAN_COLORS.WHITE_SOLID,
+          opacity: 0.9,
+          emissiveIntensity: SKELETON_EMISSIVE_INTENSITY,
+          name: `anatomy-bone-${bone.name}-${child.name}`,
+        });
+      }
+    }
+
+    const chain = (names: readonly string[]): SegmentProps[] =>
+      names.flatMap((name, index) => {
+        const bone = bones.get(name);
+        const next = bones.get(names[index + 1]);
+        if (!bone || !next) return [];
+        return [{
+          bone,
+          start: [0, 0, -0.075],
+          end: add(vec(next.position), [0, 0, -0.075]),
+          radius: 0.012,
+          color: KOREAN_COLORS.SECONDARY_YELLOW,
+          opacity: 0.85,
+          emissiveIntensity: NERVE_EMISSIVE_INTENSITY,
+          name: `anatomy-nerve-${name}`,
+        }];
+      });
+
+    const nerveSegments = chain([
+      BoneName.SPINE_LOWER,
+      BoneName.SPINE_MIDDLE,
+      BoneName.SPINE_UPPER,
+      BoneName.NECK,
+      BoneName.HEAD,
+    ]);
+    const vesselSegments = chain([
+      BoneName.PELVIS,
+      BoneName.SPINE_LOWER,
+      BoneName.SPINE_MIDDLE,
+      BoneName.SPINE_UPPER,
+      BoneName.NECK,
+    ]).map((segment) => ({
+      ...segment,
+      start: add(segment.start, [0, 0, 0.055]),
+      end: add(segment.end, [0, 0, 0.055]),
+      radius: 0.009,
+      color: KOREAN_COLORS.ACCENT_RED,
+      emissiveIntensity: VASCULAR_EMISSIVE_INTENSITY,
+      name: `anatomy-vessel-${segment.bone.name}`,
+    }));
+
+    // Limb nerve/vessel paths run along the actual bone axes. Each segment
+    // ends at the child joint, which is fixed in the parent bone's local space.
+    const limbPaths: SegmentProps[] = [];
+    for (const bone of skeleton.bones) {
+      const match = /^(upper_arm|forearm|thigh|shin)_([LR])$/.exec(bone.name);
+      if (!match) continue;
+      const child = bone.children.find((item) => skeletalNames.has(item.name));
+      if (!child) continue;
+      const sign = match[2] === "L" ? -1 : 1;
+      const along: Vec3 = match[1].startsWith("upper") || match[1] === "forearm"
+        ? [sign * 0.02, 0, 0]
+        : [0, -0.02, 0];
+      const end = add(vec(child.position), along);
+      const start = along;
+      const isLeg = match[1] === "thigh" || match[1] === "shin";
+      limbPaths.push({
+        bone,
+        start: add(start, [0, 0, isLeg ? 0.04 : 0.035]),
+        end: add(end, [0, 0, isLeg ? 0.04 : 0.035]),
+        radius: 0.006,
+        color: KOREAN_COLORS.ACCENT_GOLD,
+        opacity: 0.75,
+        emissiveIntensity: NERVE_EMISSIVE_INTENSITY,
+        name: `anatomy-limb-nerve-${bone.name}`,
+      });
+      limbPaths.push({
+        bone,
+        start: add(start, [0, 0, isLeg ? -0.04 : -0.035]),
+        end: add(end, [0, 0, isLeg ? -0.04 : -0.035]),
+        radius: 0.005,
+        color: KOREAN_COLORS.ACCENT_RED,
+        opacity: 0.7,
+        emissiveIntensity: VASCULAR_EMISSIVE_INTENSITY,
+        name: `anatomy-limb-vessel-${bone.name}`,
+      });
+    }
+
+    return { bones, skeletalSegments, joints, nerveSegments, vesselSegments, limbPaths };
+  }, [skeleton]);
+}
+
+const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
+  skeleton,
+  physicalAttributes,
+  archetype,
+  visibleLayers,
+  opacity,
+  isMobile,
+}) => {
+  const geometry = useLiveAnatomyGeometry(skeleton);
+  const show = (layer: AnatomyLayer) => visibleLayers.includes(layer);
+  const radialSegments = isMobile ? 6 : 8;
+
+  const nervePoints = useMemo(
+    () => KOREAN_VITAL_POINTS.filter((point) => point.id.includes("nerve")),
+    [],
   );
-  const showVascular = useMemo(
-    () => visibleLayers.includes("vascular"),
-    [visibleLayers]
-  );
-  const showSurface = useMemo(
-    () => visibleLayers.includes("surface"),
-    [visibleLayers]
-  );
+  const organIds = [
+    "torso_heart",
+    "torso_liver",
+    "torso_spleen",
+    "torso_kidney_left",
+    "torso_kidney_right",
+  ] as const;
 
   return (
-    <group position={position} name="anatomy-overlay-3d">
-      {showSkeleton && <SkeletonLayer opacity={opacity} />}
-      {showNerves && <NervesLayer opacity={opacity} />}
-      {showVascular && <VascularLayer opacity={opacity} />}
-      {showSurface && <SurfaceLayer opacity={opacity} />}
+    <group name="live-anatomy-overlay">
+      {show("skeleton") && (
+        <group name="anatomy-skeleton-layer">
+          {geometry.skeletalSegments.map((segment) => (
+            <AnatomySegment
+              key={segment.name}
+              {...segment}
+              opacity={opacity}
+              radialSegments={radialSegments}
+              renderOrder={ANATOMY_RENDER_ORDER.skeleton}
+            />
+          ))}
+          {geometry.joints.map(({ bone, name }) => (
+            <BonePortalGroup key={name} bone={bone} name={name}>
+              <mesh renderOrder={ANATOMY_RENDER_ORDER.skeleton}>
+                <sphereGeometry args={[0.025, radialSegments, radialSegments]} />
+                <meshStandardMaterial
+                  color={KOREAN_COLORS.WHITE_SOLID}
+                  emissive={KOREAN_COLORS.PRIMARY_CYAN}
+                  emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
+                  transparent
+                  opacity={opacity}
+                  depthTest={false}
+                  depthWrite={false}
+                />
+              </mesh>
+            </BonePortalGroup>
+          ))}
+        </group>
+      )}
+
+      {show("nerves") && (
+        <group name="anatomy-nerves-layer">
+          {[...geometry.nerveSegments, ...geometry.limbPaths.filter((segment) => segment.color === KOREAN_COLORS.ACCENT_GOLD)].map((segment) => (
+            <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} renderOrder={ANATOMY_RENDER_ORDER.nerves} />
+          ))}
+          {nervePoints.map((point) => {
+            const attachment = getVitalPointAttachment(point, { physicalAttributes, archetype });
+            const bone = geometry.bones.get(attachment.bone);
+            if (!bone || !VITAL_POINT_ANATOMY[point.id]) return null;
+            return (
+              <BonePortalGroup key={point.id} bone={bone} name={`anatomy-nerve-point-${point.id}`}>
+                <mesh position={attachment.offsetLocal} renderOrder={ANATOMY_RENDER_ORDER.nerves}>
+                  <sphereGeometry args={[0.018, 8, 8]} />
+                  <meshStandardMaterial
+                    color={KOREAN_COLORS.ACCENT_GOLD}
+                    emissive={KOREAN_COLORS.ACCENT_GOLD}
+                    emissiveIntensity={NERVE_EMISSIVE_INTENSITY}
+                    transparent
+                    opacity={opacity}
+                    depthTest={false}
+                    depthWrite={false}
+                  />
+                </mesh>
+              </BonePortalGroup>
+            );
+          })}
+        </group>
+      )}
+
+      {show("vascular") && (
+        <group name="anatomy-vascular-layer">
+          {[...geometry.vesselSegments, ...geometry.limbPaths.filter((segment) => segment.color === KOREAN_COLORS.ACCENT_RED)].map((segment) => (
+            <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} renderOrder={ANATOMY_RENDER_ORDER.vascular} />
+          ))}
+          {organIds.map((id) => {
+            const point = KOREAN_VITAL_POINTS.find((item) => item.id === id);
+            if (!point) return null;
+            const attachment = getVitalPointAttachment(point, { physicalAttributes, archetype });
+            const bone = geometry.bones.get(attachment.bone);
+            if (!bone) return null;
+            return (
+              <BonePortalGroup key={id} bone={bone} name={`anatomy-organ-${id}`}>
+                <mesh position={attachment.offsetLocal} scale={[0.032, 0.026, 0.022]} renderOrder={ANATOMY_RENDER_ORDER.vascular}>
+                  <sphereGeometry args={[1, 10, 8]} />
+                  <meshStandardMaterial
+                    color={id.includes("kidney") ? KOREAN_COLORS.ACCENT_PURPLE : KOREAN_COLORS.ACCENT_RED}
+                    emissive={KOREAN_COLORS.ACCENT_RED}
+                    emissiveIntensity={VASCULAR_EMISSIVE_INTENSITY}
+                    transparent
+                    opacity={opacity}
+                    depthTest={false}
+                    depthWrite={false}
+                  />
+                </mesh>
+              </BonePortalGroup>
+            );
+          })}
+        </group>
+      )}
+
+      {show("surface") && (
+        <group name="anatomy-surface-layer">
+          {(["pelvis", "spine_lower", "spine_middle", "spine_upper", "neck", "head"] as const).map((name) => {
+            const bone = geometry.bones.get(name);
+            if (!bone) return null;
+            const sizes: Record<string, Vec3> = {
+              pelvis: [0.15, 0.13, 0.12],
+              spine_lower: [0.16, 0.13, 0.11],
+              spine_middle: [0.18, 0.14, 0.12],
+              spine_upper: [0.19, 0.14, 0.12],
+              neck: [0.06, 0.08, 0.06],
+              head: [0.075, 0.12, 0.085],
+            };
+            return (
+              <AnatomyVolume
+                key={name}
+                bone={bone}
+                position={name === "pelvis" ? [0, -0.03, 0] : [0, 0, 0]}
+                size={sizes[name]}
+                color={KOREAN_COLORS.ACCENT_CYAN}
+                opacity={opacity * 0.22}
+                name={`anatomy-surface-${name}`}
+              />
+            );
+          })}
+          {geometry.limbPaths.filter((segment) => segment.radius === 0.006).map((segment) => (
+            <AnatomySegment
+              key={`surface-${segment.name}`}
+              {...segment}
+              renderOrder={ANATOMY_RENDER_ORDER.surface}
+              radius={segment.bone.name.startsWith("thigh") ? 0.085 : segment.bone.name.startsWith("shin") ? 0.065 : segment.bone.name.startsWith("upper_arm") ? 0.07 : 0.055}
+              color={KOREAN_COLORS.ACCENT_CYAN}
+              opacity={opacity * 0.2}
+              emissiveIntensity={0.1}
+              radialSegments={radialSegments}
+            />
+          ))}
+        </group>
+      )}
     </group>
   );
+};
+
+/** Public anatomy overlay; see module comment for the live-context requirement. */
+export const AnatomyOverlay3D: React.FC<AnatomyOverlay3DProps> = ({
+  position = [0, 0, 0],
+  visibleLayers,
+  opacity = 0.6,
+  isMobile = false,
+}) => {
+  const context = useSkeletalRigContext();
+  if (!context) return null;
+
+  if (context.skeleton) {
+    return (
+      <LiveAnatomyOverlay
+        skeleton={context.skeleton}
+        physicalAttributes={context.physicalAttributes}
+        archetype={context.archetype}
+        visibleLayers={visibleLayers}
+        opacity={THREE.MathUtils.clamp(opacity, 0, 1)}
+        isMobile={isMobile}
+      />
+    );
+  }
+
+  // Skeleton-debug mode has no costume skeleton. Keep its skeleton layer live
+  // through the existing custom-rig renderer, but do not show unrelated static
+  // nerve/vessel/surface geometry as if it belonged to that fighter.
+  if (visibleLayers.includes("skeleton")) {
+    return (
+      <group position={position} name="anatomy-skeleton-debug-layer">
+        <BoneRenderer
+          rig={context.rig as SkeletalRig}
+          color={KOREAN_COLORS.WHITE_SOLID}
+          renderMode="debug"
+          showBones
+        />
+      </group>
+    );
+  }
+  return null;
 };
 
 export default AnatomyOverlay3D;

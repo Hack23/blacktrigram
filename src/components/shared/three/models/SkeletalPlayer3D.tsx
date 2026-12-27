@@ -11,7 +11,7 @@
 
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import { useBalanceAnimations } from "../../../../hooks/useBalanceAnimations";
@@ -34,16 +34,17 @@ import { FacialExpression } from "../../../../types/facial";
 import type { Player3DUnifiedProps } from "../../../../types/player-visual";
 import type { SkeletalRig } from "../../../../types/skeletal";
 import { toHexColor } from "../../../../utils/colorHelpers";
+import { FIGHTER_MAX_GROUND_CORRECTION_METERS } from "../../../../utils/characterScaling";
 import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
 import BoneRenderer from "../anatomy/BoneRenderer";
 import PlayerStateIndicators from "../effects/PlayerStateIndicators";
 import { FighterContactShadow } from "./FighterContactShadow";
 import { SkeletalRigContext } from "./SkeletalRigContext";
-import { createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
+import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
 import { useFighterAppearance } from "./useFighterAppearance";
 
 const TURN_DAMPING = 12;
-const MAX_BOOT_CORRECTION_METERS = 0.24;
+const MAX_BOOT_CORRECTION_METERS = FIGHTER_MAX_GROUND_CORRECTION_METERS;
 
 /**
  * Get stance-specific color from Korean theming
@@ -117,6 +118,8 @@ export const SkeletalPlayer3D: React.FC<
   Player3DUnifiedProps & {
     readonly attackAnimation?: string;
     readonly showSkeleton?: boolean;
+    /** Make the costume translucent for an anatomical x-ray overlay. */
+    readonly anatomyActive?: boolean;
     /**
      * Overlays rendered inside the fighter's transformed root group (same
      * position/rotation/scale/sway as the costume). They receive the live
@@ -155,6 +158,7 @@ export const SkeletalPlayer3D: React.FC<
   onAnimationComplete,
   attackAnimation,
   showSkeleton = false,
+  anatomyActive = false,
   facialExpression,
   facialDamage,
   enableFacialExpressions = false,
@@ -177,13 +181,13 @@ export const SkeletalPlayer3D: React.FC<
     () => createScaledHumanoidRig(physicalAttributes),
     [physicalAttributes],
   );
-  const rigContextValue = useMemo(
-    () => ({ rig, physicalAttributes }),
-    [rig, physicalAttributes],
-  );
   const costume = useMemo(
     () => showSkeleton ? null : createFighterCostume(rig, archetype, isMobile),
     [rig, archetype, isMobile, showSkeleton],
+  );
+  const rigContextValue = useMemo(
+    () => ({ rig, physicalAttributes, skeleton: costume?.skeleton ?? null, archetype }),
+    [rig, physicalAttributes, costume, archetype],
   );
   const footBones = useMemo(() => ({
     left: costume?.skeleton.getBoneByName("foot_L"),
@@ -202,6 +206,10 @@ export const SkeletalPlayer3D: React.FC<
     if (costume) disposeFighterCostume(costume);
   }, [costume]);
   useFighterAppearance(costume, archetype, isMobile, injuries);
+  useLayoutEffect(() => {
+    if (!costume || !anatomyActive) return undefined;
+    return applyFighterCostumeXray(costume);
+  }, [costume, anatomyActive]);
 
   const legGeometry = useMemo(
     () => getLegGeometryForAttributes(physicalAttributes),
@@ -450,11 +458,18 @@ export const SkeletalPlayer3D: React.FC<
       {costume && <FighterContactShadow {...contacts} />}
       {/* Inner group for sway animation and helpless lean */}
       <group position={swayPosition} rotation={[helplessRotation, 0, 0]}>
-        {costume ? (
-          <group ref={costumeMount}>
-            <primitive object={costume} />
-          </group>
-        ) : <BoneRenderer
+        <group ref={costumeMount}>
+          {costume && <primitive object={costume} />}
+          {/* Keep overlays in the same mount as the costume. Portalled markers
+              inherit the actual bone hierarchy; the debug fallback also shares
+              this transform instead of hovering in a sibling coordinate space. */}
+          {children && (
+            <SkeletalRigContext.Provider value={rigContextValue}>
+              {children}
+            </SkeletalRigContext.Provider>
+          )}
+        </group>
+        {!costume && <BoneRenderer
           rig={rig}
           color={bodyColor}
           showBones={true}
@@ -576,13 +591,6 @@ export const SkeletalPlayer3D: React.FC<
           />
         )}
 
-        {/* Bone-attached overlays (e.g. vital point markers) share the
-            fighter transform and receive the live rig via context. */}
-        {children && (
-          <SkeletalRigContext.Provider value={rigContextValue}>
-            {children}
-          </SkeletalRigContext.Provider>
-        )}
       </group>{" "}
       {/* Close inner sway group */}
     </group>

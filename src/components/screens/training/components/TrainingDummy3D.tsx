@@ -61,6 +61,8 @@ export interface TrainingDummy3DProps {
   readonly isMobile?: boolean;
   /** Archetype to display (affects body type and appearance) */
   readonly archetype?: PlayerArchetype;
+  /** Show a translucent costume while an anatomy layer is active. */
+  readonly anatomyActive?: boolean;
   /** Current stance for the dummy */
   readonly stance?: TrigramStance;
   readonly opponentPosition?: readonly [number, number, number];
@@ -75,10 +77,9 @@ export interface TrainingDummy3DProps {
 /**
  * Map a vital point to 3D position on the dummy.
  *
- * Placement is derived from the vital point's real chart coordinates via
- * {@link getVitalPointBodyPosition} and the dummy archetype's physical
- * attributes (height, shoulder width, weight), so markers hug the actual
- * SkeletalPlayer3D body of the selected fighter build.
+ * Placement uses the canonical bone-relative anatomy and the dummy archetype's
+ * physical/costume build via {@link getVitalPointBodyPosition}. The sprite chart
+ * coordinates remain only as legacy search/combat data.
  *
  * @param point - The vital point to place
  * @param archetype - Dummy archetype (determines body proportions)
@@ -92,6 +93,7 @@ export const getVitalPointPosition = (
 ): [number, number, number] => {
   return getVitalPointBodyPosition(point.id, point.position, {
     physicalAttributes: getArchetypePhysicalAttributes(archetype),
+    archetype,
   });
 };
 
@@ -220,6 +222,7 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
   vitalPointCount = 12,
   isMobile = false,
   archetype = PlayerArchetype.MUSA,
+  anatomyActive = false,
   stance = TrigramStance.GEON,
   opponentPosition,
   children,
@@ -287,6 +290,7 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
       <SkeletalPlayer3D
         playerId="training-dummy"
         archetype={archetype}
+        anatomyActive={anatomyActive}
         stance={stance}
         position={[0, 0, 0]}
         rotation={opponentPosition ? Math.atan2(opponentPosition[0] - position[0], opponentPosition[2] - position[2]) : -Math.PI / 2}
