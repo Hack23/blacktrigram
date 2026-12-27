@@ -38,6 +38,11 @@ export interface TrainingLeftHUDProps {
   readonly visibleAnatomyLayers: readonly AnatomyLayer[];
   /** Handler for toggling anatomy layers */
   readonly onAnatomyLayerToggle: (layer: AnatomyLayer) => void;
+  /** Current opacity and optional extended anatomy controls. */
+  readonly anatomyOpacity?: number;
+  readonly onAnatomyOpacityChange?: (opacity: number) => void;
+  readonly onAnatomyShowAll?: () => void;
+  readonly onAnatomyHideAll?: () => void;
   /** Current stance index (0-7) */
   readonly currentStanceIndex: number;
   /** Whether player is in guard stance */
@@ -58,6 +63,10 @@ export const TrainingLeftHUD: React.FC<TrainingLeftHUDProps> = ({
   positionScale,
   visibleAnatomyLayers,
   onAnatomyLayerToggle,
+  anatomyOpacity,
+  onAnatomyOpacityChange,
+  onAnatomyShowAll,
+  onAnatomyHideAll,
   currentStanceIndex,
   isInGuard,
 }) => {
@@ -100,6 +109,10 @@ export const TrainingLeftHUD: React.FC<TrainingLeftHUDProps> = ({
         <AnatomyControlsOverlayHtml
           visibleLayers={visibleAnatomyLayers as AnatomyLayer[]}
           onLayerToggle={onAnatomyLayerToggle}
+          opacity={anatomyOpacity}
+          onOpacityChange={onAnatomyOpacityChange}
+          onShowAll={onAnatomyShowAll}
+          onHideAll={onAnatomyHideAll}
           isMobile={isMobile}
           width={anatomyControlsWidth}
         />

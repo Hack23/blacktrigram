@@ -581,6 +581,43 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
   }
 }
 
+/**
+ * Make the rendered costume translucent while an anatomical overlay is active.
+ * The returned cleanup restores the exact material state, including when the
+ * training screen switches back to the normal costume or unmounts.
+ */
+export function applyFighterCostumeXray(
+  costume: FighterCostume,
+  opacity = 0.16,
+): () => void {
+  const parts = [costume, getFighterHead(costume)].filter(
+    (part): part is FighterCostume => part !== undefined,
+  );
+  const original = parts.map((part) => ({
+    material: part.material,
+    transparent: part.material.transparent,
+    opacity: part.material.opacity,
+    depthWrite: part.material.depthWrite,
+  }));
+  const visibleOpacity = THREE.MathUtils.clamp(opacity, 0, 1);
+
+  for (const { material } of original) {
+    material.transparent = true;
+    material.opacity = visibleOpacity;
+    material.depthWrite = false;
+    material.needsUpdate = true;
+  }
+
+  return () => {
+    for (const state of original) {
+      state.material.transparent = state.transparent;
+      state.material.opacity = state.opacity;
+      state.material.depthWrite = state.depthWrite;
+      state.material.needsUpdate = true;
+    }
+  };
+}
+
 /** Releases body, head and skeleton. Streamed textures belong to their hook. */
 export function disposeFighterCostume(costume: FighterCostume): void {
   for (const part of [costume, getFighterHead(costume)]) {

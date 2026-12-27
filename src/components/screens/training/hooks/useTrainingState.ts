@@ -59,6 +59,7 @@ export interface TrainingScreenState {
   readonly currentStanceIndex: number;
   readonly stanceWheelExpanded: boolean;
   readonly visibleAnatomyLayers: AnatomyLayer[];
+  readonly anatomyOpacity: number;
   readonly footworkDrillActive: boolean;
   readonly footworkDrillType: FootworkDrill;
   readonly footworkDrillStep: number;
@@ -91,6 +92,7 @@ type TrainingAction =
   | { type: "UPDATE_BEST_COMBO"; payload: number }
   | { type: "TOGGLE_ANATOMY_LAYER"; payload: AnatomyLayer }
   | { type: "SET_ANATOMY_LAYERS"; payload: AnatomyLayer[] }
+  | { type: "SET_ANATOMY_OPACITY"; payload: number }
   | { type: "START_FOOTWORK_DRILL"; payload: FootworkDrill }
   | { type: "STOP_FOOTWORK_DRILL" }
   | { type: "ADVANCE_FOOTWORK_STEP" }
@@ -122,6 +124,7 @@ const initialState: TrainingScreenState = {
   currentStanceIndex: 0,
   stanceWheelExpanded: false,
   visibleAnatomyLayers: [],
+  anatomyOpacity: 0.6,
   footworkDrillActive: false,
   footworkDrillType: "circular_left",
   footworkDrillStep: 0,
@@ -283,6 +286,12 @@ function trainingReducer(
     case "SET_ANATOMY_LAYERS":
       return { ...state, visibleAnatomyLayers: action.payload };
 
+    case "SET_ANATOMY_OPACITY":
+      return {
+        ...state,
+        anatomyOpacity: Math.min(1, Math.max(0.15, action.payload)),
+      };
+
     case "START_FOOTWORK_DRILL":
       return {
         ...state,
@@ -345,6 +354,7 @@ export interface TrainingActions {
   readonly updateBestCombo: (combo: number) => void;
   readonly toggleAnatomyLayer: (layer: AnatomyLayer) => void;
   readonly setAnatomyLayers: (layers: AnatomyLayer[]) => void;
+  readonly setAnatomyOpacity: (opacity: number) => void;
   readonly startFootworkDrill: (drillType: FootworkDrill) => void;
   readonly stopFootworkDrill: () => void;
   readonly advanceFootworkStep: () => void;
@@ -446,6 +456,11 @@ export function useTrainingState(): UseTrainingStateReturn {
       dispatch({ type: "SET_ANATOMY_LAYERS", payload: layers }),
     []
   );
+  const setAnatomyOpacity = useCallback(
+    (opacity: number) =>
+      dispatch({ type: "SET_ANATOMY_OPACITY", payload: opacity }),
+    []
+  );
   const startFootworkDrill = useCallback((drillType: FootworkDrill) => {
     dispatch({ type: "START_FOOTWORK_DRILL", payload: drillType });
   }, []);
@@ -479,6 +494,7 @@ export function useTrainingState(): UseTrainingStateReturn {
       updateBestCombo,
       toggleAnatomyLayer,
       setAnatomyLayers,
+      setAnatomyOpacity,
       startFootworkDrill,
       stopFootworkDrill,
       advanceFootworkStep,
@@ -503,6 +519,7 @@ export function useTrainingState(): UseTrainingStateReturn {
       updateBestCombo,
       toggleAnatomyLayer,
       setAnatomyLayers,
+      setAnatomyOpacity,
       startFootworkDrill,
       stopFootworkDrill,
       advanceFootworkStep,

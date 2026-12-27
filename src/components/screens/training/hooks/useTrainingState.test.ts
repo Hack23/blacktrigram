@@ -239,4 +239,23 @@ describe("useTrainingState", () => {
       "vascular",
     ]);
   });
+
+  it("should clamp anatomy opacity to a readable range", () => {
+    const { result } = renderHook(() => useTrainingState());
+
+    act(() => {
+      result.current.actions.setAnatomyOpacity(0.85);
+    });
+    expect(result.current.state.anatomyOpacity).toBe(0.85);
+
+    act(() => {
+      result.current.actions.setAnatomyOpacity(0);
+    });
+    expect(result.current.state.anatomyOpacity).toBe(0.15);
+
+    act(() => {
+      result.current.actions.setAnatomyOpacity(2);
+    });
+    expect(result.current.state.anatomyOpacity).toBe(1);
+  });
 });

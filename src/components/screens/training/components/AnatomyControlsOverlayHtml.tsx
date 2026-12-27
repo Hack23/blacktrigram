@@ -38,6 +38,11 @@ export interface AnatomyControlsOverlayHtmlProps {
   readonly isMobile?: boolean;
   /** Optional width constraint from the parent HUD */
   readonly width?: number;
+  /** Current internal-layer opacity, when the extended controls are enabled. */
+  readonly opacity?: number;
+  readonly onOpacityChange?: (opacity: number) => void;
+  readonly onShowAll?: () => void;
+  readonly onHideAll?: () => void;
 }
 
 /**
@@ -94,6 +99,10 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
     onLayerToggle,
     isMobile = false,
     width,
+    opacity = 0.6,
+    onOpacityChange,
+    onShowAll,
+    onHideAll,
   }) => {
   const [hoveredLayer, setHoveredLayer] = useState<AnatomyLayer | null>(null);
 
@@ -240,6 +249,91 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
           );
         })}
       </div>
+
+      {(onOpacityChange || onShowAll || onHideAll) && (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: `${SPACING.SM}px`,
+            marginTop: `${SPACING.MD}px`,
+          }}
+          data-testid="anatomy-extended-controls"
+        >
+          {onOpacityChange && (
+            <label
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: `${SPACING.XS ?? SPACING.SM}px`,
+                color: hexToRgbaString(KOREAN_COLORS.TEXT_SECONDARY),
+                fontSize: isMobile ? "10px" : "11px",
+                fontFamily: FONT_FAMILY.KOREAN,
+              }}
+            >
+              <span>
+                {formatBilingualText("불투명도", "Anatomy opacity", "pipe")}
+                {" "}({Math.round(opacity * 100)}%)
+              </span>
+              <input
+                type="range"
+                min="0.15"
+                max="1"
+                step="0.05"
+                value={opacity}
+                onChange={(event) => onOpacityChange(Number(event.target.value))}
+                aria-label="Anatomy opacity"
+                data-testid="anatomy-opacity"
+                style={{ width: "100%", accentColor: hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN) }}
+              />
+            </label>
+          )}
+          <div style={{ display: "flex", gap: `${SPACING.SM}px` }}>
+            {onShowAll && (
+              <button
+                type="button"
+                onClick={onShowAll}
+                aria-label="Show all anatomy layers"
+                data-testid="anatomy-show-all"
+                style={{
+                  flex: 1,
+                  padding: `${SPACING.SM}px`,
+                  border: `1px solid ${hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.5)}`,
+                  borderRadius: `${SPACING.SM}px`,
+                  background: hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_MEDIUM, 0.6),
+                  color: hexToRgbaString(KOREAN_COLORS.TEXT_PRIMARY),
+                  cursor: "pointer",
+                  fontFamily: FONT_FAMILY.KOREAN,
+                  fontSize: isMobile ? "10px" : "11px",
+                }}
+              >
+                {formatBilingualText("모두 표시", "Show all", "pipe")}
+              </button>
+            )}
+            {onHideAll && (
+              <button
+                type="button"
+                onClick={onHideAll}
+                aria-label="Hide all anatomy layers"
+                data-testid="anatomy-hide-all"
+                style={{
+                  flex: 1,
+                  padding: `${SPACING.SM}px`,
+                  border: `1px solid ${hexToRgbaString(KOREAN_COLORS.TEXT_TERTIARY, 0.3)}`,
+                  borderRadius: `${SPACING.SM}px`,
+                  background: hexToRgbaString(KOREAN_COLORS.UI_BACKGROUND_MEDIUM, 0.6),
+                  color: hexToRgbaString(KOREAN_COLORS.TEXT_SECONDARY),
+                  cursor: "pointer",
+                  fontFamily: FONT_FAMILY.KOREAN,
+                  fontSize: isMobile ? "10px" : "11px",
+                }}
+              >
+                {formatBilingualText("모두 숨김", "Hide all", "pipe")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Info text */}
       <div

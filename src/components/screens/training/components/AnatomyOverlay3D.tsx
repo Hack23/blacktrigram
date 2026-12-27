@@ -35,6 +35,20 @@ const VASCULAR_EMISSIVE_INTENSITY = 2.0;
 
 export type AnatomyLayer = "skeleton" | "nerves" | "vascular" | "surface";
 
+export const ANATOMY_LAYER_ORDER: readonly AnatomyLayer[] = [
+  "skeleton",
+  "nerves",
+  "vascular",
+  "surface",
+];
+
+const ANATOMY_RENDER_ORDER: Readonly<Record<AnatomyLayer, number>> = {
+  surface: 10,
+  skeleton: 20,
+  nerves: 21,
+  vascular: 22,
+};
+
 export interface AnatomyOverlay3DProps {
   /**
    * Legacy standalone position. Live overlays ignore it because their parent
@@ -60,6 +74,7 @@ interface SegmentProps {
   readonly emissiveIntensity?: number;
   readonly name?: string;
   readonly radialSegments?: number;
+  readonly renderOrder?: number;
 }
 
 /** A cylinder between two points in one bone's local coordinate system. */
@@ -73,6 +88,7 @@ const AnatomySegment: React.FC<SegmentProps> = ({
   emissiveIntensity = 0.8,
   name,
   radialSegments = 8,
+  renderOrder = ANATOMY_RENDER_ORDER.skeleton,
 }) => {
   const transform = useMemo(() => {
     const from = new THREE.Vector3(...start);
@@ -95,6 +111,7 @@ const AnatomySegment: React.FC<SegmentProps> = ({
       <mesh
         position={vec(midpoint)}
         quaternion={[quaternion.x, quaternion.y, quaternion.z, quaternion.w]}
+        renderOrder={renderOrder}
       >
         <cylinderGeometry args={[radius, radius, length, radialSegments]} />
         <meshStandardMaterial
@@ -103,6 +120,7 @@ const AnatomySegment: React.FC<SegmentProps> = ({
           emissiveIntensity={emissiveIntensity}
           transparent
           opacity={opacity}
+          depthTest={false}
           depthWrite={false}
           roughness={0.45}
         />
@@ -118,6 +136,7 @@ interface VolumeProps {
   readonly color: number;
   readonly opacity: number;
   readonly name?: string;
+  readonly renderOrder?: number;
 }
 
 /** Ellipsoidal surface/organ volume attached to a bone. */
@@ -128,9 +147,10 @@ const AnatomyVolume: React.FC<VolumeProps> = ({
   color,
   opacity,
   name,
+  renderOrder = ANATOMY_RENDER_ORDER.surface,
 }) => (
   <BonePortalGroup bone={bone} name={name}>
-    <mesh position={position} scale={size}>
+    <mesh position={position} scale={size} renderOrder={renderOrder}>
       <sphereGeometry args={[1, 12, 8]} />
       <meshStandardMaterial
         color={color}
@@ -138,6 +158,7 @@ const AnatomyVolume: React.FC<VolumeProps> = ({
         emissiveIntensity={0.25}
         transparent
         opacity={opacity}
+        depthTest={false}
         depthWrite={false}
         roughness={0.7}
       />
@@ -296,11 +317,12 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
               {...segment}
               opacity={opacity}
               radialSegments={radialSegments}
+              renderOrder={ANATOMY_RENDER_ORDER.skeleton}
             />
           ))}
           {geometry.joints.map(({ bone, name }) => (
             <BonePortalGroup key={name} bone={bone} name={name}>
-              <mesh>
+              <mesh renderOrder={ANATOMY_RENDER_ORDER.skeleton}>
                 <sphereGeometry args={[0.025, radialSegments, radialSegments]} />
                 <meshStandardMaterial
                   color={KOREAN_COLORS.WHITE_SOLID}
@@ -308,6 +330,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
                   emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
                   transparent
                   opacity={opacity}
+                  depthTest={false}
                   depthWrite={false}
                 />
               </mesh>
@@ -319,7 +342,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
       {show("nerves") && (
         <group name="anatomy-nerves-layer">
           {[...geometry.nerveSegments, ...geometry.limbPaths.filter((segment) => segment.color === KOREAN_COLORS.ACCENT_GOLD)].map((segment) => (
-            <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} />
+            <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} renderOrder={ANATOMY_RENDER_ORDER.nerves} />
           ))}
           {nervePoints.map((point) => {
             const attachment = getVitalPointAttachment(point, { physicalAttributes, archetype });
@@ -327,7 +350,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
             if (!bone || !VITAL_POINT_ANATOMY[point.id]) return null;
             return (
               <BonePortalGroup key={point.id} bone={bone} name={`anatomy-nerve-point-${point.id}`}>
-                <mesh position={attachment.offsetLocal}>
+                <mesh position={attachment.offsetLocal} renderOrder={ANATOMY_RENDER_ORDER.nerves}>
                   <sphereGeometry args={[0.018, 8, 8]} />
                   <meshStandardMaterial
                     color={KOREAN_COLORS.ACCENT_GOLD}
@@ -335,6 +358,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
                     emissiveIntensity={NERVE_EMISSIVE_INTENSITY}
                     transparent
                     opacity={opacity}
+                    depthTest={false}
                     depthWrite={false}
                   />
                 </mesh>
@@ -347,7 +371,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
       {show("vascular") && (
         <group name="anatomy-vascular-layer">
           {[...geometry.vesselSegments, ...geometry.limbPaths.filter((segment) => segment.color === KOREAN_COLORS.ACCENT_RED)].map((segment) => (
-            <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} />
+            <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} renderOrder={ANATOMY_RENDER_ORDER.vascular} />
           ))}
           {organIds.map((id) => {
             const point = KOREAN_VITAL_POINTS.find((item) => item.id === id);
@@ -357,7 +381,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
             if (!bone) return null;
             return (
               <BonePortalGroup key={id} bone={bone} name={`anatomy-organ-${id}`}>
-                <mesh position={attachment.offsetLocal} scale={[0.032, 0.026, 0.022]}>
+                <mesh position={attachment.offsetLocal} scale={[0.032, 0.026, 0.022]} renderOrder={ANATOMY_RENDER_ORDER.vascular}>
                   <sphereGeometry args={[1, 10, 8]} />
                   <meshStandardMaterial
                     color={id.includes("kidney") ? KOREAN_COLORS.ACCENT_PURPLE : KOREAN_COLORS.ACCENT_RED}
@@ -365,6 +389,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
                     emissiveIntensity={VASCULAR_EMISSIVE_INTENSITY}
                     transparent
                     opacity={opacity}
+                    depthTest={false}
                     depthWrite={false}
                   />
                 </mesh>
@@ -403,6 +428,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
             <AnatomySegment
               key={`surface-${segment.name}`}
               {...segment}
+              renderOrder={ANATOMY_RENDER_ORDER.surface}
               radius={segment.bone.name.startsWith("thigh") ? 0.085 : segment.bone.name.startsWith("shin") ? 0.065 : segment.bone.name.startsWith("upper_arm") ? 0.07 : 0.055}
               color={KOREAN_COLORS.ACCENT_CYAN}
               opacity={opacity * 0.2}

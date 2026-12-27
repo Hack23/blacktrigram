@@ -11,7 +11,7 @@
 
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import { useBalanceAnimations } from "../../../../hooks/useBalanceAnimations";
@@ -40,7 +40,7 @@ import BoneRenderer from "../anatomy/BoneRenderer";
 import PlayerStateIndicators from "../effects/PlayerStateIndicators";
 import { FighterContactShadow } from "./FighterContactShadow";
 import { SkeletalRigContext } from "./SkeletalRigContext";
-import { createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
+import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
 import { useFighterAppearance } from "./useFighterAppearance";
 
 const TURN_DAMPING = 12;
@@ -118,6 +118,8 @@ export const SkeletalPlayer3D: React.FC<
   Player3DUnifiedProps & {
     readonly attackAnimation?: string;
     readonly showSkeleton?: boolean;
+    /** Make the costume translucent for an anatomical x-ray overlay. */
+    readonly anatomyActive?: boolean;
     /**
      * Overlays rendered inside the fighter's transformed root group (same
      * position/rotation/scale/sway as the costume). They receive the live
@@ -156,6 +158,7 @@ export const SkeletalPlayer3D: React.FC<
   onAnimationComplete,
   attackAnimation,
   showSkeleton = false,
+  anatomyActive = false,
   facialExpression,
   facialDamage,
   enableFacialExpressions = false,
@@ -203,6 +206,10 @@ export const SkeletalPlayer3D: React.FC<
     if (costume) disposeFighterCostume(costume);
   }, [costume]);
   useFighterAppearance(costume, archetype, isMobile, injuries);
+  useLayoutEffect(() => {
+    if (!costume || !anatomyActive) return undefined;
+    return applyFighterCostumeXray(costume);
+  }, [costume, anatomyActive]);
 
   const legGeometry = useMemo(
     () => getLegGeometryForAttributes(physicalAttributes),
