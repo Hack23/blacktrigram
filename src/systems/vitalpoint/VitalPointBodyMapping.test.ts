@@ -20,7 +20,6 @@ import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "@/utils/characterScaling";
 import { HEAD_SKIN_TOP } from "@/components/shared/three/models/fighterHead";
 import { KOREAN_VITAL_POINTS } from "./KoreanVitalPoints";
 import {
-  DEFAULT_BODY_ATTRIBUTES,
   VITAL_POINT_ANATOMY,
   VITAL_POINT_BONE_ANCHORS,
   VITAL_POINT_SEVERITY_COLORS,
