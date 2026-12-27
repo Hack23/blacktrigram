@@ -4,6 +4,8 @@ import { KOREAN_COLORS as COLORS } from "../../../../types/constants";
 import type { HandAnimationState } from "../../../../types/hand-animation";
 import type { SkeletalRig } from "../../../../types/skeletal";
 import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
+import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
+import { FIGHTER_COSTUME_BUILD } from "../../../../data/archetypePhysicalAttributes";
 import type { FighterWeave } from "./fighterAtlas";
 import { createFighterHead, getFighterHead, headScale, type FighterCostume } from "./fighterHead";
 import { bindFighterRig, FIGHTER_FINGERS, FINGER_SEGMENTS, FighterMeshGeometry, type ShellRow } from "./fighterMeshGeometry";
@@ -35,23 +37,23 @@ const fabric = (color: number, weave: FighterWeave): Fabric => ({ color, weave }
 const COSTUMES: Readonly<Record<PlayerArchetype, Costume>> = {
   [PlayerArchetype.MUSA]: {
     jacket: fabric(COLORS.UI_STEEL_GRAY_DARK, "tech"), panels: fabric(COLORS.UI_STEEL_GRAY, "armor"),
-    pants: fabric(COLORS.UI_DISABLED_BORDER, "tech"), accent: COLORS.ACCENT_GOLD, build: 1.07, hem: 0.09,
+    pants: fabric(COLORS.UI_DISABLED_BORDER, "tech"), accent: COLORS.ACCENT_GOLD, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.MUSA], hem: 0.09,
   },
   [PlayerArchetype.AMSALJA]: {
     jacket: fabric(COLORS.TRIGRAM_GON_PRIMARY, "cloth"), panels: fabric(COLORS.UI_DISABLED_FILL, "leather"),
-    pants: fabric(COLORS.UI_DISABLED_BORDER, "cloth"), accent: COLORS.ACCENT_CYAN, build: 0.91, hem: 0.13,
+    pants: fabric(COLORS.UI_DISABLED_BORDER, "cloth"), accent: COLORS.ACCENT_CYAN, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.AMSALJA], hem: 0.13,
   },
   [PlayerArchetype.HACKER]: {
     jacket: fabric(COLORS.UI_DISABLED_BORDER, "leather"), panels: fabric(COLORS.UI_STEEL_GRAY_DARK, "tech"),
-    pants: fabric(COLORS.UI_BACKGROUND_LIGHT, "cloth"), accent: COLORS.TRIGRAM_TAE_PRIMARY, build: 0.96, hem: 0.07,
+    pants: fabric(COLORS.UI_BACKGROUND_LIGHT, "cloth"), accent: COLORS.TRIGRAM_TAE_PRIMARY, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.HACKER], hem: 0.07,
   },
   [PlayerArchetype.JEONGBO_YOWON]: {
     jacket: fabric(COLORS.UI_STEEL_GRAY_DARK, "cloth"), panels: fabric(COLORS.UI_DISABLED_BORDER, "cloth"),
-    pants: fabric(COLORS.UI_DISABLED_FILL, "cloth"), accent: COLORS.TEXT_SECONDARY, build: 1, hem: 0.15,
+    pants: fabric(COLORS.UI_DISABLED_FILL, "cloth"), accent: COLORS.TEXT_SECONDARY, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JEONGBO_YOWON], hem: 0.15,
   },
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: {
     jacket: fabric(COLORS.UI_DISABLED_BG, "leather"), panels: fabric(COLORS.UI_STEEL_GRAY_DARK, "leather"),
-    pants: fabric(COLORS.UI_BACKGROUND_LIGHT, "cloth"), accent: COLORS.ACCENT_RED, build: 1.16, hem: 0.08,
+    pants: fabric(COLORS.UI_BACKGROUND_LIGHT, "cloth"), accent: COLORS.ACCENT_RED, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JOJIK_POKRYEOKBAE], hem: 0.08,
   },
 };
 
@@ -60,7 +62,7 @@ const HAND_TINT = new THREE.Color(0.6, 0.46, 0.41);
 
 type Offset = readonly [number, number, number];
 
-const FOOT_OFFSET = { sole: -0.035, heel: -0.068, toe: 0.158 } as const;
+const FOOT_OFFSET = { sole: -FIGHTER_FOOT_SOLE_OFFSET_Y, heel: -0.068, toe: 0.158 } as const;
 const SOLE_CENTER = (FOOT_OFFSET.heel + FOOT_OFFSET.toe) / 2;
 
 /**

@@ -792,17 +792,15 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
               onPointClick={handleVitalPointClick}
             />
           )}
+          {/* Anatomy and vital points share the dummy's live fighter context. */}
+          {trainingState.visibleAnatomyLayers.length > 0 && (
+            <AnatomyOverlay3D
+              visibleLayers={trainingState.visibleAnatomyLayers}
+              opacity={0.6}
+              isMobile={isMobile}
+            />
+          )}
         </TrainingDummy3D>
-
-        {/* Anatomy overlay for educational visualization */}
-        {trainingState.visibleAnatomyLayers.length > 0 && (
-          <AnatomyOverlay3D
-            position={dummyPosition}
-            visibleLayers={trainingState.visibleAnatomyLayers}
-            opacity={0.6}
-            isMobile={isMobile}
-          />
-        )}
 
         {/* Player model */}
         <Player3DWithTransitions

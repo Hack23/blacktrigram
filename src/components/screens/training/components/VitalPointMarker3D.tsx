@@ -15,11 +15,11 @@ import React, {
 } from "react";
 import * as THREE from "three";
 import {
-  getLiveVitalPointPosition,
   getVitalPointAttachment,
   getVitalPointMarkerRadius,
   getVitalPointSeverityColor,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { BoneAttachedGroup } from "../../../shared/three/models/BoneAttachedGroup";
 import { useSkeletalRigContext } from "../../../shared/three/models/SkeletalRigContext";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
 import type { PhysicalAttributes } from "../../../../types/common";
@@ -119,29 +119,16 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
 
   const targetScale = useMemo(() => new THREE.Vector3(1, 1, 1), []);
 
-  // Bone attachment against the enclosing fighter's rig (when present).
-  const groupRef = useRef<THREE.Group>(null);
-  const livePosRef = useRef(new THREE.Vector3());
   const attachment = useMemo(
     () =>
-      rigContext
-        ? getVitalPointAttachment(vitalPoint, {
-            physicalAttributes: rigContext.physicalAttributes,
-          })
-        : null,
-    [rigContext, vitalPoint],
+      getVitalPointAttachment(vitalPoint, {
+        physicalAttributes: rigContext?.physicalAttributes ?? physicalAttributes,
+        archetype: rigContext?.archetype,
+      }),
+    [rigContext, vitalPoint, physicalAttributes],
   );
 
   useFrame((state) => {
-    // Bone tracking every frame so the marker rides its anchor bone.
-    if (rigContext && attachment && groupRef.current) {
-      const live = getLiveVitalPointPosition(
-        attachment,
-        rigContext.rig,
-        livePosRef.current,
-      );
-      groupRef.current.position.set(live.x, live.y, live.z);
-    }
     if (!meshRef.current) return;
 
     if (isSelected || hovered) {
@@ -222,12 +209,17 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
     }
   }, [isTraining, onHit, vitalPoint.id]);
 
-  const initialPosition: readonly [number, number, number] = attachment
-    ? attachment.desired
-    : (position3D ?? [0, 0, 0]);
+  const initialPosition: readonly [number, number, number] =
+    position3D ?? attachment.desired;
 
   return (
-    <group ref={groupRef} position={initialPosition}>
+    <BoneAttachedGroup
+      attachment={attachment}
+      skeleton={rigContext?.skeleton ?? null}
+      rig={rigContext?.rig ?? null}
+      fallbackPosition={initialPosition}
+      name={`vital-point-attachment-${vitalPoint.id}`}
+    >
       {/* Hit target sphere
           Note: Three.js 3D objects lack standard DOM accessibility (aria-label, role, etc.).
           For accessible alternatives, see keyboard shortcuts documented in the UI and
@@ -328,7 +320,7 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
           </div>
         </Html>
       )}
-    </group>
+    </BoneAttachedGroup>
   );
 };
 

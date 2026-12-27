@@ -19,7 +19,8 @@
  */
 
 import { createContext, useContext } from "react";
-import type { PhysicalAttributes } from "../../../../types/common";
+import type * as THREE from "three";
+import type { PhysicalAttributes, PlayerArchetype } from "../../../../types/common";
 import type { SkeletalRig } from "../../../../types/skeletal";
 
 export interface SkeletalRigContextValue {
@@ -27,6 +28,10 @@ export interface SkeletalRigContextValue {
   readonly rig: SkeletalRig;
   /** Physical attributes the rig was scaled with. */
   readonly physicalAttributes: PhysicalAttributes;
+  /** Actual costume skeleton; preferred over the custom animation rig. */
+  readonly skeleton?: THREE.Skeleton | null;
+  /** Archetype used to resolve the rendered costume's proportions. */
+  readonly archetype?: PlayerArchetype;
 }
 
 export const SkeletalRigContext =

@@ -27,6 +27,23 @@
 import { PhysicalAttributes, PlayerArchetype } from "@/types";
 
 /**
+ * Width/depth factor used by the actual fighter costume mesh. This is kept
+ * beside the physical profiles because vital-point placement must match the
+ * rendered costume, not just an abstract body-mass model.
+ */
+export const FIGHTER_COSTUME_BUILD: Readonly<Record<PlayerArchetype, number>> = {
+  [PlayerArchetype.MUSA]: 1.07,
+  [PlayerArchetype.AMSALJA]: 0.91,
+  [PlayerArchetype.HACKER]: 0.96,
+  [PlayerArchetype.JEONGBO_YOWON]: 1,
+  [PlayerArchetype.JOJIK_POKRYEOKBAE]: 1.16,
+};
+
+export function getFighterCostumeBuild(archetype: PlayerArchetype): number {
+  return FIGHTER_COSTUME_BUILD[archetype];
+}
+
+/**
  * 무사 (Musa) - Traditional Warrior Physical Profile
  *
  * **Philosophy**: Honor through disciplined strength

@@ -30,7 +30,8 @@ import { AnimationType } from "../../animation";
 export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   {
     id: "jin_lightning_flash",
-    targetVitalPointIds: ["head_jaw", "torso_sternum", "torso_heart"],
+    // The clip is a straight punch to the solar plexus; the jaw is a secondary target.
+    targetVitalPointIds: ["torso_sternum", "head_jaw", "torso_heart"],
     name: {
       korean: "벽력일섬",
       english: "Lightning Flash",

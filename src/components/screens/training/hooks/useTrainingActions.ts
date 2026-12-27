@@ -124,6 +124,7 @@ function registerPracticeImpact(options: TrainingActionOptions, attack: Training
         );
         const pointY = getVitalPointBodyPosition(point.id, point.position, {
           physicalAttributes: dummyAttrs,
+          archetype,
         })[1];
         const vitalPosition: TrainingPoint = [dummy[0], pointY, dummy[2]];
         const damage = Math.max(1, result.damage);

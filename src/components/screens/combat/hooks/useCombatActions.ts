@@ -332,7 +332,10 @@ export interface UseCombatActionsConfig {
 }
 
 export interface UseCombatActionsReturn {
-  readonly handleAttack: (technique?: Technique) => boolean;
+  readonly handleAttack: (
+    technique?: Technique,
+    targetVitalPoint?: string,
+  ) => boolean;
   readonly handleDefend: () => void;
   readonly handleStanceSwitch: (stance: TrigramStance) => void;
   /**
@@ -456,7 +459,7 @@ export function useCombatActions(
   );
 
   const handleAttack = useCallback(
-    (technique?: Technique): boolean => {
+    (technique?: Technique, targetVitalPoint?: string): boolean => {
       if (
         combatState.isExecutingTechnique ||
         !combatState.roundStarted ||
@@ -543,7 +546,7 @@ export function useCombatActions(
           latestPlayers[0],
           latestPlayers[1],
           attackTechnique,
-          undefined,
+          targetVitalPoint,
           animationContext,
         );
 

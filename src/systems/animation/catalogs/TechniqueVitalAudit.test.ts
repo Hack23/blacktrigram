@@ -38,11 +38,12 @@ import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "./StanceAttackAnimations";
 import { resolveGuardedClip } from "./GuardedMotion";
 import { VITAL_POINTS_DATA } from "@/systems/vitalpoint/VitalPointsData";
 import {
-  getVitalPointBodyPosition,
+  getVitalPointRigPosition,
   DEFAULT_BODY_ATTRIBUTES,
 } from "@/systems/vitalpoint/VitalPointBodyMapping";
 import { physicalReachCalculator } from "@/systems/physics/PhysicalReachCalculator";
 import type { KoreanTechnique } from "@/systems/vitalpoint/types";
+import { isControlBasedTechnique } from "@/systems/vitalpoint/VitalTargeting";
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
 
 const pointById = new Map(VITAL_POINTS_DATA.map((p) => [p.id, p]));
@@ -50,7 +51,7 @@ const pointById = new Map(VITAL_POINTS_DATA.map((p) => [p.id, p]));
 function pointHeight(pointId: string): number {
   const point = pointById.get(pointId);
   if (!point) throw new Error(`unknown vital point ${pointId}`);
-  return getVitalPointBodyPosition(point.id, point.position, {
+  return getVitalPointRigPosition(point.id, point.position, {
     physicalAttributes: DEFAULT_BODY_ATTRIBUTES,
   })[1];
 }
@@ -104,8 +105,7 @@ const ALL = KoreanTechniquesSystem.getAllTechniques();
 const measured: MeasuredTechnique[] = ALL.map(measureTechnique);
 const byId = new Map(measured.map((m) => [m.technique.id, m]));
 
-const isGrappleLike = (t: KoreanTechnique) =>
-  t.type === CombatAttackType.GRAPPLE || t.type === CombatAttackType.THROW;
+const isGrappleLike = (t: KoreanTechnique) => isControlBasedTechnique(t);
 const hasTargets = (t: KoreanTechnique) =>
   (t.targetVitalPointIds?.length ?? 0) > 0;
 
