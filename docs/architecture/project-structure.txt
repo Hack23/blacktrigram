@@ -788,6 +788,8 @@ src/components/shared/three/indicators/StanceChangeIndicator.test.tsx
 src/components/shared/three/indicators/StanceChangeIndicator.tsx
 src/components/shared/three/indicators/TrigramSymbol3D.test.tsx
 src/components/shared/three/indicators/TrigramSymbol3D.tsx
+src/components/shared/three/models/BoneAttachedGroup.test.tsx
+src/components/shared/three/models/BoneAttachedGroup.tsx
 src/components/shared/three/models/FighterContactShadow.tsx
 src/components/shared/three/models/Player3DWithTransitions.test.tsx
 src/components/shared/three/models/Player3DWithTransitions.tsx
@@ -799,6 +801,7 @@ src/components/shared/three/models/__tests__/fighterAppearance.test.ts
 src/components/shared/three/models/__tests__/fighterCostume.test.ts
 src/components/shared/three/models/__tests__/fighterGeometryBudget.test.ts
 src/components/shared/three/models/__tests__/skeletal-animation.test.tsx
+src/components/shared/three/models/__tests__/vital-point-live-integration.test.tsx
 src/components/shared/three/models/fighterAtlas.ts
 src/components/shared/three/models/fighterCostume.ts
 src/components/shared/three/models/fighterHead.ts
@@ -1345,6 +1348,7 @@ src/systems/vitalpoint/KoreanVitalPoints.test.ts
 src/systems/vitalpoint/KoreanVitalPoints.ts
 src/systems/vitalpoint/MeridianVitalPointMapping.test.ts
 src/systems/vitalpoint/MeridianVitalPointMapping.ts
+src/systems/vitalpoint/VitalPointAnatomy.ts
 src/systems/vitalpoint/VitalPointBodyMapping.test.ts
 src/systems/vitalpoint/VitalPointBodyMapping.ts
 src/systems/vitalpoint/VitalPointsData.ts
