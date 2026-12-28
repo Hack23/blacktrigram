@@ -125,13 +125,13 @@ vi.mock("../../../utils/threeObjectPool", () => {
       this.z /= length;
       return this;
     }
-    copy(other: MockVector3) {
+    copy(other: { x: number; y: number; z: number }) {
       this.x = other.x;
       this.y = other.y;
       this.z = other.z;
       return this;
     }
-    add(other: MockVector3) {
+    add(other: { x: number; y: number; z: number }) {
       this.x += other.x;
       this.y += other.y;
       this.z += other.z;
