@@ -36,6 +36,7 @@ import { HitEffect, PlayerState } from "../../../systems";
 import { CombatSystem } from "../../../systems/CombatSystem";
 import {
   AdaptiveDifficulty,
+  DifficultyTier,
   getPersonalityByArchetype,
 } from "../../../systems/ai";
 import {
@@ -1904,12 +1905,12 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   });
 
   const [selectedDifficultyTier, setSelectedDifficultyTier] =
-    useState<number>(() => adaptiveDifficulty.getDifficultyTier());
+    useState<DifficultyTier>(() => adaptiveDifficulty.getDifficultyTier());
 
   const currentDifficultyTier = selectedDifficultyTier;
 
   const handleDifficultyChange = useCallback(
-    (tier: number) => {
+    (tier: DifficultyTier) => {
       adaptiveDifficulty.setDifficultyTier(tier);
       setSelectedDifficultyTier(tier);
       updateDifficultyTarget(adaptiveDifficulty.getDifficultyParameters());
