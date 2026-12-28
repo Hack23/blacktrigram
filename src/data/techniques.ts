@@ -655,157 +655,58 @@ function convertKoreanToTechnique(koreanTech: KoreanTechnique): Technique {
   };
 }
 
-/** Maximum number of techniques a stance/archetype loadout can expose. */
-export const MAX_TECHNIQUES_PER_LOADOUT = 10;
-
-/** Minimum shared stance techniques kept when signature techniques compete. */
-const MIN_SHARED_SLOTS = 4;
-
-/** Prefixes reserved for one archetype's signature / Dark Ops techniques. */
-const ARCHETYPE_EXCLUSIVE_PREFIXES = [
-  "darkops_",
-  "musa_",
-  "amsalja_",
-  "hacker_",
-  "jeongbo_",
-  "jojik_",
-] as const;
-
 /**
- * Whether a technique belongs to a single archetype rather than to a stance.
- *
- * Stance techniques are shared by all five archetypes, so trimming them costs
- * nothing character-specific. Dark Ops strikes and the `musa_` / `amsalja_` /
- * `hacker_` / `jeongbo_` / `jojik_` signature techniques are the character's
- * identity and must survive the ten-slot cut.
- *
- * @param techniqueId - Technique identifier
- * @returns True for archetype-exclusive techniques
- *
- * @korean 아키타입전용기술여부
+ * Complete authored catalog. The ten-slot compatibility adapter remains
+ * available for older callers; screens select range-viable moves without it.
  */
-export function isArchetypeExclusiveTechnique(techniqueId: string): boolean {
-  return ARCHETYPE_EXCLUSIVE_PREFIXES.some((prefix) =>
-    techniqueId.startsWith(prefix),
-  );
+export function getTechniqueCatalog(
+  stance: TrigramStance,
+  archetype: PlayerArchetype,
+): readonly Technique[] {
+  const shared = KoreanTechniquesSystem.getAllAvailableTechniques(stance, archetype)
+    .map(convertKoreanToTechnique);
+  const seen = new Set<string>();
+  return [...shared, ...getTechniquesForArchetype(archetype)].filter((technique) => {
+    if (seen.has(technique.id)) return false;
+    seen.add(technique.id);
+    return !technique.requiredStance || technique.requiredStance === stance;
+  });
 }
 
-/**
- * Build a ten-slot loadout without dropping archetype signature techniques.
- *
- * Shared stance techniques keep their authored order and occupy the leading
- * slots; archetype-exclusive techniques (Dark Ops strikes plus the archetype
- * signature list) reserve the trailing slots. When the combined count exceeds
- * {@link MAX_TECHNIQUES_PER_LOADOUT}, the shared stance list is trimmed — those
- * techniques repeat across all five archetypes, while the signature set does
- * not.
- *
- * @param stanceTechniques - Converted stance techniques, authored order
- * @param archetypeTechniques - Archetype signature techniques, authored order
- * @returns At most ten techniques: shared stance techniques, then signatures
- *
- * @korean 기술선택
- */
+export const MAX_TECHNIQUES_PER_LOADOUT = 10;
+
+export function isArchetypeExclusiveTechnique(techniqueId: string): boolean {
+  return /^(darkops|musa|amsalja|hacker|jeongbo|jojik)_/.test(techniqueId);
+}
+
+/** Backward-compatible authored-order truncation for callers of this helper. */
 export function selectLoadout(
   stanceTechniques: readonly Technique[],
   archetypeTechniques: readonly Technique[],
 ): readonly Technique[] {
-  const shared: Technique[] = [];
-  const stanceSignatures: Technique[] = [];
-  const archetypeSignatures: Technique[] = [];
-  const seen = new Set<string>();
-  for (const tech of stanceTechniques) {
-    if (seen.has(tech.id)) continue;
-    seen.add(tech.id);
-    if (isArchetypeExclusiveTechnique(tech.id)) stanceSignatures.push(tech);
-    else shared.push(tech);
-  }
-  for (const tech of archetypeTechniques) {
-    if (seen.has(tech.id)) continue;
-    seen.add(tech.id);
-    archetypeSignatures.push(tech);
-  }
-  // Always leave room for shared stance techniques so a hand-strike specialist
-  // keeps stance identity (kicks, blocks) instead of an all-signature loadout.
-  const signatureBudget = Math.max(
-    0,
-    MAX_TECHNIQUES_PER_LOADOUT - Math.min(shared.length, MIN_SHARED_SLOTS),
-  );
-  // The explicit archetype signature list wins the trailing slots; Dark Ops
-  // strikes fill whatever signature budget remains.
-  const signatures = [
-    ...archetypeSignatures,
-    ...stanceSignatures,
-  ].slice(0, signatureBudget);
-  const baseBudget = Math.max(
-    0,
-    MAX_TECHNIQUES_PER_LOADOUT - signatures.length,
-  );
-  return [...shared.slice(0, baseBudget), ...signatures].slice(
-    0,
-    MAX_TECHNIQUES_PER_LOADOUT,
-  );
+  const shared = stanceTechniques.filter(t => !isArchetypeExclusiveTechnique(t.id));
+  const signatures = [...archetypeTechniques, ...stanceTechniques.filter(t => isArchetypeExclusiveTechnique(t.id))]
+    .filter((t, i, all) => all.findIndex(x => x.id === t.id) === i);
+  const budget = Math.max(0, MAX_TECHNIQUES_PER_LOADOUT - Math.min(shared.length, 4));
+  return [...shared.slice(0, MAX_TECHNIQUES_PER_LOADOUT - Math.min(signatures.length, budget)),
+    ...signatures.slice(0, budget)];
 }
 
-/**
- * Get techniques for a player based on their current stance and archetype.
- * Combines trigram stance techniques with archetype-specific bonuses.
- *
- * @param stance - Current player stance
- * @param archetype - Player archetype
- * @returns Array of available techniques with proper keyboard shortcuts assigned
- *
- * @public
- */
+/** Compatibility adapter. Does not hide range-viable moves. */
 export function getTechniquesForStanceAndArchetype(
   stance: TrigramStance,
   archetype: PlayerArchetype,
 ): readonly Technique[] {
-  // Get stance-based techniques from Korean martial arts system
-  const koreanTechniques = KoreanTechniquesSystem.getAllAvailableTechniques(
-    stance,
-    archetype,
-  );
-
-  // Convert to Technique format
-  const convertedTechniques = koreanTechniques.map(convertKoreanToTechnique);
-
-  // Also include archetype-specific special techniques
-  const archetypeTechniques = getTechniquesForArchetype(archetype);
-
-  // Filter archetype techniques to only include those matching current stance or no stance requirement
-  const filteredArchetypeTechniques = archetypeTechniques.filter(
-    (tech) => !tech.requiredStance || tech.requiredStance === stance,
-  );
-
-  // Keyboard shortcuts Q-E-R-T-Y-F-G-Z-X-C cap the loadout at ten techniques.
-  // Archetype signature techniques are the character's identity and must never
-  // be silently dropped, so their slots are reserved first and the stance
-  // techniques fill whatever remains (7 of 10 for MUSA in Geon, 4 for an
-  // Amsalja stance that also exposes Dark Ops hand strikes).
-  const limitedTechniques = selectLoadout(
-    convertedTechniques,
-    filteredArchetypeTechniques,
-  );
-
-  // Assign keyboard shortcuts using conflict-free keys around WASD
-  const keyboardShortcuts = [
-    "Q",
-    "E",
-    "R",
-    "T",
-    "Y",
-    "F",
-    "G",
-    "Z",
-    "X",
-    "C",
-  ] as const;
-  return limitedTechniques.map((tech, index) => ({
-    ...tech,
-    keyboardShortcut: keyboardShortcuts[index] as TechniqueKey,
+  return selectLoadout(
+    KoreanTechniquesSystem.getAllAvailableTechniques(stance, archetype).map(convertKoreanToTechnique),
+    getTechniquesForArchetype(archetype),
+  ).map((technique, index) => ({
+    ...technique,
+    keyboardShortcut: (TECHNIQUE_KEYS[index] ?? technique.keyboardShortcut) as TechniqueKey,
   }));
 }
+
+const TECHNIQUE_KEYS = ["Q", "E", "R", "T", "Y", "F", "G", "Z", "X", "C"] as const;
 
 /**
  * Get a specific technique by ID.

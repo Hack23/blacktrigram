@@ -5,7 +5,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AnatomyControlsOverlayHtml } from "./AnatomyControlsOverlayHtml";
-import type { AnatomyLayer } from "./AnatomyOverlay3D";
+import type { AnatomyLayer } from "./anatomyLayers";
 
 describe("AnatomyControlsOverlayHtml", () => {
   it("should render without crashing", () => {

@@ -1,3 +1,5 @@
+import type { Technique } from "../../../../../types";
+import type { SelectableTechnique } from "@/hooks/techniqueSelection";
 /**
  * Tests for CombatBottomHUD component
  */
@@ -7,7 +9,6 @@ import { describe, expect, it, vi } from "vitest";
 import { AudioProvider } from "../../../../../audio/AudioProvider";
 import { createMockPlayerState } from "../../../../../test/test-utils";
 import { DamageType } from "../../../../../types/common";
-import { Technique } from "../../../../../types";
 import { CombatBottomHUD } from "./CombatBottomHUD";
 
 // Mock techniques
@@ -37,7 +38,7 @@ describe("CombatBottomHUD", () => {
     isMobile: false,
     positionScale: 1,
     visible: true,
-    techniques: mockTechniques,
+    techniques: mockTechniques as SelectableTechnique[],
     player: createMockPlayerState(),
     selectedIndex: 0,
     cooldowns: new Map<string, number>(),

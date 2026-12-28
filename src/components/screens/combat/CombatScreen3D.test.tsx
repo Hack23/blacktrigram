@@ -118,6 +118,31 @@ vi.mock("../../../utils/threeObjectPool", () => {
       this.z = z;
       return this;
     }
+    normalize() {
+      const length = Math.hypot(this.x, this.y, this.z) || 1;
+      this.x /= length;
+      this.y /= length;
+      this.z /= length;
+      return this;
+    }
+    copy(other: { x: number; y: number; z: number }) {
+      this.x = other.x;
+      this.y = other.y;
+      this.z = other.z;
+      return this;
+    }
+    add(other: { x: number; y: number; z: number }) {
+      this.x += other.x;
+      this.y += other.y;
+      this.z += other.z;
+      return this;
+    }
+    multiplyScalar(scale: number) {
+      this.x *= scale;
+      this.y *= scale;
+      this.z *= scale;
+      return this;
+    }
     clone() {
       return new MockVector3(this.x, this.y, this.z);
     }

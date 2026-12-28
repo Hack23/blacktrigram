@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DifficultyTier } from "../../../systems/ai/AdaptiveDifficulty";
-import { DIFFICULTY_OPTIONS, DifficultySelector } from "./DifficultySelector";
+import { DifficultySelector } from "./DifficultySelector";
+import { DIFFICULTY_OPTIONS } from "./difficultyOptions";
 
 describe("DifficultySelector", () => {
   it("renders all 5 difficulty tiers with radio semantics", () => {

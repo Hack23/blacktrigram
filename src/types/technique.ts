@@ -147,6 +147,9 @@ export interface Technique {
    */
   readonly category?: "light" | "medium" | "heavy" | "special";
 
+  /** Authored limb used by the strike, when explicitly supplied. */
+  readonly reachConfig?: { readonly bodyPart: "arm" | "leg" };
+
   /** Effective range category (short / medium / long). */
   readonly range?: "short" | "medium" | "long";
 
@@ -241,6 +244,10 @@ export interface TechniqueValidation {
 
   /** Wrong stance */
   readonly wrongStance?: boolean;
+  /** The selected move cannot reach at the current measured gap. */
+  readonly outOfRange?: boolean;
+  /** This move needs a grapple, rather than merely a short gap. */
+  readonly requiresGrapple?: boolean;
 }
 
 export default {};

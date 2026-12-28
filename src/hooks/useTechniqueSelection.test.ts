@@ -268,7 +268,7 @@ describe("useTechniqueSelection", () => {
     expect(result.current.activeCooldowns).toHaveLength(0);
   });
 
-  it("should handle keyboard shortcuts when enabled", () => {
+  it("does not handle keyboard shortcuts because the input router owns them", () => {
     const onTechniqueExecute = vi.fn();
     renderHook(() =>
       useTechniqueSelection({
@@ -284,7 +284,7 @@ describe("useTechniqueSelection", () => {
       window.dispatchEvent(event);
     });
 
-    expect(onTechniqueExecute).toHaveBeenCalled();
+    expect(onTechniqueExecute).not.toHaveBeenCalled();
   });
 
   it("should not handle keyboard shortcuts when disabled", () => {
@@ -385,39 +385,11 @@ describe("useTechniqueSelection", () => {
     }
   });
 
-  it("does not fire techniques on Ctrl/Alt browser shortcuts", () => {
+  it("does not register a second technique hotkey listener", () => {
     const onTechniqueExecute = vi.fn();
-    renderHook(() =>
-      useTechniqueSelection({ player: mockPlayer, onTechniqueExecute }),
-    );
-
-    act(() => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "q", code: "KeyQ", ctrlKey: true }),
-      );
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "e", code: "KeyE", altKey: true }),
-      );
-    });
-
-    expect(onTechniqueExecute).not.toHaveBeenCalled();
-  });
-
-  it("honours the grounded animation state when owning its keyboard listener", () => {
-    const onTechniqueExecute = vi.fn();
-    renderHook(() =>
-      useTechniqueSelection({
-        player: mockPlayer,
-        currentAnimationState: "ground_down",
-        onTechniqueExecute,
-      }),
-    );
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "q" }));
-    });
-
+    renderHook(() => useTechniqueSelection({ player: mockPlayer, onTechniqueExecute }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "q" }));
     expect(onTechniqueExecute).not.toHaveBeenCalled();
   });
 });

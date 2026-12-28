@@ -5,13 +5,12 @@ import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysic
 import type { usePlayerAnimation } from "../../../../hooks/usePlayerAnimation";
 import { resolveTechniqueAnimation } from "../../../../systems/animation";
 import { getAnimationForTechniqueOrDefault } from "../../../../systems/animation/core/TechniqueAnimationMapping";
-import { physicalReachCalculator } from "../../../../systems/physics";
+import { getTechniqueReach } from "../../../../systems/combat/TechniqueReach";
 import { KoreanTechniquesSystem } from "../../../../systems/trigram/KoreanTechniques";
 import { TRIGRAM_STANCES_ORDER } from "../../../../systems/trigram/types";
 import type { PlayerState } from "../../../../systems/player";
 import type { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import type { Technique } from "../../../../types/technique";
-import { DEFAULT_BODY_RADIUS_METERS } from "../../../../types/physicsConstants";
 import { getAttackPresentation } from "../../../../utils/attackPresentation";
 import { calculateDistance3D } from "../../../../utils/math";
 import { convertTechniqueToKorean } from "../../../../data/techniqueCombatAdapter";
@@ -50,16 +49,13 @@ export function getTrainingTechnique(
   const animationType =
     definition?.animationType ??
     getAnimationForTechniqueOrDefault(technique.id).type;
+  const reach = getTechniqueReach(technique, {
+      archetype, stance, defenderArchetype: archetype, distance: 0,
+    }).reach;
   return {
     animation,
     ...getAttackPresentation(animation),
-    reach: physicalReachCalculator.calculateMaxReach(
-      getArchetypePhysicalAttributes(archetype),
-      animationType,
-      stance,
-      definition?.reachConfig,
-      technique.id,
-    ),
+    reach,
     technique: definition ?? convertTechniqueToKorean(technique, stance),
     animationType,
   };
@@ -83,7 +79,7 @@ function registerPracticeImpact(options: TrainingActionOptions, attack: Training
   const { state, actions, player, dummy, audio, sounds, archetype, stance } = options;
   if (!state.isTraining || state.dummyHealth <= 0) return;
   const { reach, technique, animationType } = attack;
-  const gap = Math.max(0, calculateDistance3D(player, dummy) - DEFAULT_BODY_RADIUS_METERS);
+  const gap = calculateDistance3D(player, dummy);
   const position: TrainingPoint = [dummy[0], 1.25, dummy[2]];
   if (gap > reach || reach <= 0) {
     actions.registerMiss();

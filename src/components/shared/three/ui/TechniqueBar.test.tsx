@@ -1,3 +1,4 @@
+import type { SelectableTechnique } from "@/hooks/techniqueSelection";
 /**
  * Comprehensive tests for TechniqueBar component
  * 
@@ -18,12 +19,11 @@ import { createMockPlayerState } from "../../../../test/test-utils";
 import {
   DamageType,
   PlayerArchetype,
-  Technique,
   TrigramStance,
 } from "../../../../types";
 
 // Create mock techniques for testing
-const createMockTechnique = (overrides: Partial<Technique> = {}): Technique => ({
+const createMockTechnique = (overrides: Partial<SelectableTechnique> = {} ): SelectableTechnique => ({
   id: "test-technique",
   name: { korean: "테스트", english: "Test" },
   description: { korean: "테스트 기술", english: "Test technique" },
@@ -31,13 +31,16 @@ const createMockTechnique = (overrides: Partial<Technique> = {}): Technique => (
   kiCost: 10,
   damage: { min: 10, max: 20 },
   damageType: DamageType.BLUNT,
+  reach: 1,
+  inRange: true,
+  mechanics: { family: "kick", style: "front", leg: "front", delivery: "standing" },
   cooldown: 1000,
   keyboardShortcut: "Q",
   ...overrides,
 });
 
 describe("TechniqueBar", () => {
-  const mockTechniques: readonly Technique[] = [
+  const mockTechniques: readonly SelectableTechnique[] = [
     createMockTechnique({
       id: "technique-1",
       name: { korean: "천둥벽력", english: "Thunder Strike" },
@@ -71,7 +74,7 @@ describe("TechniqueBar", () => {
   });
 
   const defaultProps = {
-    techniques: mockTechniques,
+    techniques: mockTechniques as SelectableTechnique[],
     player: mockPlayer,
     selectedIndex: 0,
     cooldowns: new Map<string, number>(),
@@ -204,7 +207,7 @@ describe("TechniqueBar", () => {
         const { container } = render(
           <TechniqueBar
             {...defaultProps}
-            techniques={fiveTechniques}
+            techniques={fiveTechniques as SelectableTechnique[]}
             isMobile={false}
             embedded={true}
             containerWidth={300}
@@ -223,7 +226,7 @@ describe("TechniqueBar", () => {
         const { container } = render(
           <TechniqueBar
             {...defaultProps}
-            techniques={fiveTechniques}
+            techniques={fiveTechniques as SelectableTechnique[]}
             isMobile={false}
             embedded={true}
             containerWidth={400}
@@ -241,7 +244,7 @@ describe("TechniqueBar", () => {
         const { container } = render(
           <TechniqueBar
             {...defaultProps}
-            techniques={fiveTechniques}
+            techniques={fiveTechniques as SelectableTechnique[]}
             isMobile={false}
             embedded={false}
             screenWidth={300}
@@ -281,7 +284,7 @@ describe("TechniqueBar", () => {
         ];
 
         const { container } = render(
-          <TechniqueBar {...defaultProps} techniques={fiveTechniques} isMobile={false} />
+          <TechniqueBar {...defaultProps} techniques={fiveTechniques as SelectableTechnique[]} isMobile={false} />
         );
         
         const bar = container.querySelector('[data-testid="technique-bar"]') as HTMLElement;
@@ -293,7 +296,7 @@ describe("TechniqueBar", () => {
         const singleTechnique = [mockTechniques[0]];
 
         const { container } = render(
-          <TechniqueBar {...defaultProps} techniques={singleTechnique} isMobile={false} />
+          <TechniqueBar {...defaultProps} techniques={singleTechnique as SelectableTechnique[]} isMobile={false} />
         );
         
         const bar = container.querySelector('[data-testid="technique-bar"]') as HTMLElement;

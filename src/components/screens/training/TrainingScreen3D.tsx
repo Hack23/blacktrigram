@@ -24,6 +24,7 @@
  */
 
 import { Canvas } from "@react-three/fiber";
+import type { Technique } from "../../../types";
 import { AccelerationUpdater } from "../../../systems/movement/helpers/AccelerationUpdater";
 import {
   isRunningSpeed,
@@ -102,10 +103,8 @@ import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessin
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { VitalPointOverlayControlsPure } from "../../shared/ui/VitalPointOverlayControlsPure";
 import { HUDScaleProvider } from "../../shared/ui/HUDScaleContext";
-import AnatomyOverlay3D, {
-  ANATOMY_LAYER_ORDER,
-  type AnatomyLayer,
-} from "./components/AnatomyOverlay3D";
+import AnatomyOverlay3D from "./components/AnatomyOverlay3D";
+import { ANATOMY_LAYER_ORDER, type AnatomyLayer } from "./components/anatomyLayers";
 import AnatomyControlsOverlayHtml from "./components/AnatomyControlsOverlayHtml";
 import FootPlacementMarkers3D from "./components/FootPlacementMarkers3D";
 import { getFootworkMarkers } from "./footworkMarkers";
@@ -222,7 +221,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
 
   const initialPositionMeters = useMemo<Position>(
     () => ({
-      x: -0.75,
+      x: -0.5,
       y: 0,
     }),
     [],
@@ -325,8 +324,8 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     trainingState.footworkDrillStep, drillMarkers, player3DPosition, trainingActions]);
 
   const dummyPosition = useMemo<[number, number, number]>(
-    () => [trainingAreaBounds.worldWidthMeters * 0.13, 0, 0],
-    [trainingAreaBounds.worldWidthMeters],
+    () => [0.5, 0, 0],
+    [],
   );
 
   const centerToCenterDistance = useMemo(
@@ -443,14 +442,21 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     attackEvents.current = { frame: handleAttackFrame, clear: clearAttack };
   }, [handleAttackFrame, clearAttack]);
 
+  const techniqueDistance = calculateDistance3D(player3DPosition, dummyPosition);
+  const techniqueRange = useMemo(() => ({
+    distance: techniqueDistance,
+    defenderArchetype: selectedArchetype,
+  }), [techniqueDistance, selectedArchetype]);
+
   const techniqueSelection = useTechniqueSelection({
+    range: techniqueRange,
     player: trainingPlayerState,
     enabled: trainingState.isTraining,
     // A single unified router owns technique hotkeys in every screen.
-    keyboardEnabled: false,
-    currentStance: trainingState.currentStanceIndex,
-    currentAnimationState: playerAnimation.currentState,
-    onTechniqueExecute: (technique) => !blocking && handleAttack(technique),
+    onTechniqueExecute: (technique: Technique & { readonly inRange?: boolean }) => {
+      if (!blocking) return handleAttack(technique);
+      return false;
+    },
   });
   const { executeTechnique } = techniqueSelection;
 

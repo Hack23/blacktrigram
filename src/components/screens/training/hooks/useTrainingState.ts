@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useMemo, useReducer } from "react";
-import type { AnatomyLayer } from "../components/AnatomyOverlay3D";
+import type { AnatomyLayer } from "../components/anatomyLayers";
 import type { FootworkDrill } from "../components/FootworkDrillsOverlayHtml";
 import type { TrainingMode } from "../components/TrainingModeSelectorOverlayHtml";
 

@@ -28,19 +28,13 @@ import {
 import BoneRenderer from "../../../shared/three/anatomy/BoneRenderer";
 import { BonePortalGroup } from "../../../shared/three/models/BoneAttachedGroup";
 import { useSkeletalRigContext } from "../../../shared/three/models/SkeletalRigContext";
+import type { AnatomyLayer } from "./anatomyLayers";
+export type { AnatomyLayer };
 
 const SKELETON_EMISSIVE_INTENSITY = 1.0;
 const NERVE_EMISSIVE_INTENSITY = 1.5;
 const VASCULAR_EMISSIVE_INTENSITY = 2.0;
 
-export type AnatomyLayer = "skeleton" | "nerves" | "vascular" | "surface";
-
-export const ANATOMY_LAYER_ORDER: readonly AnatomyLayer[] = [
-  "skeleton",
-  "nerves",
-  "vascular",
-  "surface",
-];
 
 const ANATOMY_RENDER_ORDER: Readonly<Record<AnatomyLayer, number>> = {
   surface: 10,

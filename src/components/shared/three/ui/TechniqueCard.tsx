@@ -14,15 +14,16 @@
  */
 
 import React, { useCallback, useMemo, useState } from "react";
-import { Technique } from "../../../../types";
+import type { Technique } from "../../../../types";
+import type { PlayerArchetype, TrigramStance } from "../../../../types/common";
+import type { SelectableTechnique } from "../../../../hooks/techniqueSelection";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexColorToCSS, hexToRgbaString } from "../../../../utils/colorUtils";
 import { triggerHaptic } from "../../../../utils/haptics";
-import { PlayerArchetype, TrigramStance } from "../../../../types/common";
+import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import { physicalReachCalculator } from "../../../../systems/physics";
 import { AnimationType } from "../../../../systems/animation";
-import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import "./HUDAnimations.css";
 
 /**
@@ -30,7 +31,8 @@ import "./HUDAnimations.css";
  */
 export interface TechniqueCardProps {
   /** Technique to display */
-  readonly technique: Technique;
+  readonly technique: Technique & Partial<Pick<SelectableTechnique, "reach" | "inRange" | "mechanics">>;
+
 
   /** Whether technique is currently selected */
   readonly isSelected: boolean;
@@ -54,7 +56,7 @@ export interface TechniqueCardProps {
   readonly onClick: () => void;
 
   /** Hover handler */
-  readonly onHover: (technique: Technique | null) => void;
+  readonly onHover: (technique: Technique & Partial<Pick<SelectableTechnique, "reach" | "inRange" | "mechanics">> | null) => void;
 
   /** Whether rendering for mobile device */
   readonly isMobile: boolean;
@@ -91,43 +93,21 @@ export const TechniqueCard: React.FC<TechniqueCardProps> = ({
 }) => {
   const [showTooltip, setShowTooltip] = useState(false);
 
-  const reachInfo = useMemo(() => {
-    if (!playerArchetype || !playerStance || !technique.animation?.type) {
-      return null;
-    }
-
-    const animationType = AnimationType.JAB; // Default fallback
-
-    const physicalAttributes = getArchetypePhysicalAttributes(playerArchetype);
-    const maxReach = physicalReachCalculator.calculateMaxReach(
-      physicalAttributes,
-      animationType,
-      playerStance
-    );
-
-    const techniqueType = physicalReachCalculator.getTechniqueTypeFromAnimation(animationType);
-    let bodyPart: string;
-    
-    switch (techniqueType) {
-      case "punch":
-      case "elbow":
-        bodyPart = "Arm (팔)";
-        break;
-      case "kick":
-      case "knee":
-        bodyPart = "Leg (다리)";
-        break;
-      case "pressure_point":
-      default:
-        bodyPart = "Body (몸통)";
-        break;
-    }
-
-    return {
-      maxReach: (maxReach * 100).toFixed(1), // Convert to cm
-      bodyPart,
-    };
+  const legacyReach = useMemo(() => {
+    if (!playerArchetype || !playerStance || !technique.animation?.type) return null;
+    const animationType = AnimationType.JAB; // Legacy card display; canonical reach comes from techniqueSelection.
+    const attributes = getArchetypePhysicalAttributes(playerArchetype);
+    const reach = physicalReachCalculator.calculateMaxReach(attributes, animationType, playerStance);
+    const type = physicalReachCalculator.getTechniqueTypeFromAnimation(animationType);
+    return { maxReach: (reach * 100).toFixed(1), bodyPart: type === "kick" || type === "knee" ? "Leg (다리)" : "Arm (팔)" };
   }, [playerArchetype, playerStance, technique.animation]);
+  const mechanicsLabel = technique.mechanics
+    ? `${technique.mechanics.leg === "front" ? "앞다리" : "뒷다리"} · ${technique.mechanics.delivery}`
+    : legacyReach?.bodyPart;
+  const rangeText = typeof technique.reach === "number"
+    ? `${(technique.reach * 100).toFixed(1)}cm`
+    : legacyReach?.maxReach ? `${legacyReach.maxReach}cm` : undefined;
+
 
   // HUD scale from context (1.0 default, 1.25/1.5 on large/4K desktops).
   const hudScale = useHUDScale();
@@ -400,13 +380,13 @@ export const TechniqueCard: React.FC<TechniqueCardProps> = ({
             {technique.requiredStance && (
               <div>Stance: {technique.requiredStance}</div>
             )}
-            {reachInfo && (
+            {rangeText && (
               <>
                 <div style={{ marginTop: "4px", color: primaryCyanHex, fontWeight: "bold" }}>
-                  Reach: {reachInfo.maxReach}cm
+                  Reach: {rangeText}
                 </div>
                 <div style={{ fontSize: "9px", color: hexColorToCSS(KOREAN_COLORS.UI_GRAY) }}>
-                  {reachInfo.bodyPart}
+                  {mechanicsLabel}
                 </div>
               </>
             )}

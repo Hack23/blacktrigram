@@ -34,6 +34,7 @@ import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHa
 import { useCombatAttackMovement } from "./hooks/useCombatAttackMovement";
 import { HitEffect, PlayerState } from "../../../systems";
 import { CombatSystem } from "../../../systems/CombatSystem";
+import { calculateDistance3D } from "../../../utils/math";
 import {
   AdaptiveDifficulty,
   DifficultyTier,
@@ -429,9 +430,12 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const [showRoundStart, setShowRoundStart] = useState(false);
   const [matchCountdownComplete, setMatchCountdownComplete] = useState(true); // Already complete (skipped)
 
-  const [player1Position, setPlayer1Position] = useState<Position>({
-    x: arenaBounds.worldWidthMeters * -0.1, // 10% left of center (~0.8m for 8m arena)
-    y: 0, // Centered
+  const [player1Position, setPlayer1Position] = useState<Position>(() => {
+    const supplied = players[0]?.position;
+    return supplied && Math.abs(supplied.x) <= arenaBounds.worldWidthMeters / 2 &&
+      Math.abs(supplied.y) <= arenaBounds.worldDepthMeters / 2
+      ? supplied
+      : { x: arenaBounds.worldWidthMeters * -0.1, y: 0 };
   });
   const [player1SpawnKey, setPlayer1SpawnKey] = useState(0);
 
@@ -577,11 +581,15 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   );
 
   const player2Position = useMemo<Position>(() => {
-    if (players.length >= 2 && players[1].position) {
-      return players[1].position;
+    // PlayerState positions supplied by tests/legacy UI may use the old 300/500
+    // pixel coordinate space. Use the authored physical arena marks unless a
+    // caller explicitly supplies a position inside the arena bounds.
+    const supplied = players.length >= 2 ? players[1].position : undefined;
+    if (supplied && Math.abs(supplied.x) <= arenaBounds.worldWidthMeters / 2 && Math.abs(supplied.y) <= arenaBounds.worldDepthMeters / 2) {
+      return supplied;
     }
     return {
-      x: arenaBounds.worldWidthMeters * 0.1, // 10% right of center (~0.8m for 8m arena)
+      x: arenaBounds.worldWidthMeters * 0.1, // authored right mark
       y: 0, // Centered
     };
   }, [players, arenaBounds]);
@@ -1415,7 +1423,18 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     [handleStanceSideSwitch, player1Animation, player2Animation],
   );
 
+  const techniqueDistance = calculateDistance3D(
+    player1PositionWithAttackMovement,
+    player2PositionWithAttackMovement,
+  );
+  const techniqueRange = useMemo(() => ({
+    distance: techniqueDistance,
+    defenderArchetype: players[1]?.archetype ?? PlayerArchetype.AMSALJA,
+    grappling: player1WithLocalStance.combatState === CombatState.GRAPPLED,
+  }), [techniqueDistance, players, player1WithLocalStance.combatState]);
+
   const techniqueSelection = useTechniqueSelection({
+    range: techniqueRange,
     player: player1WithLocalStance,
     enabled:
       !isPaused &&
@@ -1423,9 +1442,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       !combatState.roundEnded &&
       matchCountdownComplete &&
       !showRoundStart,
-    keyboardEnabled: false,
     onTechniqueExecute: useCallback(
-      (technique: Technique): boolean => {
+      (technique: Technique & { readonly inRange?: boolean }): boolean => {
         // A strike without its animation would land unseen and never end.
         if (
           combatState.isExecutingTechnique ||
@@ -1434,10 +1452,16 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
           return false;
         }
 
+        // A selected authored technique may belong to another stance. Enter its
+        // guard before attacking so combat validation and the visual stance agree.
         // Hit resolution, technique resource costs, and effects are scheduled once
         // at the animation's hitWindow.peakTime inside handleAttack. If handleAttack
         // rejects (insufficient ki/stamina or wrong stance), do not play fake animation.
-        const started = handleAttack(technique, selectedVitalPoint ?? undefined);
+        const started = handleAttack(
+          technique,
+          selectedVitalPoint ?? undefined,
+          technique.requiredStance,
+        );
         if (!started) {
           return false;
         }

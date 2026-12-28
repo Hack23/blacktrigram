@@ -7,7 +7,7 @@ import { Canvas } from "@react-three/fiber";
 import { describe, expect, it } from "vitest";
 import { Suspense } from "react";
 import { AnatomyOverlay3D } from "./AnatomyOverlay3D";
-import type { AnatomyLayer } from "./AnatomyOverlay3D";
+import type { AnatomyLayer } from "./anatomyLayers";
 
 // Helper to render Three.js components
 function render3D(component: React.ReactElement) {

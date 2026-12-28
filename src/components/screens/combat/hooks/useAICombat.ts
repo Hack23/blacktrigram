@@ -46,6 +46,7 @@
  */
 
 import { getArchetypePhysicalAttributes } from "@/data/archetypePhysicalAttributes";
+import { getTechniqueReach } from "@/systems/combat/TechniqueReach";
 import { getTechniquesForArchetype } from "@/data/techniques";
 import { convertTechniqueToKorean } from "@/data/techniqueCombatAdapter";
 import {
@@ -63,7 +64,6 @@ import {
   shouldExecuteSignatureMove,
 } from "@/systems/ai";
 import { AnimationType } from "@/systems/animation";
-import { physicalReachCalculator } from "@/systems/physics";
 import { calculateCounterOpportunity } from "@/systems/combat/LimbExposureSystem";
 import { PlayerState } from "@/systems/player";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
@@ -77,7 +77,6 @@ import {
   Position,
   TrigramStance,
 } from "@/types";
-import { STANCE_REACH_MODIFIERS } from "@/types/physics";
 import { getBalanceState } from "@/utils/player3DHelpers";
 import { calculateBodyRadius } from "@/utils/skeletonScaling";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -128,66 +127,27 @@ const DEFAULT_DEFENDER_BODY_RADIUS_METERS = 0.23;
  * @param recentTechniques - Array of recently used technique IDs (for variation)
  * @returns Array of viable techniques sorted by effectiveness with variation bias
  */
-/**
- * Compute physical reach (in meters, measured from attacker center to striking limb)
- * using the exact same calculator and reachConfig as CombatSystem.resolveAttack.
- */
-function getTechniqueMaxEffectiveReach(
-  physicalAttributes: ReturnType<typeof getArchetypePhysicalAttributes>,
-  tech: KoreanTechnique,
-  stance: TrigramStance,
-): number {
-  if (tech.animationType) {
-    return physicalReachCalculator.calculateMaxReach(
-      physicalAttributes,
-      tech.animationType,
-      stance,
-      tech.reachConfig,
-    );
-  }
-
-  const limbLength =
-    tech.reachConfig?.bodyPart === "leg"
-      ? physicalAttributes.legLength
-      : physicalAttributes.armLength;
-  const bodyPivot =
-    tech.reachConfig?.bodyPart === "leg"
-      ? 0.25
-      : physicalAttributes.shoulderWidth / 2 / 100 + 0.1;
-  const baseExtension = tech.reachConfig?.baseExtension ?? 1;
-
-  return (
-    (limbLength / 100 + bodyPivot) *
-    baseExtension *
-    STANCE_REACH_MODIFIERS[stance]
-  );
-}
-
-/**
- * Check whether a technique can actually land at the given center-to-center distance
- * from the given stance with sufficient ki/stamina. Mirrors CombatSystem.resolveAttack:
- * Math.max(0, centerDistance - defenderBodyRadius) <= effectiveReach.
- */
 function isTechniqueLandableAtDistance(
   tech: KoreanTechnique,
   physicalAttributes: ReturnType<typeof getArchetypePhysicalAttributes>,
   stance: TrigramStance,
+  archetype: PlayerArchetype,
   distance: number,
   stamina: number,
   ki: number,
   defenderBodyRadius: number,
 ): boolean {
-  if (tech.stance !== stance) return false;
-  if (ki < (tech.kiCost ?? 0) || stamina < (tech.staminaCost ?? 0)) return false;
-  const maxReach = getTechniqueMaxEffectiveReach(
-    physicalAttributes,
-    tech,
+  if (tech.stance !== stance || ki < (tech.kiCost ?? 0) || stamina < (tech.staminaCost ?? 0)) return false;
+  // Match CombatSystem: centre-to-centre distance minus defender body radius
+  // is compared with the attacker's limb reach (plus authored aerial travel).
+  const result = getTechniqueReach(tech, {
+    archetype,
     stance,
-  );
-  const strikingDistance = Math.max(0, distance - defenderBodyRadius);
-  return strikingDistance <= maxReach;
+    distance: Math.max(0, distance - defenderBodyRadius),
+    defenderArchetype: archetype,
+  }, physicalAttributes);
+  return distance - defenderBodyRadius <= result.limbReach + 1e-9;
 }
-
 /**
  * Compute an approach target on the player's side of the opponent at a center-to-center
  * strike distance (~1.05m) so AI closes into landable range instead of wandering or idling.
@@ -341,6 +301,7 @@ function getViableTechniques(
       tech,
       physicalAttributes,
       stance,
+      archetype,
       distance,
       stamina,
       ki,
@@ -837,12 +798,16 @@ function selectTechniqueForAction(
         cooldownRemaining === 0 &&
         player.stamina >= signatureTechnique.staminaCost &&
         player.ki >= signatureTechnique.kiCost &&
-        Math.max(0, context.distanceToOpponent - defenderBodyRadius) <=
-          getTechniqueMaxEffectiveReach(
-            getArchetypePhysicalAttributes(player.archetype),
-            signatureTechnique,
-            signatureStance,
-          )
+        isTechniqueLandableAtDistance(
+          signatureTechnique,
+          getArchetypePhysicalAttributes(player.archetype),
+          signatureStance,
+          player.archetype,
+          context.distanceToOpponent,
+          player.stamina,
+          player.ki,
+          defenderBodyRadius,
+        )
       ) {
         const difficultyLevel = adaptiveDifficulty.calculatePlayerSkill();
         const vitalPoint =
@@ -910,6 +875,7 @@ function selectTechniqueForAction(
           t,
           getArchetypePhysicalAttributes(player.archetype),
           t.stance, // stance AI switches into via onStanceChange before impact
+          player.archetype,
           context.distanceToOpponent,
           player.stamina,
           player.ki,
@@ -1504,7 +1470,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
               adaptiveDifficulty,
               techniqueRotationQueueRef.current,
               techniqueCooldownMapRef.current,
-              defenderBodyRadius,
+
             );
             selectedTechnique = result.technique;
             targetVitalPoint = decision.targetVitalPoint ?? result.vitalPoint;
@@ -1527,7 +1493,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
             const technique = comboSystem.peekNextComboTechnique();
             if (technique && technique.stance === player.currentStance &&
               isTechniqueLandableAtDistance(
-                technique, physicalAttrs, player.currentStance,
+                technique, physicalAttrs, player.currentStance, player.archetype,
                 context.distanceToOpponent, player.stamina, player.ki, defenderBodyRadius,
               )) {
               selectedTechnique = technique;
@@ -1710,6 +1676,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
                       selectedTechnique,
                       physicalAttrs,
                       player.currentStance,
+                      player.archetype,
                       context.distanceToOpponent,
                       player.stamina,
                       player.ki,
@@ -1728,7 +1695,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
                   player.archetype,
                   aiState.recentTechniques,
                   player.ki,
-                  defenderBodyRadius,
+
                 ),
               ];
 
@@ -1739,6 +1706,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
               basicJab,
               physicalAttrs,
               player.currentStance,
+              player.archetype,
               context.distanceToOpponent,
               player.stamina,
               player.ki,
