@@ -29,6 +29,17 @@ export interface DojangLighting {
   readonly neonRimIntensity: number;
 }
 
+export interface DojangSignageTheme {
+  /** Primary neon sign color (hex). */
+  readonly primaryColor: number;
+  /** Accent neon sign color (hex). */
+  readonly accentColor: number;
+  /** Short Hangul motto representing the archetype's dojang. */
+  readonly mottoKorean: string;
+  /** English translation of the motto. */
+  readonly mottoEnglish: string;
+}
+
 export interface ArchetypeDojangTheme {
   readonly archetype: PlayerArchetype;
   readonly nameKorean: string;
@@ -41,6 +52,7 @@ export interface ArchetypeDojangTheme {
   /** Whether air-traffic lights drift across the background. */
   readonly hasAirTraffic: boolean;
   readonly lighting: DojangLighting;
+  readonly signage: DojangSignageTheme;
 }
 
 const DEFAULT_WALL_TEXTURE = "/assets/visual/bg/rooftop/rooftop_bulkhead_wall.webp";
@@ -69,6 +81,12 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
       neonRimColor: KOREAN_COLORS.PRIMARY_RED,
       neonRimIntensity: 1.5,
     },
+    signage: {
+      primaryColor: KOREAN_COLORS.PRIMARY_CYAN,
+      accentColor: KOREAN_COLORS.PRIMARY_RED,
+      mottoKorean: "암살",
+      mottoEnglish: "Shadow Strike",
+    },
   },
   [PlayerArchetype.MUSA]: {
     archetype: PlayerArchetype.MUSA,
@@ -92,6 +110,12 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
       cityRimIntensity: 1.9,
       neonRimColor: KOREAN_COLORS.PRIMARY_RED,
       neonRimIntensity: 1.35,
+    },
+    signage: {
+      primaryColor: 0xffd166,
+      accentColor: KOREAN_COLORS.PRIMARY_RED,
+      mottoKorean: "무도",
+      mottoEnglish: "Way of Honor",
     },
   },
   [PlayerArchetype.HACKER]: {
@@ -117,6 +141,12 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
       neonRimColor: 0x00ff9c,
       neonRimIntensity: 1.6,
     },
+    signage: {
+      primaryColor: 0x00e5ff,
+      accentColor: 0x00ff9c,
+      mottoKorean: "해킹",
+      mottoEnglish: "Cyber Breach",
+    },
   },
   [PlayerArchetype.JEONGBO_YOWON]: {
     archetype: PlayerArchetype.JEONGBO_YOWON,
@@ -141,6 +171,12 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
       neonRimColor: 0xffa726,
       neonRimIntensity: 1.3,
     },
+    signage: {
+      primaryColor: 0x5ca4d9,
+      accentColor: 0xffa726,
+      mottoKorean: "작전",
+      mottoEnglish: "Black Ops",
+    },
   },
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: {
     archetype: PlayerArchetype.JOJIK_POKRYEOKBAE,
@@ -164,6 +200,12 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
       cityRimIntensity: 2.0,
       neonRimColor: 0xd81b60,
       neonRimIntensity: 1.7,
+    },
+    signage: {
+      primaryColor: 0xff6b2b,
+      accentColor: 0xd81b60,
+      mottoKorean: "투기",
+      mottoEnglish: "Syndicate Pit",
     },
   },
 };

@@ -14,6 +14,8 @@ describe("archetypeDojangThemes", () => {
       expect(theme.textures.skyline).toMatch(/^\/assets\/visual\/bg\//);
       expect(theme.textures.floor).toMatch(/^\/assets\/visual\/bg\//);
       expect(theme.textures.wall).toMatch(/^\/assets\/visual\/bg\//);
+      expect(theme.signage.mottoKorean.length).toBeGreaterThan(0);
+      expect(theme.signage.mottoEnglish.length).toBeGreaterThan(0);
     }
   });
 
