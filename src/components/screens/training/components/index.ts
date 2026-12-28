@@ -16,6 +16,7 @@ export * from "./hud";
 
 export type { AnatomyControlsOverlayHtmlProps } from "./AnatomyControlsOverlayHtml";
 export type { AnatomyLayer, AnatomyOverlay3DProps } from "./AnatomyOverlay3D";
+export { ANATOMY_LAYER_ORDER } from "./anatomyLayers";
 export type { HitFeedbackEffect3DProps } from "./HitFeedbackEffect3D";
 export type { DifficultyMode, TrainingDummy3DProps } from "./TrainingDummy3D";
 export type { VitalPointMarker3DProps } from "./VitalPointMarker3D";

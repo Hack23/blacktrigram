@@ -10,7 +10,7 @@
  */
 
 import React, { useCallback, useState } from "react";
-import type { AnatomyLayer } from "./AnatomyOverlay3D";
+import type { AnatomyLayer } from "./anatomyLayers";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { SPACING } from "../../../../types/constants/ui";
 import { hexToRgbaString } from "../../../../utils/colorUtils";

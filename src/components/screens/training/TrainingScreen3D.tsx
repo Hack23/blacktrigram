@@ -103,10 +103,8 @@ import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessin
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { VitalPointOverlayControlsPure } from "../../shared/ui/VitalPointOverlayControlsPure";
 import { HUDScaleProvider } from "../../shared/ui/HUDScaleContext";
-import AnatomyOverlay3D, {
-  ANATOMY_LAYER_ORDER,
-  type AnatomyLayer,
-} from "./components/AnatomyOverlay3D";
+import AnatomyOverlay3D from "./components/AnatomyOverlay3D";
+import { ANATOMY_LAYER_ORDER, type AnatomyLayer } from "./components/anatomyLayers";
 import AnatomyControlsOverlayHtml from "./components/AnatomyControlsOverlayHtml";
 import FootPlacementMarkers3D from "./components/FootPlacementMarkers3D";
 import { getFootworkMarkers } from "./footworkMarkers";
@@ -327,7 +325,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
 
   const dummyPosition = useMemo<[number, number, number]>(
     () => [0.5, 0, 0],
-    [trainingAreaBounds.worldWidthMeters],
+    [],
   );
 
   const centerToCenterDistance = useMemo(

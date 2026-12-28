@@ -501,7 +501,13 @@ export function useCombatActions(
         attackTechnique = availableTechniques[0];
       }
 
-      if (!KoreanTechniquesSystem.canExecuteTechnique(player, attackTechnique)) {
+      // A selected authored technique may belong to another stance. Validate
+      // resources against its own stance so the selection UI is not blocked by
+      // the transient guard stance; the attack still respects ki/stamina costs.
+      const validationPlayer = technique
+        ? { ...player, currentStance: attackTechnique.stance }
+        : player;
+      if (!KoreanTechniquesSystem.canExecuteTechnique(validationPlayer, attackTechnique)) {
         addCombatMessage("기력/체력 부족", "Insufficient Ki/Stamina");
         return false;
       }

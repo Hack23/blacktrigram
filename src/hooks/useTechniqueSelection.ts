@@ -38,7 +38,6 @@ export function useTechniqueSelection(config: UseTechniqueSelectionConfig): UseT
     [player.currentStance, player.archetype, range, controlMapper],
   );
   const [selectedId, setSelectedId] = useState<string | undefined>();
-  const selectedIdRef = useRef<string | undefined>(undefined);
   const [activeCooldowns, setActiveCooldowns] = useState<readonly TechniqueCooldown[]>([]);
     const cooldownsRef = useRef(activeCooldowns);
 
@@ -46,7 +45,7 @@ export function useTechniqueSelection(config: UseTechniqueSelectionConfig): UseT
   // select the nearest viable fallback without reshuffling every hotkey.
   useEffect(() => { cooldownsRef.current = activeCooldowns; }, [activeCooldowns]);
 
-  const selectedIndex = Math.max(0, availableTechniques.findIndex(t => t.id === (selectedIdRef.current ?? selectedId)));
+  const selectedIndex = Math.max(0, availableTechniques.findIndex(t => t.id === selectedId));
 
   const getRemainingCooldown = useCallback((id: string) => {
     const now = Date.now();
@@ -66,7 +65,6 @@ export function useTechniqueSelection(config: UseTechniqueSelectionConfig): UseT
     const technique = availableTechniques[position];
     if (!technique || !Number.isInteger(position)) return;
     if (index !== undefined) {
-      selectedIdRef.current = technique.id;
       // Direct slot presses select the authored move; the screen's callback remains
       // responsible for stance/range execution rules.
       setSelectedId(technique.id);
@@ -102,8 +100,7 @@ export function useTechniqueSelection(config: UseTechniqueSelectionConfig): UseT
   useEffect(() => {
     if (!availableTechniques.some(t => t.id === selectedId)) {
       const fallback = availableTechniques.find(t => validateTechniqueRules(t, player, range).canExecute);
-      selectedIdRef.current = fallback?.id ?? availableTechniques[0]?.id;
-      setSelectedId(selectedIdRef.current);
+      setSelectedId(fallback?.id ?? availableTechniques[0]?.id);
     }
   }, [availableTechniques, selectedId, player, range]);
 
@@ -112,7 +109,6 @@ export function useTechniqueSelection(config: UseTechniqueSelectionConfig): UseT
     selectTechnique: (index) => {
       const technique = availableTechniques[index];
       if (!enabled || !technique) return;
-      selectedIdRef.current = technique.id;
       setSelectedId(technique.id);
       onTechniqueSelected?.(technique);
     },

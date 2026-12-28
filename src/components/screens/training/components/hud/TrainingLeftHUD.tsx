@@ -23,7 +23,7 @@ import { TrigramStance } from "../../../../../types/common";
 import { BaseHUDContainer } from "../../../../shared/ui/BaseHUDContainer";
 import { GuardIndicator } from "../../../../shared/three/indicators/GuardIndicator";
 import AnatomyControlsOverlayHtml from "../AnatomyControlsOverlayHtml";
-import type { AnatomyLayer } from "../AnatomyOverlay3D";
+import type { AnatomyLayer } from "../anatomyLayers";
 
 export interface TrainingLeftHUDProps {
   /** Screen width for layout calculations */

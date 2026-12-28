@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createMockPlayerState } from "../test/test-utils";
 import { PlayerArchetype, TrigramStance } from "../types/common";
-import { createSelectableTechniques, validateTechniqueRules } from "./techniqueSelection";
+import { createSelectableTechniques } from "./techniqueSelection";
 
 const range = { distance: 0, defenderArchetype: PlayerArchetype.MUSA };
-const player = createMockPlayerState({ archetype: PlayerArchetype.MUSA, currentStance: TrigramStance.JIN });
 
 describe("range-aware technique selection", () => {
   it("does not discard authored techniques before range filtering", () => {
