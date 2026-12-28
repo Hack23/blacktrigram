@@ -11,7 +11,6 @@
 
 import React, { useMemo } from "react";
 import type { PlayerState } from "../../../../../systems";
-import type { Technique } from "../../../../../types";
 import type { UseCombatTimerReturn } from "../../../../../hooks/useCombatTimer";
 import type { GestureEvent } from "../../../../../hooks/useTouchControls";
 import { getCombatMobileLayoutMetrics } from "../../../../../utils/combatMobileLayout";
@@ -32,6 +31,7 @@ import { CombatTimer } from "../../../../shared/ui/CombatTimer";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
 import { CombatReturnToMenuButton } from "../controls/CombatButtons";
 import { CombatPortraitStatusStrip } from "./CombatPortraitStatusStrip";
+import type { SelectableTechnique } from "../../../../../hooks/techniqueSelection";
 
 export interface CombatMobileHUDProps {
   readonly width: number;
@@ -44,7 +44,7 @@ export interface CombatMobileHUDProps {
   readonly timerState: UseCombatTimerReturn;
   readonly showTimer: boolean;
   readonly onReturnToMenu: () => void;
-  readonly techniques: readonly Technique[];
+  readonly techniques: readonly SelectableTechnique[];
   readonly player: PlayerState;
   readonly selectedIndex: number;
   readonly cooldowns: ReadonlyMap<string, number>;

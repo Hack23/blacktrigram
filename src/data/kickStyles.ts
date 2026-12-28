@@ -21,6 +21,7 @@
  * @korean 발차기유형
  */
 
+import { TECHNIQUE_MECHANICS } from "../systems/trigram/techniques/TechniqueMechanics";
 import {
   type KoreanArt,
   bilingualStyleLabel,
@@ -628,22 +629,9 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
  *
  * @korean 기술별발차기유형
  */
-export const KICK_STYLE_BY_TECHNIQUE_ID: Readonly<Record<string, KickStyle>> = {
-  geon_frontal_kick: "front",
-  geon_roundhouse_kick: "roundhouse",
-  geon_axe_kick: "axe",
-  li_sidekick: "side",
-  jin_jumping_front_kick: "jumping_front",
-  jin_tornado_kick: "tornado",
-  jin_flying_sidekick: "flying_side",
-  jin_back_kick: "back",
-  jin_knee_strike: "knee",
-  son_sweeping_low_kick: "low",
-  son_rapid_footwork: "footwork",
-  gon_leg_sweep: "sweep",
-  darkops_femoral_nerve_strike: "low_femoral",
-  darkops_achilles_sever: "low_achilles",
-};
+export const KICK_STYLE_BY_TECHNIQUE_ID: Readonly<Record<string, KickStyle>> = Object.fromEntries(
+  Object.entries(TECHNIQUE_MECHANICS).map(([id, mechanics]) => [id, mechanics.style]),
+) as Readonly<Record<string, KickStyle>>;
 
 /**
  * Kick style for every kick `AnimationType` key (AI fallback clips and legacy

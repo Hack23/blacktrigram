@@ -17,7 +17,6 @@
 
 import React from "react";
 import { PlayerState } from "../../../../../systems";
-import { Technique } from "../../../../../types";
 import { PlayerArchetype } from "../../../../../types/common";
 import {
   HUD_SIDE_CONTROL_RESERVES,
@@ -34,6 +33,7 @@ import { TechniqueBar } from "../../../../shared/three/ui/TechniqueBar";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
 import { ArchetypeSelectionButtons } from "../TrainingButtonsOverlayHtml";
 import TrainingFeedbackOverlayHtml from "../TrainingFeedbackOverlayHtml";
+import type { SelectableTechnique } from "../../../../../hooks/techniqueSelection";
 
 
 
@@ -47,7 +47,7 @@ export interface TrainingBottomHUDProps {
   /** Position scale multiplier for large displays */
   readonly positionScale: number;
   /** Available techniques for the technique bar */
-  readonly techniques: readonly Technique[];
+  readonly techniques: readonly SelectableTechnique[];
   /** Player state for technique availability checks */
   readonly player: PlayerState;
   /** Currently selected technique index */
@@ -185,7 +185,7 @@ export const TrainingBottomHUD: React.FC<TrainingBottomHUDProps> = ({
         data-testid="training-bottom-hud-technique-section"
       >
         <TechniqueBar
-          techniques={techniques as Technique[]}
+          techniques={techniques}
           player={player}
           selectedIndex={selectedIndex}
           cooldowns={cooldowns}

@@ -13,7 +13,7 @@
 
 import React, { useMemo } from "react";
 import { PlayerState } from "../../../../systems/player";
-import { Technique } from "../../../../types";
+import type { SelectableTechnique } from "../../../../hooks/techniqueSelection";
 import {
   HUD_SIDE_CONTROL_RESERVES,
   TECHNIQUE_BAR_MIN_READABLE_SCALE,
@@ -26,7 +26,7 @@ import { TechniqueCard } from "./TechniqueCard";
  */
 export interface TechniqueBarProps {
   /** Available techniques for player */
-  readonly techniques: readonly Technique[];
+  readonly techniques: readonly SelectableTechnique[];
 
   /** Player state with resources */
   readonly player: PlayerState;
@@ -41,7 +41,7 @@ export interface TechniqueBarProps {
   readonly onTechniqueSelect: (index: number) => void;
 
   /** Callback when hovering technique (for tooltip) */
-  readonly onTechniqueHover: (technique: Technique | null) => void;
+  readonly onTechniqueHover: (technique: SelectableTechnique | null) => void;
 
   /** Whether rendering for mobile device */
   readonly isMobile: boolean;
@@ -134,13 +134,13 @@ export const TechniqueBar: React.FC<TechniqueBarProps> = ({
     };
   }, [techniques.length, isMobile, hudScale, screenWidth, screenHeight, embedded, containerWidth]);
 
-  const hasResources = (tech: Technique): boolean => {
+  const hasResources = (tech: SelectableTechnique): boolean => {
     return player.stamina >= tech.staminaCost && player.ki >= tech.kiCost;
   };
 
-  const isAvailable = (tech: Technique): boolean => {
+  const isAvailable = (tech: SelectableTechnique): boolean => {
     const onCooldown = (cooldowns.get(tech.id) ?? 0) > 0;
-    return hasResources(tech) && !onCooldown;
+    return hasResources(tech) && tech.inRange !== false && !onCooldown;
   };
 
   const bottomOffset = scalePx(isMobile ? 100 : 120, hudScale);

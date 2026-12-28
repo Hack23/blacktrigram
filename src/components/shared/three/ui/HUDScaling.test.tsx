@@ -1,3 +1,4 @@
+import type { SelectableTechnique } from "@/hooks/techniqueSelection";
 /**
  * Integration tests: HUD primitives scale their fixed dimensions with the
  * HUDScaleProvider context so high-DPI desktop (4K) HUDs stay readable,
@@ -112,7 +113,7 @@ describe("HUD scaling via HUDScaleProvider", () => {
 
   describe("TechniqueCard", () => {
     it("scales card size with the provider", () => {
-      const technique = createMockTechnique();
+      const technique = createMockTechnique() as SelectableTechnique;
       render(
         <HUDScaleProvider scale={SCALE}>
           <TechniqueCard

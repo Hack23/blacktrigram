@@ -15,7 +15,6 @@
 
 import React from "react";
 import { PlayerState } from "../../../../../systems";
-import { Technique } from "../../../../../types";
 import {
   COMBAT_BOTTOM_HUD_HEIGHT_PERCENT,
   HUD_SIDE_CONTROL_RESERVES,
@@ -39,6 +38,7 @@ import {
 import { TechniqueBar } from "../../../../shared/three/ui/TechniqueBar";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
 import { useHUDScale, scalePx } from "../../../../shared/ui/HUDScaleContext";
+import type { SelectableTechnique } from "../../../../../hooks/techniqueSelection";
 
 export interface CombatBottomHUDProps {
   /** Screen width for layout calculations */
@@ -52,7 +52,7 @@ export interface CombatBottomHUDProps {
   /** Whether technique bar should be visible */
   readonly visible: boolean;
   /** Available techniques for the technique bar */
-  readonly techniques: readonly Technique[];
+  readonly techniques: readonly SelectableTechnique[];
   /** Player state for technique availability checks */
   readonly player: PlayerState;
   /** Currently selected technique index */
@@ -270,7 +270,7 @@ export const CombatBottomHUD: React.FC<CombatBottomHUDProps> = ({
           data-testid="combat-bottom-hud-technique-section"
         >
           <TechniqueBar
-            techniques={techniques as Technique[]}
+            techniques={techniques}
             player={player}
             selectedIndex={selectedIndex}
             cooldowns={cooldowns}
