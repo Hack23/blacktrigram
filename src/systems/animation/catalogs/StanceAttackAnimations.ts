@@ -3452,7 +3452,12 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0.02],
       pelvisRot: [-0.06, -0.18, 0],
-      rightFoot: [0.07, 1.05, 0.95],
+      // Foot at solar-plexus height (명치 ~1.2 m on the reference build) with
+      // the shin snapping horizontal — the previous 1.05 m goal sat beyond
+      // straight-leg reach, so IK folded the knee above the foot and the
+      // "kick" read as a knee lift with the toe dropped.
+      rightFoot: [0.07, 1.2, 1.05],
+      rightLegPole: [0.1, 0.45, 1],
       rightFootYaw: 0.05,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.05,
@@ -3515,7 +3520,9 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0.02],
       pelvisRot: [-0.1, -0.9, 0],
-      rightFoot: [-0.05, 1.18, 0.86],
+      // Instep at floating-rib height (늑골 ~1.29 m) on the whip — the old
+      // 1.18 m goal landed on the navel line the technique does not declare.
+      rightFoot: [-0.05, 1.27, 0.82],
       rightFootYaw: -0.65,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.15,
@@ -3760,8 +3767,14 @@ export const KICK_STYLE_MECHANICS: Readonly<
   // 내려차기 — raise the straight leg overhead, then chop the heel down.
   axe: {
     windup: {
-      pelvisRot: [0, 0.12, 0],
-      rightFoot: [0.05, 1.9, 0.3],
+      // Torso leans back to counter the raised leg (체중 중심 뒤로) instead of
+      // standing square under a 1.9 m foot goal.
+      pelvisRot: [-0.1, 0.12, 0],
+      spineUpperRot: [-0.16, -0.02, 0],
+      rightFoot: [0.05, 1.98, 0.24],
+      // Knee pole up-forward: the raised leg is straight, knee pointing up
+      // along the leg line (the default forward pole folds it under the shin).
+      rightLegPole: [0, 0.95, 0.25],
       rightFootYaw: 0,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.15,
@@ -3770,8 +3783,14 @@ export const KICK_STYLE_MECHANICS: Readonly<
     },
     peak: {
       pelvisOffset: [0, -0.05, 0.03],
-      pelvisRot: [0.1, -0.2, 0],
-      rightFoot: [0.04, 1.58, 0.74],
+      pelvisRot: [0.12, -0.16, 0],
+      spineUpperRot: [0.14, -0.06, 0],
+      // Heel chops down the centre line at temple height along a near-straight
+      // diagonal leg. The old [1.58, 0.74] goal was at full reach, so the
+      // forward leg pole folded the knee low and the shin stood vertical —
+      // a knee raise, not an axe blow.
+      rightFoot: [0.04, 1.72, 0.72],
+      rightLegPole: [0.05, 0.75, 0.55],
       rightFootYaw: 0,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.1,
@@ -3781,7 +3800,8 @@ export const KICK_STYLE_MECHANICS: Readonly<
     retract: {
       pelvisOffset: [0, -0.04, 0.01],
       pelvisRot: [0.05, -0.1, 0],
-      rightFoot: [0.06, 0.72, 0.5],
+      rightFoot: [0.06, 0.9, 0.5],
+      rightLegPole: [0.1, 0.45, 0.8],
       rightFootYaw: 0,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.1,
@@ -5036,7 +5056,9 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
       pelvisOffset: [0, -0.06, -0.02],
       pelvisRot: [0.12, 0.3, 0],
       rightHand: [0.3, 1.18, 0.26],
-      rightElbowPole: [0.5, -0.6, 0.1],
+      // Elbow stays tucked at the ribs while coiled — the previous out-down
+      // pole flared it ~0.6 m outboard like a chicken wing.
+      rightElbowPole: [0.3, -0.85, 0.05],
       leftHand: [-0.16, 1.4, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.24],
@@ -5045,7 +5067,7 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
       pelvisOffset: [0, -0.02, 0.04],
       pelvisRot: [0.02, -0.6, 0],
       rightHand: [0.34, 1.66, 0.28],
-      rightElbowPole: [0.45, 0.9, 0.4],
+      rightElbowPole: [0.45, 1.15, 0.4],
       leftHand: [-0.16, 1.42, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y - 0.008, -0.12],
       rightFoot: [0.22, PLANTED_FOOT_Y - 0.008, 0.3],
@@ -5053,8 +5075,11 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
     retract: {
       pelvisOffset: [0, -0.03, 0.02],
       pelvisRot: [0.06, -0.36, 0],
-      rightHand: [0.3, 1.5, 0.32],
-      rightElbowPole: [0.5, 0.2, 0.5],
+      rightHand: [0.22, 1.38, 0.3],
+      // Elbow re-chambers to the ribs on retract: pole down and in, so the
+      // elbow point falls inside its peak reach instead of unfurling
+      // outboard (FK showed x=0.62 at retract vs 0.42 at peak).
+      rightElbowPole: [0.35, -0.6, 0.2],
       leftHand: [-0.16, 1.42, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
@@ -5323,14 +5348,14 @@ function applyCanonicalSpotting(
 /** Pelvis height delta per phase for aerial kicks (crouch → flight → landing). */
 const AERIAL_PELVIS_Y: Readonly<Record<"windup" | "peak" | "retract", number>> =
   {
-    windup: -0.06,
-    peak: 0.15,
+    windup: -0.08,
+    peak: 0.19,
     retract: 0.03,
   };
 
 /**
  * Aerial kick airtime (도약): jumping, flying, and tornado kicks load with a
- * crouch, leave the floor at the peak (pelvis rises ~15 cm and the support
+ * crouch, leave the floor at the peak (pelvis rises ~19 cm and the support
  * leg tucks to 0.20 m), and descend on the retract before the neutral frame
  * lands. Foot targets stay absolute — leg IK tracks them — so only these
  * clips' boot soles ever leave the ground (the costume sole contract exempts
@@ -6111,8 +6136,16 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
 
   // ── Heaven-rising fists (천권: the fist climbs from the coil to the chin)
   heaven_strike: { h: [-0.02, 0.15, -0.05], e: [0, -0.15, 0], p: [0, 0.01, 0.01], sy: 0.06 },
-  geon_heavenly_fist: { h: [0, 0.19, 0.24], e: [0, -0.19, 0], sy: 0.1 },
-  geon_heaven_strike: { h: [-0.05, 0.42, -0.2], e: [0, -0.3, 0], sy: 0.03 },
+  // 천권 올려치기: the fist climbs from the low chamber to UNDER the chin at
+  // close range (goal z 0.48). The previous delta (+0.19/+0.24) put the goal
+  // beyond arm reach at crown height — IK clamped it into a straight-arm
+  // reach to 1.05 m that peaked 60 ms before the declared hit.
+  geon_heavenly_fist: { h: [0, 0.14, 0.02], e: [0, 0.15, 0], sy: 0.1 },
+  // 천둥벽력 엎어지르기: fist cocks overhead then drives DOWN-forward to the
+  // temple line (goal z 0.72, y 1.58) with the elbow up behind the fist. The
+  // previous delta lifted the goal unreachable overhead (+0.42) and dropped
+  // the pole, folding the arm into a chicken-wing whose elbow led the fist.
+  geon_heaven_strike: { h: [-0.13, 0.4, -0.18], e: [-0.1, 1.0, -0.85], sy: 0.03 },
   thunderous_uppercut: { h: [0.03, 0.13, -0.03], e: [0, -0.14, 0], p: [0, 0.02, 0.02], sy: 0.12 },
 
   // ── Counters (역격: weight settles back, short snapping return)
@@ -6195,7 +6228,10 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   jeongbo_psychological_warfare: { h: [0, 0.11, -0.04], e: [0, -0.09, 0], p: [0, 0.01, -0.02], sy: 0.05 },
 
   // ── Palm-heel drives (장권): heel leads, fingers cocked back
-  geon_palm_strike: { h: [-0.02, 0.3, -0.14], e: [0, 0.02, 0], sy: 0.05 },
+  // 장권: palm heel arrives at chin height from the shoulder line, elbow
+  // carried high (pole lifted) so the forearm drives forward-up instead of
+  // scooping from the ribs. Previous +0.30 lift pushed the goal to y 1.70.
+  geon_palm_strike: { h: [-0.02, 0.3, -0.06], e: [0, 0.45, 0.1], sy: 0.05 },
   li_solar_plexus_strike: { h: [-0.03, -0.07, 0.03], e: [0, 0.03, 0], sy: 0.04 },
   darkops_ear_strike: { h: [-0.06, 0.3, -0.14], e: [0.04, 0.02, 0], sy: 0.08, ry: -0.08 },
 
@@ -6219,7 +6255,11 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   spinal_elbow: { h: [0.03, -0.13, 0], e: [0, -0.06, 0.06], p: [0, -0.01, 0.03], sy: -0.14 },
   brachial_elbow: { h: [0.05, 0.07, 0], e: [0, -0.05, 0.05], p: [0.01, 0, 0.01], sy: 0.08 },
   crushing_elbow: { h: [0.04, 0, 0.02], e: [0, -0.04, 0.08], p: [0.02, 0, 0.05], sy: -0.08, ry: 0.1 },
-  geon_elbow_smash: { h: [0.02, -0.15, 0], e: [0, -0.07, 0.07], sy: -0.18, ry: 0.06 },
+  // 팔꿈치치기: hand tucks in at the chest/shoulder while the elbow POINT
+  // (pole) drives forward-up to the jaw line. The previous pole pointed
+  // almost straight up, parking the elbow at 1.69 m — above the jaw it
+  // targets — while its forward extension peaked 160 ms after the hit.
+  geon_elbow_smash: { h: [-0.12, -0.22, 0.02], e: [0, -0.35, 0.3], sy: -0.18, ry: 0.06 },
   li_temple_strike: { h: [0.05, 0.12, 0], e: [-0.03, -0.21, 0.06], sy: 0.12, ry: -0.05 },
   son_spinning_elbow: { h: [-0.13, 0.02, -0.04], e: [-0.04, -0.04, 0.44], sy: 0.42, ry: 0.2 },
 };
@@ -6281,9 +6321,10 @@ function buildCanonicalClipFromStyle(
   if (!timing) {
     throw new Error(`Missing hit timing for "${animationTypeForTiming}" ("${name}")`);
   }
-  const { startTime, peakTime } = timing.hitWindow;
+  const { peakTime } = timing.hitWindow;
   const styleKey = name;
   const family = getCanonicalCombatFamily(styleKey);
+  const clipKickStyle = getKickStyle(styleKey);
   const isDefense = family === "block" || family === "parry";
   const requireHipTurn =
     (name.includes("kick") || name.includes("chagi")) &&
@@ -6300,9 +6341,14 @@ function buildCanonicalClipFromStyle(
     fixedRecoverySec !== undefined,
   );
 
-  let windup = Number(
-    Math.min(peakTime * 0.45, Math.max(0.01, startTime * 0.6)).toFixed(4),
-  );
+  // Windup (준비 동작) placement: the chamber/coil pose is reached at 45% of
+  // the time-to-peak so it reads as a deliberate load (~100 ms on a typical
+  // strike) instead of a 60 ms blur squeezed under the old hit-window cap.
+  // The axe kick (내려차기) inverts the emphasis: the straight leg must rise
+  // overhead under control while the chop down is the fast segment, so its
+  // windup sits at 62% of the time-to-peak.
+  const windupFraction = clipKickStyle === "axe" ? 0.62 : 0.45;
+  let windup = Number((peakTime * windupFraction).toFixed(4));
   if (windup <= 0 || windup >= peakTime) {
     windup = Number((peakTime * 0.4).toFixed(4));
   }
@@ -6314,7 +6360,6 @@ function buildCanonicalClipFromStyle(
     canonicalGuardPose(((name.charCodeAt(0) % 11) - 5) * 0.014),
     name,
   );
-  const clipKickStyle = getKickStyle(styleKey);
   const aerial = clipKickStyle
     ? KICK_STYLE_INFO[clipKickStyle].aerial
     : isAerialKickKey(family, name);
@@ -6325,11 +6370,16 @@ function buildCanonicalClipFromStyle(
     pose = applyCanonicalSpotting(pose, phase);
     return applyTrigramStanceFlavor(pose, name);
   };
+  // Easing profile (playback applies the *next* keyframe's easing to each
+  // segment): chamber loads deliberately (ease-in-out), the strike segment
+  // ACCELERATES into contact (ease-in — a limb that decelerates into the
+  // target reads as a slow push, and its measured peak then precedes the
+  // declared hit peak), and the retract settles back under control (ease-out).
   const keyframes = [
     canonicalPoseToKeyframe(0, guardPose, "ease-out"),
-    canonicalPoseToKeyframe(windup, phasePose("windup"), "ease-out"),
-    canonicalPoseToKeyframe(peakTime, phasePose("peak"), "ease-out"),
-    canonicalPoseToKeyframe(recoverMid, phasePose("retract"), "ease-in-out"),
+    canonicalPoseToKeyframe(windup, phasePose("windup"), "ease-in-out"),
+    canonicalPoseToKeyframe(peakTime, phasePose("peak"), "ease-in"),
+    canonicalPoseToKeyframe(recoverMid, phasePose("retract"), "ease-out"),
     canonicalNeutralKeyframe(duration, canonicalKickFinalYaw(clipKickStyle)),
   ];
 

@@ -63,7 +63,11 @@ describe("axe kick (내려차기)", () => {
   });
 
   it("chops downward and forward instead of kicking forward and up", () => {
-    expect(peak.rightFoot[1]).toBeLessThan(windup.rightFoot[1] - 0.3);
+    // Drop ≥0.24 m from the overhead raise to the temple-height chop. The
+    // earlier 0.3 m pin forced the heel to 1.58 m — chest height on the
+    // reference build, 14 cm under the temple point geon_axe_kick declares
+    // (FK-verified in GeonTechniqueVisuals.test).
+    expect(peak.rightFoot[1]).toBeLessThan(windup.rightFoot[1] - 0.24);
     expect(peak.rightFoot[2]).toBeGreaterThan(windup.rightFoot[2] + 0.3);
     expect(retract.rightFoot[1]).toBeLessThan(peak.rightFoot[1]);
   });

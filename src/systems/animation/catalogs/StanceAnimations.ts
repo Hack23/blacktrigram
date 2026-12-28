@@ -60,6 +60,7 @@ import {
 // Backward-compat: legacy ID `gan_rock_defense_legacy` maps to the canonical
 // comprehensive Gan rock-defense animation in GanTechniqueAnimations.
 import { GAN_ROCK_DEFENSE_ANIMATION } from "./GanTechniqueAnimations";
+import { GEON_HEAVEN_STRIKE } from "./GeonStanceAnimations";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DEFAULT SHOULDER WIDTH CONSTANT
@@ -96,13 +97,11 @@ const DEFAULT_SHOULDER_WIDTH_CM = 46;
  *
  * @korean 건천격애니메이션
  */
+// Repointed at the IK-authored Geon catalog clip: the MartialArtsAnimationBuilder
+// version struck backward/downward at hip height on the rig (FK-verified), and
+// the registry already shadows this entry with the catalog + canonical clips.
 export const GEON_HEAVEN_STRIKE_ANIMATION: SkeletalAnimation =
-  MartialArtsAnimationBuilder.create("geon_heaven_strike", "건천격")
-    .asAttack(0.5)
-    .withHighGuard()
-    .overhandPunch(0.18) // Descending strike
-    .recover(0.32)
-    .build();
+  GEON_HEAVEN_STRIKE;
 
 /**
  * Geon Heavenly Fist - 건천권

@@ -4,6 +4,16 @@
  * Direct force techniques based on Taekwondo power strikes.
  * Represents heavenly power and direct, decisive action.
  *
+ * Animation resolution: each technique's `animationId` (== its `id`) resolves
+ * to the canonical IK clip in `CANONICAL_TECHNIQUE_ID_ANIMATIONS`
+ * (StanceAttackAnimations), which CombatScreen3D and TrainingScreen3D both
+ * play. The hand-strike/kick *style* of a technique is declared in
+ * `data/punchStyles`, `data/kickStyles` and `data/elbowStyles`; per-technique
+ * peak-pose deltas live in `CANONICAL_STRIKE_SIGNATURES`. FK-measured contact
+ * contracts for every technique below are pinned in
+ * `GeonTechniqueVisuals.test.ts` — change targets, styles or signatures and
+ * that suite is the place that proves the rendered strike still lands true.
+ *
  * 건괘 - 하늘: 태권도 강력한 타격 기술
  *
  * @module systems/trigram/techniques/GeonTechniques
@@ -122,8 +132,10 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Front Kick",
     romanized: "ap-chagi",
     description: {
-      korean: "태권도 기본 앞차기로 명치를 타격",
-      english: "Taekwondo basic front kick targeting solar plexus",
+      korean:
+        "태권도 앞차기. 무릎을 가슴 높이로 들어 올린 뒤(준비동작) 정강이를 펴며 발끝공으로 명치·복부를 찌르는 스냅 킥",
+      english:
+        "Taekwondo front kick (ap-chagi): knee chambers to chest height, then the shin snaps straight so the ball of the foot spears the solar plexus/abdomen",
     },
     stance: TrigramStance.GEON,
     type: CombatAttackType.KICK,
@@ -161,8 +173,10 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Roundhouse Kick",
     romanized: "dolryeo-chagi",
     description: {
-      korean: "태권도 대표 기술로 관자놀이나 늑골을 타격하는 회전 발차기",
-      english: "Signature Taekwondo spinning kick targeting temple or ribs",
+      korean:
+        "태권도 돌려차기. 지지발을 축으로 돌리며 엉덩이를 열어 발등(정강이)으로 늑골·복부를 휘둘러 차는 미들 킥",
+      english:
+        "Taekwondo roundhouse kick (dolryeo-chagi): pivot on the supporting foot, open the hip and whip the instep/shin horizontally into the ribs and abdomen — a pivot kick, not a spinning kick",
     },
     stance: TrigramStance.GEON,
     type: CombatAttackType.KICK,
@@ -177,7 +191,11 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
       baseExtension: 1.05,
       exposureWindow: {
         exposedLimb: "right_leg",
-        startTime: 0.5,
+        // Fraction of executionTime at which the kicking leg is extended:
+        // the canonical clip peaks at 0.27 s of the 1.12 s execution, so the
+        // 0.5 fraction (560 ms) opened the counter window after the clip had
+        // already returned to guard at ~0.50 s.
+        startTime: 0.24,
         duration: 320,
         vulnerabilityMultiplier: 1.9,
         allowsBreaking: true,
@@ -208,8 +226,10 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Axe Kick",
     romanized: "naeryeo-chagi",
     description: {
-      korean: "위에서 아래로 내리찍는 도끼차기로 정수리나 어깨를 타격",
-      english: "Downward axe kick striking crown or shoulder from above",
+      korean:
+        "태권도 내려차기. 곧은 다리를 머리 위로 올린 뒤 발뒤꿈치로 관자놀이·정수리를 위에서 아래로 찍어 내리는 도끼차기",
+      english:
+        "Taekwondo axe kick (naeryeo-chagi): the straight leg rises overhead with no chamber, then the heel chops down onto the temple/crown",
     },
     stance: TrigramStance.GEON,
     type: CombatAttackType.KICK,
@@ -286,8 +306,10 @@ export const GEON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     englishName: "Elbow Smash",
     romanized: "palkkumchi-chigi",
     description: {
-      korean: "근거리에서 팔꿈치로 관자놀이나 턱을 강타",
-      english: "Close-range elbow strike to temple or jaw",
+      korean:
+        "근거리 팔꿈치치기. 몸통 회전으로 팔꿈치 끝을 돌려 턱·쇄골을 올려치는 타격",
+      english:
+        "Close-range elbow strike (palkkumchi-chigi): torso torque drives the elbow point up into the jaw line and collarbone at clinch range",
     },
     stance: TrigramStance.GEON,
     type: CombatAttackType.ELBOW,

@@ -1551,6 +1551,13 @@ export interface CanonicalPose {
   /** Elbow pole direction in fighter-local frame (direction elbow points toward). */
   readonly leftElbowPole?: Vec3Tuple;
   readonly rightElbowPole?: Vec3Tuple;
+  /**
+   * Knee pole direction in pelvis frame (direction the knee points toward).
+   * Defaults to forward (+Z, kneecap forward). Legs raised overhead — the axe
+   * kick (내려차기) — need an up-forward pole or the shin folds into a knee raise.
+   */
+  readonly leftLegPole?: Vec3Tuple;
+  readonly rightLegPole?: Vec3Tuple;
   /** Target position of FOOT_L origin in fighter space (planted ground Y = GROUND_FOOT_Y, ~0.046). */
   readonly leftFoot: Vec3Tuple;
   /** Target position of FOOT_R origin in fighter space. */
@@ -1653,6 +1660,8 @@ function solveLeg(options: {
   qPelvis: Q;
   footYaw: number;
   footPitch?: number;
+  /** Knee pole direction in pelvis frame (direction the knee points toward). */
+  legPole?: V3;
   geometry: LegGeometry;
 }): { hip: THREE.Euler; knee: THREE.Euler; foot: THREE.Euler } {
   const s = options.sideSign;
@@ -1661,7 +1670,11 @@ function solveLeg(options: {
   // Vector from hip joint to foot target expressed in pelvis frame.
   const toFoot = applyQuat(subV3(options.footTarget, pHipWorld), invPelvis);
 
-  const polePelvis = normV3(v3(s * 0.12, 0.15, 1));
+  // Default pole points forward (kneecap forward in guard/chamber) — correct
+  // for planted and chambered legs, wrong for a straight leg raised overhead
+  // (axe kick), where a forward pole folds the knee under the shin into a
+  // knee-raise shape. Styles that raise the leg author their own pole.
+  const polePelvis = normV3(options.legPole ?? v3(s * 0.12, 0.15, 1));
   const { u, d, a, h } = solveTwoBoneBend(
     toFoot,
     options.geometry.l1,
@@ -1704,6 +1717,9 @@ export interface LegTargets {
   /** Ankle pitch in radians (+ = heel strike/toe up, - = ball-first/toe down). */
   readonly leftFootPitch?: number;
   readonly rightFootPitch?: number;
+  /** Knee pole direction in pelvis frame; defaults to forward (+Z). */
+  readonly leftLegPole?: Vec3Tuple;
+  readonly rightLegPole?: Vec3Tuple;
 }
 
 /**
@@ -1731,6 +1747,7 @@ export function solveLegRotations(
     qPelvis,
     footYaw: targets.leftFootYaw ?? 0.1,
     footPitch: targets.leftFootPitch,
+    legPole: targets.leftLegPole ? tupleToV3(targets.leftLegPole) : undefined,
     geometry,
   });
   const right = solveLeg({
@@ -1741,6 +1758,7 @@ export function solveLegRotations(
     qPelvis,
     footYaw: targets.rightFootYaw ?? -0.12,
     footPitch: targets.rightFootPitch,
+    legPole: targets.rightLegPole ? tupleToV3(targets.rightLegPole) : undefined,
     geometry,
   });
   return [
@@ -1853,6 +1871,10 @@ export function canonicalPoseToKeyframe(
       rightFoot: toSpunTuple(partial.rightFoot),
       leftFootYaw: partial.leftFootYaw,
       rightFootYaw: partial.rightFootYaw,
+      // Leg poles are pelvis-frame directions: the pelvis rotation (incl.
+      // bodyYaw) already carries them, so they are passed through unspun.
+      leftLegPole: partial.leftLegPole,
+      rightLegPole: partial.rightLegPole,
     },
     legGeometry,
   );
