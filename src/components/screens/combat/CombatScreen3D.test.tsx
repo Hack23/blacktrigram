@@ -316,6 +316,7 @@ describe("CombatScreen3D", () => {
       worldDepthMeters: 7.5,
       performanceTier: "high",
       activeStance: TrigramStance.GAM,
+      opponentArchetype: PlayerArchetype.AMSALJA,
     });
   });
 

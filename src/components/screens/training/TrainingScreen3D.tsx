@@ -752,13 +752,14 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           worldDepth={trainingAreaBounds.worldDepthMeters}
         />
 
-        {/* Combat Arena 3D Environment - uses physics-based world dimensions */}
+        {/* Combat Arena 3D Environment - dynamically themed to selected archetype */}
         <CombatArena3D
           worldWidthMeters={trainingAreaBounds.worldWidthMeters}
           worldDepthMeters={trainingAreaBounds.worldDepthMeters}
           performanceTier={getPerformanceTier(width, isMobile)}
           discipline="training"
           activeStance={currentStance}
+          opponentArchetype={selectedArchetype}
         />
 
         {/* Animation updater - 60fps updates */}

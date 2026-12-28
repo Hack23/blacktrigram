@@ -23,7 +23,9 @@ import { shouldUseMobileControls } from "../../../utils/deviceDetection";
 import { getArchetypeAssets } from "../../../utils/playerUtils";
 import { useKoreanTheme } from "../../shared/base/useKoreanTheme";
 import { BackgroundScene3D } from "../../shared/three";
+import { DifficultySelector } from "../../shared/ui/DifficultySelector";
 import { VolumeControl } from "../../shared/ui/VolumeControl";
+import { DifficultyTier } from "../../../systems/ai/AdaptiveDifficulty";
 import { ArchetypeDisplayOverlayHtml } from "./components/ArchetypeDisplayOverlayHtml";
 import { EnhancedArchetypeDisplay } from "./components/EnhancedArchetypeDisplayOverlayHtml";
 import { MenuSectionOverlayHtml } from "./components/MenuSectionOverlayHtml";
@@ -34,6 +36,8 @@ export interface IntroScreen3DProps {
   readonly onMenuSelect: (mode: GameMode, archetype?: PlayerArchetype) => void;
   readonly onArchetypeSelect?: (archetype: PlayerArchetype) => void;
   readonly selectedArchetype?: PlayerArchetype;
+  readonly selectedDifficulty?: DifficultyTier;
+  readonly onDifficultySelect?: (tier: DifficultyTier) => void;
   readonly width?: number;
   readonly height?: number;
   readonly useEnhancedArchetypeDisplay?: boolean; // Use enhanced card display
@@ -75,6 +79,8 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
   onMenuSelect,
   onArchetypeSelect,
   selectedArchetype = PlayerArchetype.MUSA,
+  selectedDifficulty = DifficultyTier.INTERMEDIATE,
+  onDifficultySelect,
   width: propWidth,
   height: propHeight,
   useEnhancedArchetypeDisplay = true, // Default to enhanced display
@@ -603,6 +609,14 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
               v{APP_VERSION}
             </div>
           </div>
+          {onDifficultySelect && (
+            <div style={{ marginTop: 8, pointerEvents: "auto" }}>
+              <DifficultySelector
+                value={selectedDifficulty}
+                onChange={onDifficultySelect}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -19,10 +19,19 @@ import { ErrorModal } from "./components/shared/ui/ErrorModal";
 import { LoadingState } from "./components/shared/ui/LoadingState";
 import { SplashScreen } from "./components/shared/ui/SplashScreen";
 import { PlayerState } from "./systems";
+import { DifficultyTier } from "./systems/ai/AdaptiveDifficulty";
 import { MatchStatistics } from "./systems/combat";
 import { GameMode, PlayerArchetype } from "./types/common";
 import { clearPlatformCache, detectPlatform } from "./utils/deviceDetection";
 import { createPlayerFromArchetype } from "./utils/playerUtils";
+
+function pickRandomOpponentArchetype(): PlayerArchetype {
+  const allArchetypes = Object.values(PlayerArchetype);
+  return (
+    allArchetypes[Math.floor(Math.random() * allArchetypes.length)] ??
+    PlayerArchetype.AMSALJA
+  );
+}
 
 // Lazy load heavy screens
 const TrainingScreen = lazy(() =>
@@ -38,6 +47,9 @@ const MENU_TRANSITION_DELAY_MS = 100;
 
 function App() {
   const [gameMode, setGameMode] = useState<GameMode | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyTier>(
+    DifficultyTier.INTERMEDIATE,
+  );
   const [selectedArchetype, setSelectedArchetype] = useState<PlayerArchetype>(
     PlayerArchetype.MUSA,
   );
@@ -73,6 +85,25 @@ function App() {
       isDesktop: platform.isDesktop,
     };
   });
+
+  useEffect(() => {
+    if (
+      !isGameActive ||
+      (gameMode !== GameMode.VERSUS && gameMode !== GameMode.PRACTICE) ||
+      combatPlayers.length > 0
+    ) {
+      return;
+    }
+    const player1 = createPlayerFromArchetype(selectedArchetype, 0, {
+      x: -1,
+      y: 0,
+    });
+    const player2 = createPlayerFromArchetype(pickRandomOpponentArchetype(), 1, {
+      x: 1,
+      y: 0,
+    });
+    setCombatPlayers([player1, player2]);
+  }, [isGameActive, gameMode, combatPlayers.length, selectedArchetype]);
 
   useEffect(() => {
     // Define handlers outside async function for proper cleanup
@@ -420,18 +451,8 @@ function App() {
           );
         case GameMode.VERSUS:
         case GameMode.PRACTICE:
-          // Initialize players if not already set
+          // Initialize players in useEffect (not during render) to stay StrictMode-safe
           if (combatPlayers.length === 0) {
-            // The arena consumes meters; the generic factory defaults to legacy screen pixels.
-            const player1 = createPlayerFromArchetype(selectedArchetype, 0, { x: -1, y: 0 });
-            const player2 = createPlayerFromArchetype(
-              PlayerArchetype.AMSALJA,
-              1,
-              { x: 1, y: 0 },
-            );
-            // Use setTimeout to defer state update and avoid render-during-render
-            setTimeout(() => setCombatPlayers([player1, player2]), 0);
-            // Return loading state while players initialize
             return (
               <LoadingState
                 progress={undefined}
@@ -447,6 +468,7 @@ function App() {
               currentRound={1}
               timeRemaining={180}
               isPaused={false}
+              initialDifficulty={selectedDifficulty}
               onPlayerUpdate={(playerIndex, updates) => {
                 // Actually update the player state so damage persists!
                 setCombatPlayers((prevPlayers) => {
@@ -473,6 +495,8 @@ function App() {
               onMenuSelect={handleGameStart}
               onArchetypeSelect={setSelectedArchetype}
               selectedArchetype={selectedArchetype}
+              selectedDifficulty={selectedDifficulty}
+              onDifficultySelect={setSelectedDifficulty}
               width={screenSize.width}
               height={screenSize.height}
             />
@@ -486,6 +510,8 @@ function App() {
         onMenuSelect={handleGameStart}
         onArchetypeSelect={setSelectedArchetype}
         selectedArchetype={selectedArchetype}
+        selectedDifficulty={selectedDifficulty}
+        onDifficultySelect={setSelectedDifficulty}
         width={screenSize.width}
         height={screenSize.height}
       />

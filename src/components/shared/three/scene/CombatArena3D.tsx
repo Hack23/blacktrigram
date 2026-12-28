@@ -8,13 +8,13 @@
  * @korean 전투경기장3D
  */
 
-import React from "react";
+import React, { useMemo } from "react";
 import { usePrefersReducedMotion } from "../../../../hooks/usePrefersReducedMotion";
-import type { TrigramStance } from "../../../../types/common";
-import { KOREAN_COLORS } from "../../../../types/constants/colors";
+import type { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import type { PerformanceTier } from "../../../../types/constants/performance";
 import AtmosphericParticles3D from "./AtmosphericParticles3D";
 import { ARENA_QUALITY } from "./rooftop/arenaQuality";
+import { getDojangTheme, type DojangLighting } from "./rooftop/archetypeDojangThemes";
 import { RooftopDojang3D } from "./rooftop/RooftopDojang3D";
 import type { ArenaDiscipline } from "./rooftop/rooftopLayout";
 
@@ -31,33 +31,36 @@ export interface CombatArena3DProps {
   readonly discipline?: ArenaDiscipline;
   /** Player stance whose floor trigram lights up */
   readonly activeStance?: TrigramStance;
+  /** Opponent archetype whose bespoke dojang arena is loaded */
+  readonly opponentArchetype?: PlayerArchetype;
 }
 
-/** Key, fill and two rims: cyan from the city, red from the neon signs. */
-const CyberpunkLighting: React.FC = () => (
+/** Key, fill and two rims tuned to the opponent's dojang theme. */
+const CyberpunkLighting: React.FC<{ readonly lighting: DojangLighting }> = ({ lighting }) => (
   <>
-    <hemisphereLight args={[0xcfe6ee, KOREAN_COLORS.UI_STEEL_GRAY_DARK, 1.45]} />
-    <directionalLight name="key-light" position={[-4, 6, 6]} intensity={2.3} color={0xfff4e2} />
-    <directionalLight name="city-rim" position={[4, 4, -5]} intensity={2} color={KOREAN_COLORS.PRIMARY_CYAN} />
-    <directionalLight name="neon-rim" position={[-6, 3, -4]} intensity={1.5} color={KOREAN_COLORS.PRIMARY_RED} />
+    <hemisphereLight
+      args={[lighting.hemisphereSky, lighting.hemisphereGround, lighting.hemisphereIntensity]}
+    />
+    <directionalLight
+      name="key-light"
+      position={[-4, 6, 6]}
+      intensity={lighting.keyIntensity}
+      color={lighting.keyColor}
+    />
+    <directionalLight
+      name="city-rim"
+      position={[4, 4, -5]}
+      intensity={lighting.cityRimIntensity}
+      color={lighting.cityRimColor}
+    />
+    <directionalLight
+      name="neon-rim"
+      position={[-6, 3, -4]}
+      intensity={lighting.neonRimIntensity}
+      color={lighting.neonRimColor}
+    />
   </>
 );
-
-const LIGHTING: Readonly<Record<NonNullable<CombatArena3DProps["lighting"]>, React.ReactElement>> = {
-  cyberpunk: <CyberpunkLighting />,
-  traditional: (
-    <>
-      <ambientLight intensity={0.6} color={0xffffee} />
-      <directionalLight position={[5, 10, 5]} intensity={0.8} />
-    </>
-  ),
-  neutral: (
-    <>
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[10, 10, 5]} intensity={1} />
-    </>
-  ),
-};
 
 export const CombatArena3D: React.FC<CombatArena3DProps> = ({
   lighting = "cyberpunk",
@@ -66,13 +69,30 @@ export const CombatArena3D: React.FC<CombatArena3DProps> = ({
   performanceTier = "high",
   discipline,
   activeStance,
+  opponentArchetype,
 }) => {
   const reducedMotion = usePrefersReducedMotion();
   const quality = ARENA_QUALITY[performanceTier];
+  const theme = useMemo(() => getDojangTheme(opponentArchetype), [opponentArchetype]);
+
+  const lightingElement =
+    lighting === "cyberpunk" ? (
+      <CyberpunkLighting lighting={theme.lighting} />
+    ) : lighting === "traditional" ? (
+      <>
+        <ambientLight intensity={0.6} color={0xffffee} />
+        <directionalLight position={[5, 10, 5]} intensity={0.8} />
+      </>
+    ) : (
+      <>
+        <ambientLight intensity={0.5} />
+        <directionalLight position={[10, 10, 5]} intensity={1} />
+      </>
+    );
 
   return (
     <group name="combat-arena">
-      {LIGHTING[lighting]}
+      {lightingElement}
       <RooftopDojang3D
         worldWidth={worldWidthMeters}
         worldDepth={worldDepthMeters}
@@ -80,8 +100,9 @@ export const CombatArena3D: React.FC<CombatArena3DProps> = ({
         discipline={discipline}
         activeStance={activeStance}
         reducedMotion={reducedMotion}
+        opponentArchetype={opponentArchetype}
       />
-      {quality.rainDrops > 0 && !reducedMotion && (
+      {theme.hasRain && quality.rainDrops > 0 && !reducedMotion && (
         <AtmosphericParticles3D count={quality.rainDrops} />
       )}
     </group>

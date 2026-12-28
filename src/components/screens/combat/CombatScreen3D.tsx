@@ -36,6 +36,7 @@ import { HitEffect, PlayerState } from "../../../systems";
 import { CombatSystem } from "../../../systems/CombatSystem";
 import {
   AdaptiveDifficulty,
+  DifficultyTier,
   getPersonalityByArchetype,
 } from "../../../systems/ai";
 import {
@@ -93,6 +94,7 @@ import { VitalPointMarkers3D } from "../../shared/three/effects/VitalPointMarker
 import { StanceChangeIndicator } from "../../shared/three/indicators/StanceChangeIndicator";
 import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessing";
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
+import { DifficultySelector } from "../../shared/ui/DifficultySelector";
 import { HUDScaleProvider } from "../../shared/ui/HUDScaleContext";
 import { ComboCounter } from "../../shared/three/ui/ComboCounter";
 import { VitalPointOverlayControlsHtml } from "../../shared/three/ui/VitalPointOverlayControlsHtml";
@@ -151,6 +153,10 @@ const PLAYER_ONE_INDEX = 0;
  * Provides all state and callbacks required for the 3D combat screen.
  */
 export interface CombatScreen3DProps {
+  /**
+   * Optional initial AI difficulty tier chosen on the intro menu.
+   */
+  readonly initialDifficulty?: DifficultyTier;
   /**
    * Array of player states (expects exactly 2 players).
    * Each PlayerState contains all combat and status information for a player.
@@ -267,6 +273,7 @@ function getCombatAttackVisual(
 }
 
 export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
+  initialDifficulty,
   players,
   onPlayerUpdate,
   currentRound,
@@ -1208,7 +1215,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     combatAudio,
   ]);
 
-  const adaptiveDifficulty = useMemo(() => new AdaptiveDifficulty(), []);
+  const adaptiveDifficulty = useMemo(() => {
+    const instance = new AdaptiveDifficulty();
+    if (initialDifficulty !== undefined) {
+      instance.setDifficultyTier(initialDifficulty);
+    }
+    return instance;
+  }, [initialDifficulty]);
 
   useEffect(() => {
     try {
@@ -1902,9 +1915,18 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     opponentLaterality: combatState.playerLaterality[0], // Opponent (human) laterality
   });
 
-  const currentDifficultyTier = useMemo(
-    () => adaptiveDifficulty.getDifficultyTier(),
-    [adaptiveDifficulty],
+  const [selectedDifficultyTier, setSelectedDifficultyTier] =
+    useState<DifficultyTier>(() => adaptiveDifficulty.getDifficultyTier());
+
+  const currentDifficultyTier = selectedDifficultyTier;
+
+  const handleDifficultyChange = useCallback(
+    (tier: DifficultyTier) => {
+      adaptiveDifficulty.setDifficultyTier(tier);
+      setSelectedDifficultyTier(tier);
+      updateDifficultyTarget(adaptiveDifficulty.getDifficultyParameters());
+    },
+    [adaptiveDifficulty, updateDifficultyTarget],
   );
 
   useEffect(() => {
@@ -2248,12 +2270,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             <PerformanceOverlay3D />
           )}
 
-          {/* Combat Arena 3D Environment - uses physics-based world dimensions */}
+          {/* Combat Arena 3D Environment - bespoke dojang per opponent archetype */}
           <CombatArena3D
             worldWidthMeters={arenaBounds.worldWidthMeters}
             worldDepthMeters={arenaBounds.worldDepthMeters}
             performanceTier={getPerformanceTier(width, isMobile)}
             activeStance={validPlayers[0].currentStance}
+            opponentArchetype={validPlayers[1].archetype}
           />
 
           {/* Animation updater - updates both player animations at 60fps */}
@@ -2641,16 +2664,34 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
           {/* Right HUD - Player 2/AI stats with difficulty indicator */}
           {!isMobile && (
-            <CombatRightHUD
-              width={width}
-              height={height}
-              isMobile={isMobile}
-              positionScale={positionScale}
-              player={validPlayers[1]}
-              laterality={combatState.playerLaterality[1]}
-              speedModifiers={player2SpeedModifiers}
-              difficultyTier={currentDifficultyTier}
-            />
+            <>
+              <div
+                style={{
+                  position: "absolute",
+                  top: 12,
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 40,
+                  pointerEvents: "auto",
+                }}
+              >
+                <DifficultySelector
+                  value={currentDifficultyTier}
+                  onChange={handleDifficultyChange}
+                  compact
+                />
+              </div>
+              <CombatRightHUD
+                width={width}
+                height={height}
+                isMobile={isMobile}
+                positionScale={positionScale}
+                player={validPlayers[1]}
+                laterality={combatState.playerLaterality[1]}
+                speedModifiers={player2SpeedModifiers}
+                difficultyTier={currentDifficultyTier}
+              />
+            </>
           )}
 
           {/* Desktop bottom HUD - Technique bar, volume, messages. */}

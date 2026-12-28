@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { PlayerArchetype } from "../../../../../types/common";
+import { ARCHETYPE_DOJANG_THEMES, getDojangTheme } from "./archetypeDojangThemes";
+
+describe("archetypeDojangThemes", () => {
+  const archetypes = Object.values(PlayerArchetype);
+
+  it("defines a bespoke theme for every PlayerArchetype", () => {
+    for (const archetype of archetypes) {
+      const theme = getDojangTheme(archetype);
+      expect(theme.archetype).toBe(archetype);
+      expect(theme.nameKorean.length).toBeGreaterThan(0);
+      expect(theme.nameEnglish.length).toBeGreaterThan(0);
+      expect(theme.textures.skyline).toMatch(/^\/assets\/visual\/bg\//);
+      expect(theme.textures.floor).toMatch(/^\/assets\/visual\/bg\//);
+      expect(theme.textures.wall).toMatch(/^\/assets\/visual\/bg\//);
+      expect(theme.signage.mottoKorean.length).toBeGreaterThan(0);
+      expect(theme.signage.mottoEnglish.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives every archetype a unique skyline, floor, and wall texture", () => {
+    const skylines = new Set(archetypes.map((a) => ARCHETYPE_DOJANG_THEMES[a].textures.skyline));
+    const floors = new Set(archetypes.map((a) => ARCHETYPE_DOJANG_THEMES[a].textures.floor));
+    const walls = new Set(archetypes.map((a) => ARCHETYPE_DOJANG_THEMES[a].textures.wall));
+    expect(skylines.size).toBe(archetypes.length);
+    expect(floors.size).toBe(archetypes.length);
+    expect(walls.size).toBe(archetypes.length);
+  });
+
+  it("keeps the hacker penthouse indoors with no rain", () => {
+    const hackerTheme = getDojangTheme(PlayerArchetype.HACKER);
+    expect(hackerTheme.hasRain).toBe(false);
+    expect(hackerTheme.textures.skyline).toContain("hacker");
+  });
+
+  it("defaults to AMSALJA rooftop dojang when archetype is omitted", () => {
+    expect(getDojangTheme(undefined).archetype).toBe(PlayerArchetype.AMSALJA);
+  });
+});

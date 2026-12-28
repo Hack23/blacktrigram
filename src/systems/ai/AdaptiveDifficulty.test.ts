@@ -417,6 +417,33 @@ describe("AdaptiveDifficulty", () => {
       expect(params.basicAttackAccuracy).toBe(0.95);
     });
   });
+
+  describe("manual difficulty tier override", () => {
+    it("defaults to no manual override", () => {
+      expect(difficulty.getManualDifficultyTier()).toBeNull();
+    });
+
+    it("overrides getDifficultyTier and getDifficultyParameters when set", () => {
+      difficulty.setDifficultyTier(DifficultyTier.EXPERT);
+      expect(difficulty.getManualDifficultyTier()).toBe(DifficultyTier.EXPERT);
+      expect(difficulty.getDifficultyTier()).toBe(DifficultyTier.EXPERT);
+      expect(difficulty.getDifficultyParameters().vitalPointAccuracy).toBe(0.85);
+
+      difficulty.setDifficultyTier(DifficultyTier.BEGINNER);
+      expect(difficulty.getDifficultyTier()).toBe(DifficultyTier.BEGINNER);
+      expect(difficulty.getDifficultyParameters().vitalPointAccuracy).toBe(0.4);
+    });
+
+    it("clears manual override when set to null or reset", () => {
+      difficulty.setDifficultyTier(DifficultyTier.EXPERT);
+      difficulty.setDifficultyTier(null);
+      expect(difficulty.getManualDifficultyTier()).toBeNull();
+
+      difficulty.setDifficultyTier(DifficultyTier.NOVICE);
+      difficulty.reset();
+      expect(difficulty.getManualDifficultyTier()).toBeNull();
+    });
+  });
 });
 
 describe("skillScoreToTier", () => {
