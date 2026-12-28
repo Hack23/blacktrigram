@@ -4428,8 +4428,11 @@ export const GRAPPLE_STYLE_MECHANICS: StyleMechanics<GrappleStyle> = {
       pelvisRot: [0.12, -0.3, 0],
       spineUpperRot: [0.16, -0.12, 0],
       headRot: [0.14, -0.1, 0],
-      rightHand: [0.16, 1.58, 0.46],
-      leftHand: [-0.04, 1.2, 0.52],
+      // Press hand drives down behind the elbow point (팔꿈치 뒤를 누름)
+      // at chest height while the free hand controls the extended wrist;
+      // the old press goal floated at face height (1.58 m).
+      rightHand: [0.14, 1.3, 0.52],
+      leftHand: [-0.18, 1.34, 0.55],
     },
     retract: {
       pelvisOffset: [0, -0.06, 0],
@@ -4693,8 +4696,10 @@ export const THROW_STYLE_MECHANICS: StyleMechanics<ThrowStyle> = {
       pelvisRot: [0.12, -0.62, 0],
       spineUpperRot: [0.18, -0.12, 0],
       headRot: [-0.1, -0.3, 0],
-      rightHand: [0.3, 1.16, 0.24],
-      leftHand: [-0.26, 1.1, 0.3],
+      // Hands grip sleeve and lapel pulling down-forward across the turn;
+      // the old side goals parked both hands at the thrower's own hips.
+      rightHand: [0.14, 1.12, 0.52],
+      leftHand: [-0.2, 1.22, 0.44],
     },
     retract: {
       pelvisOffset: [0, -0.08, 0.02],
@@ -4720,8 +4725,11 @@ export const THROW_STYLE_MECHANICS: StyleMechanics<ThrowStyle> = {
       pelvisRot: [0.16, -0.8, 0],
       spineUpperRot: [0.26, -0.18, 0],
       headRot: [0.1, -0.4, 0],
-      rightHand: [0.34, 1.2, 0.16],
-      leftHand: [-0.24, 1.34, 0.4],
+      // Ssireum grip (샅바잡기): lead hand belts the opponent's waist
+      // forward-down, trail hand pulls the sleeve back-high; the old
+      // lead goal sat at the thrower's own hip, gripping air.
+      rightHand: [0.24, 1.42, 0.58],
+      leftHand: [-0.28, 1.45, 0.3],
     },
     retract: {
       pelvisOffset: [0, -0.07, 0.01],
@@ -4767,33 +4775,42 @@ export const THROW_STYLE_MECHANICS: StyleMechanics<ThrowStyle> = {
     },
   },
   // 희생던지기 — the attacker's own weight drops first, pulling the opponent over.
+  // Fall-back sacrifice (뒤로 넘어지는 희생던지기): pelvis falls toward the
+  // floor, spine reclines, feet plant into the opponent's hips to lever
+  // them overhead. The previous peak was a standing crouch-pull (pelvis
+  // −0.11, spine pitched forward, feet planted) — a different technique.
   sacrifice: {
     windup: {
-      pelvisOffset: [0, -0.06, -0.02],
-      pelvisRot: [0.1, 0.3, 0],
-      spineUpperRot: [0.12, 0.12, 0],
+      // The fall begins in the windup (weight already dropping, feet
+      // leaving the floor to plant into the opponent) — starting the drop
+      // only at peak drove the interpolated support foot ~3 cm under.
+      pelvisOffset: [0, -0.34, -0.02],
+      pelvisRot: [0.04, 0.3, 0],
+      spineUpperRot: [-0.05, 0.12, 0],
       rightHand: [0.22, 1.3, 0.5],
       leftHand: [-0.2, 1.28, 0.46],
+      rightFoot: [0.2, 0.2, 0.34],
+      leftFoot: [-0.2, 0.17, 0.3],
     },
     peak: {
-      pelvisOffset: [0, -0.11, 0.14],
-      pelvisRot: [0.14, -0.2, 0],
-      spineLowerRot: [0.2, 0, 0],
-      spineMiddleRot: [0.22, 0, 0],
-      spineUpperRot: [0.3, -0.06, 0],
-      headRot: [0.16, -0.06, 0],
-      rightFoot: [0.2, PLANTED_FOOT_Y, 0.34],
-      leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
-      rightHand: [0.2, 0.9, 0.62],
-      leftHand: [-0.18, 0.86, 0.58],
+      pelvisOffset: [0, -0.62, 0.12],
+      pelvisRot: [-0.18, -0.2, 0],
+      spineLowerRot: [-0.12, 0, 0],
+      spineMiddleRot: [-0.2, 0, 0],
+      spineUpperRot: [-0.38, -0.06, 0],
+      headRot: [-0.1, -0.06, 0],
+      rightFoot: [0.2, 0.46, 0.55],
+      leftFoot: [-0.2, 0.42, 0.5],
+      rightHand: [0.22, 1.12, 0.6],
+      leftHand: [-0.2, 1.08, 0.56],
     },
     retract: {
-      pelvisOffset: [0, -0.12, 0.08],
-      pelvisRot: [0.2, -0.08, 0],
-      spineUpperRot: [0.16, 0, 0],
-      headRot: [0.1, 0, 0],
-      rightFoot: [0.22, PLANTED_FOOT_Y, 0.34],
-      leftFoot: [-0.24, PLANTED_FOOT_Y, -0.16],
+      pelvisOffset: [0, -0.45, 0.08],
+      pelvisRot: [-0.08, -0.08, 0],
+      spineUpperRot: [-0.15, 0, 0],
+      headRot: [-0.04, 0, 0],
+      rightFoot: [0.22, 0.25, 0.4],
+      leftFoot: [-0.22, 0.22, 0.36],
       rightHand: [0.2, 1.1, 0.5],
       leftHand: [-0.18, 1.08, 0.48],
     },
@@ -6127,6 +6144,14 @@ interface CanonicalStrikeSignature {
   readonly h?: Vec3Tuple;
   /** Striking elbow-pole delta at peak. */
   readonly e?: Vec3Tuple;
+  /**
+   * Left-hand delta at peak (right-lead signatures; ignored when
+   * `side: "left"` since `h` already targets the left hand). Grapple
+   * signatures use it to shape the guiding/controlling hand.
+   */
+  readonly lh?: Vec3Tuple;
+  /** Left elbow-pole delta at peak (same convention as `lh`). */
+  readonly le?: Vec3Tuple;
   /** Striking-foot delta at peak (kick families; right foot unless `side: "left"`). */
   readonly f?: Vec3Tuple;
   /** Pelvis offset delta at peak (forbidden on trigram-prefixed names). */
@@ -6181,7 +6206,7 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   gan_counter_strike: { h: [-0.02, 0.46, -0.02], e: [0, -0.06, 0], sy: 0.09, ry: 0.07 },
   gan_reversal_technique: { h: [-0.07, 0.08, -0.08], e: [0.04, -0.07, 0], sy: 0.14, ry: 0.11 },
   geon_counter: { h: [0.07, 0.01, -0.15], sy: 0.04, ry: 0.05 },
-  gam_water_counter: { h: [0.03, 0.3, -0.12], ry: 0.18 },
+  gam_water_counter: { h: [0.03, 0.44, -0.12], ry: 0.18 },
 
   // ── Precision targets (급소: narrow high line or dropped vital line)
   temple_strike: { h: [0.02, 0.12, 0.05], e: [0, -0.1, 0], p: [0, 0.01, 0.01], sy: -0.04 },
@@ -6240,7 +6265,7 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   jeongbo_tactical_strike: { h: [0.05, 0.09, 0.07], e: [0, -0.07, 0], p: [0.02, 0, 0.02], sy: -0.11 },
 
   // ── Vital-point presses (급소누르기): short, vertical, weight-forward
-  li_pressure_point: { h: [0.0, 0.24, -0.08], e: [0, -0.02, 0], sy: -0.04 },
+  li_pressure_point: { h: [0.0, 0.36, -0.08], e: [0, -0.02, 0], sy: -0.04 },
   darkops_solar_plexus_paralyze: { h: [0.0, -0.05, 0.07], e: [0, -0.03, 0], sy: -0.05 },
   amsalja_deadly_precision: { h: [-0.01, 0.16, 0.01], e: [0, -0.14, 0], p: [0, 0.02, 0], sy: -0.03 },
   hacker_data_strike: { h: [0.08, 0.08, 0.02], e: [0, -0.06, 0], p: [0.02, 0.01, 0.01], sy: -0.06, ry: 0.12 },
@@ -6296,6 +6321,14 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   // Femoral nerve chop (대퇴신경 타격) lands on the thigh (0.63 m); the
   // shared low-kick goal peaked at hip height (0.95 m FK).
   darkops_femoral_nerve_strike: { f: [0, 0.04, 0] },
+  // ── Grapple grips (관절기 마무리): peak hand geometry per technique ──
+  // Silent carotid (무소리 경동맥 압박): one hand compresses the carotid
+  // from the side, the other cups the head and guides it forward — vs the
+  // rear choke's two-handed forearm clasp below.
+  darkops_silent_carotid: { h: [0.08, 0.05, -0.09], lh: [0.08, 0.06, -0.09] },
+  // Rear choke (뒤조르기): both hands clasp under the chin, elbows flare
+  // to squeeze the forearm across the throat.
+  darkops_rear_choke: { h: [0.02, -0.02, 0.02], lh: [0, -0.05, 0.03], e: [0.12, -0.05, 0.04], le: [-0.12, -0.05, 0.04] },
   // Grounded-frame retunes (vital heights moved +0.16 m when the raw bind
   // frame was replaced by the grounded frame — see VitalTargeting): kicks
   // whose shared goals sat low against their declared targets.
@@ -6340,13 +6373,28 @@ function applyStrikeSignature(
     !isKick &&
     family !== "punch" &&
     family !== "elbow" &&
-    family !== "pressure"
+    family !== "pressure" &&
+    family !== "grapple" &&
+    family !== "throw"
   ) {
     return pose;
   }
   const sig = CANONICAL_STRIKE_SIGNATURES[name];
   if (!sig) return pose;
   if (isKick && !sig.f) return pose;
+  // Grapple/throw signatures shape the peak grip only; skip the copy when
+  // the entry carries no hand/foot deltas for those families.
+  if (
+    !isKick &&
+    (family === "grapple" || family === "throw") &&
+    !sig.h &&
+    !sig.lh &&
+    !sig.e &&
+    !sig.le &&
+    !sig.f
+  ) {
+    return pose;
+  }
   const left = sig.side === "left";
   const spine = pose.spineUpperRot ?? [0.06, 0.08, 0];
   const pelvisRot = pose.pelvisRot ?? [0.08, 0.22, 0];
@@ -6356,8 +6404,8 @@ function applyStrikeSignature(
     rightElbowPole: left
       ? pose.rightElbowPole
       : addDelta(pose.rightElbowPole, sig.e),
-    leftHand: left ? (addDelta(pose.leftHand, sig.h) as Vec3Tuple) : pose.leftHand,
-    leftElbowPole: left ? addDelta(pose.leftElbowPole, sig.e) : pose.leftElbowPole,
+    leftHand: addDelta(pose.leftHand, left ? sig.h : sig.lh) as Vec3Tuple,
+    leftElbowPole: addDelta(pose.leftElbowPole, left ? sig.e : sig.le),
     // Kick families: retune the striking foot's height/reach to the declared
     // target (e.g. a sweep that must skim the shin, a flying side kick that
     // must reach the solar plexus) without disturbing the shared mechanics.

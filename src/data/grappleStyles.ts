@@ -293,6 +293,7 @@ export const GRAPPLE_STYLE_BY_TECHNIQUE_ID: Readonly<
   darkops_rear_choke: GrappleStyle.CHOKE_REAR,
   gan_mountain_stance_lock: GrappleStyle.CLINCH,
   gon_earth_embrace: GrappleStyle.CLINCH,
+  gon_body_lock_takedown: GrappleStyle.CLINCH,
   gon_ankle_pick: GrappleStyle.LEG_PICK,
 };
 

@@ -15,7 +15,7 @@
  * @korean 방어자세유지동작
  */
 
-import { Euler, Vector3 } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import type { TrigramStance } from "@/types/common";
 import type { PlayerAnimation } from "@/types/player-visual";
 import {
@@ -43,6 +43,7 @@ import { applyLaterality } from "../core/LateralityTransform";
 import type { PhysicalAttributes } from "@/types";
 import { DEFAULT_BODY_ATTRIBUTES } from "@/systems/vitalpoint/VitalPointBodyMapping";
 import { prepareSkeletalPose, SkeletalPosePlayback } from "../core/SkeletalPosePlayback";
+import { getEasingFunction } from "../builders/KeyframeInterpolation";
 import { DEFAULT_ANIMATION_CONFIGS } from "../core/AnimationStateMachine";
 import type { AnimationState } from "../core/types";
 import {
@@ -240,6 +241,76 @@ function probeFootPositions(clip: SkeletalAnimation, probe: ProbeRig): Vector3[]
 }
 
 /**
+ * Maximum authored pelvis bob-down preserved by the guard anchoring below.
+ * Deeper authored dips are builder-vs-guard base mismatch, not technique
+ * intent: left unclamped they lever the solved support leg through the
+ * floor next to deep-stance keyframes.
+ */
+const SUPPORT_BOB_DOWN_MAX = 0.06;
+
+/**
+ * Subdivide every keyframe segment into `parts` equal-time slices, sampling
+ * rotations/positions on the segment's own eased path (linear-eased
+ * midpoints). Planting below re-solves the legs at every keyframe, but
+ * playback interpolates between them — with sparse 5-keyframe clips a
+ * two-link slerp between pinned poses sags the support foot through the
+ * floor mid-segment (measured −0.09 m on the Gon ssireum throw even though
+ * every keyframe was planted). Dense keyframes shrink that deviation
+ * quadratically (~1/9 at 3 parts) while the original keyframes, and with
+ * them every peak pose, stay verbatim.
+ *
+ * Callers must subdivide the clip AS SETTLED (bookends already replaced by
+ * the guard frame): midpoints sampled toward the authored starter/neutral
+ * frames would encode motion toward poses settleIntoGuard discards (the
+ * recovery segment's pelvis rises to authored standing height and sinks
+ * the feet through the floor). plantInStance aligns the settled pelvis
+ * offsets back into authored space so the guard anchoring math stays
+ * uniform across the densified clip.
+ */
+function subdivideClip(clip: SkeletalAnimation, parts = 3): SkeletalAnimation {
+  if (clip.loop || parts < 2 || clip.keyframes.length < 2) return clip;
+  const out: AnimationKeyframe[] = [];
+  const qFrom = new Quaternion();
+  const qTo = new Quaternion();
+  const qMid = new Quaternion();
+  for (let index = 0; index < clip.keyframes.length - 1; index++) {
+    const a = clip.keyframes[index];
+    const b = clip.keyframes[index + 1];
+    out.push(a);
+    const segment = b.time - a.time;
+    if (segment <= 0) continue;
+    const ease = getEasingFunction(b.easing);
+    for (let part = 1; part < parts; part++) {
+      const fraction = part / parts;
+      const alpha = ease(fraction);
+      const boneRotations = new Map<string, Euler>();
+      for (const [name, from] of a.boneRotations) {
+        const to = b.boneRotations.get(name);
+        if (!to) continue;
+        qFrom.setFromEuler(from);
+        qTo.setFromEuler(to);
+        qMid.slerpQuaternions(qFrom, qTo, alpha);
+        boneRotations.set(name, new Euler().setFromQuaternion(qMid, to.order));
+      }
+      const bonePositions = new Map<string, Vector3>();
+      for (const [name, from] of a.bonePositions) {
+        const to = b.bonePositions.get(name);
+        if (!to) continue;
+        bonePositions.set(name, from.clone().lerp(to, alpha));
+      }
+      out.push({
+        time: a.time + segment * fraction,
+        boneRotations,
+        bonePositions,
+        easing: "linear",
+      });
+    }
+  }
+  out.push(clip.keyframes[clip.keyframes.length - 1]);
+  return { ...clip, keyframes: out };
+}
+
+/**
  * Re-anchor a clip's pelvis motion onto the guard's pelvis offset, keeping
  * only the clip's own bob/shift relative to its first frame. Shared by both
  * planting paths so a kick in Gon (곤, deep horse guard) settles to guard
@@ -252,9 +323,45 @@ function anchorPelvisOffset(
 ): Vec3 {
   return [
     guardOffset[0] + (offset ? offset.x - base[0] : 0),
-    guardOffset[1] + (offset ? offset.y - base[1] : 0),
+    // Bob-down clamped to SUPPORT_BOB_DOWN_MAX, matching pinSupportFoot:
+    // deep authored dips otherwise sink the planted feet below the floor
+    // between keyframes (the clamp bounds the dip; densified keyframes
+    // above bound the interpolation sag).
+    Math.max(
+      guardOffset[1] + (offset ? offset.y - base[1] : 0),
+      guardOffset[1] - SUPPORT_BOB_DOWN_MAX,
+    ),
     guardOffset[2] + (offset ? offset.z - base[2] : 0),
   ];
+}
+
+/**
+ * Rewrite a settled clip's bookend pelvis offsets to the AUTHORED clip's
+ * first-frame pelvis offset (authored space). plantInStance anchors pelvis
+ * motion relative to that authored base; the guard frame settleIntoGuard
+ * installs at the bookends lives in guard space, which would corrupt the
+ * relative math (and any densified midpoint lerping across the seam).
+ * In authored space the anchored bookends map exactly onto the guard
+ * pelvis offset, and the outer settle pass replaces them wholesale anyway.
+ */
+function alignSettledPelvis(
+  settled: SkeletalAnimation,
+  authored: SkeletalAnimation,
+): SkeletalAnimation {
+  if (settled.keyframes.length < 2) return settled;
+  const base = authored.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
+  if (!base) return settled;
+  const swap = (key: AnimationKeyframe): AnimationKeyframe => ({
+    ...key,
+    bonePositions: new Map([
+      ...key.bonePositions,
+      [BoneName.PELVIS, base.clone()],
+    ]),
+  });
+  const keyframes = [...settled.keyframes];
+  keyframes[0] = swap(keyframes[0]);
+  keyframes[keyframes.length - 1] = swap(keyframes[keyframes.length - 1]);
+  return { ...settled, keyframes };
 }
 
 /**
@@ -269,24 +376,38 @@ function anchorPelvisOffset(
  */
 function plantInStance(
   clip: SkeletalAnimation,
-  { stance, legGeometry, attributes }: GuardContext,
+  ctx: GuardContext,
 ): SkeletalAnimation {
+  const { stance, legGeometry, attributes } = ctx;
   return fit(clip, "plant", { stance, laterality: "right", legGeometry, attributes }, () => {
     const probe = getProbeRig(attributes);
+    // The planted-vs-pinned branch is a property of the authored
+    // keyframes: evaluating it on densified midpoints flips techniques
+    // whose authored feet drift slightly between keyframes into the
+    // unanchored path. Decide on the original, process the dense clip.
+    const planted = keepsFeetPlanted(clip, probe);
+    // Settle first so densification samples toward the guard bookends the
+    // clip will actually play between, then densify so the pin/anchor
+    // below re-solves legs at sub-segment samples too — see subdivideClip
+    // (support-foot and swing-foot floor sag in sparse segments).
+    const dense = subdivideClip(alignSettledPelvis(settleIntoGuard(clip, ctx), clip));
     // Grounded placement: a stance whose ready posture raises a leg (Son's
     // crane stance) still strikes from two planted feet — idle/steps keep
     // the verbatim crane, attack clips ground the cocked leg.
     const guard = getGroundedGuardFootPlacement(
       STANCE_GUARD_CONFIGS[stance].guardPose,
     );
-    if (!keepsFeetPlanted(clip, probe)) {
-      return pinSupportFoot(clip, guard, legGeometry, probe);
+    if (!planted) {
+      const support = detectSupportSide(
+        probeFootPositions(subdivideClip(clip), probe),
+      );
+      return pinSupportFoot(dense, guard, legGeometry, probe, support);
     }
-    const first = clip.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
+    const first = dense.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
     const base: Vec3 = first ? [first.x, first.y, first.z] : guard.pelvisOffset;
     return {
-      ...clip,
-      keyframes: clip.keyframes.map((key) => {
+      ...dense,
+      keyframes: dense.keyframes.map((key) => {
         const offset = key.bonePositions.get(BoneName.PELVIS);
         const anchored = anchorPelvisOffset(
           offset,
@@ -325,6 +446,39 @@ const SUPPORT_GROUND_TOLERANCE = 0.22;
 const SUPPORT_MAX_TRAVEL = 0.3;
 
 /**
+ * Which foot (0 = left, 1 = right) stays planted through a clip, or -1
+ * when neither side reads as the clear support. Measured on AUTHORED-space
+ * frames: travel is relative to the first sampled foot position, and the
+ * settled clip's guard-frame bookend sits up to ~0.5 m from the authored
+ * foot placements, which would defeat the travel test.
+ *
+ * Comparative planted-vs-swing detection: absolute rise thresholds are
+ * rig-sensitive (a pivoting support ankle rises 0.12 m on the unscaled
+ * rig but 0.17 m on scaled rigs, which silently disengaged the pin and
+ * restored the pelvis pop). Exactly one side must read as planted
+ * (low rise, low travel); the other side leaves the ground or travels
+ * (kicks rise ~1 m+, sweeps slide ~0.6 m, jumps lift both feet and
+ * stepping throws travel on both — all correctly untouched).
+ */
+function detectSupportSide(frames: Vector3[][]): 0 | 1 | -1 {
+  const spans = [0, 1].map((side) => {
+    const ys = frames.map((feet) => feet[side].y);
+    const rise = Math.max(...ys) - Math.min(...ys);
+    const travel = Math.max(
+      ...frames.map(
+        (feet) => Math.hypot(feet[side].x - frames[0][side].x, feet[side].z - frames[0][side].z),
+      ),
+    );
+    return { rise, travel };
+  });
+  const plantedish = (span: { rise: number; travel: number }): boolean =>
+    span.rise <= SUPPORT_GROUND_TOLERANCE && span.travel <= SUPPORT_MAX_TRAVEL;
+  const leftPlanted = plantedish(spans[0]);
+  const rightPlanted = plantedish(spans[1]);
+  return leftPlanted && !rightPlanted ? 0 : rightPlanted && !leftPlanted ? 1 : -1;
+}
+
+/**
  * Pin the support foot of a grounded kick (뒷발 고정) to the guard's foot for
  * the whole technique. Authored clips start and settle in the guard but their
  * middle frames drift back to a generic base, sliding the planted foot; the
@@ -336,32 +490,10 @@ function pinSupportFoot(
   guard: ReturnType<typeof getGuardFootPlacement>,
   geometry: LegGeometry | undefined,
   probe: ProbeRig,
+  support: 0 | 1 | -1,
 ): SkeletalAnimation {
-  if (clip.keyframes.length < 2) return clip;
+  if (clip.keyframes.length < 2 || support < 0) return clip;
   const frames = probeFootPositions(clip, probe);
-  const spans = [0, 1].map((side) => {
-    const ys = frames.map((feet) => feet[side].y);
-    const rise = Math.max(...ys) - Math.min(...ys);
-    const travel = Math.max(
-      ...frames.map(
-        (feet) => Math.hypot(feet[side].x - frames[0][side].x, feet[side].z - frames[0][side].z),
-      ),
-    );
-    return { rise, travel };
-  });
-  // Comparative planted-vs-swing detection: absolute rise thresholds are
-  // rig-sensitive (a pivoting support ankle rises 0.12 m on the unscaled
-  // rig but 0.17 m on scaled rigs, which silently disengaged the pin and
-  // restored the pelvis pop). Exactly one side must read as planted
-  // (low rise, low travel); the other side leaves the ground or travels
-  // (kicks rise ~1 m+, sweeps slide ~0.6 m, jumps lift both feet and
-  // stepping throws travel on both — all correctly untouched).
-  const plantedish = (span: { rise: number; travel: number }): boolean =>
-    span.rise <= SUPPORT_GROUND_TOLERANCE && span.travel <= SUPPORT_MAX_TRAVEL;
-  const leftPlanted = plantedish(spans[0]);
-  const rightPlanted = plantedish(spans[1]);
-  const support = leftPlanted && !rightPlanted ? 0 : rightPlanted && !leftPlanted ? 1 : -1;
-  if (support < 0) return clip;
 
   const supportFoot = support === 0 ? guard.leftFoot : guard.rightFoot;
   const supportYaw = support === 0 ? guard.leftFootYaw : guard.rightFootYaw;
@@ -389,7 +521,7 @@ function pinSupportFoot(
         // (measured −0.05 m on the Gon sweep from the −0.10 m authored dip).
         Math.max(
           guard.pelvisOffset[1] + (offset ? offset.y - base[1] : 0),
-          guard.pelvisOffset[1] - 0.06,
+          guard.pelvisOffset[1] - SUPPORT_BOB_DOWN_MAX,
         ),
         offset ? offset.z : base[2],
       ];
