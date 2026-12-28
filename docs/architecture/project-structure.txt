@@ -1099,6 +1099,7 @@ src/systems/animation/catalogs/GanTechniqueAnimations.test.ts
 src/systems/animation/catalogs/GanTechniqueAnimations.ts
 src/systems/animation/catalogs/GeonStanceAnimations.test.ts
 src/systems/animation/catalogs/GeonStanceAnimations.ts
+src/systems/animation/catalogs/GeonTechniqueVisuals.test.ts
 src/systems/animation/catalogs/GonGuardPoses.test.ts
 src/systems/animation/catalogs/GonGuardPoses.ts
 src/systems/animation/catalogs/GonStanceAnimations.test.ts
@@ -1144,6 +1145,7 @@ src/systems/animation/catalogs/StanceIdleAnimations.test.ts
 src/systems/animation/catalogs/StanceIdleAnimations.ts
 src/systems/animation/catalogs/StanceLocomotionAnimations.test.ts
 src/systems/animation/catalogs/StanceLocomotionAnimations.ts
+src/systems/animation/catalogs/StanceTechniqueVisuals.test.ts
 src/systems/animation/catalogs/StepAnimations.test.ts
 src/systems/animation/catalogs/StepAnimations.ts
 src/systems/animation/catalogs/StepSkeletalAnimations.test.ts
