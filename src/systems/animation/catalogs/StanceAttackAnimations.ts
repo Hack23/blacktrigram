@@ -1524,7 +1524,7 @@ export const GON_ROOTING_TAKEDOWN: SkeletalAnimation = {
  *
  * @korean 건천둥망치
  */
-export const GEON_DESCENDING_HAMMER: SkeletalAnimation = {
+const GEON_DESCENDING_HAMMER: SkeletalAnimation = {
   name: "geon_descending_hammer",
   koreanName: "건 천둥망치",
   duration: 0.4,
@@ -1577,7 +1577,7 @@ export const GEON_DESCENDING_HAMMER: SkeletalAnimation = {
  *
  * @korean 건천지분리장
  */
-export const GEON_SPLITTING_PALM: SkeletalAnimation = {
+const GEON_SPLITTING_PALM: SkeletalAnimation = {
   name: "geon_splitting_palm",
   koreanName: "건 천지분리장",
   duration: 0.38,
@@ -1634,7 +1634,7 @@ export const GEON_SPLITTING_PALM: SkeletalAnimation = {
  *
  * @korean 태물결팔꿈치
  */
-export const TAE_RIPPLING_ELBOW: SkeletalAnimation = {
+const TAE_RIPPLING_ELBOW: SkeletalAnimation = {
   name: "tae_rippling_elbow",
   koreanName: "태 물결팔꿈치",
   duration: 0.35,
@@ -1684,7 +1684,7 @@ export const TAE_RIPPLING_ELBOW: SkeletalAnimation = {
  *
  * @korean 태손가락잠금비틀기
  */
-export const TAE_FINGER_LOCK_TWIST: SkeletalAnimation = {
+const TAE_FINGER_LOCK_TWIST: SkeletalAnimation = {
   name: "tae_finger_lock_twist",
   koreanName: "태 손가락잠금비틀기",
   duration: 0.4,
@@ -1745,7 +1745,7 @@ export const TAE_FINGER_LOCK_TWIST: SkeletalAnimation = {
  *
  * @korean 리관자놀이찌르기
  */
-export const LI_TEMPLE_SPIKE: SkeletalAnimation = {
+const LI_TEMPLE_SPIKE: SkeletalAnimation = {
   name: "li_temple_spike",
   koreanName: "리 관자놀이찌르기",
   duration: 0.28,
@@ -1797,7 +1797,7 @@ export const LI_TEMPLE_SPIKE: SkeletalAnimation = {
  *
  * @korean 리연속혈도타격
  */
-export const LI_BLAZING_NERVE_CHAIN: SkeletalAnimation = {
+const LI_BLAZING_NERVE_CHAIN: SkeletalAnimation = {
   name: "li_blazing_nerve_chain",
   koreanName: "리 연속혈도타격",
   duration: 0.35,
@@ -1869,7 +1869,7 @@ export const LI_BLAZING_NERVE_CHAIN: SkeletalAnimation = {
  *
  * @korean 진뇌명장
  */
-export const JIN_THUNDER_CLAP_PALM: SkeletalAnimation = {
+const JIN_THUNDER_CLAP_PALM: SkeletalAnimation = {
   name: "jin_thunder_clap_palm",
   koreanName: "진 뇌명장",
   duration: 0.32,
@@ -1928,7 +1928,7 @@ export const JIN_THUNDER_CLAP_PALM: SkeletalAnimation = {
  *
  * @korean 진벽력하단차기
  */
-export const JIN_SHOCKING_LOW_KICK: SkeletalAnimation = {
+const JIN_SHOCKING_LOW_KICK: SkeletalAnimation = {
   name: "jin_shocking_low_kick",
   koreanName: "진 벽력하단차기",
   duration: 0.3,
@@ -1981,7 +1981,7 @@ export const JIN_SHOCKING_LOW_KICK: SkeletalAnimation = {
  *
  * @korean 손폭풍돌진
  */
-export const SON_GALE_FORCE_RUSH: SkeletalAnimation = {
+const SON_GALE_FORCE_RUSH: SkeletalAnimation = {
   name: "son_gale_force_rush",
   koreanName: "손 폭풍돌진",
   duration: 0.45,
@@ -2059,7 +2059,7 @@ export const SON_GALE_FORCE_RUSH: SkeletalAnimation = {
  *
  * @korean 손절풍장
  */
-export const SON_CUTTING_WIND_PALM: SkeletalAnimation = {
+const SON_CUTTING_WIND_PALM: SkeletalAnimation = {
   name: "son_cutting_wind_palm",
   koreanName: "손 절풍장",
   duration: 0.3,
@@ -2115,7 +2115,7 @@ export const SON_CUTTING_WIND_PALM: SkeletalAnimation = {
  *
  * @korean 감역류당기기
  */
-export const GAM_UNDERTOW_PULL: SkeletalAnimation = {
+const GAM_UNDERTOW_PULL: SkeletalAnimation = {
   name: "gam_undertow_pull",
   koreanName: "감 역류당기기",
   duration: 0.4,
@@ -2175,7 +2175,7 @@ export const GAM_UNDERTOW_PULL: SkeletalAnimation = {
  *
  * @korean 감파도무릎
  */
-export const GAM_SPLASH_KNEE: SkeletalAnimation = {
+const GAM_SPLASH_KNEE: SkeletalAnimation = {
   name: "gam_splash_knee",
   koreanName: "감 파도무릎",
   duration: 0.35,
@@ -2240,7 +2240,7 @@ export const GAM_SPLASH_KNEE: SkeletalAnimation = {
  *
  * @korean 간철벽반격
  */
-export const GAN_IRON_WALL_BLOCK_STRIKE: SkeletalAnimation = {
+const GAN_IRON_WALL_BLOCK_STRIKE: SkeletalAnimation = {
   name: "gan_iron_wall_block_strike",
   koreanName: "간 철벽반격",
   duration: 0.4,
@@ -2299,7 +2299,7 @@ export const GAN_IRON_WALL_BLOCK_STRIKE: SkeletalAnimation = {
  *
  * @korean 간낙석팔꿈치
  */
-export const GAN_BOULDER_DROP_ELBOW: SkeletalAnimation = {
+const GAN_BOULDER_DROP_ELBOW: SkeletalAnimation = {
   name: "gan_boulder_drop_elbow",
   koreanName: "간 낙석팔꿈치",
   duration: 0.35,
@@ -2353,7 +2353,7 @@ export const GAN_BOULDER_DROP_ELBOW: SkeletalAnimation = {
  *
  * @korean 곤유사잡기
  */
-export const GON_QUICKSAND_GRAB: SkeletalAnimation = {
+const GON_QUICKSAND_GRAB: SkeletalAnimation = {
   name: "gon_quicksand_grab",
   koreanName: "곤 유사잡기",
   duration: 0.45,
@@ -2429,7 +2429,7 @@ export const GON_QUICKSAND_GRAB: SkeletalAnimation = {
  *
  * @korean 곤지각충돌
  */
-export const GON_TECTONIC_SLAM: SkeletalAnimation = {
+const GON_TECTONIC_SLAM: SkeletalAnimation = {
   name: "gon_tectonic_slam",
   koreanName: "곤 지각충돌",
   duration: 0.5,
@@ -4284,7 +4284,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
  *
  * @korean 발차기회전비율
  */
-export const KICK_SPIN_PHASE_FRACTIONS: Readonly<
+const KICK_SPIN_PHASE_FRACTIONS: Readonly<
   Record<"windup" | "peak" | "retract", number>
 > = {
   windup: 0.1,

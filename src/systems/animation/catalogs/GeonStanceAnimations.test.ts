@@ -42,6 +42,16 @@ import {
   GEON_ANIMATIONS,
 } from "./GeonStanceAnimations";
 import type { SkeletalAnimation } from "@/types/skeletal";
+import type { Vector3 } from "three";
+
+/** Pelvis position offset of a keyframe, failing loudly when unkeyed. */
+function pelvisAt(clip: SkeletalAnimation, index: number): Vector3 {
+  const pelvis = clip.keyframes[index]?.bonePositions.get(BoneName.PELVIS);
+  if (!pelvis) {
+    throw new Error(`missing pelvis position in ${clip.name} keyframe ${index}`);
+  }
+  return pelvis;
+}
 
 /** FK world position of a best-effort bone (hand/foot chain end) at time t. */
 function boneAt(
@@ -102,15 +112,10 @@ describe("GEON_FORWARD_ADVANCE", () => {
   });
 
   it("should move pelvis forward during advance", () => {
-    const start = GEON_FORWARD_ADVANCE.keyframes[0].bonePositions.get(
-      BoneName.PELVIS,
+    const last = GEON_FORWARD_ADVANCE.keyframes.length - 1;
+    expect(pelvisAt(GEON_FORWARD_ADVANCE, last).z).toBeGreaterThan(
+      pelvisAt(GEON_FORWARD_ADVANCE, 0).z,
     );
-    const end = GEON_FORWARD_ADVANCE.keyframes[
-      GEON_FORWARD_ADVANCE.keyframes.length - 1
-    ].bonePositions.get(BoneName.PELVIS);
-    expect(start).toBeDefined();
-    expect(end).toBeDefined();
-    expect(end!.z).toBeGreaterThan(start!.z);
   });
 });
 
@@ -127,14 +132,11 @@ describe("GEON_DIAGONAL_POWER_STEP", () => {
   });
 
   it("should move diagonally forward-left", () => {
-    const start = GEON_DIAGONAL_POWER_STEP.keyframes[0].bonePositions.get(
-      BoneName.PELVIS,
-    );
-    const end = GEON_DIAGONAL_POWER_STEP.keyframes[
-      GEON_DIAGONAL_POWER_STEP.keyframes.length - 1
-    ].bonePositions.get(BoneName.PELVIS);
-    expect(end!.z).toBeGreaterThan(start!.z);
-    expect(end!.x).toBeLessThan(start!.x);
+    const last = GEON_DIAGONAL_POWER_STEP.keyframes.length - 1;
+    const start = pelvisAt(GEON_DIAGONAL_POWER_STEP, 0);
+    const end = pelvisAt(GEON_DIAGONAL_POWER_STEP, last);
+    expect(end.z).toBeGreaterThan(start.z);
+    expect(end.x).toBeLessThan(start.x);
   });
 });
 

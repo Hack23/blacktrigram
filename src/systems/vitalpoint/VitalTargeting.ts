@@ -26,37 +26,15 @@ import type { AnimationType } from "../animation/builders/MartialArtsAnimationBu
 import {
   getStrikeProfile,
   getTechniqueStrikeProfile,
+  preferredStrikerBones,
   scaleStrikeHeight,
 } from "../animation/core/StrikeProfile";
-import { BoneName } from "@/types/skeletal";
 import type { KoreanTechnique, VitalPoint } from "./types";
 import { getVitalPointBodyPosition } from "./VitalPointBodyMapping";
 
 /** Height error (m) at which strike quality decays to zero. */
-export const VITAL_HEIGHT_BAND_M = 0.3;
+const VITAL_HEIGHT_BAND_M = 0.3;
 
-/**
- * Striker-bone candidacy for a technique, mirroring PhysicalReachCalculator
- * and TechniqueVitalAudit: a knee strike's contact surface is the knee (the
- * foot trails below it), an elbow strike's is the elbow point, a kick's is
- * the foot, and everything else is the hand — so the measured height is the
- * limb that actually makes contact, not whichever bone travels farthest.
- */
-function preferredStrikerBones(
-  technique: KoreanTechnique,
-): readonly BoneName[] {
-  const reachConfig = technique.reachConfig;
-  if (reachConfig?.techniqueType === "knee") {
-    return [BoneName.KNEE_L, BoneName.KNEE_R];
-  }
-  if (reachConfig?.techniqueType === "elbow") {
-    return [BoneName.ELBOW_L, BoneName.ELBOW_R];
-  }
-  if (reachConfig?.bodyPart === "leg") {
-    return [BoneName.FOOT_L, BoneName.FOOT_R];
-  }
-  return [BoneName.HAND_L, BoneName.HAND_R];
-}
 
 /** Joint control and grappling resolve by control/reach, not a strike-height band. */
 export function isControlBasedTechnique(technique: KoreanTechnique): boolean {
@@ -106,7 +84,7 @@ export function calculateVitalQuality(input: VitalQualityInput): number {
           technique.id,
           technique.stance,
           resolvedType,
-          preferredStrikerBones(technique),
+          preferredStrikerBones(technique.reachConfig),
         )
       : undefined) ??
     (resolvedType !== undefined ? getStrikeProfile(resolvedType) : undefined);

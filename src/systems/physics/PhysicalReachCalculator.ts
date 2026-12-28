@@ -24,7 +24,6 @@
  */
 
 import { PhysicalAttributes } from "@/types";
-import { BoneName } from "@/types/skeletal";
 import { TrigramStance } from "../../types/common";
 import { 
   STANCE_REACH_MODIFIERS, 
@@ -40,6 +39,7 @@ import {
 import {
   getStrikeProfile,
   getTechniqueStrikeProfile,
+  preferredStrikerBones,
   scaleStrikeReach,
 } from "../animation/core/StrikeProfile";
 
@@ -270,35 +270,21 @@ export class PhysicalReachCalculator {
     // legacy limb×multiplier estimate overestimated true reach by ~1.6×
     // median (hits registering with empty air between fist and target), so
     // it now serves only as a fallback for animations without profiles.
-    // Striker candidacy follows the technique's declared reach config (the
-    // same restriction the audit applies): a knee strike's contact surface
-    // is the knee, not the foot trailing below it, and a punch's is the hand.
-    const preferredBones: readonly BoneName[] | undefined =
-      reachConfig === undefined
-        ? undefined
-        : reachConfig.techniqueType === "knee"
-          ? [BoneName.KNEE_L, BoneName.KNEE_R]
-          : reachConfig.techniqueType === "elbow"
-            ? [BoneName.ELBOW_L, BoneName.ELBOW_R]
-            : reachConfig.bodyPart === "leg"
-              ? [BoneName.FOOT_L, BoneName.FOOT_R]
-              : [BoneName.HAND_L, BoneName.HAND_R];
+    // Striker candidacy follows the technique's declared reach config via
+    // StrikeProfile.preferredStrikerBones (shared with vital quality and
+    // the FK audit suites): a knee strike's contact surface is the knee,
+    // not the foot trailing below it, and a punch's is the hand.
     const strikeProfile =
       (techniqueId !== undefined
         ? getTechniqueStrikeProfile(
             techniqueId,
             stance,
             animationType,
-            preferredBones ?? [
-              BoneName.HAND_L,
-              BoneName.HAND_R,
-              BoneName.ELBOW_L,
-              BoneName.ELBOW_R,
-              BoneName.FOOT_L,
-              BoneName.FOOT_R,
-              BoneName.KNEE_L,
-              BoneName.KNEE_R,
-            ],
+            // No reach config: measure with the full candidate set
+            // (getTechniqueStrikeProfile's STRIKER_BONES default).
+            reachConfig === undefined
+              ? undefined
+              : preferredStrikerBones(reachConfig),
           )
         : undefined) ?? getStrikeProfile(animationType);
     if (strikeProfile && peakMultiplier > 0) {

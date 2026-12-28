@@ -1791,8 +1791,8 @@ export const DEFAULT_GUARD_POSE: CanonicalPose = {
 
 /**
  * Convert a target pose into an `AnimationKeyframe` with IK-driven limb rotations.
- * All keyframes of a clip should use `CanonicalPoseIK.toKeyframe` so they share
- * the exact same bone key set.
+ * All keyframes of a clip should use this converter so they share the
+ * exact same bone key set.
  */
 export function canonicalPoseToKeyframe(
   time: number,
@@ -1915,8 +1915,3 @@ export function canonicalPoseToKeyframe(
   };
 }
 
-export const CanonicalPoseIK = {
-  toKeyframe: canonicalPoseToKeyframe,
-  DEFAULT_GUARD_POSE,
-  GROUND_FOOT_Y,
-} as const;

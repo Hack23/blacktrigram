@@ -18,7 +18,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { BoneName } from "@/types/skeletal";
+import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
 import {
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
   KICK_STYLE_MECHANICS,
@@ -44,12 +44,24 @@ function peakOf(style: (typeof KICK_STYLES)[number]) {
   return canonicalKickStylePose(style, "peak");
 }
 
-function clipPelvisYaw(id: string, index: number): number {
+function mustClip(id: string): SkeletalAnimation {
   const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id);
   expect(clip, `clip ${id}`).toBeDefined();
-  const rot = clip!.keyframes[index].boneRotations.get(BoneName.PELVIS);
+  if (!clip) throw new Error(`missing canonical clip ${id}`);
+  return clip;
+}
+
+function clipPelvisYaw(id: string, index: number): number {
+  const rot = mustClip(id).keyframes[index]?.boneRotations.get(BoneName.PELVIS);
   expect(rot, `${id} k${index} pelvis`).toBeDefined();
-  return rot!.y;
+  if (!rot) throw new Error(`missing pelvis rotation in ${id} keyframe ${index}`);
+  return rot.y;
+}
+
+function clipPelvisY(id: string, index: number): number {
+  const pelvis = mustClip(id).keyframes[index]?.bonePositions.get(BoneName.PELVIS);
+  if (!pelvis) throw new Error(`missing pelvis position in ${id} keyframe ${index}`);
+  return pelvis.y;
 }
 
 describe("axe kick (내려차기)", () => {
@@ -127,12 +139,8 @@ describe("tornado kick (회오리차기)", () => {
     expect(Math.abs(clipPelvisYaw("jin_tornado_kick", 2))).toBeGreaterThan(2);
     expect(Math.abs(clipPelvisYaw("geon_roundhouse_kick", 2))).toBeLessThan(1.2);
     // Airborne at the peak, unlike the grounded roundhouse.
-    const tornadoPeak = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(
-      "jin_tornado_kick",
-    )!.keyframes[2].bonePositions!.get(BoneName.PELVIS)!.y;
-    const roundhousePeak = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(
-      "geon_roundhouse_kick",
-    )!.keyframes[2].bonePositions!.get(BoneName.PELVIS)!.y;
+    const tornadoPeak = clipPelvisY("jin_tornado_kick", 2);
+    const roundhousePeak = clipPelvisY("geon_roundhouse_kick", 2);
     expect(tornadoPeak).toBeGreaterThan(roundhousePeak + 0.1);
   });
 });
@@ -203,9 +211,8 @@ describe("kick style mechanics (발차기 유형)", () => {
 describe("kick technique routing (기술 → 애니메이션)", () => {
   it("plays each kicking technique with the clip of its authored style", () => {
     for (const [id, style] of Object.entries(KICK_STYLE_BY_TECHNIQUE_ID)) {
-      const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id);
-      expect(clip, `${id} clip`).toBeDefined();
-      expect(clip!.name, `${id} clip name`).toBe(id);
+      const clip = mustClip(id);
+      expect(clip.name, `${id} clip name`).toBe(id);
       const spinning = KICK_STYLE_INFO[style].spin > 0;
       const peakYaw = Math.abs(clipPelvisYaw(id, 2));
       if (spinning) {

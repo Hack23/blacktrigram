@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import type { PlayerAnimation } from "@/types/player-visual";
-import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
+import { BoneName, type SkeletalAnimation, type SkeletalRig } from "@/types/skeletal";
 import {
   getStanceStepRange,
   getStepSpec,
@@ -45,6 +45,13 @@ const resolve = (
   holding = false,
 ): SkeletalAnimation => resolveGuardedClip(state, clip, guard, holding);
 
+/** World position of a rig bone, failing loudly when the rig lacks it. */
+const boneWorld = (rig: SkeletalRig, name: BoneName): Vector3 => {
+  const bone = rig.bones.get(name);
+  if (!bone) throw new Error(`rig missing bone ${name}`);
+  return getBoneWorldPosition(bone);
+};
+
 /** Positions of bones at a moment of a clip, relative to the body. */
 const poseAt = (
   clip: SkeletalAnimation,
@@ -53,7 +60,7 @@ const poseAt = (
 ): Vector3[] => {
   const rig = createHumanoidRig();
   new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), time);
-  return bones.map((name) => getBoneWorldPosition(rig.bones.get(name)!));
+  return bones.map((name) => boneWorld(rig, name));
 };
 const drift = (a: Vector3[], b: Vector3[]): number =>
   Math.max(...a.map((point, i) => point.distanceTo(b[i])));
@@ -232,12 +239,13 @@ describe("resolveGuardedClip", () => {
     // Geon right-lead: a right roundhouse kicks with the left foot planted.
     // Measured on a Musa-scaled rig — the proportions the IK solver is
     // calibrated for in production (the unscaled test rig inflates drift).
-    const guard = GUARDS.find((g) => g.stance === TrigramStance.GEON && g.laterality === "right")!;
+    const guard = GUARDS.find((g) => g.stance === TrigramStance.GEON && g.laterality === "right");
+    if (!guard) throw new Error("missing Geon right guard fixture");
     const clip = resolve("attack", guard, clipNamed("roundhouse_kick"));
     const scaledPoseAt = (c: SkeletalAnimation, time: number, bones: readonly BoneName[]): Vector3[] => {
       const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
       new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(c), time);
-      return bones.map((name) => getBoneWorldPosition(rig.bones.get(name)!));
+      return bones.map((name) => boneWorld(rig, name));
     };
     const support = scaledPoseAt(clip, 0, [BoneName.FOOT_L]);
     // At the authored keyframes the IK pin is exact: every middle keyframe
@@ -324,7 +332,7 @@ describe("arc steps and per-archetype solving", () => {
     new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), clip.duration * t);
     const body = offset(stepProgress(t));
     return FEET.map((name) =>
-      getBoneWorldPosition(rig.bones.get(name)!).add(
+      boneWorld(rig, name).add(
         new Vector3(body.x, 0, body.z),
       ),
     );
@@ -337,11 +345,15 @@ describe("arc steps and per-archetype solving", () => {
       moveDirection: "left",
     };
     const clip = resolve("footwork_circular_left", guard);
-    const spec = getStepSpec("footwork_circular_left")!;
+    const spec = getStepSpec("footwork_circular_left");
+    if (!spec || spec.arcAngle === undefined) {
+      throw new Error("circular step spec must define arcAngle");
+    }
+    const arcAngle = spec.arcAngle;
     const travel = MOVE_DIRECTION_VECTORS.left;
     const chord = { x: travel.x * spec.distance, z: travel.z * spec.distance };
     const offset = (u: number) =>
-      stepArcOffset(chord, { x: 0, z: 1 }, spec.arcAngle!, u);
+      stepArcOffset(chord, { x: 0, z: 1 }, arcAngle, u);
     const start = worldFeetAt(clip, 0, offset);
     // The leading (left) foot's world path bows forward (+Z, toward the
     // opponent) instead of running straight along -X.
@@ -385,7 +397,7 @@ describe("arc steps and per-archetype solving", () => {
     const clip = resolve("step_forward", guard);
     const rig = createScaledHumanoidRig(attributes);
     new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), 0);
-    const feet = FEET.map((name) => getBoneWorldPosition(rig.bones.get(name)!));
+    const feet = FEET.map((name) => boneWorld(rig, name));
     // Both feet stand on the ground of the taller body.
     feet.forEach((foot) => expect(foot.y).toBeLessThan(0.12));
   });
@@ -410,7 +422,7 @@ describe("authentic Korean footwork mechanics", () => {
     playback.apply(prepareSkeletalPose(clip), clip.duration * t);
     const body = offset(stepProgress(t));
     return FEET.map((name) =>
-      getBoneWorldPosition(rig.bones.get(name)!).add(
+      boneWorld(rig, name).add(
         new Vector3(body.x, 0, body.z),
       ),
     );

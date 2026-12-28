@@ -131,17 +131,31 @@ function dist(
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
+/** Declared hit-window peak for a technique, failing loudly on bad data. */
+function declaredPeakTime(technique: KoreanTechnique): number {
+  const animationType = resolveTechniqueCombatAnimationType(technique);
+  if (!animationType) {
+    throw new Error(`no combat animation type for ${technique.id}`);
+  }
+  const timing = getAnimationHitTiming(animationType);
+  if (!timing) throw new Error(`no hit timing for ${technique.id}`);
+  return timing.hitWindow.peakTime;
+}
+
+function primaryTargetOf(technique: KoreanTechnique): string {
+  const primary = technique.targetVitalPointIds?.[0];
+  if (!primary) throw new Error(`${technique.id} declares no vital targets`);
+  return primary;
+}
+
 describe.each(GEON_TECHNIQUES)("Geon technique $id (FK contracts)", (technique) => {
   const clip = guardedClip(technique.id);
   const striker = strikerBone(technique);
-  const declaredPeak =
-    getAnimationHitTiming(
-      resolveTechniqueCombatAnimationType(technique),
-    ).hitWindow.peakTime;
+  const declaredPeak = declaredPeakTime(technique);
   const peakKeyframe = clip.keyframes.reduce((a, b) =>
     Math.abs(b.time - declaredPeak) < Math.abs(a.time - declaredPeak) ? b : a,
   );
-  const primaryTarget = technique.targetVitalPointIds[0];
+  const primaryTarget = primaryTargetOf(technique);
 
   it("lands its striker within 0.18 m of the primary vital point at the peak pose", () => {
     const atPeak = boneAt(clip, striker, peakKeyframe.time);
@@ -197,12 +211,10 @@ describe.each(GEON_TECHNIQUES)("Geon technique $id (FK contracts)", (technique) 
 });
 
 describe("Geon front kick leg line", () => {
-  const technique = GEON_TECHNIQUES.find((t) => t.id === "geon_frontal_kick")!;
+  const technique = GEON_TECHNIQUES.find((t) => t.id === "geon_frontal_kick");
+  if (!technique) throw new Error("geon_frontal_kick missing from GEON_TECHNIQUES");
   const clip = guardedClip(technique.id);
-  const declaredPeak =
-    getAnimationHitTiming(
-      resolveTechniqueCombatAnimationType(technique),
-    ).hitWindow.peakTime;
+  const declaredPeak = declaredPeakTime(technique);
 
   it("keeps the knee below the foot line at peak (extended shin, no fold-over)", () => {
     const foot = boneAt(clip, BoneName.FOOT_R, declaredPeak);

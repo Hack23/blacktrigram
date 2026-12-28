@@ -23,10 +23,10 @@
  *    for linear families; spin/drive/arc/descending families (the audit's
  *    peak-band class) are judged by extension fraction at peak instead.
  * 4. GROUNDING: no foot ever goes below the floor (sampled every 5 ms),
- *    and grounded techniques keep the support foot planted at every
- *    keyframe. Aerial techniques — measured pelvis excursion >0.25 m
- *    (jump kicks, the sacrifice fall) — are exempt from the plant rule
- *    but never from the floor rule.
+ *    and grounded techniques keep ground contact at every keyframe.
+ *    Aerial techniques — measured pelvis excursion >0.25 m (jump kicks,
+ *    the sacrifice fall) — are exempt from the contact rule but never
+ *    from the floor rule.
  *
  * @module systems/animation/catalogs/StanceTechniqueVisuals
  * @korean 자세기술자세검증
@@ -54,6 +54,7 @@ import { VITAL_POINTS_DATA } from "@/systems/vitalpoint/VitalPointsData";
 import { isControlBasedTechnique } from "@/systems/vitalpoint/VitalTargeting";
 import {
   measureStrikeProfile,
+  preferredStrikerBones,
   type StrikeProfile,
 } from "../core/StrikeProfile";
 import type { KoreanTechnique } from "@/systems/vitalpoint/types";
@@ -70,18 +71,6 @@ function pointHeight(pointId: string): number {
   return getVitalPointBodyPosition(point.id, point.position, {
     physicalAttributes: DEFAULT_BODY_ATTRIBUTES,
   })[1];
-}
-
-/** Mirrors TechniqueVitalAudit: the family's real striker, not max-gain limb. */
-function preferredStrikerBones(
-  technique: KoreanTechnique,
-): readonly BoneName[] {
-  if (/knee/.test(technique.id)) return [BoneName.KNEE_L, BoneName.KNEE_R];
-  if (/elbow/.test(technique.id)) return [BoneName.ELBOW_L, BoneName.ELBOW_R];
-  if (technique.reachConfig.bodyPart === "leg") {
-    return [BoneName.FOOT_L, BoneName.FOOT_R];
-  }
-  return [BoneName.HAND_L, BoneName.HAND_R];
 }
 
 /** Mirrors TechniqueVitalAudit's peak-band-checked families (see its docs). */
@@ -122,7 +111,7 @@ function measure(technique: KoreanTechnique): Measured {
     animationType,
     clip,
     timing.hitWindow.peakTime,
-    preferredStrikerBones(technique),
+    preferredStrikerBones(technique.reachConfig),
   );
 
   // Continuous FK sampling for grounding + pelvis excursion (the audit's
@@ -130,9 +119,14 @@ function measure(technique: KoreanTechnique): Measured {
   const rig = createScaledHumanoidRig(DEFAULT_BODY_ATTRIBUTES);
   const playback = new SkeletalPosePlayback(rig);
   const pose = prepareSkeletalPose(clip);
-  const footL = rig.bones.get(BoneName.FOOT_L)!;
-  const footR = rig.bones.get(BoneName.FOOT_R)!;
-  const pelvis = rig.bones.get(BoneName.PELVIS)!;
+  const mustBone = (name: BoneName) => {
+    const bone = rig.bones.get(name);
+    if (!bone) throw new Error(`rig missing bone ${name}`);
+    return bone;
+  };
+  const footL = mustBone(BoneName.FOOT_L);
+  const footR = mustBone(BoneName.FOOT_R);
+  const pelvis = mustBone(BoneName.PELVIS);
   let floorMin = Infinity;
   let pelvisMin = Infinity;
   let pelvisMax = -Infinity;
@@ -155,13 +149,12 @@ function measure(technique: KoreanTechnique): Measured {
     );
   });
 
+  const primary = technique.targetVitalPointIds?.[0];
   return {
     technique,
     clip,
     profile,
-    primaryHeight: technique.targetVitalPointIds?.[0]
-      ? pointHeight(technique.targetVitalPointIds[0])
-      : undefined,
+    primaryHeight: primary ? pointHeight(primary) : undefined,
     floorMin,
     pelvisExcursion: pelvisMax - pelvisMin,
     keyframeMinFeet,
@@ -205,9 +198,10 @@ describe.each(measured)(
       });
     }
 
-    if (control) {
+    if (controlProfile) {
+      // Control techniques engage with the hands (see measure()).
+      const hands = controlProfile;
       it("engages the opponent at the peak (hands forward ≥0.20 m, extension fraction ≥0.75)", () => {
-        const hands = controlProfile!;
         expect(
           hands.forwardAtPeak,
           `${technique.id}: hand forward reach at peak ${hands.forwardAtPeak.toFixed(2)}`,

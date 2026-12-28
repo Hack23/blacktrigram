@@ -23,7 +23,7 @@
  * @korean 타격프로파일
  */
 
-import type { PhysicalAttributes } from "@/types";
+import type { PhysicalAttributes, PhysicalReachConfig } from "@/types";
 import { TrigramStance } from "@/types/common";
 import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
@@ -38,6 +38,12 @@ import {
 } from "../catalogs/StanceAttackAnimations";
 import { resolveGuardedClip } from "../catalogs/GuardedMotion";
 import { getAnimationHitTiming } from "./AnimationHitTiming";
+
+import {
+  prepareSkeletalPose,
+  SkeletalPosePlayback,
+} from "./SkeletalPosePlayback";
+
 /**
  * Leg geometry of the measurement build itself. Guard fitting re-solves leg
  * IK against the renderer's geometry; resolving measurements with the
@@ -47,11 +53,6 @@ import { getAnimationHitTiming } from "./AnimationHitTiming";
 const MEASUREMENT_LEG_GEOMETRY = getLegGeometryForAttributes(
   DEFAULT_BODY_ATTRIBUTES,
 );
-
-import {
-  prepareSkeletalPose,
-  SkeletalPosePlayback,
-} from "./SkeletalPosePlayback";
 import { DEFAULT_BODY_ATTRIBUTES } from "@/systems/vitalpoint/VitalPointBodyMapping";
 import { Vector3 } from "three";
 
@@ -66,6 +67,31 @@ export const STRIKER_BONES = [
   BoneName.KNEE_L,
   BoneName.KNEE_R,
 ] as const;
+
+/**
+ * Striker-bone candidacy for a technique, from its DECLARED reach config:
+ * a knee strike's contact surface is the knee (the foot trails below it),
+ * an elbow strike's is the elbow point, a kick's is the foot, and
+ * everything else is the hand — so measured height/reach describe the limb
+ * that actually makes contact, not whichever bone travels farthest.
+ * Single source for measurement (here), reach (PhysicalReachCalculator),
+ * vital quality (VitalTargeting) and the FK audit suites; classification
+ * by technique-id substring diverged (tae_elbow_lock is a hand lock).
+ */
+export function preferredStrikerBones(
+  reachConfig: PhysicalReachConfig | undefined,
+): readonly BoneName[] {
+  if (reachConfig?.techniqueType === "knee") {
+    return [BoneName.KNEE_L, BoneName.KNEE_R];
+  }
+  if (reachConfig?.techniqueType === "elbow") {
+    return [BoneName.ELBOW_L, BoneName.ELBOW_R];
+  }
+  if (reachConfig?.bodyPart === "leg") {
+    return [BoneName.FOOT_L, BoneName.FOOT_R];
+  }
+  return [BoneName.HAND_L, BoneName.HAND_R];
+}
 
 /**
  * FK-measured contact facts for one combat AnimationType.
@@ -390,8 +416,3 @@ export function scaleStrikeReach(
   return profile.reachAtPeak * (own / ref);
 }
 
-/** Test hook: clear the measurement cache. */
-export function __clearStrikeProfileCache(): void {
-  profileCache.clear();
-  techniqueProfileCache.clear();
-}

@@ -23,7 +23,6 @@
  * @korean 기술급소감사
  */
 import { describe, expect, it } from "vitest";
-import { BoneName } from "@/types/skeletal";
 import { CombatAttackType } from "@/types/common";
 import { STANCE_REACH_MODIFIERS } from "@/types/physics";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
@@ -33,6 +32,7 @@ import {
   measureStrikeProfile,
   strikerLimb,
   type StrikeProfile,
+  preferredStrikerBones,
 } from "../core/StrikeProfile";
 import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "./StanceAttackAnimations";
 import { resolveGuardedClip } from "./GuardedMotion";
@@ -59,18 +59,6 @@ function pointHeight(pointId: string): number {
   })[1];
 }
 
-/** Families whose striker is not the max-extension limb at contact:
- *  spinning/drive strikes and whip kicks (roundhouse/axe) peak horizontal
- *  extension mid-arc by physics, so they are band-checked at the peak pose. */
-function preferredStrikerBones(technique: KoreanTechnique): readonly BoneName[] {
-  const id = technique.id;
-  if (/knee/.test(id)) return [BoneName.KNEE_L, BoneName.KNEE_R];
-  if (/elbow/.test(id)) return [BoneName.ELBOW_L, BoneName.ELBOW_R];
-  if (technique.reachConfig.bodyPart === "leg") {
-    return [BoneName.FOOT_L, BoneName.FOOT_R];
-  }
-  return [BoneName.HAND_L, BoneName.HAND_R];
-}
 
 /**
  * Families band-checked at the peak pose instead of max-extension height.
@@ -125,7 +113,7 @@ function measureTechnique(technique: KoreanTechnique): MeasuredTechnique {
     animationType,
     resolved,
     timing.hitWindow.peakTime,
-    preferredStrikerBones(technique),
+    preferredStrikerBones(technique.reachConfig),
   );
   return { technique, animationType, profile };
 }
@@ -192,8 +180,9 @@ describe("TechniqueVitalAudit", () => {
     const failures: string[] = [];
     for (const { technique, profile } of measured) {
       if (isGrappleLike(technique) || !hasTargets(technique)) continue;
-      const targets = technique.targetVitalPointIds!;
+      const targets = technique.targetVitalPointIds ?? [];
       const primary = targets[0];
+      if (primary === undefined) continue;
       const primaryH = pointHeight(primary);
       if (isPeakBandCheckedFamily(technique)) {
         const err = Math.abs(profile.heightAtPeak - primaryH);

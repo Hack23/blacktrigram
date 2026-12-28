@@ -108,7 +108,7 @@ export const GEON_IDLE_BREATHING = GEON_IDLE_ANIMATION;
  *
  * 건괘 전진 보법
  */
-export const GEON_ADVANCE_ANIMATION: SkeletalAnimation = clip(
+const GEON_ADVANCE_ANIMATION: SkeletalAnimation = clip(
   "geon_forward_advance",
   "천둥 전진",
   0.667,
@@ -143,7 +143,7 @@ export const GEON_ADVANCE_ANIMATION: SkeletalAnimation = clip(
  *
  * 건괘 대각선 보법
  */
-export const GEON_DIAGONAL_ANIMATION: SkeletalAnimation = clip(
+const GEON_DIAGONAL_ANIMATION: SkeletalAnimation = clip(
   "geon_diagonal_power_step",
   "대각선 강타보",
   0.778,
@@ -226,7 +226,7 @@ export const GEON_HEAVENLY_FIST_ANIMATION = clip(
  *
  * 머리 위에서 아래로 내리치는 해머 주먹
  */
-export const GEON_OVERHEAD_HAMMER_ANIMATION = clip(
+const GEON_OVERHEAD_HAMMER_ANIMATION = clip(
   "geon_overhead_hammer",
   "천둥 망치타",
   1.2,
@@ -314,7 +314,7 @@ export const GEON_FRONTAL_KICK_ANIMATION = clip(
  *
  * 지지발 축 회전 미들 킥
  */
-export const GEON_ROUNDHOUSE_KICK_ANIMATION = clip(
+const GEON_ROUNDHOUSE_KICK_ANIMATION = clip(
   "geon_roundhouse_kick",
   "돌려차기",
   1.1,
