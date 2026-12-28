@@ -95,7 +95,7 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
     textures: {
       skyline: "/assets/visual/bg/dojang/musa/panorama.png",
       floor: "/assets/visual/bg/dojang/musa/floor.png",
-      wall: DEFAULT_WALL_TEXTURE,
+      wall: "/assets/visual/bg/dojang/musa/wall.png",
     },
     hazeColor: 0x0e1928,
     hasRain: true,
@@ -125,7 +125,7 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
     textures: {
       skyline: "/assets/visual/bg/dojang/hacker/panorama.png",
       floor: "/assets/visual/bg/dojang/hacker/floor.png",
-      wall: DEFAULT_WALL_TEXTURE,
+      wall: "/assets/visual/bg/dojang/hacker/wall.png",
     },
     hazeColor: 0x06131f,
     hasRain: false,
@@ -155,7 +155,7 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
     textures: {
       skyline: "/assets/visual/bg/dojang/jeongbo_yowon/panorama.png",
       floor: "/assets/visual/bg/dojang/jeongbo_yowon/floor.png",
-      wall: DEFAULT_WALL_TEXTURE,
+      wall: "/assets/visual/bg/dojang/jeongbo_yowon/wall.png",
     },
     hazeColor: 0x0f1a24,
     hasRain: true,
@@ -185,7 +185,7 @@ export const ARCHETYPE_DOJANG_THEMES: Readonly<Record<PlayerArchetype, Archetype
     textures: {
       skyline: "/assets/visual/bg/dojang/jojik_pokryeokbae/panorama.png",
       floor: "/assets/visual/bg/dojang/jojik_pokryeokbae/floor.png",
-      wall: DEFAULT_WALL_TEXTURE,
+      wall: "/assets/visual/bg/dojang/jojik_pokryeokbae/wall.png",
     },
     hazeColor: 0x1c1218,
     hasRain: true,

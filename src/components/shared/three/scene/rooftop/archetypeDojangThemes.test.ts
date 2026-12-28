@@ -19,11 +19,13 @@ describe("archetypeDojangThemes", () => {
     }
   });
 
-  it("gives every archetype a unique skyline and floor texture", () => {
+  it("gives every archetype a unique skyline, floor, and wall texture", () => {
     const skylines = new Set(archetypes.map((a) => ARCHETYPE_DOJANG_THEMES[a].textures.skyline));
     const floors = new Set(archetypes.map((a) => ARCHETYPE_DOJANG_THEMES[a].textures.floor));
+    const walls = new Set(archetypes.map((a) => ARCHETYPE_DOJANG_THEMES[a].textures.wall));
     expect(skylines.size).toBe(archetypes.length);
     expect(floors.size).toBe(archetypes.length);
+    expect(walls.size).toBe(archetypes.length);
   });
 
   it("keeps the hacker penthouse indoors with no rain", () => {
