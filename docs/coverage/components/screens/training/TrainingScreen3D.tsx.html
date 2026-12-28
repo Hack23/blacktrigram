@@ -35,30 +35,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">73.39% </span>
+                <span class="strong">73.52% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>171/233</span>
+                <span class='fraction'>175/238</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">61.61% </span>
+                <span class="strong">60.6% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>61/99</span>
+                <span class='fraction'>60/99</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">64.78% </span>
+                <span class="strong">65.27% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>46/71</span>
+                <span class='fraction'>47/72</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">73.45% </span>
+                <span class="strong">73.36% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>155/211</span>
+                <span class='fraction'>157/214</span>
             </div>
         
             
@@ -1188,8 +1188,13 @@
 <a name='L1111'></a><a href='#L1111'>1111</a>
 <a name='L1112'></a><a href='#L1112'>1112</a>
 <a name='L1113'></a><a href='#L1113'>1113</a>
-<a name='L1114'></a><a href='#L1114'>1114</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1114'></a><a href='#L1114'>1114</a>
+<a name='L1115'></a><a href='#L1115'>1115</a>
+<a name='L1116'></a><a href='#L1116'>1116</a>
+<a name='L1117'></a><a href='#L1117'>1117</a>
+<a name='L1118'></a><a href='#L1118'>1118</a>
+<a name='L1119'></a><a href='#L1119'>1119</a>
+<a name='L1120'></a><a href='#L1120'>1120</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1634,13 +1639,20 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2511x</span>
+<span class="cline-any cline-yes">2511x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2511x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2511x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2327,6 +2339,7 @@
  */
 &nbsp;
 import { Canvas } from "@react-three/fiber";
+import type { Technique } from "../../../types";
 import { AccelerationUpdater } from "../../../systems/movement/helpers/AccelerationUpdater";
 import {
   isRunningSpeed,
@@ -2405,10 +2418,8 @@ import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessin
 import { CombatArena3D } from "../../shared/three/scene/CombatArena3D";
 import { VitalPointOverlayControlsPure } from "../../shared/ui/VitalPointOverlayControlsPure";
 import { HUDScaleProvider } from "../../shared/ui/HUDScaleContext";
-import AnatomyOverlay3D, {
-  ANATOMY_LAYER_ORDER,
-  type AnatomyLayer,
-} from "./components/AnatomyOverlay3D";
+import AnatomyOverlay3D from "./components/AnatomyOverlay3D";
+import { ANATOMY_LAYER_ORDER, type AnatomyLayer } from "./components/anatomyLayers";
 import AnatomyControlsOverlayHtml from "./components/AnatomyControlsOverlayHtml";
 import FootPlacementMarkers3D from "./components/FootPlacementMarkers3D";
 import { getFootworkMarkers } from "./footworkMarkers";
@@ -2525,7 +2536,7 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
 &nbsp;
   const initialPositionMeters = useMemo&lt;Position&gt;(
     () =&gt; ({
-      x: -0.75,
+      x: -0.5,
       y: 0,
     }),
     [],
@@ -2628,8 +2639,8 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
     trainingState.footworkDrillStep, drillMarkers, player3DPosition, trainingActions]);
 &nbsp;
   const dummyPosition = useMemo&lt;[number, number, number]&gt;(
-    () =&gt; [trainingAreaBounds.worldWidthMeters * 0.13, 0, 0],
-    [trainingAreaBounds.worldWidthMeters],
+    () =&gt; [0.5, 0, 0],
+    [],
   );
 &nbsp;
   const centerToCenterDistance = useMemo(
@@ -2746,14 +2757,21 @@ export const TrainingScreen3D: React.FC&lt;TrainingScreen3DProps&gt; = ({
     attackEvents.current = { frame: handleAttackFrame, clear: clearAttack };
   }, [handleAttackFrame, clearAttack]);
 &nbsp;
+  const techniqueDistance = calculateDistance3D(player3DPosition, dummyPosition);
+  const techniqueRange = useMemo(() =&gt; ({
+    distance: techniqueDistance,
+    defenderArchetype: selectedArchetype,
+  }), [techniqueDistance, selectedArchetype]);
+&nbsp;
   const techniqueSelection = useTechniqueSelection({
+    range: techniqueRange,
     player: trainingPlayerState,
     enabled: trainingState.isTraining,
     // A single unified router owns technique hotkeys in every screen.
-    keyboardEnabled: false,
-    currentStance: trainingState.currentStanceIndex,
-    currentAnimationState: playerAnimation.currentState,
-    onTechniqueExecute: (technique) =&gt; !blocking &amp;&amp; handleAttack(technique),
+    onTechniqueExecute: (technique: Technique &amp; { readonly inRange?: boolean }) =&gt; {
+      <span class="missing-if-branch" title="else path not taken" >E</span>if (!blocking) return handleAttack(technique);
+<span class="cstat-no" title="statement not covered" >      return false;</span>
+    },
   });
   const { executeTechnique } = techniqueSelection;
 &nbsp;
@@ -3421,7 +3439,7 @@ export default TrainingScreen3D;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-28T13:29:44.502Z
+                at 2026-12-28T23:04:01.989Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

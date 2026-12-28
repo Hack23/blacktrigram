@@ -672,6 +672,7 @@ src/components/screens/training/components/VitalPointMarker3D.test.tsx
 src/components/screens/training/components/VitalPointMarker3D.tsx
 src/components/screens/training/components/VitalPointTrainingOverlayHtml.test.tsx
 src/components/screens/training/components/VitalPointTrainingOverlayHtml.tsx
+src/components/screens/training/components/anatomyLayers.ts
 src/components/screens/training/components/hud/TrainingBottomHUD.test.tsx
 src/components/screens/training/components/hud/TrainingBottomHUD.tsx
 src/components/screens/training/components/hud/TrainingLeftHUD.test.tsx
@@ -909,6 +910,7 @@ src/components/shared/ui/VitalPointOverlayControlsPure.test.tsx
 src/components/shared/ui/VitalPointOverlayControlsPure.tsx
 src/components/shared/ui/VolumeControl.test.tsx
 src/components/shared/ui/VolumeControl.tsx
+src/components/shared/ui/difficultyOptions.ts
 src/components/shared/ui/shared/ConfirmDialog.test.tsx
 src/components/shared/ui/shared/ConfirmDialog.tsx
 src/components/shared/ui/useFitToHeight.test.tsx
@@ -950,6 +952,8 @@ src/hooks/__tests__/useHandPoseTransitions.test.ts
 src/hooks/__tests__/useKeyboardControls.test.ts
 src/hooks/__tests__/useSkeletalAnimation.test.ts
 src/hooks/index.ts
+src/hooks/techniqueSelection.test.ts
+src/hooks/techniqueSelection.ts
 src/hooks/useActionFeedback.test.ts
 src/hooks/useActionFeedback.ts
 src/hooks/useBalanceAnimations.ts
@@ -1267,6 +1271,8 @@ src/systems/combat/LimbExposureSystem.test.ts
 src/systems/combat/LimbExposureSystem.ts
 src/systems/combat/PainResponseSystem.test.ts
 src/systems/combat/PainResponseSystem.ts
+src/systems/combat/TechniqueReach.test.ts
+src/systems/combat/TechniqueReach.ts
 src/systems/combat/__tests__/BalanceSystem.comprehensive.test.ts
 src/systems/combat/__tests__/PainConsciousnessIntegration.test.ts
 src/systems/combat/index.ts
@@ -1340,6 +1346,7 @@ src/systems/trigram/techniques/LiTechniques.test.ts
 src/systems/trigram/techniques/LiTechniques.ts
 src/systems/trigram/techniques/SonTechniques.ts
 src/systems/trigram/techniques/TaeTechniques.ts
+src/systems/trigram/techniques/TechniqueMechanics.ts
 src/systems/trigram/techniques/index.ts
 src/systems/trigram/types.test.ts
 src/systems/trigram/types.ts
