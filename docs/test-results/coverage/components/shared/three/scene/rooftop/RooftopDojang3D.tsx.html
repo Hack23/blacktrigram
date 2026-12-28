@@ -42,23 +42,23 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">64.28% </span>
+                <span class="strong">66.66% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>9/14</span>
+                <span class='fraction'>10/15</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>12/12</span>
+                <span class='fraction'>13/13</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>31/31</span>
+                <span class='fraction'>30/30</span>
             </div>
         
             
@@ -228,11 +228,8 @@
 <a name='L151'></a><a href='#L151'>151</a>
 <a name='L152'></a><a href='#L152'>152</a>
 <a name='L153'></a><a href='#L153'>153</a>
-<a name='L154'></a><a href='#L154'>154</a>
-<a name='L155'></a><a href='#L155'>155</a>
-<a name='L156'></a><a href='#L156'>156</a>
-<a name='L157'></a><a href='#L157'>157</a>
-<a name='L158'></a><a href='#L158'>158</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L154'></a><a href='#L154'>154</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -260,17 +257,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -309,6 +299,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
 <span class="cline-any cline-yes">15x</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -403,9 +395,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useStreamedTexture } from "../../../../../hooks/useStreamedTexture";
-import type { TrigramStance } from "../../../../../types/common";
+import type { PlayerArchetype, TrigramStance } from "../../../../../types/common";
 import KoreanSignage3D from "../KoreanSignage3D";
 import type { ArenaQuality } from "./arenaQuality";
+import { getDojangTheme } from "./archetypeDojangThemes";
 import {
   createGiwaRoofGeometry,
   createLanternGeometry,
@@ -417,17 +410,8 @@ import { SkyTraffic3D } from "./SkyTraffic3D";
 import { TrigramFloor3D } from "./TrigramFloor3D";
 import { createWetFloorMaterial } from "./wetFloorMaterial";
 &nbsp;
-const TEXTURES = {
-  skyline: "/assets/visual/bg/rooftop/seoul_skyline_panorama.webp",
-  floor: "/assets/visual/bg/rooftop/rooftop_floor_tile.webp",
-  wall: "/assets/visual/bg/rooftop/rooftop_bulkhead_wall.webp",
-} as const;
-&nbsp;
 /** One copy of the floor image shows 4 x 4 mats of one meter. */
 const FLOOR_TILE_METERS = 4;
-&nbsp;
-/** Distant city haze, also the skyline color before the image arrives. */
-const CITY_HAZE = 0x0b2226;
 &nbsp;
 export interface RooftopDojang3DProps {
   readonly worldWidth: number;
@@ -436,6 +420,8 @@ export interface RooftopDojang3DProps {
   readonly discipline?: ArenaDiscipline;
   readonly activeStance?: TrigramStance;
   readonly reducedMotion?: boolean;
+  /** Opponent archetype whose bespoke dojang theme is rendered. */
+  readonly opponentArchetype?: PlayerArchetype;
 }
 &nbsp;
 /** Silk lanterns hanging from the cables, one instanced draw call. */
@@ -465,7 +451,9 @@ export const RooftopDojang3D: React.FC&lt;RooftopDojang3DProps&gt; = ({
   discipline = "combat",
   activeStance,
   reducedMotion = false,
+  opponentArchetype,
 }) =&gt; {
+  const theme = useMemo(() =&gt; getDojangTheme(opponentArchetype), [opponentArchetype]);
   const layout = useMemo(
     () =&gt; createRooftopLayout(worldWidth, worldDepth, discipline),
     [worldWidth, worldDepth, discipline],
@@ -489,9 +477,9 @@ export const RooftopDojang3D: React.FC&lt;RooftopDojang3DProps&gt; = ({
   useEffect(() =&gt; () =&gt; floor.material.dispose(), [floor]);
 &nbsp;
   const { deck, bulkhead, gateRoof } = layout;
-  const skylineTexture = useStreamedTexture(TEXTURES.skyline);
-  const wallTexture = useStreamedTexture(TEXTURES.wall, { repeatX: bulkhead.size[0] / bulkhead.size[1] });
-  const floorTexture = useStreamedTexture(TEXTURES.floor, {
+  const skylineTexture = useStreamedTexture(theme.textures.skyline);
+  const wallTexture = useStreamedTexture(theme.textures.wall, { repeatX: bulkhead.size[0] / bulkhead.size[1] });
+  const floorTexture = useStreamedTexture(theme.textures.floor, {
     repeatX: deck.width / FLOOR_TILE_METERS,
     repeatY: deck.depth / FLOOR_TILE_METERS,
   });
@@ -500,18 +488,18 @@ export const RooftopDojang3D: React.FC&lt;RooftopDojang3DProps&gt; = ({
   }, [floor, floorTexture, skylineTexture]);
 &nbsp;
   return (
-    &lt;group name="rooftop-dojang"&gt;
+    &lt;group name="rooftop-dojang" userData={{ dojangArchetype: theme.archetype }}&gt;
       &lt;mesh name="seoul-skyline" geometry={geometry.skyline} frustumCulled={false}&gt;
         &lt;meshBasicMaterial
           key={skylineTexture ? <span class="branch-0 cbranch-no" title="branch not covered" >"image" </span>: "haze"}
           map={skylineTexture}
-          color={skylineTexture ? <span class="branch-0 cbranch-no" title="branch not covered" >0xffffff </span>: CITY_HAZE}
+          color={skylineTexture ? <span class="branch-0 cbranch-no" title="branch not covered" >0xffffff </span>: theme.hazeColor}
           vertexColors
           side={THREE.DoubleSide}
           depthWrite={false}
         /&gt;
       &lt;/mesh&gt;
-      {quality.trafficLights &gt; 0 &amp;&amp; (
+      {theme.hasAirTraffic &amp;&amp; quality.trafficLights &gt; 0 &amp;&amp; (
         &lt;SkyTraffic3D key={quality.trafficLights} count={quality.trafficLights} paused={reducedMotion} /&gt;
       )}
 &nbsp;
@@ -553,7 +541,7 @@ export const RooftopDojang3D: React.FC&lt;RooftopDojang3DProps&gt; = ({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-28T10:29:53.725Z
+                at 2026-12-28T13:29:44.502Z
             </div>
         <script src="../../../../../prettify.js"></script>
         <script>

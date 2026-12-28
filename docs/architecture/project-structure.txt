@@ -827,6 +827,8 @@ src/components/shared/three/scene/KoreanSignage3D.tsx
 src/components/shared/three/scene/rooftop/RooftopDojang3D.tsx
 src/components/shared/three/scene/rooftop/SkyTraffic3D.tsx
 src/components/shared/three/scene/rooftop/TrigramFloor3D.tsx
+src/components/shared/three/scene/rooftop/archetypeDojangThemes.test.ts
+src/components/shared/three/scene/rooftop/archetypeDojangThemes.ts
 src/components/shared/three/scene/rooftop/arenaQuality.ts
 src/components/shared/three/scene/rooftop/neonSignTexture.test.ts
 src/components/shared/three/scene/rooftop/neonSignTexture.ts
@@ -886,6 +888,8 @@ src/components/shared/ui/BaseHUDContainer.test.tsx
 src/components/shared/ui/BaseHUDContainer.tsx
 src/components/shared/ui/CombatTimer.test.tsx
 src/components/shared/ui/CombatTimer.tsx
+src/components/shared/ui/DifficultySelector.test.tsx
+src/components/shared/ui/DifficultySelector.tsx
 src/components/shared/ui/ErrorBoundary.test.tsx
 src/components/shared/ui/ErrorBoundary.tsx
 src/components/shared/ui/ErrorModal.test.tsx

@@ -42,9 +42,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">62.16% </span>
+                <span class="strong">62.33% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>46/74</span>
+                <span class='fraction'>48/77</span>
             </div>
         
             
@@ -687,7 +687,23 @@
 <a name='L610'></a><a href='#L610'>610</a>
 <a name='L611'></a><a href='#L611'>611</a>
 <a name='L612'></a><a href='#L612'>612</a>
-<a name='L613'></a><a href='#L613'>613</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L613'></a><a href='#L613'>613</a>
+<a name='L614'></a><a href='#L614'>614</a>
+<a name='L615'></a><a href='#L615'>615</a>
+<a name='L616'></a><a href='#L616'>616</a>
+<a name='L617'></a><a href='#L617'>617</a>
+<a name='L618'></a><a href='#L618'>618</a>
+<a name='L619'></a><a href='#L619'>619</a>
+<a name='L620'></a><a href='#L620'>620</a>
+<a name='L621'></a><a href='#L621'>621</a>
+<a name='L622'></a><a href='#L622'>622</a>
+<a name='L623'></a><a href='#L623'>623</a>
+<a name='L624'></a><a href='#L624'>624</a>
+<a name='L625'></a><a href='#L625'>625</a>
+<a name='L626'></a><a href='#L626'>626</a>
+<a name='L627'></a><a href='#L627'>627</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -718,6 +734,8 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -761,6 +779,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1283,6 +1303,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1324,7 +1352,9 @@ import { shouldUseMobileControls } from "../../../utils/deviceDetection";
 import { getArchetypeAssets } from "../../../utils/playerUtils";
 import { useKoreanTheme } from "../../shared/base/useKoreanTheme";
 import { BackgroundScene3D } from "../../shared/three";
+import { DifficultySelector } from "../../shared/ui/DifficultySelector";
 import { VolumeControl } from "../../shared/ui/VolumeControl";
+import { DifficultyTier } from "../../../systems/ai/AdaptiveDifficulty";
 import { ArchetypeDisplayOverlayHtml } from "./components/ArchetypeDisplayOverlayHtml";
 import { EnhancedArchetypeDisplay } from "./components/EnhancedArchetypeDisplayOverlayHtml";
 import { MenuSectionOverlayHtml } from "./components/MenuSectionOverlayHtml";
@@ -1335,6 +1365,8 @@ export interface IntroScreen3DProps {
   readonly onMenuSelect: (mode: GameMode, archetype?: PlayerArchetype) =&gt; void;
   readonly onArchetypeSelect?: (archetype: PlayerArchetype) =&gt; void;
   readonly selectedArchetype?: PlayerArchetype;
+  readonly selectedDifficulty?: DifficultyTier;
+  readonly onDifficultySelect?: (tier: DifficultyTier) =&gt; void;
   readonly width?: number;
   readonly height?: number;
   readonly useEnhancedArchetypeDisplay?: boolean; // Use enhanced card display
@@ -1376,6 +1408,8 @@ export const IntroScreen3D: React.FC&lt;IntroScreen3DProps&gt; = ({
   onMenuSelect,
   onArchetypeSelect,
   selectedArchetype = PlayerArchetype.MUSA,
+  selectedDifficulty = DifficultyTier.INTERMEDIATE,
+  onDifficultySelect,
   width: propWidth,
   height: propHeight,
   useEnhancedArchetypeDisplay = true, // Default to enhanced display
@@ -1904,6 +1938,14 @@ export const IntroScreen3D: React.FC&lt;IntroScreen3DProps&gt; = ({
               v{APP_VERSION}
             &lt;/div&gt;
           &lt;/div&gt;
+          {onDifficultySelect &amp;&amp; (
+<span class="branch-1 cbranch-no" title="branch not covered" >            &lt;div style={{ marginTop: 8, pointerEvents: "auto" }}&gt;</span>
+              &lt;DifficultySelector
+                value={selectedDifficulty}
+                onChange={onDifficultySelect}
+              /&gt;
+            &lt;/div&gt;
+          )}
         &lt;/div&gt;
       &lt;/div&gt;
     &lt;/div&gt;
@@ -1918,7 +1960,7 @@ export default IntroScreen3D;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-28T10:29:53.725Z
+                at 2026-12-28T13:29:44.502Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
