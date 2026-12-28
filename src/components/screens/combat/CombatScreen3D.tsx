@@ -154,6 +154,10 @@ const PLAYER_ONE_INDEX = 0;
  */
 export interface CombatScreen3DProps {
   /**
+   * Optional initial AI difficulty tier chosen on the intro menu.
+   */
+  readonly initialDifficulty?: DifficultyTier;
+  /**
    * Array of player states (expects exactly 2 players).
    * Each PlayerState contains all combat and status information for a player.
    */
@@ -269,6 +273,7 @@ function getCombatAttackVisual(
 }
 
 export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
+  initialDifficulty,
   players,
   onPlayerUpdate,
   currentRound,
@@ -1210,7 +1215,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     combatAudio,
   ]);
 
-  const adaptiveDifficulty = useMemo(() => new AdaptiveDifficulty(), []);
+  const adaptiveDifficulty = useMemo(() => {
+    const instance = new AdaptiveDifficulty();
+    if (initialDifficulty !== undefined) {
+      instance.setDifficultyTier(initialDifficulty);
+    }
+    return instance;
+  }, [initialDifficulty]);
 
   useEffect(() => {
     try {

@@ -468,6 +468,7 @@ function App() {
               currentRound={1}
               timeRemaining={180}
               isPaused={false}
+              initialDifficulty={selectedDifficulty}
               onPlayerUpdate={(playerIndex, updates) => {
                 // Actually update the player state so damage persists!
                 setCombatPlayers((prevPlayers) => {
