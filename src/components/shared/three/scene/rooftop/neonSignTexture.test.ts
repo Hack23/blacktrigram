@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { createNeonSignTexture, getNeonFlicker } from "./neonSignTexture";
 
@@ -21,9 +21,31 @@ describe("neon flicker", () => {
 });
 
 describe("createNeonSignTexture", () => {
+  let originalGetContext: PropertyDescriptor | undefined;
+
+  beforeEach(() => {
+    originalGetContext = Object.getOwnPropertyDescriptor(
+      HTMLCanvasElement.prototype,
+      "getContext",
+    );
+  });
+
   afterEach(() => {
+    if (originalGetContext) {
+      Object.defineProperty(HTMLCanvasElement.prototype, "getContext", originalGetContext);
+    } else {
+      delete (HTMLCanvasElement.prototype as unknown as Record<string, unknown>).getContext;
+    }
     vi.restoreAllMocks();
   });
+
+  const mockCanvasContext = (ctx: CanvasRenderingContext2D | null): void => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue(ctx),
+    });
+  };
 
   it("draws horizontal neon Hangul glyphs onto a canvas texture", () => {
     const fillRect = vi.fn();
@@ -43,7 +65,7 @@ describe("createNeonSignTexture", () => {
       fillText,
     } as unknown as CanvasRenderingContext2D;
 
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(mockContext);
+    mockCanvasContext(mockContext);
 
     const texture = createNeonSignTexture({
       id: "dojang",
@@ -81,7 +103,7 @@ describe("createNeonSignTexture", () => {
       fillText,
     } as unknown as CanvasRenderingContext2D;
 
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(mockContext);
+    mockCanvasContext(mockContext);
 
     const texture = createNeonSignTexture({
       id: "vital-strike",
@@ -102,7 +124,7 @@ describe("createNeonSignTexture", () => {
   });
 
   it("returns a texture gracefully when 2D canvas context is unavailable", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    mockCanvasContext(null);
     const texture = createNeonSignTexture({
       id: "discipline",
       text: "수련",
