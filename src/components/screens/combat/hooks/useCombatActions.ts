@@ -335,6 +335,7 @@ export interface UseCombatActionsReturn {
   readonly handleAttack: (
     technique?: Technique,
     targetVitalPoint?: string,
+    stance?: TrigramStance,
   ) => boolean;
   readonly handleDefend: () => void;
   readonly handleStanceSwitch: (stance: TrigramStance) => void;
@@ -459,7 +460,11 @@ export function useCombatActions(
   );
 
   const handleAttack = useCallback(
-    (technique?: Technique, targetVitalPoint?: string): boolean => {
+    (
+      technique?: Technique,
+      targetVitalPoint?: string,
+      stance?: TrigramStance,
+    ): boolean => {
       if (
         combatState.isExecutingTechnique ||
         !combatState.roundStarted ||
@@ -476,7 +481,7 @@ export function useCombatActions(
         player.combatState === CombatState.GRAPPLING
       )
         return false;
-      const currentStance = player.currentStance;
+      const currentStance = stance ?? player.currentStance;
       const archetype = player.archetype;
 
       let attackTechnique: KoreanTechnique;
@@ -501,12 +506,7 @@ export function useCombatActions(
         attackTechnique = availableTechniques[0];
       }
 
-      // A selected authored technique may belong to another stance. Validate
-      // resources against its own stance so the selection UI is not blocked by
-      // the transient guard stance; the attack still respects ki/stamina costs.
-      const validationPlayer = technique
-        ? { ...player, currentStance: attackTechnique.stance }
-        : player;
+      const validationPlayer = { ...player, currentStance };
       if (!KoreanTechniquesSystem.canExecuteTechnique(validationPlayer, attackTechnique)) {
         addCombatMessage("기력/체력 부족", "Insufficient Ki/Stamina");
         return false;
@@ -518,6 +518,7 @@ export function useCombatActions(
       // limb-exposure counter windows and isOpponentAttacking is true
       // during the animation (CombatSystem tick clears it after recovery).
       onPlayerUpdate(0, {
+        ...(stance ? { currentStance: stance } : {}),
         currentTechnique: attackTechnique,
         currentTechniqueStartedAt: Date.now(),
         combatState: CombatState.ATTACKING,

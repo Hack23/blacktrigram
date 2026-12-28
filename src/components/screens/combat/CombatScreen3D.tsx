@@ -1452,10 +1452,16 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
           return false;
         }
 
+        // A selected authored technique may belong to another stance. Enter its
+        // guard before attacking so combat validation and the visual stance agree.
         // Hit resolution, technique resource costs, and effects are scheduled once
         // at the animation's hitWindow.peakTime inside handleAttack. If handleAttack
         // rejects (insufficient ki/stamina or wrong stance), do not play fake animation.
-        const started = handleAttack(technique, selectedVitalPoint ?? undefined);
+        const started = handleAttack(
+          technique,
+          selectedVitalPoint ?? undefined,
+          technique.requiredStance,
+        );
         if (!started) {
           return false;
         }
