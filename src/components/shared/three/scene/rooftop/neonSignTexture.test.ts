@@ -40,11 +40,18 @@ describe("createNeonSignTexture", () => {
   });
 
   const mockCanvasContext = (ctx: CanvasRenderingContext2D | null): void => {
-    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
-      configurable: true,
-      writable: true,
-      value: vi.fn().mockReturnValue(ctx),
-    });
+    const realCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+      const el = realCreateElement(tag);
+      if (tag === "canvas") {
+        Object.defineProperty(el, "getContext", {
+          configurable: true,
+          writable: true,
+          value: vi.fn().mockReturnValue(ctx),
+        });
+      }
+      return el;
+    }) as typeof document.createElement);
   };
 
   it("draws horizontal neon Hangul glyphs onto a canvas texture", () => {
