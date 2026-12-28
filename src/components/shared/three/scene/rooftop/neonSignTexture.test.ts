@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { getNeonFlicker } from "./neonSignTexture";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as THREE from "three";
+import { createNeonSignTexture, getNeonFlicker } from "./neonSignTexture";
 
 describe("neon flicker", () => {
   const samples = Array.from({ length: 12_000 }, (_, index) => getNeonFlicker(index / 1000));
@@ -16,5 +17,101 @@ describe("neon flicker", () => {
     for (const start of dips) {
       expect(dips.filter((time) => time >= start && time < start + 1).length).toBeLessThanOrEqual(3);
     }
+  });
+});
+
+describe("createNeonSignTexture", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("draws horizontal neon Hangul glyphs onto a canvas texture", () => {
+    const fillRect = vi.fn();
+    const strokeRect = vi.fn();
+    const fillText = vi.fn();
+    const mockContext = {
+      shadowBlur: 0,
+      shadowColor: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 0,
+      font: "",
+      textAlign: "",
+      textBaseline: "",
+      fillRect,
+      strokeRect,
+      fillText,
+    } as unknown as CanvasRenderingContext2D;
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(mockContext);
+
+    const texture = createNeonSignTexture({
+      id: "dojang",
+      text: "흑괘",
+      color: 0xffd166,
+      position: [0, 3, -5],
+      width: 2,
+      height: 0.8,
+    });
+
+    expect(texture).toBeInstanceOf(THREE.CanvasTexture);
+    expect(texture.colorSpace).toBe(THREE.SRGBColorSpace);
+    expect(fillRect).toHaveBeenCalledTimes(2);
+    expect(strokeRect).toHaveBeenCalledTimes(1);
+    // Two passes per glyph: neon glow + white-hot gas core
+    expect(fillText).toHaveBeenCalledTimes(4);
+    expect(fillText).toHaveBeenCalledWith("흑", expect.any(Number), expect.any(Number));
+    expect(fillText).toHaveBeenCalledWith("괘", expect.any(Number), expect.any(Number));
+    texture.dispose();
+  });
+
+  it("draws vertical neon Hangul glyphs stacked along Y", () => {
+    const fillText = vi.fn();
+    const mockContext = {
+      shadowBlur: 0,
+      shadowColor: "",
+      fillStyle: "",
+      strokeStyle: "",
+      lineWidth: 0,
+      font: "",
+      textAlign: "",
+      textBaseline: "",
+      fillRect: vi.fn(),
+      strokeRect: vi.fn(),
+      fillText,
+    } as unknown as CanvasRenderingContext2D;
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(mockContext);
+
+    const texture = createNeonSignTexture({
+      id: "vital-strike",
+      text: "소격",
+      color: 0xff0044,
+      position: [2, 2, -5],
+      width: 0.7,
+      height: 2,
+      vertical: true,
+    });
+
+    expect(fillText).toHaveBeenCalledTimes(4);
+    const firstCall = fillText.mock.calls[0];
+    const secondCall = fillText.mock.calls[2];
+    expect(firstCall[1]).toBe(secondCall[1]);
+    expect(firstCall[2]).toBeLessThan(secondCall[2]);
+    texture.dispose();
+  });
+
+  it("returns a texture gracefully when 2D canvas context is unavailable", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const texture = createNeonSignTexture({
+      id: "discipline",
+      text: "수련",
+      color: 0x00ffc8,
+      position: [0, 2, -5],
+      width: 1.5,
+      height: 0.8,
+    });
+    expect(texture).toBeInstanceOf(THREE.CanvasTexture);
+    texture.dispose();
   });
 });
