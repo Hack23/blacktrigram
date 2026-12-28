@@ -18,6 +18,7 @@ import {
   resolveCanonicalKickStyle,
 } from "../../../../../systems/animation/catalogs/StanceAttackAnimations";
 import { getElbowStyle } from "../../../../../data/elbowStyles";
+import { getThrowStyle, ThrowStyle } from "../../../../../data/throwStyles";
 import { KICK_STYLE_INFO } from "../../../../../data/kickStyles";
 import {
   prepareSkeletalPose,
@@ -349,7 +350,9 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
 
           // Peak keyframe: support sole stays grounded (airborne kicking foot is
           // free) — except aerial kicks (도약: jumping/flying/tornado), whose
-          // support sole must genuinely leave the floor at the peak.
+          // support sole must genuinely leave the floor at the peak, and
+          // fall-back sacrifice throws (희생던지기), whose feet plant into the
+          // opponent's hips at peak instead of the floor.
           inst.pb.apply(prep, pkKf.time);
           updateFighterCostume(inst.mesh, inst.rig, open, open);
           inst.mesh.updateMatrixWorld(true);
@@ -357,12 +360,15 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
           // knee is judged by the same rule as a flying side kick.
           const kickStyle = resolveCanonicalKickStyle(name);
           const airborne =
-            (family === "kick" ||
+            ((family === "kick" ||
               family === "low_kick" ||
               family === "knee") &&
-            (kickStyle
-              ? KICK_STYLE_INFO[kickStyle].aerial
-              : /jump|flying|tornado/.test(name));
+              (kickStyle
+                ? KICK_STYLE_INFO[kickStyle].aerial
+                : /jump|flying|tornado/.test(name))) ||
+            // Sacrifice-style throws (incl. silent_takedown) plant the
+            // feet into the opponent at peak — no floor contact by design.
+            (family === "throw" && getThrowStyle(name) === ThrowStyle.SACRIFICE);
           if (airborne) {
             expect(
               getBootSupportHeight(footL, point),

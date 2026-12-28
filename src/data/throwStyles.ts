@@ -182,7 +182,6 @@ export const THROW_STYLE_BY_TECHNIQUE_ID: Readonly<
   gam_redirect_throw: ThrowStyle.LEG_REAP,
   gon_ssireum_throw: ThrowStyle.SHOULDER_THROW,
   gon_sacrifice_throw: ThrowStyle.SACRIFICE,
-  gon_body_lock_takedown: ThrowStyle.BODY_DROP,
   gon_ground_pound: ThrowStyle.MOUNT_PRESS,
   jeongbo_precision_takedown: ThrowStyle.LEG_REAP,
   jojik_brutal_takedown: ThrowStyle.LEG_REAP,
@@ -194,11 +193,11 @@ export const THROW_STYLE_BY_TECHNIQUE_ID: Readonly<
  * @korean 던지기키워드
  */
 const THROW_KEYWORD_STYLES: readonly (readonly [RegExp, ThrowStyle])[] = [
-  [/ground_?pound|mount|press/, ThrowStyle.MOUNT_PRESS],
+  [/ground_?pound|mount_?press/, ThrowStyle.MOUNT_PRESS],
   [/sacrifice|silent_?takedown|sutemi/, ThrowStyle.SACRIFICE],
   [/slam|body_?lock|drop/, ThrowStyle.BODY_DROP],
   [/hip|heori|wheel/, ThrowStyle.HIP_THROW],
-  [/shoulder|spiral|ssireum|eokkae/, ThrowStyle.SHOULDER_THROW],
+  [/shoulder_?throw|spiral|ssireum|eokkae/, ThrowStyle.SHOULDER_THROW],
   [/reap|takedown|redirect|rooting/, ThrowStyle.LEG_REAP],
 ];
 

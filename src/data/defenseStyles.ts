@@ -181,9 +181,12 @@ export const DEFENSE_STYLE_BY_TECHNIQUE_ID: Readonly<
 > = {
   gam_circular_parry: DefenseStyle.DEFLECTION,
   gam_flowing_block: DefenseStyle.DEFLECTION,
-  gan_rock_defense: DefenseStyle.MIDDLE_BLOCK,
+  // The three Gan defences are different blocks, not one pose at three
+  // speeds: rock absorbs overhead (반석방어), iron wall stops the centre
+  // line (철벽막기), and the immovable stance roots by sweeping low (부동자세).
+  gan_rock_defense: DefenseStyle.HIGH_BLOCK,
   gan_iron_block: DefenseStyle.MIDDLE_BLOCK,
-  gan_immovable_stance: DefenseStyle.MIDDLE_BLOCK,
+  gan_immovable_stance: DefenseStyle.LOW_BLOCK,
   musa_iron_defense: DefenseStyle.MIDDLE_BLOCK,
 };
 

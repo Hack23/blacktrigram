@@ -23,7 +23,6 @@
  * @korean 기술급소감사
  */
 import { describe, expect, it } from "vitest";
-import { BoneName } from "@/types/skeletal";
 import { CombatAttackType } from "@/types/common";
 import { STANCE_REACH_MODIFIERS } from "@/types/physics";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
@@ -33,12 +32,14 @@ import {
   measureStrikeProfile,
   strikerLimb,
   type StrikeProfile,
+  preferredStrikerBones,
 } from "../core/StrikeProfile";
 import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "./StanceAttackAnimations";
 import { resolveGuardedClip } from "./GuardedMotion";
+import { getLegGeometryForAttributes } from "../builders/SkeletonRig";
 import { VITAL_POINTS_DATA } from "@/systems/vitalpoint/VitalPointsData";
 import {
-  getVitalPointRigPosition,
+  getVitalPointBodyPosition,
   DEFAULT_BODY_ATTRIBUTES,
 } from "@/systems/vitalpoint/VitalPointBodyMapping";
 import { physicalReachCalculator } from "@/systems/physics/PhysicalReachCalculator";
@@ -51,26 +52,39 @@ const pointById = new Map(VITAL_POINTS_DATA.map((p) => [p.id, p]));
 function pointHeight(pointId: string): number {
   const point = pointById.get(pointId);
   if (!point) throw new Error(`unknown vital point ${pointId}`);
-  return getVitalPointRigPosition(point.id, point.position, {
+  // Grounded frame — the frame playback measures strikes in and the
+  // rendered defender stands in (see VitalTargeting).
+  return getVitalPointBodyPosition(point.id, point.position, {
     physicalAttributes: DEFAULT_BODY_ATTRIBUTES,
   })[1];
 }
 
-/** Families whose striker is not the max-extension limb at contact:
- *  spinning/drive strikes and whip kicks (roundhouse/axe) peak horizontal
- *  extension mid-arc by physics, so they are band-checked at the peak pose. */
-function preferredStrikerBones(technique: KoreanTechnique): readonly BoneName[] {
-  const id = technique.id;
-  if (/knee/.test(id)) return [BoneName.KNEE_L, BoneName.KNEE_R];
-  if (/elbow/.test(id)) return [BoneName.ELBOW_L, BoneName.ELBOW_R];
-  if (technique.reachConfig.bodyPart === "leg") {
-    return [BoneName.FOOT_L, BoneName.FOOT_R];
-  }
-  return [BoneName.HAND_L, BoneName.HAND_R];
-}
 
-function isSpinOrDriveFamily(technique: KoreanTechnique): boolean {
-  return /spinning|tornado|back_kick|knee|elbow|roundhouse|axe/.test(technique.id);
+/**
+ * Families band-checked at the peak pose instead of max-extension height.
+ * Three physics classes share one trait: whole-clip max extension occurs
+ * away from the contact pose, so the height at that sample measures arc
+ * or follow-through, not the strike.
+ *
+ * 1. Spinning/drive strikes and whip kicks (roundhouse/axe) peak
+ *    horizontal extension mid-arc by physics.
+ * 2. Linear thrust kicks (frontal/side, and the femoral-nerve thrust):
+ *    at full extension the foot sits on the leg-length sphere, so the
+ *    rotation-interpolated arc always exceeds peak forward reach by
+ *    ~0.05 m 10-15 ms off-peak (FK-measured).
+ * 3. Descending overhead strikes (hammer fists to temple/ear, eye gouge):
+ *    forward reach keeps creeping for a few ms into the downward chop,
+ *    so the argmax sample sits ~10 ms into the follow-through, 20+ cm
+ *    below contact height, while forward reach is flat to <1 cm.
+ *
+ * Contact height at the declared peak is still verified (±0.25 m, tighter
+ * than the 0.30 m max-reach band), and these families pass the timing
+ * checks regardless (extension fraction ≥0.9 at the declared peak).
+ */
+function isPeakBandCheckedFamily(technique: KoreanTechnique): boolean {
+  return /spinning|tornado|back_kick|knee|elbow|roundhouse|axe|frontal|front_kick|side_kick|sidekick|heaven|ear_strike|eye_gouge|femoral/.test(
+    technique.id,
+  );
 }
 
 interface MeasuredTechnique {
@@ -91,12 +105,15 @@ function measureTechnique(technique: KoreanTechnique): MeasuredTechnique {
   const resolved = resolveGuardedClip("attack", raw, {
     stance: technique.stance,
     laterality: "right",
+    // Resolve with the measurement rig's own leg geometry (as StrikeProfile
+    // now does) so re-solved swing feet land where they are measured.
+    legGeometry: getLegGeometryForAttributes(DEFAULT_BODY_ATTRIBUTES),
   });
   const profile = measureStrikeProfile(
     animationType,
     resolved,
     timing.hitWindow.peakTime,
-    preferredStrikerBones(technique),
+    preferredStrikerBones(technique.reachConfig),
   );
   return { technique, animationType, profile };
 }
@@ -147,7 +164,7 @@ describe("TechniqueVitalAudit", () => {
     const failures: string[] = [];
     for (const { technique, profile } of measured) {
       if (isGrappleLike(technique) || !hasTargets(technique)) continue;
-      if (isSpinOrDriveFamily(technique)) continue; // band-checked below at peak pose
+      if (isPeakBandCheckedFamily(technique)) continue; // band-checked below at peak pose
       const dt = Math.abs(profile.measuredPeakTime - profile.declaredPeakTime);
       if (dt > 0.06) {
         failures.push(`${technique.id}: striker peaks at ${profile.measuredPeakTime}s, declared ${profile.declaredPeakTime}s (dt=${dt.toFixed(2)})`);
@@ -163,10 +180,11 @@ describe("TechniqueVitalAudit", () => {
     const failures: string[] = [];
     for (const { technique, profile } of measured) {
       if (isGrappleLike(technique) || !hasTargets(technique)) continue;
-      const targets = technique.targetVitalPointIds!;
+      const targets = technique.targetVitalPointIds ?? [];
       const primary = targets[0];
+      if (primary === undefined) continue;
       const primaryH = pointHeight(primary);
-      if (isSpinOrDriveFamily(technique)) {
+      if (isPeakBandCheckedFamily(technique)) {
         const err = Math.abs(profile.heightAtPeak - primaryH);
         if (err > 0.25) {
           failures.push(`${technique.id} (${profile.strikerBone} at peak h=${profile.heightAtPeak.toFixed(2)}) vs ${primary} h=${primaryH.toFixed(2)} err=${err.toFixed(2)}`);

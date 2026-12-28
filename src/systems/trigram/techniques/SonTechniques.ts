@@ -128,7 +128,7 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "son_rapid_footwork",
-    targetVitalPointIds: ["leg_left_knee", "leg_left_shin", "leg_left_thigh"],
+    targetVitalPointIds: ["leg_left_knee", "leg_left_shin"],
     name: {
       korean: "품밟기연환",
       english: "Rapid Footwork Chain",

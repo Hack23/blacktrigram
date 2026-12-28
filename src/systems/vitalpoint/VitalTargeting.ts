@@ -25,13 +25,16 @@ import { CombatAttackType, DamageType } from "@/types/common";
 import type { AnimationType } from "../animation/builders/MartialArtsAnimationBuilder";
 import {
   getStrikeProfile,
+  getTechniqueStrikeProfile,
+  preferredStrikerBones,
   scaleStrikeHeight,
 } from "../animation/core/StrikeProfile";
 import type { KoreanTechnique, VitalPoint } from "./types";
-import { getVitalPointRigPosition } from "./VitalPointBodyMapping";
+import { getVitalPointBodyPosition } from "./VitalPointBodyMapping";
 
 /** Height error (m) at which strike quality decays to zero. */
-export const VITAL_HEIGHT_BAND_M = 0.3;
+const VITAL_HEIGHT_BAND_M = 0.3;
+
 
 /** Joint control and grappling resolve by control/reach, not a strike-height band. */
 export function isControlBasedTechnique(technique: KoreanTechnique): boolean {
@@ -66,8 +69,25 @@ export function calculateVitalQuality(input: VitalQualityInput): number {
     return difficultyFactor * (0.7 + 0.3 * reachMargin01);
   }
 
+  // Measure the clip Combat/Training actually render for this technique
+  // (its canonical technique-ID clip), not the generic AnimationType clip:
+  // the two diverge whenever a technique carries a per-technique strike
+  // signature — e.g. geon_heaven_strike's fist lands at temple height while
+  // the generic SHOCKING_HAMMER_FIST clip lands at chest height, which made
+  // its declared temple target unreachable (quality 0) in gameplay. Falls
+  // back to the generic AnimationType profile for techniques without a
+  // dedicated clip, exactly as PhysicalReachCalculator does for reach.
+  const resolvedType = animationType ?? technique.animationType;
   const profile =
-    animationType !== undefined ? getStrikeProfile(animationType) : undefined;
+    (resolvedType !== undefined
+      ? getTechniqueStrikeProfile(
+          technique.id,
+          technique.stance,
+          resolvedType,
+          preferredStrikerBones(technique.reachConfig),
+        )
+      : undefined) ??
+    (resolvedType !== undefined ? getStrikeProfile(resolvedType) : undefined);
   if (!profile) {
     // No measured profile: difficulty-only quality (legacy fallback).
     return difficultyFactor * (0.65 + 0.35 * reachMargin01);
@@ -77,7 +97,11 @@ export function calculateVitalQuality(input: VitalQualityInput): number {
     profile,
     input.attackerAttributes,
   );
-  const pointHeight = getVitalPointRigPosition(
+  // Grounded frame: StrikeProfile heights are FK-measured through playback
+  // (ground at y=0), and the rendered defender stands in that same frame —
+  // the raw bind frame (getVitalPointRigPosition) sits ~0.16 m lower and
+  // silently biased every strike low against its target.
+  const pointHeight = getVitalPointBodyPosition(
     vitalPoint.id,
     vitalPoint.position,
     { physicalAttributes: input.defenderAttributes },
