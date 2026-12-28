@@ -13,6 +13,7 @@
 
 import React, { useMemo } from "react";
 import { PlayerState } from "../../../../systems/player";
+import type { Technique } from "../../../../types";
 import type { SelectableTechnique } from "../../../../hooks/techniqueSelection";
 import {
   HUD_SIDE_CONTROL_RESERVES,
@@ -24,6 +25,8 @@ import { TechniqueCard } from "./TechniqueCard";
 /**
  * Props for TechniqueBar component.
  */
+type TechniqueCardData = Technique & Partial<Pick<SelectableTechnique, "reach" | "inRange" | "mechanics">>;
+
 export interface TechniqueBarProps {
   /** Available techniques for player */
   readonly techniques: readonly SelectableTechnique[];
@@ -41,7 +44,7 @@ export interface TechniqueBarProps {
   readonly onTechniqueSelect: (index: number) => void;
 
   /** Callback when hovering technique (for tooltip) */
-  readonly onTechniqueHover: (technique: SelectableTechnique | null) => void;
+  readonly onTechniqueHover: (technique: TechniqueCardData | null) => void;
 
   /** Whether rendering for mobile device */
   readonly isMobile: boolean;

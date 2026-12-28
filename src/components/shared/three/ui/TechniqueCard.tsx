@@ -56,7 +56,7 @@ export interface TechniqueCardProps {
   readonly onClick: () => void;
 
   /** Hover handler */
-  readonly onHover: (technique: Technique | null) => void;
+  readonly onHover: (technique: Technique & Partial<Pick<SelectableTechnique, "reach" | "inRange" | "mechanics">> | null) => void;
 
   /** Whether rendering for mobile device */
   readonly isMobile: boolean;

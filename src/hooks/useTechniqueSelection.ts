@@ -38,7 +38,7 @@ export function useTechniqueSelection(config: UseTechniqueSelectionConfig): UseT
     [player.currentStance, player.archetype, range, controlMapper],
   );
   const [selectedId, setSelectedId] = useState<string | undefined>();
-  const selectedIdRef = useRef<string | undefined>();
+  const selectedIdRef = useRef<string | undefined>(undefined);
   const [activeCooldowns, setActiveCooldowns] = useState<readonly TechniqueCooldown[]>([]);
     const cooldownsRef = useRef(activeCooldowns);
 
