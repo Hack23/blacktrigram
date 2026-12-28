@@ -30,7 +30,7 @@ import {
 } from "../animation/core/StrikeProfile";
 import { BoneName } from "@/types/skeletal";
 import type { KoreanTechnique, VitalPoint } from "./types";
-import { getVitalPointRigPosition } from "./VitalPointBodyMapping";
+import { getVitalPointBodyPosition } from "./VitalPointBodyMapping";
 
 /** Height error (m) at which strike quality decays to zero. */
 export const VITAL_HEIGHT_BAND_M = 0.3;
@@ -119,7 +119,11 @@ export function calculateVitalQuality(input: VitalQualityInput): number {
     profile,
     input.attackerAttributes,
   );
-  const pointHeight = getVitalPointRigPosition(
+  // Grounded frame: StrikeProfile heights are FK-measured through playback
+  // (ground at y=0), and the rendered defender stands in that same frame —
+  // the raw bind frame (getVitalPointRigPosition) sits ~0.16 m lower and
+  // silently biased every strike low against its target.
+  const pointHeight = getVitalPointBodyPosition(
     vitalPoint.id,
     vitalPoint.position,
     { physicalAttributes: input.defenderAttributes },

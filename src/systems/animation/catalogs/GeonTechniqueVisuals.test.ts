@@ -35,13 +35,14 @@ import { getAnimationHitTiming } from "../core/AnimationHitTiming";
 import {
   createScaledHumanoidRig,
   getBoneWorldPosition,
+  getLegGeometryForAttributes,
 } from "../builders/SkeletonRig";
 import {
   prepareSkeletalPose,
   SkeletalPosePlayback,
 } from "../core/SkeletalPosePlayback";
 import {
-  getVitalPointRigPosition,
+  getVitalPointBodyPosition,
   DEFAULT_BODY_ATTRIBUTES,
 } from "@/systems/vitalpoint/VitalPointBodyMapping";
 import { VITAL_POINTS_DATA } from "@/systems/vitalpoint/VitalPointsData";
@@ -55,7 +56,7 @@ const pointById = new Map(VITAL_POINTS_DATA.map((p) => [p.id, p]));
 function pointHeight(pointId: string): number {
   const point = pointById.get(pointId);
   if (!point) throw new Error(`unknown vital point ${pointId}`);
-  return getVitalPointRigPosition(point.id, point.position, {
+  return getVitalPointBodyPosition(point.id, point.position, {
     physicalAttributes: DEFAULT_BODY_ATTRIBUTES,
   })[1];
 }
@@ -72,6 +73,9 @@ function guardedClip(techniqueId: string): SkeletalAnimation {
   return resolveGuardedClip("attack", raw, {
     stance: TrigramStance.GEON,
     laterality: "right",
+    // Same leg geometry as the measurement rig (as production/StrikeProfile
+    // resolve) so re-solved swing feet land where they are measured.
+    legGeometry: getLegGeometryForAttributes(DEFAULT_BODY_ATTRIBUTES),
   });
 }
 

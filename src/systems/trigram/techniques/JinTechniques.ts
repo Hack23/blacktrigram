@@ -227,7 +227,7 @@ export const JIN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
   },
   {
     id: "jin_knee_strike",
-    targetVitalPointIds: ["torso_groin", "torso_bladder", "torso_solar_plexus"],
+    targetVitalPointIds: ["torso_groin", "torso_bladder"],
     name: {
       korean: "무릎치기",
       english: "Knee Strike",

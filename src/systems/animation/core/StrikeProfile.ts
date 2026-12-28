@@ -27,13 +27,27 @@ import type { PhysicalAttributes } from "@/types";
 import { TrigramStance } from "@/types/common";
 import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
-import { createScaledHumanoidRig, getBoneWorldPosition } from "../builders/SkeletonRig";
+import {
+  createScaledHumanoidRig,
+  getBoneWorldPosition,
+  getLegGeometryForAttributes,
+} from "../builders/SkeletonRig";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
 } from "../catalogs/StanceAttackAnimations";
 import { resolveGuardedClip } from "../catalogs/GuardedMotion";
 import { getAnimationHitTiming } from "./AnimationHitTiming";
+/**
+ * Leg geometry of the measurement build itself. Guard fitting re-solves leg
+ * IK against the renderer's geometry; resolving measurements with the
+ * default geometry while FK-sampling on the scaled reference rig shifted
+ * re-solved swing feet by ~0.1 m (see GuardedMotion pinSupportFoot).
+ */
+const MEASUREMENT_LEG_GEOMETRY = getLegGeometryForAttributes(
+  DEFAULT_BODY_ATTRIBUTES,
+);
+
 import {
   prepareSkeletalPose,
   SkeletalPosePlayback,
@@ -288,6 +302,8 @@ export function getTechniqueStrikeProfile(
   const resolved = resolveGuardedClip("attack", rawClip, {
     stance,
     laterality: "right",
+    legGeometry: MEASUREMENT_LEG_GEOMETRY,
+    attributes: DEFAULT_BODY_ATTRIBUTES,
   });
   const profile = measureStrikeProfile(
     animationType,
@@ -321,6 +337,8 @@ export function getStrikeProfile(
   const resolved = resolveGuardedClip("attack", rawClip, {
     stance: TrigramStance.GEON,
     laterality: "right",
+    legGeometry: MEASUREMENT_LEG_GEOMETRY,
+    attributes: DEFAULT_BODY_ATTRIBUTES,
   });
   const profile = measureStrikeProfile(
     animationType,

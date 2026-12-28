@@ -17,6 +17,7 @@ import {
   performanceMonitor,
 } from "../systems/animation";
 import type { LegGeometry } from "../systems/animation/builders/SkeletonRig";
+import type { PhysicalAttributes } from "../types";
 import { resolveGuardedClip } from "../systems/animation/catalogs/GuardedMotion";
 import { PLAYER_PLAYBACK_CLIPS } from "../systems/animation/catalogs/PlayerPlaybackClips";
 import {
@@ -46,6 +47,12 @@ interface UseSkeletalAnimationOptions {
   readonly movementSpeed?: number;
   /** Body proportions to solve guard feet/steps/gaits for (per archetype). */
   readonly legGeometry?: LegGeometry;
+  /**
+   * Attributes `legGeometry` was derived from; guard fitting probes foot
+   * trajectories on a rig scaled from these so probing and IK share one
+   * skeleton (defaults to the measurement build).
+   */
+  readonly physicalAttributes?: PhysicalAttributes;
   /** Change to replay the same action and clip. */
   readonly playbackKey?: string | number;
   /** Visual completion only; do not use to schedule combat events. */
@@ -168,6 +175,7 @@ export function useSkeletalAnimation(
     moveDirection,
     movementSpeed,
     legGeometry,
+    physicalAttributes,
     playbackKey,
     onAnimationComplete,
   }: UseSkeletalAnimationOptions,
@@ -188,10 +196,11 @@ export function useSkeletalAnimation(
         laterality,
         moveDirection,
         legGeometry,
+        attributes: physicalAttributes,
       },
       holding,
     );
-  }, [state, name, stance, laterality, moveDirection, legGeometry, isBlocking]);
+  }, [state, name, stance, laterality, moveDirection, legGeometry, physicalAttributes, isBlocking]);
   // A stance change plays the new guard itself, so it settles without a cut.
   const inGuard = state !== "defend" && (passive || (state === "stance_change" && !!stance));
   // Gait rate matching: scale the cycle so planted-foot speed equals body

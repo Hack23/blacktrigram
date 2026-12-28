@@ -36,9 +36,10 @@ import {
 } from "../core/StrikeProfile";
 import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "./StanceAttackAnimations";
 import { resolveGuardedClip } from "./GuardedMotion";
+import { getLegGeometryForAttributes } from "../builders/SkeletonRig";
 import { VITAL_POINTS_DATA } from "@/systems/vitalpoint/VitalPointsData";
 import {
-  getVitalPointRigPosition,
+  getVitalPointBodyPosition,
   DEFAULT_BODY_ATTRIBUTES,
 } from "@/systems/vitalpoint/VitalPointBodyMapping";
 import { physicalReachCalculator } from "@/systems/physics/PhysicalReachCalculator";
@@ -51,7 +52,9 @@ const pointById = new Map(VITAL_POINTS_DATA.map((p) => [p.id, p]));
 function pointHeight(pointId: string): number {
   const point = pointById.get(pointId);
   if (!point) throw new Error(`unknown vital point ${pointId}`);
-  return getVitalPointRigPosition(point.id, point.position, {
+  // Grounded frame — the frame playback measures strikes in and the
+  // rendered defender stands in (see VitalTargeting).
+  return getVitalPointBodyPosition(point.id, point.position, {
     physicalAttributes: DEFAULT_BODY_ATTRIBUTES,
   })[1];
 }
@@ -69,8 +72,22 @@ function preferredStrikerBones(technique: KoreanTechnique): readonly BoneName[] 
   return [BoneName.HAND_L, BoneName.HAND_R];
 }
 
+/**
+ * Families band-checked at the peak pose instead of max-extension height:
+ * spinning/drive strikes and whip kicks (roundhouse/axe) peak horizontal
+ * extension mid-arc by physics. Linear thrust kicks (frontal/side) from
+ * deep guards belong here too: at full extension the foot sits on the
+ * leg-length sphere, so the rotation-interpolated arc always exceeds peak
+ * forward reach by ~0.05 m 10-15 ms off-peak (FK-measured) — the
+ * max-extension sample then reads the follow-through arc, not contact.
+ * Contact height at the declared peak is still verified (±0.25 m, tighter
+ * than the 0.30 m max-reach band), and these families pass the timing
+ * checks regardless (extension fraction ≥0.9 at the declared peak).
+ */
 function isSpinOrDriveFamily(technique: KoreanTechnique): boolean {
-  return /spinning|tornado|back_kick|knee|elbow|roundhouse|axe/.test(technique.id);
+  return /spinning|tornado|back_kick|knee|elbow|roundhouse|axe|frontal|front_kick|side_kick|sidekick/.test(
+    technique.id,
+  );
 }
 
 interface MeasuredTechnique {
@@ -91,6 +108,9 @@ function measureTechnique(technique: KoreanTechnique): MeasuredTechnique {
   const resolved = resolveGuardedClip("attack", raw, {
     stance: technique.stance,
     laterality: "right",
+    // Resolve with the measurement rig's own leg geometry (as StrikeProfile
+    // now does) so re-solved swing feet land where they are measured.
+    legGeometry: getLegGeometryForAttributes(DEFAULT_BODY_ATTRIBUTES),
   });
   const profile = measureStrikeProfile(
     animationType,

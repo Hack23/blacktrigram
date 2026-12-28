@@ -16,7 +16,10 @@
  *   of hovering midway between the feet.
  * - A raised leg in the pose (손 Son's 학다리서기, Hakdari Seogi crane leg)
  *   stays raised, tucked under its knee, with the pelvis over the standing
- *   leg.
+ *   leg. Attack clips use {@link getGroundedGuardFootPlacement} instead:
+ *   strikes are thrown from two planted feet even in Taekyon — the cocked
+ *   leg comes down as a light trailing ready foot for the technique's
+ *   duration, and the crane only returns at the settle keyframes.
  *
  * @module systems/animation/catalogs/GuardFootPlacement
  * @category Animation
@@ -192,5 +195,53 @@ export function getGuardFootPlacement(
     rightFoot,
     leftFootYaw: clamp(pose.leftLeg.ankle.y, -MAX_FOOT_YAW, MAX_FOOT_YAW),
     rightFootYaw: clamp(pose.rightLeg.ankle.y, -MAX_FOOT_YAW, MAX_FOOT_YAW),
+  };
+}
+
+/**
+ * Guard placement for attack clips: identical to {@link getGuardFootPlacement}
+ * except a raised (crane) leg is grounded as a light trailing ready foot.
+ *
+ * Son's 학다리서기 is a ready/idle posture — a fighter does not throw a palm
+ * thrust standing on one leg with the other tucked 0.38 m in the air.
+ * Rebuilding attack leg chains from the verbatim placement (`plantInStance`)
+ * did exactly that for every Son punch/kick, breaking ground contact through
+ * the whole technique. The grounded foot mirrors the standing foot across
+ * the centre (point-symmetric stagger) and the pelvis re-centres over both
+ * feet by the pose's weight share. Guards without a raised leg are unchanged.
+ *
+ * @korean 공격시리지않는발위치
+ */
+export function getGroundedGuardFootPlacement(
+  pose: StanceGuardPose,
+  sink = 0,
+): LegTargets {
+  const full = getGuardFootPlacement(pose, sink);
+  const leftRaised = isRaisedLeg(pose.leftLeg);
+  const rightRaised = isRaisedLeg(pose.rightLeg);
+  if (leftRaised === rightRaised) return full;
+
+  const standing = leftRaised ? full.rightFoot : full.leftFoot;
+  const grounded: Vec3 = [-standing[0], GROUND_FOOT_Y, -standing[2]];
+  const leftFoot = leftRaised ? grounded : full.leftFoot;
+  const rightFoot = rightRaised ? grounded : full.rightFoot;
+
+  const frontShare = clamp(
+    pose.weightFrontShare ?? WEIGHT_FRONT_SHARE[pose.weight],
+    0.05,
+    0.95,
+  );
+  const frontZ = Math.max(leftFoot[2], rightFoot[2]);
+  const backZ = Math.min(leftFoot[2], rightFoot[2]);
+
+  return {
+    ...full,
+    pelvisOffset: [
+      0,
+      full.pelvisOffset[1],
+      backZ + frontShare * (frontZ - backZ),
+    ],
+    leftFoot,
+    rightFoot,
   };
 }

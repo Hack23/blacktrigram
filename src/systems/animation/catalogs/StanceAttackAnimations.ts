@@ -3376,8 +3376,11 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.05, 0.08],
       pelvisRot: [0.08, -0.02, 0],
-      leftHand: [-0.12, 1.38, 0.88],
-      rightHand: [0.12, 1.38, 0.9],
+      // Palm goals raised for the grounded vital frame (sternum 1.58 m):
+      // pelvis-frame goals land ~0.1 m lower in FK, so 1.38 goals put both
+      // palms at chest height (1.27 m FK) under the sternum they target.
+      leftHand: [-0.12, 1.62, 0.88],
+      rightHand: [0.12, 1.62, 0.9],
       leftElbowPole: [-0.5, -0.8, 0.2],
       rightElbowPole: [0.5, -0.8, 0.2],
     },
@@ -3450,7 +3453,13 @@ export const KICK_STYLE_MECHANICS: Readonly<
       leftHand: [-0.2, 1.38, 0.34],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.02],
+      // Support leg extends at contact (지지다리 신전): the pelvis rises
+      // from the guard keyframe's −0.03 dip so the foot goal stays
+      // reachable from deep guards (Geon/Li anchored pelvis sits
+      // 0.11-0.17 m below neutral; without the rise the goal clamped
+      // short and low against the solar plexus vital). Capped at offset
+      // 0 — grounded-kick pelvis must not leave the floor in the raw clip.
+      pelvisOffset: [0, 0.0, 0.03],
       pelvisRot: [-0.06, -0.18, 0],
       // Foot at solar-plexus height (명치 ~1.2 m on the reference build) with
       // the shin snapping horizontal — the previous 1.05 m goal sat beyond
@@ -3466,7 +3475,10 @@ export const KICK_STYLE_MECHANICS: Readonly<
     },
     retract: {
       pelvisRot: [0.02, 0.02, 0],
-      rightFoot: [0.1, 0.5, 0.32],
+      // Retract re-chambers at knee height (무릎을 끌어당김): the old low
+      // retract goal let the slerp arc bow past peak extension ~10 ms
+      // after contact at hip height (measured argmax h 0.99 vs peak 1.29).
+      rightFoot: [0.1, 0.78, 0.3],
       rightFootYaw: -0.1,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.1,
@@ -3706,7 +3718,10 @@ export const KICK_STYLE_MECHANICS: Readonly<
   side: {
     windup: {
       pelvisRot: [0.05, 0.15, -0.05],
-      rightFoot: [0.2, 0.75, -0.1],
+      // Chamber at waist height: the slerp arc to the peak goal otherwise
+      // reaches full forward extension ~15 ms early at hip height
+      // (measured argmax h 1.04 vs peak 1.27).
+      rightFoot: [0.2, 0.98, -0.1],
       rightFootYaw: 0.9,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.02],
       leftFootYaw: 0.4,
@@ -3714,7 +3729,9 @@ export const KICK_STYLE_MECHANICS: Readonly<
       leftHand: [-0.16, 1.34, 0.4],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.01],
+      // Support-leg extension rise, as in the front kick (capped at
+      // offset 0 so the grounded clip keeps its pelvis on the floor).
+      pelvisOffset: [0, 0.0, 0.02],
       pelvisRot: [-0.05, -0.58, -0.12],
       rightFoot: [0.3, 1.16, 1.0],
       rightFootYaw: 1.35,
@@ -6110,6 +6127,8 @@ interface CanonicalStrikeSignature {
   readonly h?: Vec3Tuple;
   /** Striking elbow-pole delta at peak. */
   readonly e?: Vec3Tuple;
+  /** Striking-foot delta at peak (kick families; right foot unless `side: "left"`). */
+  readonly f?: Vec3Tuple;
   /** Pelvis offset delta at peak (forbidden on trigram-prefixed names). */
   readonly p?: Vec3Tuple;
   /** Upper-spine yaw delta at peak (torso commitment). */
@@ -6140,12 +6159,12 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   // close range (goal z 0.48). The previous delta (+0.19/+0.24) put the goal
   // beyond arm reach at crown height — IK clamped it into a straight-arm
   // reach to 1.05 m that peaked 60 ms before the declared hit.
-  geon_heavenly_fist: { h: [0, 0.14, 0.02], e: [0, 0.15, 0], sy: 0.1 },
+  geon_heavenly_fist: { h: [0, 0.38, 0.32], e: [0, 0.15, 0], sy: 0.1 },
   // 천둥벽력 엎어지르기: fist cocks overhead then drives DOWN-forward to the
   // temple line (goal z 0.72, y 1.58) with the elbow up behind the fist. The
   // previous delta lifted the goal unreachable overhead (+0.42) and dropped
   // the pole, folding the arm into a chicken-wing whose elbow led the fist.
-  geon_heaven_strike: { h: [-0.13, 0.4, -0.18], e: [-0.1, 1.0, -0.85], sy: 0.03 },
+  geon_heaven_strike: { h: [-0.13, 0.68, 0.16], e: [-0.1, 1.0, -0.85], sy: 0.03 },
   thunderous_uppercut: { h: [0.03, 0.13, -0.03], e: [0, -0.14, 0], p: [0, 0.02, 0.02], sy: 0.12 },
 
   // ── Counters (역격: weight settles back, short snapping return)
@@ -6159,7 +6178,7 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   rock_counter: { h: [0.06, 0.03, -0.14], p: [0.02, 0, -0.04], ry: 0.06 },
   counter_intelligence: { h: [0.02, 0.06, -0.17], e: [0, -0.05, 0], p: [0, 0.01, -0.05], ry: 0.12 },
   jeongbo_counter_intelligence: { h: [0.04, 0.08, -0.19], e: [0, -0.06, 0], p: [0.01, 0.01, -0.06], ry: 0.15 },
-  gan_counter_strike: { h: [-0.02, 0.3, -0.12], e: [0, -0.06, 0], sy: 0.09, ry: 0.07 },
+  gan_counter_strike: { h: [-0.02, 0.46, -0.02], e: [0, -0.06, 0], sy: 0.09, ry: 0.07 },
   gan_reversal_technique: { h: [-0.07, 0.08, -0.08], e: [0.04, -0.07, 0], sy: 0.14, ry: 0.11 },
   geon_counter: { h: [0.07, 0.01, -0.15], sy: 0.04, ry: 0.05 },
   gam_water_counter: { h: [0.03, 0.3, -0.12], ry: 0.18 },
@@ -6173,15 +6192,15 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   tactical_strike: { h: [0.05, 0.09, 0.07], e: [0, -0.07, 0], p: [0.02, 0, 0.02], sy: -0.11 },
   data_strike: { h: [0.08, 0.08, 0.02], e: [0, -0.06, 0], p: [0.02, 0.01, 0.01], sy: -0.06, ry: 0.12 },
   psychological_warfare: { h: [0, 0.11, -0.04], e: [0, -0.09, 0], p: [0, 0.01, -0.02], sy: 0.05 },
-  darkops_temple_strike: { h: [0.03, 0.22, 0.19], e: [0, -0.15, 0], p: [0, 0.02, 0.01], sy: -0.05 },
-  darkops_kidney_strike: { h: [0.07, -0.11, 0.04], e: [0, 0.1, 0], p: [0.02, -0.01, 0.02], sy: -0.13 },
-  darkops_spinal_strike: { h: [0.05, 0.16, -0.04], e: [0, -0.05, 0], p: [0.01, -0.02, 0.03], sy: -0.15 },
+  darkops_temple_strike: { h: [0.03, 0.58, 0.19], e: [0, -0.15, 0], p: [0, 0.02, 0.01], sy: -0.05 },
+  darkops_kidney_strike: { h: [0.07, 0.24, 0.04], e: [0, 0.1, 0], p: [0.02, -0.01, 0.02], sy: -0.13 },
+  darkops_spinal_strike: { h: [0.05, 0.52, -0.04], e: [0, -0.05, 0], p: [0.01, -0.02, 0.03], sy: -0.15 },
 
   // ── Flurries (연타: wide rotational commitment through the hips)
   rapid_barrage: { h: [0.11, 0.02, 0.05], p: [0.02, 0, 0.02], sy: 0.3 },
   rhythmic_strikes: { h: [-0.09, 0.04, 0.04], p: [-0.02, 0, 0.02], sy: -0.28 },
-  son_rhythmic_strikes: { side: "left", h: [-0.06, 0.26, -0.06], sy: 0.34 },
-  son_whirlwind_barrage: { h: [0.07, 0.26, 0.02], e: [-0.05, -0.05, 0], sy: 0.47 },
+  son_rhythmic_strikes: { side: "left", h: [-0.06, 0.48, -0.06], sy: 0.34 },
+  son_whirlwind_barrage: { h: [0.07, 0.5, 0.02], e: [-0.05, -0.05, 0], sy: 0.47 },
   ruthless_assault: { h: [0.13, 0.05, 0.09], p: [0.03, 0.01, 0.04], sy: 0.38 },
   street_brawl: { h: [-0.12, -0.04, 0.07], p: [-0.03, -0.01, 0.03], sy: -0.36 },
   jojik_street_brawl: { h: [-0.14, -0.06, 0.09], p: [-0.04, -0.01, 0.04], sy: -0.42 },
@@ -6197,25 +6216,25 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   flowing_cross: { side: "left", h: [0.17, 0.05, 0.05], e: [-0.06, 0.06, 0], p: [0.03, 0, 0.03], sy: 0.24 },
   // Hapkido flowing knife-hand chain (유수연타): lead edge opens to the neck,
   // torso keeps turning so the second strike is already loading.
-  tae_flowing_strikes: { side: "left", h: [-0.04, 0.32, -0.1], e: [-0.05, 0.04, 0], sy: 0.16 },
+  tae_flowing_strikes: { side: "left", h: [-0.04, 0.54, -0.1], e: [-0.05, 0.04, 0], sy: 0.16 },
   // ── Lightning lead snap (벽력일섬: the lead fist arrives before the guard moves)
-  jin_lightning_flash: { side: "left", h: [-0.02, 0.34, -0.04], sy: -0.05, ry: 0.04 },
+  jin_lightning_flash: { side: "left", h: [-0.02, 0.46, -0.04], sy: -0.05, ry: 0.04 },
 
   // ── Liver / kidney hooks (간장·신장 갈고리): short rib-line rotation
   liver_disruption: { h: [-0.1, -0.07, 0.03], e: [0.07, 0.05, 0], sy: -0.15, ry: 0.08 },
-  darkops_liver_disruption: { h: [-0.08, -0.04, 0.16], e: [0.06, 0.04, 0], sy: -0.12, ry: 0.06 },
+  darkops_liver_disruption: { h: [-0.08, 0.32, 0.16], e: [0.06, 0.04, 0], sy: -0.12, ry: 0.06 },
 
   // ── Spear-hand thrusts (관수): fingertips extend past the knuckle line
   li_flame_spear: { h: [-0.02, 0.3, -0.08], e: [0, -0.03, 0], sy: -0.08 },
-  darkops_throat_strike: { h: [-0.03, 0.06, 0.05], e: [0, -0.05, 0], sy: -0.04 },
-  darkops_eye_gouge: { h: [-0.02, 0.32, -0.1], e: [0, -0.06, 0], sy: -0.03 },
+  darkops_throat_strike: { h: [-0.03, 0.34, 0.05], e: [0, -0.05, 0], sy: -0.04 },
+  darkops_eye_gouge: { h: [-0.02, 0.6, 0.12], e: [0, -0.06, 0], sy: -0.03 },
   amsalja_silent_death: { h: [-0.04, 0.13, -0.03], e: [0, -0.11, 0], p: [-0.01, 0.01, -0.01], sy: -0.02 },
   jeongbo_intelligence_strike: { h: [0.01, 0.14, 0.03], e: [0, -0.12, 0], p: [0, 0.01, 0.02], sy: -0.07 },
 
   // ── Single-knuckle nerve lines (일지권): narrow, non-telegraphing line
-  li_nerve_strike: { h: [0.02, 0.04, 0.03], e: [0, -0.05, 0], sy: -0.06 },
-  darkops_nerve_paralysis: { h: [0.02, 0.08, 0.04], e: [0, -0.06, 0], p: [0, 0.01, 0.01], sy: -0.05 },
-  darkops_brachial_plexus_strike: { h: [0.04, 0.1, 0.03], e: [0, -0.08, 0], p: [0.01, 0.01, 0.02], sy: -0.07 },
+  li_nerve_strike: { h: [0.02, 0.34, 0.03], e: [0, -0.05, 0], sy: -0.06 },
+  darkops_nerve_paralysis: { h: [0.02, 0.3, 0.04], e: [0, -0.06, 0], p: [0, 0.01, 0.01], sy: -0.05 },
+  darkops_brachial_plexus_strike: { h: [0.04, 0.38, 0.03], e: [0, -0.08, 0], p: [0.01, 0.01, 0.02], sy: -0.07 },
   amsalja_shadow_strike: { h: [0.06, 0.1, 0.09], e: [0, -0.09, 0], p: [0.02, 0.01, 0.02], sy: -0.09, ry: -0.14 },
   amsalja_nerve_strike: { h: [0.05, 0.12, 0.05], e: [0, -0.1, 0], p: [0.01, 0.01, 0.02], sy: -0.08 },
   jeongbo_tactical_strike: { h: [0.05, 0.09, 0.07], e: [0, -0.07, 0], p: [0.02, 0, 0.02], sy: -0.11 },
@@ -6231,12 +6250,12 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   // 장권: palm heel arrives at chin height from the shoulder line, elbow
   // carried high (pole lifted) so the forearm drives forward-up instead of
   // scooping from the ribs. Previous +0.30 lift pushed the goal to y 1.70.
-  geon_palm_strike: { h: [-0.02, 0.3, -0.06], e: [0, 0.45, 0.1], sy: 0.05 },
-  li_solar_plexus_strike: { h: [-0.03, -0.07, 0.03], e: [0, 0.03, 0], sy: 0.04 },
-  darkops_ear_strike: { h: [-0.06, 0.3, -0.14], e: [0.04, 0.02, 0], sy: 0.08, ry: -0.08 },
+  geon_palm_strike: { h: [-0.02, 0.56, -0.06], e: [0, 0.45, 0.1], sy: 0.05 },
+  li_solar_plexus_strike: { h: [-0.03, 0.17, 0.03], e: [0, 0.03, 0], sy: 0.04 },
+  darkops_ear_strike: { h: [-0.06, 0.58, -0.14], e: [0.04, 0.02, 0], sy: 0.08, ry: -0.08 },
 
   // ── Two-palm push (두손밀기): both palms land together, hips square
-  son_flowing_push: { h: [0.02, 0.02, 0.05], e: [0, -0.04, 0], sy: -0.06 },
+  son_flowing_push: { h: [0.02, 0.1, 0.05], e: [0, -0.04, 0], sy: -0.06 },
 
   // ── Vital-point strikes (급소: precise, angled off the base line)
   occipital_strike: { h: [-0.04, 0.1, -0.02], e: [0, -0.1, 0], sy: 0.08 },
@@ -6255,13 +6274,43 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   spinal_elbow: { h: [0.03, -0.13, 0], e: [0, -0.06, 0.06], p: [0, -0.01, 0.03], sy: -0.14 },
   brachial_elbow: { h: [0.05, 0.07, 0], e: [0, -0.05, 0.05], p: [0.01, 0, 0.01], sy: 0.08 },
   crushing_elbow: { h: [0.04, 0, 0.02], e: [0, -0.04, 0.08], p: [0.02, 0, 0.05], sy: -0.08, ry: 0.1 },
-  // 팔꿈치치기: hand tucks in at the chest/shoulder while the elbow POINT
-  // (pole) drives forward-up to the jaw line. The previous pole pointed
-  // almost straight up, parking the elbow at 1.69 m — above the jaw it
-  // targets — while its forward extension peaked 160 ms after the hit.
-  geon_elbow_smash: { h: [-0.12, -0.22, 0.02], e: [0, -0.35, 0.3], sy: -0.18, ry: 0.06 },
-  li_temple_strike: { h: [0.05, 0.12, 0], e: [-0.03, -0.21, 0.06], sy: 0.12, ry: -0.05 },
+  // 팔꿈치치기 (rising elbow to the jaw): the uppercut mechanics hand goal
+  // is drawn forward/down into a chamber beside the ribs and the elbow pole
+  // is driven UP so the elbow point (the striker) rides to jaw height —
+  // FK grid-probed (probe2): hand-forward + up-pole maximized elbow height
+  // at 1.64 m guarded vs the 1.79 m jaw vital (dh −0.15).
+  geon_elbow_smash: { h: [-0.12, -0.22, 0.12], e: [0, 0.85, 0], sy: -0.18, ry: 0.06 },
+  li_temple_strike: { h: [0.05, 0.52, 0], e: [-0.03, -0.21, 0.06], sy: 0.12, ry: -0.05 },
   son_spinning_elbow: { h: [-0.13, 0.02, -0.04], e: [-0.04, -0.04, 0.44], sy: 0.42, ry: 0.2 },
+
+  // ── Kick foot retunes (shared mechanics serve several heights) ──
+  // Flying side kick (공중 옆차기) must reach the solar plexus in flight;
+  // the shared flying_side goal sat 0.20 m low at full extension.
+  jin_flying_sidekick: { f: [0, 0.22, -0.06] },
+  // Taekyon footwork strike (품밟기 연속 발질) skims the lead knee (0.34 m);
+  // the shared goal floated at mid-thigh height.
+  son_rapid_footwork: { f: [0, -0.18, 0] },
+  // Sweeping low kick (낮은 발질) must skim the shin (0.24 m), not chop at
+  // mid-shin-plus — the shared low-kick goal sat 0.16 m high.
+  son_sweeping_low_kick: { f: [0, -0.18, 0.04] },
+  // Femoral nerve chop (대퇴신경 타격) lands on the thigh (0.63 m); the
+  // shared low-kick goal peaked at hip height (0.95 m FK).
+  darkops_femoral_nerve_strike: { f: [0, 0.04, 0] },
+  // Grounded-frame retunes (vital heights moved +0.16 m when the raw bind
+  // frame was replaced by the grounded frame — see VitalTargeting): kicks
+  // whose shared goals sat low against their declared targets.
+  jin_jumping_front_kick: { f: [0, 0.26, -0.08] },
+  jin_tornado_kick: { f: [0, 0.24, -0.04] },
+  geon_axe_kick: { f: [0, 0.38, -0.04] },
+  // Scaled-probe retunes: with foot probing on the measurement rig, these
+  // kicks' authored goals land ~0.2 m under their grounded vital targets.
+  geon_frontal_kick: { f: [0, 0.18, 0] },
+  geon_roundhouse_kick: { f: [0, 0.1, 0.03] },
+  li_sidekick: { f: [0, 0.18, 0] },
+  // Gon deep-stance sweep (발걸기 닮은 낮은 sweeping) must scythe at shin
+  // height (0.40 m) — the authored slide skimmed the floor at 0.14 m once
+  // probed on the scaled rig from the anchored deep pelvis.
+  gon_leg_sweep: { f: [0, 0.22, 0] },
 };
 
 /** Add two pose-space deltas (undefined base = no-op). */
@@ -6286,11 +6335,18 @@ function applyStrikeSignature(
   phase: "windup" | "peak" | "retract",
 ): CanonicalPose {
   if (phase !== "peak") return pose;
-  if (family !== "punch" && family !== "elbow" && family !== "pressure") {
+  const isKick = family === "kick" || family === "low_kick";
+  if (
+    !isKick &&
+    family !== "punch" &&
+    family !== "elbow" &&
+    family !== "pressure"
+  ) {
     return pose;
   }
   const sig = CANONICAL_STRIKE_SIGNATURES[name];
   if (!sig) return pose;
+  if (isKick && !sig.f) return pose;
   const left = sig.side === "left";
   const spine = pose.spineUpperRot ?? [0.06, 0.08, 0];
   const pelvisRot = pose.pelvisRot ?? [0.08, 0.22, 0];
@@ -6302,6 +6358,11 @@ function applyStrikeSignature(
       : addDelta(pose.rightElbowPole, sig.e),
     leftHand: left ? (addDelta(pose.leftHand, sig.h) as Vec3Tuple) : pose.leftHand,
     leftElbowPole: left ? addDelta(pose.leftElbowPole, sig.e) : pose.leftElbowPole,
+    // Kick families: retune the striking foot's height/reach to the declared
+    // target (e.g. a sweep that must skim the shin, a flying side kick that
+    // must reach the solar plexus) without disturbing the shared mechanics.
+    rightFoot: left ? pose.rightFoot : (addDelta(pose.rightFoot, sig.f) as Vec3Tuple),
+    leftFoot: left ? (addDelta(pose.leftFoot, sig.f) as Vec3Tuple) : pose.leftFoot,
     pelvisOffset: addDelta(pose.pelvisOffset, sig.p) as Vec3Tuple,
     pelvisRot: sig.ry
       ? [pelvisRot[0], pelvisRot[1] + sig.ry, pelvisRot[2]]

@@ -225,6 +225,7 @@ export const SkeletalPlayer3D: React.FC<
     moveDirection,
     movementSpeed,
     legGeometry,
+    physicalAttributes,
     onAnimationComplete,
   });
 
