@@ -410,6 +410,7 @@ describe("TrainingScreen3D", () => {
         performanceTier: "high",
         discipline: "training",
         activeStance: "geon",
+        opponentArchetype: "musa",
       });
     });
 
