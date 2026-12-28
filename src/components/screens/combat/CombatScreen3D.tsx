@@ -2248,12 +2248,13 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             <PerformanceOverlay3D />
           )}
 
-          {/* Combat Arena 3D Environment - uses physics-based world dimensions */}
+          {/* Combat Arena 3D Environment - bespoke dojang per opponent archetype */}
           <CombatArena3D
             worldWidthMeters={arenaBounds.worldWidthMeters}
             worldDepthMeters={arenaBounds.worldDepthMeters}
             performanceTier={getPerformanceTier(width, isMobile)}
             activeStance={validPlayers[0].currentStance}
+            opponentArchetype={validPlayers[1].archetype}
           />
 
           {/* Animation updater - updates both player animations at 60fps */}

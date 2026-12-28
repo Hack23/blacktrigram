@@ -172,6 +172,7 @@ export function interpolateDifficultyParameters(
  */
 export class AdaptiveDifficulty {
   private playerSkillMetrics: PlayerSkillMetrics;
+  private manualTier: DifficultyTier | null = null;
   private readonly skillDecay = 0.95; // Gradual skill decay between matches
   private readonly learningRate = 0.1; // How quickly to adapt
 
@@ -280,9 +281,12 @@ export class AdaptiveDifficulty {
   }
 
   /**
-   * Get current difficulty tier based on skill level
+   * Get current difficulty tier based on manual override or skill level
    */
   getDifficultyTier(): DifficultyTier {
+    if (this.manualTier !== null) {
+      return this.manualTier;
+    }
     const skillLevel = this.calculatePlayerSkill();
     return skillScoreToTier(skillLevel);
   }
@@ -339,9 +343,27 @@ export class AdaptiveDifficulty {
   }
 
   /**
+   * Manually set the difficulty tier (overrides adaptive skill-based tier).
+   * Pass null to return to adaptive difficulty.
+   *
+   * @korean 난이도 단계 수동 설정
+   */
+  setDifficultyTier(tier: DifficultyTier | null): void {
+    this.manualTier = tier;
+  }
+
+  /**
+   * Get the manually selected difficulty tier, if any.
+   */
+  getManualDifficultyTier(): DifficultyTier | null {
+    return this.manualTier;
+  }
+
+  /**
    * Reset skill metrics
    */
   reset(): void {
+    this.manualTier = null;
     this.playerSkillMetrics = {
       averageAccuracy: 0.5,
       comboCount: 0,

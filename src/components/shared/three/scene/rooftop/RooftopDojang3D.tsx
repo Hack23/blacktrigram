@@ -12,9 +12,10 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useStreamedTexture } from "../../../../../hooks/useStreamedTexture";
-import type { TrigramStance } from "../../../../../types/common";
+import type { PlayerArchetype, TrigramStance } from "../../../../../types/common";
 import KoreanSignage3D from "../KoreanSignage3D";
 import type { ArenaQuality } from "./arenaQuality";
+import { getDojangTheme } from "./archetypeDojangThemes";
 import {
   createGiwaRoofGeometry,
   createLanternGeometry,
@@ -26,17 +27,8 @@ import { SkyTraffic3D } from "./SkyTraffic3D";
 import { TrigramFloor3D } from "./TrigramFloor3D";
 import { createWetFloorMaterial } from "./wetFloorMaterial";
 
-const TEXTURES = {
-  skyline: "/assets/visual/bg/rooftop/seoul_skyline_panorama.webp",
-  floor: "/assets/visual/bg/rooftop/rooftop_floor_tile.webp",
-  wall: "/assets/visual/bg/rooftop/rooftop_bulkhead_wall.webp",
-} as const;
-
 /** One copy of the floor image shows 4 x 4 mats of one meter. */
 const FLOOR_TILE_METERS = 4;
-
-/** Distant city haze, also the skyline color before the image arrives. */
-const CITY_HAZE = 0x0b2226;
 
 export interface RooftopDojang3DProps {
   readonly worldWidth: number;
@@ -45,6 +37,8 @@ export interface RooftopDojang3DProps {
   readonly discipline?: ArenaDiscipline;
   readonly activeStance?: TrigramStance;
   readonly reducedMotion?: boolean;
+  /** Opponent archetype whose bespoke dojang theme is rendered. */
+  readonly opponentArchetype?: PlayerArchetype;
 }
 
 /** Silk lanterns hanging from the cables, one instanced draw call. */
@@ -74,7 +68,9 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   discipline = "combat",
   activeStance,
   reducedMotion = false,
+  opponentArchetype,
 }) => {
+  const theme = useMemo(() => getDojangTheme(opponentArchetype), [opponentArchetype]);
   const layout = useMemo(
     () => createRooftopLayout(worldWidth, worldDepth, discipline),
     [worldWidth, worldDepth, discipline],
@@ -98,9 +94,9 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   useEffect(() => () => floor.material.dispose(), [floor]);
 
   const { deck, bulkhead, gateRoof } = layout;
-  const skylineTexture = useStreamedTexture(TEXTURES.skyline);
-  const wallTexture = useStreamedTexture(TEXTURES.wall, { repeatX: bulkhead.size[0] / bulkhead.size[1] });
-  const floorTexture = useStreamedTexture(TEXTURES.floor, {
+  const skylineTexture = useStreamedTexture(theme.textures.skyline);
+  const wallTexture = useStreamedTexture(theme.textures.wall, { repeatX: bulkhead.size[0] / bulkhead.size[1] });
+  const floorTexture = useStreamedTexture(theme.textures.floor, {
     repeatX: deck.width / FLOOR_TILE_METERS,
     repeatY: deck.depth / FLOOR_TILE_METERS,
   });
@@ -109,18 +105,18 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   }, [floor, floorTexture, skylineTexture]);
 
   return (
-    <group name="rooftop-dojang">
+    <group name="rooftop-dojang" userData={{ dojangArchetype: theme.archetype }}>
       <mesh name="seoul-skyline" geometry={geometry.skyline} frustumCulled={false}>
         <meshBasicMaterial
           key={skylineTexture ? "image" : "haze"}
           map={skylineTexture}
-          color={skylineTexture ? 0xffffff : CITY_HAZE}
+          color={skylineTexture ? 0xffffff : theme.hazeColor}
           vertexColors
           side={THREE.DoubleSide}
           depthWrite={false}
         />
       </mesh>
-      {quality.trafficLights > 0 && (
+      {theme.hasAirTraffic && quality.trafficLights > 0 && (
         <SkyTraffic3D key={quality.trafficLights} count={quality.trafficLights} paused={reducedMotion} />
       )}
 

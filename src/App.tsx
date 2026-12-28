@@ -423,9 +423,13 @@ function App() {
           // Initialize players if not already set
           if (combatPlayers.length === 0) {
             // The arena consumes meters; the generic factory defaults to legacy screen pixels.
+            const allArchetypes = Object.values(PlayerArchetype);
+            const randomOpponent =
+              allArchetypes[Math.floor(Math.random() * allArchetypes.length)] ??
+              PlayerArchetype.AMSALJA;
             const player1 = createPlayerFromArchetype(selectedArchetype, 0, { x: -1, y: 0 });
             const player2 = createPlayerFromArchetype(
-              PlayerArchetype.AMSALJA,
+              randomOpponent,
               1,
               { x: 1, y: 0 },
             );
