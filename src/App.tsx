@@ -494,6 +494,8 @@ function App() {
               onMenuSelect={handleGameStart}
               onArchetypeSelect={setSelectedArchetype}
               selectedArchetype={selectedArchetype}
+              selectedDifficulty={selectedDifficulty}
+              onDifficultySelect={setSelectedDifficulty}
               width={screenSize.width}
               height={screenSize.height}
             />
@@ -507,6 +509,8 @@ function App() {
         onMenuSelect={handleGameStart}
         onArchetypeSelect={setSelectedArchetype}
         selectedArchetype={selectedArchetype}
+        selectedDifficulty={selectedDifficulty}
+        onDifficultySelect={setSelectedDifficulty}
         width={screenSize.width}
         height={screenSize.height}
       />
