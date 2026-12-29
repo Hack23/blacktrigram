@@ -121,14 +121,20 @@ export const HIGH_GUARD: GuardPosition = {
     english:
       "High guard protecting head and face. Fists at temple level with elbows bent tight.",
   },
+  // Rig-true for the T-pose SkeletonRig (arms along ±X at rest): the
+  // shoulder "forward raise" here is Y-negative for the right arm,
+  // Y-positive for the left, with Z roll keeping hands at temple
+  // height in front. The previous values put the fists BEHIND the
+  // torso (FK: z≈-0.28) — the opposite of a guard. Fists sit temple
+  // level, slightly forward; elbows bent ~105°.
   left: {
-    shoulder: [toRadians(-30), toRadians(-25), toRadians(10)] as const,
-    elbow: [toRadians(0), toRadians(0), toRadians(-120)] as const,
+    shoulder: [0.5, 0.6, 0.55] as const,
+    elbow: [0, 0, -1.85] as const,
     wrist: [toRadians(0), toRadians(0), toRadians(0)] as const,
   },
   right: {
-    shoulder: [toRadians(-30), toRadians(25), toRadians(-10)] as const,
-    elbow: [toRadians(0), toRadians(0), toRadians(120)] as const,
+    shoulder: [0.5, -0.6, -0.55] as const,
+    elbow: [0, 0, 1.85] as const,
     wrist: [toRadians(0), toRadians(0), toRadians(0)] as const,
   },
   height: "temple_level",
@@ -172,14 +178,16 @@ export const MIDDLE_GUARD: GuardPosition = {
     english:
       "Middle guard protecting chest and solar plexus. Elbows bent at 90° protecting torso.",
   },
+  // Rig-true middle guard: hands at chest/chin height in front,
+  // elbows tucked at the ribs (mirrors MARTIAL_POSES.GUARD).
   left: {
-    shoulder: [toRadians(-20), toRadians(-20), toRadians(8)] as const,
-    elbow: [toRadians(0), toRadians(0), toRadians(-100)] as const,
+    shoulder: [0.5, 0.45, 0.8] as const,
+    elbow: [0, 0, -1.7] as const,
     wrist: [toRadians(0), toRadians(0), toRadians(0)] as const,
   },
   right: {
-    shoulder: [toRadians(-20), toRadians(20), toRadians(-8)] as const,
-    elbow: [toRadians(0), toRadians(0), toRadians(100)] as const,
+    shoulder: [0.5, -0.45, -0.8] as const,
+    elbow: [0, 0, 1.7] as const,
     wrist: [toRadians(0), toRadians(0), toRadians(0)] as const,
   },
   height: "chest_level",
@@ -230,14 +238,16 @@ export const LOW_GUARD: GuardPosition = {
     english:
       "Low guard protecting lower body and groin. Hands at abdomen level ready for low attacks.",
   },
+  // Rig-true low guard: hands dropped to abdomen level, arms forward
+  // and slightly open, ready to parry low kicks or sprawl.
   left: {
-    shoulder: [toRadians(15), toRadians(-10), toRadians(12)] as const,
-    elbow: [toRadians(0), toRadians(0), toRadians(-75)] as const,
+    shoulder: [0.35, 0.55, 1.15] as const,
+    elbow: [0, 0, -1.05] as const,
     wrist: [toRadians(0), toRadians(0), toRadians(0)] as const,
   },
   right: {
-    shoulder: [toRadians(15), toRadians(10), toRadians(-12)] as const,
-    elbow: [toRadians(0), toRadians(0), toRadians(75)] as const,
+    shoulder: [0.35, -0.55, -1.15] as const,
+    elbow: [0, 0, 1.05] as const,
     wrist: [toRadians(0), toRadians(0), toRadians(0)] as const,
   },
   height: "abdomen_level",

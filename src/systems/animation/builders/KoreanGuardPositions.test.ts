@@ -76,15 +76,17 @@ describe("Korean Guard Positions (막기자세)", () => {
     });
 
     it("should have symmetric arm positions", () => {
-      const toRadians = (deg: number) => (deg * Math.PI) / 180;
+      // Rig-true for the T-pose SkeletonRig (arms along ±X at rest):
+      // shoulder roll (X) keeps its sign on both sides; the forward
+      // swing (Y) and elevation roll (Z) mirror. The previous
+      // degree-based values put the fists behind the torso (FK z≈-0.28).
+      expect(HIGH_GUARD.left.shoulder[0]).toBe(HIGH_GUARD.right.shoulder[0]);
+      expect(HIGH_GUARD.left.shoulder[1]).toBe(-HIGH_GUARD.right.shoulder[1]);
+      expect(HIGH_GUARD.left.shoulder[2]).toBe(-HIGH_GUARD.right.shoulder[2]);
 
-      // Shoulders should be raised (~30° elevation with internal rotation)
-      expect(HIGH_GUARD.left.shoulder[0]).toBeCloseTo(toRadians(-30), 2);
-      expect(HIGH_GUARD.right.shoulder[0]).toBeCloseTo(toRadians(-30), 2);
-
-      // Elbows should be bent tight (~120°)
-      expect(HIGH_GUARD.left.elbow[2]).toBeCloseTo(toRadians(-120), 2);
-      expect(HIGH_GUARD.right.elbow[2]).toBeCloseTo(toRadians(120), 2);
+      // Elbows bent tight (flexion Z+ right / Z- left), hands at temple level
+      expect(HIGH_GUARD.right.elbow[2]).toBeGreaterThan(1.7);
+      expect(HIGH_GUARD.left.elbow[2]).toBe(-HIGH_GUARD.right.elbow[2]);
     });
 
     it("should have left and right arms with opposite signs", () => {
@@ -112,12 +114,14 @@ describe("Korean Guard Positions (막기자세)", () => {
       expect(MIDDLE_GUARD.protects).toContain("heart");
     });
 
-    it("should have elbows at 90 degrees", () => {
-      const toRadians = (deg: number) => (deg * Math.PI) / 180;
-
-      // Elbows should be at ~100° guard position (tighter than basic 90°)
-      expect(MIDDLE_GUARD.left.elbow[2]).toBeCloseTo(toRadians(-100), 2);
-      expect(MIDDLE_GUARD.right.elbow[2]).toBeCloseTo(toRadians(100), 2);
+    it("should have elbows at ~97 degrees", () => {
+      // Rig-true guard: elbows tucked at the ribs (Z+ right / Z- left),
+      // hands forward at chin height — mirrors MARTIAL_POSES.GUARD.
+      expect(MIDDLE_GUARD.right.elbow[2]).toBeCloseTo(1.7, 5);
+      expect(MIDDLE_GUARD.left.elbow[2]).toBeCloseTo(-1.7, 5);
+      // Right shoulder swings forward = Y-negative on this rig
+      expect(MIDDLE_GUARD.right.shoulder[1]).toBeLessThan(0);
+      expect(MIDDLE_GUARD.left.shoulder[1]).toBeGreaterThan(0);
     });
 
     it("should be the most versatile guard position", () => {
@@ -144,15 +148,16 @@ describe("Korean Guard Positions (막기자세)", () => {
     });
 
     it("should have shoulders more forward", () => {
-      const toRadians = (deg: number) => (deg * Math.PI) / 180;
-
-      // Shoulders should be forward (~15°) for low guard
-      expect(LOW_GUARD.left.shoulder[0]).toBeCloseTo(toRadians(15), 2);
-      expect(LOW_GUARD.right.shoulder[0]).toBeCloseTo(toRadians(15), 2);
-
-      // Elbows should be bent wider (~75°)
-      expect(LOW_GUARD.left.elbow[2]).toBeCloseTo(toRadians(-75), 2);
-      expect(LOW_GUARD.right.elbow[2]).toBeCloseTo(toRadians(75), 2);
+      // Rig-true low guard: hands dropped forward to abdomen level
+      // (forward swing = Y- right / Y+ left), elbows bent wider ~60°
+      expect(LOW_GUARD.right.shoulder[1]).toBeLessThan(0);
+      expect(LOW_GUARD.left.shoulder[1]).toBeGreaterThan(0);
+      expect(LOW_GUARD.right.elbow[2]).toBeCloseTo(1.05, 5);
+      expect(LOW_GUARD.left.elbow[2]).toBeCloseTo(-1.05, 5);
+      // Hands lower than the middle guard: shoulder roll (Z) larger
+      expect(Math.abs(LOW_GUARD.right.shoulder[2])).toBeGreaterThan(
+        Math.abs(MIDDLE_GUARD.right.shoulder[2]),
+      );
     });
   });
 

@@ -366,10 +366,24 @@ export function getStrikeProfile(
     legGeometry: MEASUREMENT_LEG_GEOMETRY,
     attributes: DEFAULT_BODY_ATTRIBUTES,
   });
+  // Knee and elbow AnimationTypes deliver contact with the joint point,
+  // but their clinch/frame hands travel as far forward — unrestricted
+  // measurement named a gripping hand the "striker" for knee_strike
+  // (hand_L at the declared peak), so reach/height calibration described
+  // the wrong limb. Restrict candidacy to the delivering joint (the same
+  // rule `preferredStrikerBones` applies from a technique's reach config;
+  // here the enum value itself is exact, so the match cannot misfire).
+  const typeName = String(animationType);
+  const preferredBones = typeName.includes("knee")
+    ? [BoneName.KNEE_L, BoneName.KNEE_R]
+    : typeName.includes("elbow")
+      ? [BoneName.ELBOW_L, BoneName.ELBOW_R]
+      : STRIKER_BONES;
   const profile = measureStrikeProfile(
     animationType,
     resolved,
     timing.hitWindow.peakTime,
+    preferredBones,
   );
   profileCache.set(animationType, profile);
   return profile;

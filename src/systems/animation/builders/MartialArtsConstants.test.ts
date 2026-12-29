@@ -188,9 +188,11 @@ describe("MartialArtsConstants", () => {
       });
     });
 
-    it("should have exactly 5 kick phases", () => {
+    it("should cover every kick family phase", () => {
+      // Inventory pin: front / axe / roundhouse / side / back / low /
+      // push / crescent / hook / spinning-heel / tornado chains.
       const phaseCount = Object.keys(KICK_PHASES).length;
-      expect(phaseCount).toBe(5);
+      expect(phaseCount).toBe(22);
     });
 
     it("should have unique phase names", () => {
@@ -243,9 +245,10 @@ describe("MartialArtsConstants", () => {
       });
     });
 
-    it("should have exactly 4 punch phases", () => {
+    it("should cover every punch family phase", () => {
+      // Inventory pin: straight chain + hook / uppercut / overhand.
       const phaseCount = Object.keys(PUNCH_PHASES).length;
-      expect(phaseCount).toBe(4);
+      expect(phaseCount).toBe(9);
     });
 
     it("should have unique phase names", () => {

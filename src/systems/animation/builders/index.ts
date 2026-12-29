@@ -36,21 +36,38 @@ export {
   applyHandPoseToConfig,
   applyHandPoseToKeyframe,
 } from "./HandPoseApplicator";
+export type { HandPose, HandSelection } from "./HandPoseApplicator";
+
 export {
-  applyHighPeakPhaseToConfig,
   applyKickPhaseToConfig,
-  applyRoundhousePhaseToConfig,
-  applySideKickPhaseToConfig,
   getKickPhase,
+  getKneePhase,
 } from "./KickPhaseApplicator";
-export type { KickPhaseName, KickSide } from "./KickPhaseApplicator";
+export type {
+  KickPhase,
+  KickPhaseName,
+  KneePhaseName,
+  KickSide,
+} from "./KickPhaseApplicator";
+
 export {
   applyMartialPoseToConfig,
   applyMartialPoseToKeyframe,
   getMartialPose,
 } from "./MartialPoseApplicator";
-export { applyPunchPhaseToConfig, getPunchPhase } from "./PunchPhaseApplicator";
-export type { PunchPhaseName, PunchSide } from "./PunchPhaseApplicator";
+export type { MartialPose, MartialPoseName } from "./MartialPoseApplicator";
+
+export {
+  applyPunchPhaseToConfig,
+  getPunchPhase,
+  getElbowPhase,
+} from "./PunchPhaseApplicator";
+export type {
+  PunchPhase,
+  PunchPhaseName,
+  ElbowPhaseName,
+  PunchSide,
+} from "./PunchPhaseApplicator";
 
 export {
   TECHNIQUE_HAND_POSES,
@@ -89,4 +106,3 @@ export {
   resetRigToRestPose,
 } from "./SkeletonRig";
 export type { LegGeometry } from "./SkeletonRig";
-

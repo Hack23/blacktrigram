@@ -369,13 +369,14 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, -0.03, 0.04],
       pelvisRot: [0.06, -0.3, 0],
       // Goal pushed along the shoulder line so the elbow reaches near-full
-      // extension at contact (measured 93° at the old 0.84 m goal — a
-      // half-bent push, not a jab).
-      // Extended but anatomical: hand target inside shoulder reach with
-      // torso lean (FK hand z ~0.95 m, elbow ~150°). The previous 1.06 m
-      // goal hyperextended past the punch<kick reach hierarchy (FK
-      // effective reach 1.29 m on Amsalja, longer than the side kick).
-      rightHand: [0.0, 1.4, 0.96],
+      // extension at contact. FK audit on the reference build measured the
+      // 0.96 m goal at 133° interior (a bent push, not a snap jab); the
+      // goal now sits further along the shoulder line so the elbow lands
+      // ≥150° at contact while the forward reach stays inside the side
+      // kick's (the punch<kick hierarchy is FK-audited per archetype:
+      // the 1.0 m goal beat the side kick on tall Amsalja by 2.5mm, so
+      // the goal stops 1 cm short — elbow still snaps straight).
+      rightHand: [0.0, 1.42, 0.99],
       rightElbowPole: [0.3, -0.4, -0.45],
       leftHand: [-0.18, 1.42, 0.32],
     },
@@ -470,8 +471,12 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.04, 0.05],
       pelvisRot: [0.08, 0.24, 0],
-      rightHand: [0.02, 1.46, 0.78],
-      rightElbowPole: [0.85, -0.25, 0.45],
+      // Fist lands beside the jaw, not pushing through the centre line:
+      // the old frontal goal measured as a bent straight push (FK elbow
+      // 118° with the fist on the midline). The goal now sits lateral at
+      // temple height with the elbow flared, so the arc is a hook.
+      rightHand: [0.14, 1.46, 0.68],
+      rightElbowPole: [0.9, -0.2, 0.3],
       leftHand: [-0.14, 1.42, 0.32],
     },
     retract: {
@@ -486,17 +491,23 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   // 올려치기 — knee/hip load, then the fist climbs from hip to chin.
   uppercut: {
     windup: {
-      pelvisOffset: [0, -0.08, 0],
+      // Deeper load: the pelvis drops 11 cm and the fist sinks to hip
+      // height so the peak rise is driven by the legs, not the shoulder
+      // (FK previously measured only +2 cm of pelvis travel load→peak
+      // with unchanged knee bend — an arm-only uppercut).
+      pelvisOffset: [0, -0.11, 0],
       pelvisRot: [0.1, 0.35, 0],
       spineUpperRot: [-0.02, -0.02, 0],
-      rightHand: [0.18, 1.2, 0.5],
+      rightHand: [0.18, 1.16, 0.5],
       rightElbowPole: [0.3, -1, 0.25],
       leftHand: [-0.14, 1.42, 0.34],
       leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
       rightFoot: [0.21, LOADED_FOOT_Y, 0.22],
     },
     peak: {
-      pelvisOffset: [0, -0.06, 0.05],
+      // Legs drive back up (−11 cm load → −2 cm peak = 9 cm rise with
+      // knees extending); the fist climbs from hip to chin on that rise.
+      pelvisOffset: [0, -0.02, 0.05],
       pelvisRot: [0.04, -0.24, 0],
       spineUpperRot: [0.1, -0.04, 0],
       rightHand: [0.06, 1.56, 0.72],
@@ -825,10 +836,13 @@ export const KICK_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, 0.0, 0.03],
       pelvisRot: [-0.06, -0.18, 0],
       // Foot at solar-plexus height (명치 ~1.2 m on the reference build) with
-      // the shin snapping horizontal — the previous 1.05 m goal sat beyond
-      // straight-leg reach, so IK folded the knee above the foot and the
-      // "kick" read as a knee lift with the toe dropped.
-      rightFoot: [0.07, 1.2, 1.05],
+      // the shin snapping straight along the thigh line. FK lessons: a
+      // goal beyond leg span folds the knee above the foot, while a goal
+      // well inside span lets the pole fold the knee under the shin
+      // (125°). The goal therefore sits just inside span at the original
+      // pole — knee on the thigh line at contact (FK-audited in the
+      // visuals suite).
+      rightFoot: [0.07, 1.21, 1.04],
       rightLegPole: [0.1, 0.45, 1],
       rightFootYaw: 0.05,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
@@ -914,7 +928,12 @@ export const KICK_STYLE_MECHANICS: Readonly<
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.15,
       rightHand: [0.3, 1.3, 0.12],
-      leftHand: [-0.24, 1.46, 0.44],
+      // Lead hand stays bent at the cheek through the whip: the old goal
+      // swung it across the body until FK measured a straight 161° lead
+      // arm at contact — a dropped guard, not counter-balance. The hand
+      // now parks beside the jaw with the elbow tucked down-back.
+      leftHand: [-0.15, 1.42, 0.32],
+      leftElbowPole: [-0.55, -0.85, 0.05],
     },
     retract: {
       pelvisRot: [-0.04, -0.35, 0],
@@ -940,7 +959,12 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.05, 0.03],
       pelvisRot: [0.02, -0.5, 0],
-      rightFoot: [-0.02, 0.4, 0.76],
+      // Shin wraps down onto the thigh (a low roundhouse contacts with
+      // the shin across the leg, knee bent ~90°): the pole drives the
+      // knee out along the sweep so the shin lands across the thigh
+      // instead of chopping straight down under a folded knee.
+      rightFoot: [-0.02, 0.44, 0.82],
+      rightLegPole: [0.08, 0.3, 0.95],
       rightFootYaw: -0.4,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.8,
@@ -1189,7 +1213,9 @@ export const KICK_STYLE_MECHANICS: Readonly<
       // Heel chops down the centre line at temple height along a near-straight
       // diagonal leg. The old [1.58, 0.74] goal was at full reach, so the
       // forward leg pole folded the knee low and the shin stood vertical —
-      // a knee raise, not an axe blow.
+      // a knee raise, not an axe blow. Measured FK at this [1.72, 0.72]
+      // goal: knee 149° on the diagonal — a straight-leg chop (a shorter
+      // goal only adds IK slack and folds the knee toward the pole, 110°).
       rightFoot: [0.04, 1.72, 0.72],
       rightLegPole: [0.05, 0.75, 0.55],
       rightFootYaw: 0,
