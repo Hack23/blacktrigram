@@ -1,30 +1,17 @@
 /**
  * Animation Registry
  *
- * Central registry for all martial arts animations.
- * Combines all animation modules and provides unified access.
- *
- * 무술 애니메이션 레지스트리 - 모든 애니메이션 통합 관리
- *
- * **RECOVERY PHASE INTEGRATION (복귀 단계 통합)**
- *
- * Enhanced animations with realistic recovery phases are now the default for:
- * - JAB_ANIMATION → JAB_ANIMATION_ENHANCED (200ms recovery)
- * - CROSS_ANIMATION → CROSS_ANIMATION_ENHANCED (220ms recovery)
- * - FRONT_KICK_ANIMATION → FRONT_KICK_ANIMATION_ENHANCED (170ms recovery)
- * - ROUNDHOUSE_KICK_ANIMATION → ROUNDHOUSE_KICK_ANIMATION_ENHANCED (180ms recovery)
- * - ELBOW_STRIKE_ANIMATION → ELBOW_STRIKE_ANIMATION_ENHANCED (160ms recovery)
- * - ELBOW_UPPERCUT_ANIMATION → ELBOW_UPPERCUT_ANIMATION_ENHANCED (170ms recovery)
- * - KNEE_STRIKE_ANIMATION → KNEE_STRIKE_ANIMATION_ENHANCED (190ms recovery)
- *
- * Enhanced animations follow Korean martial arts principles (복귀/Bokgwi):
- * - 균형회복 (Gyunhyeong Hoebog) - Balance restoration
- * - 자세복귀 (Jase Bokgwi) - Stance return
- * - 호흡조절 (Hoheup Jojoel) - Breath control during recovery
- * - 근육이완 (Geunryuk Ihwan) - Muscle relaxation after tension
+ * Owns the canonical combat and technique clips plus the small set of
+ * locomotion and stance clips used by the player renderer. Ground and recovery
+ * playback remain in their focused playback catalog.
+ * Catalogs are composed explicitly: an entry is present because a runtime
+ * lookup needs it, not because an older catalog happens to export it.
  *
  * Combat-type lookups use the canonical combat clips; named techniques use
- * the ID-keyed canonical catalog.
+ * the ID-keyed canonical catalog. Steps, footwork, defensive techniques, and
+ * ground/recovery playback have their own focused lookup catalogs.
+ *
+ * 무술 애니메이션 레지스트리 - 모든 애니메이션 통합 관리
  *
  * @module systems/animation/AnimationRegistry
  * @korean 애니메이션레지스트리
@@ -32,130 +19,27 @@
 
 import { TrigramStance } from "@/types/common";
 import type { AttackAnimationType, SkeletalAnimation } from "@/types/skeletal";
-import {
-  AnimationType,
-} from "../builders/MartialArtsAnimationBuilder";
+import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
 import {
   getAnimationTypeForTechnique,
   resolveTechniqueCombatAnimationType,
 } from "../../../data/techniqueMappings";
-import {
-  DEFAULT_TECHNIQUE_DURATION_SECONDS,
-} from "./types";
+import { DEFAULT_TECHNIQUE_DURATION_SECONDS } from "./types";
 import {
   BACKWARD_RETREAT_ANIMATION,
   FORWARD_DASH_ANIMATION,
   IDLE_STANCE_ANIMATION,
   SIDE_STEP_ANIMATION,
 } from "../catalogs/AttackAnimations";
+import { BASIC_ANIMATIONS } from "../catalogs/BasicAnimations";
+import { MOVEMENT_ANIMATIONS } from "../catalogs/MovementAnimations";
+import { TRIGRAM_IDLE_ANIMATIONS_BY_NAME } from "../catalogs/StanceIdleAnimations";
+import { STANCE_LOCOMOTION_ANIMATIONS } from "../catalogs/StanceLocomotionAnimations";
 import {
-  BASIC_ANIMATIONS,
-} from "../catalogs/BasicAnimations";
-import {
-  COMBO_ANIMATIONS,
-} from "../catalogs/ComboAnimations";
-
-import {
-  ELBOW_KNEE_ANIMATIONS,
-  ELBOW_STRIKE_ANIMATION,
-  ELBOW_UPPERCUT_ANIMATION,
-  KNEE_STRIKE_ANIMATION,
-} from "../catalogs/ElbowKneeAnimations";
-import {
-  ARM_BAR_ANIMATION,
-  BLOCK_ANIMATION,
-  COUNTER_ATTACK_ANIMATION,
-  COUNTER_STRIKE_ANIMATION,
-  GRAPPLE_ANIMATION,
-  GRAPPLING_ANIMATIONS,
-  SLAM_ANIMATION,
-  THROW_ANIMATION,
-  WRIST_LOCK_ANIMATION,
-} from "../catalogs/GrapplingAnimations";
-import {
-  AXE_KICK_ANIMATION,
-  BACK_KICK_ANIMATION,
-  FRONT_KICK_ANIMATION,
-  JUMPING_KICK_ANIMATION,
-  KICK_ANIMATIONS,
-  LOW_KICK_ANIMATION,
-  ROUNDHOUSE_KICK_ANIMATION,
-  SIDE_KICK_ANIMATION,
-  SWEEP_ANIMATION,
-  TORNADO_KICK_ANIMATION,
-} from "../catalogs/KickAnimations";
-import {
-  MOVEMENT_ANIMATIONS,
-} from "../catalogs/MovementAnimations";
-import {
-  CROSS_ANIMATION,
-  HOOK_ANIMATION,
-  JAB_ANIMATION,
-  PALM_STRIKE_ANIMATION,
-  PUNCH_ANIMATIONS,
-} from "../catalogs/PunchAnimations";
-
-import {
-  TRIGRAM_IDLE_ANIMATIONS_BY_NAME,
-} from "../catalogs/StanceIdleAnimations";
-import {
-  STANCE_LOCOMOTION_ANIMATIONS,
-} from "../catalogs/StanceLocomotionAnimations";
-import {
-  ALL_ATTACK_ANIMATIONS,
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
 } from "../catalogs/StanceAttackAnimations";
-
-// Legacy renderable catalogs. Their noncanonical clips remain available to
-// playback; canonical technique keys are filtered before these are composed.
-import { DARKOPS_ANIMATIONS } from "../catalogs/DarkOpsAnimations";
-import { STANCE_ANIMATIONS } from "../catalogs/StanceAnimations";
-import { GAM_TECHNIQUE_ANIMATIONS } from "../catalogs/GamTechniqueAnimations";
-import { GAN_TECHNIQUE_ANIMATIONS } from "../catalogs/GanTechniqueAnimations";
-import { JIN_TECHNIQUE_ANIMATIONS } from "../catalogs/JinTechniqueAnimations";
-import { SON_TECHNIQUE_ANIMATIONS } from "../catalogs/SonTechniqueAnimations";
-
-// Trigram-specific stance and technique animation maps
-import {
-  GAM_STANCE_ANIMATIONS,
-} from "../catalogs/GamStanceAnimations";
-
-
-import {
-  GAN_STANCE_ANIMATIONS,
-} from "../catalogs/GanStanceAnimations";
-
-// Enhanced animations with recovery phases (복귀 애니메이션 강화)
-
-
-
-
-import {
-  GEON_ANIMATIONS,
-} from "../catalogs/GeonStanceAnimations";
-import {
-  GON_TECHNIQUE_ANIMATIONS,
-} from "../catalogs/GonTechniqueAnimations";
-import {
-  JIN_ANIMATIONS,
-} from "../catalogs/JinStanceAnimations";
-
-import {
-  LI_STANCE_ANIMATIONS,
-} from "../catalogs/LiStanceAnimations";
-import {
-  SON_STANCE_ANIMATIONS,
-} from "../catalogs/SonStanceAnimations";
-
-import {
-  TAE_STANCE_ANIMATIONS,
-} from "../catalogs/TaeStanceAnimations";
-
-// Specialized punch variant animations (특수 주먹 변형 애니메이션)
-import {
-  SPECIALIZED_PUNCH_ANIMATIONS,
-} from "../catalogs/SpecializedPunchAnimations";
+import { GON_GROUND_CONTROL_TRANSITION } from "../catalogs/PlayerPlaybackClips";
 
 const STANCE_TRANSITION_ANIMATION: SkeletalAnimation = {
   ...IDLE_STANCE_ANIMATION,
@@ -216,70 +100,22 @@ export const ANIMATION_REGISTRY: ReadonlyMap<AnimationType, SkeletalAnimation> =
   })();
 
 /**
- * Keys owned by the canonical combat and technique catalogs. Other catalogs
- * may contain older clips with the same names, but those entries are excluded
- * rather than silently overwritten by a later Map spread.
- */
-const CANONICAL_ANIMATION_KEYS: ReadonlySet<string> = new Set([
-  ...CANONICAL_COMBAT_ANIMATIONS.keys(),
-  ...CANONICAL_TECHNIQUE_ID_ANIMATIONS.keys(),
-]);
-
-function withoutCanonicalEntries(
-  animations: ReadonlyMap<string, SkeletalAnimation>,
-): ReadonlyArray<readonly [string, SkeletalAnimation]> {
-  return Array.from(animations).filter(
-    ([key]) => !CANONICAL_ANIMATION_KEYS.has(key),
-  );
-}
-
-/**
- * All renderable animations by name. Generic locomotion, combo, and stance
- * clips remain available; Korean technique clips have exactly one owner,
- * CANONICAL_TECHNIQUE_ID_ANIMATIONS, appended below.
+ * Renderable animations by name. Canonical combat and technique clips are
+ * appended last so a technique ID always owns its same-ID clip. The remaining
+ * entries are the basic/stance playback catalogs and the explicitly referenced
+ * movement/grapple clips; legacy technique aliases are not registered.
  */
 export const ALL_ANIMATIONS: ReadonlyMap<string, SkeletalAnimation> = new Map([
-  ...withoutCanonicalEntries(KICK_ANIMATIONS),
-  ...withoutCanonicalEntries(PUNCH_ANIMATIONS),
-  ...withoutCanonicalEntries(SPECIALIZED_PUNCH_ANIMATIONS),
-  ...withoutCanonicalEntries(ELBOW_KNEE_ANIMATIONS),
-  ...withoutCanonicalEntries(GRAPPLING_ANIMATIONS),
-  ...withoutCanonicalEntries(STANCE_ANIMATIONS),
-  ...withoutCanonicalEntries(DARKOPS_ANIMATIONS),
-  ...withoutCanonicalEntries(COMBO_ANIMATIONS),
-  ...withoutCanonicalEntries(MOVEMENT_ANIMATIONS),
-  ...withoutCanonicalEntries(ALL_ATTACK_ANIMATIONS),
-  ...withoutCanonicalEntries(BASIC_ANIMATIONS),
-  ...withoutCanonicalEntries(STANCE_LOCOMOTION_ANIMATIONS),
-  ...withoutCanonicalEntries(TRIGRAM_IDLE_ANIMATIONS_BY_NAME),
-
-  // Keep every noncanonical stance/playback clip. Only keys owned by the
-  // canonical technique catalog are excluded from these legacy sources.
-  ...withoutCanonicalEntries(GEON_ANIMATIONS),
-  ...withoutCanonicalEntries(TAE_STANCE_ANIMATIONS),
-  ...withoutCanonicalEntries(LI_STANCE_ANIMATIONS),
-  ...withoutCanonicalEntries(JIN_ANIMATIONS),
-  ...withoutCanonicalEntries(JIN_TECHNIQUE_ANIMATIONS),
-  ...withoutCanonicalEntries(SON_STANCE_ANIMATIONS),
-  ...withoutCanonicalEntries(SON_TECHNIQUE_ANIMATIONS),
-  ["gam_idle_flowing", GAM_STANCE_ANIMATIONS.idle],
-  ["gam_yielding_sidestep", GAM_STANCE_ANIMATIONS.movement.yieldingSidestep],
-  ["gam_flowing_retreat_step", GAM_STANCE_ANIMATIONS.movement.flowingRetreat],
-  ["gam_water_flow_counter", GAM_STANCE_ANIMATIONS.techniques.waterFlowCounter],
-  ["gam_flowing_takedown", GAM_STANCE_ANIMATIONS.techniques.flowingTakedown],
-  ["gam_counter", GAM_TECHNIQUE_ANIMATIONS.counter],
-  ["gam_takedown", GAM_TECHNIQUE_ANIMATIONS.takedown],
-  ...withoutCanonicalEntries(GAN_STANCE_ANIMATIONS),
-  ...withoutCanonicalEntries(GAN_TECHNIQUE_ANIMATIONS),
-  ...withoutCanonicalEntries(GON_TECHNIQUE_ANIMATIONS),
-
+  ...BASIC_ANIMATIONS,
+  ...TRIGRAM_IDLE_ANIMATIONS_BY_NAME,
+  ...STANCE_LOCOMOTION_ANIMATIONS,
+  ...MOVEMENT_ANIMATIONS,
   ["idle_stance", IDLE_STANCE_ANIMATION],
   ["stance_change", STANCE_TRANSITION_ANIMATION],
   ["forward_dash", FORWARD_DASH_ANIMATION],
   ["backward_retreat", BACKWARD_RETREAT_ANIMATION],
   ["side_step", SIDE_STEP_ANIMATION],
-
-  // Canonical objects are appended last and own every named technique ID.
+  ["gon_ground_control_transition", GON_GROUND_CONTROL_TRANSITION],
   ...CANONICAL_COMBAT_ANIMATIONS,
   ...CANONICAL_TECHNIQUE_ID_ANIMATIONS,
 ]);
@@ -361,7 +197,7 @@ export function getAnimationByName(
  *
  * Searches ALL_ANIMATIONS which includes:
  * - BASIC_ANIMATIONS (idle, walk, run, fall)
- * - KICK_ANIMATIONS, PUNCH_ANIMATIONS, etc.
+ * - canonical combat and technique-ID clips
  * - MOVEMENT_ANIMATIONS and stance locomotion/idle clips
  *
  *
@@ -477,48 +313,6 @@ export function resolveTechniqueAnimation(
 // ═══════════════════════════════════════════════════════════════════════════
 // RE-EXPORTS
 // ═══════════════════════════════════════════════════════════════════════════
-
-// Re-export all individual animations for direct access
-export {
-  ARM_BAR_ANIMATION,
-  AXE_KICK_ANIMATION,
-  BACK_KICK_ANIMATION,
-  BLOCK_ANIMATION,
-  COUNTER_ATTACK_ANIMATION,
-  COUNTER_STRIKE_ANIMATION,
-  CROSS_ANIMATION,
-  // Elbow/Knee
-  ELBOW_STRIKE_ANIMATION,
-  ELBOW_UPPERCUT_ANIMATION,
-  // Kicks
-  FRONT_KICK_ANIMATION,
-  GRAPPLE_ANIMATION,
-  HOOK_ANIMATION,
-  // Punches
-  JAB_ANIMATION,
-  JUMPING_KICK_ANIMATION,
-  KNEE_STRIKE_ANIMATION,
-  LOW_KICK_ANIMATION,
-  PALM_STRIKE_ANIMATION,
-  ROUNDHOUSE_KICK_ANIMATION,
-  SIDE_KICK_ANIMATION,
-  SLAM_ANIMATION,
-  SWEEP_ANIMATION,
-  // Grappling
-  THROW_ANIMATION,
-  TORNADO_KICK_ANIMATION,
-  WRIST_LOCK_ANIMATION,
-};
-
-// Re-export category maps
-export {
-  COMBO_ANIMATIONS,
-  ELBOW_KNEE_ANIMATIONS,
-  GRAPPLING_ANIMATIONS,
-  KICK_ANIMATIONS,
-  MOVEMENT_ANIMATIONS,
-  PUNCH_ANIMATIONS,
-};
 
 // Re-export animation types and mapping
 export { AnimationType } from "../builders/MartialArtsAnimationBuilder";

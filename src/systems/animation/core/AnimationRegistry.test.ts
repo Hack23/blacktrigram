@@ -570,32 +570,24 @@ describe("Canonical IK combat & technique animations", () => {
     expect(linearCount).toBeGreaterThanOrEqual(4);
   });
 
-  it("pivots on the front foot for roundhouse kicks and holds hand guard on all 19 kick types", () => {
-    for (const key of [
-      "roundhouse_kick",
-      "geon_roundhouse",
-      "spinning_heel_kick",
-      "spinning_back_kick",
-    ]) {
-      const clip = ALL_ANIMATIONS.get(key);
-      expect(clip, `roundhouse clip ${key}`).toBeDefined();
+  it("pivots on canonical roundhouse kicks and holds guard during canonical kicks", () => {
+    const roundhouseStyles = new Set(["roundhouse", "spinning_heel", "spinning_hook", "tornado"]);
+    const roundhouseClips = [...ALL_ANIMATIONS].filter(([, clip]) => {
+      const style = getKickStyle(clip.name);
+      return style !== null && roundhouseStyles.has(style);
+    });
+    expect(roundhouseClips.length).toBeGreaterThan(0);
+    for (const [name, clip] of roundhouseClips) {
       const maxPivot = Math.max(
-        ...clip!.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.FOOT_L)?.y ?? 0)),
+        ...clip.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.FOOT_L)?.y ?? 0)),
       );
-      expect(maxPivot, `FOOT_L pivot ${key}`).toBeGreaterThanOrEqual(1.0);
+      expect(maxPivot, `FOOT_L pivot ${name}`).toBeGreaterThanOrEqual(1.0);
     }
 
-    const kick19 = [
-      "front_kick", "roundhouse_kick", "side_kick", "axe_kick", "back_kick",
-      "tornado_kick", "jumping_kick", "sweep", "low_kick", "crescent_kick",
-      "push_kick", "spinning_heel_kick", "spinning_hook", "flying_kick",
-      "jumping_roundhouse", "question_mark_kick", "hook_kick", "double_kick",
-      "spinning_back_kick",
-    ];
-    for (const name of kick19) {
-      const clip = ALL_ANIMATIONS.get(name);
-      expect(clip, `kick clip ${name}`).toBeDefined();
-      const guarded = clip!.keyframes.some((kf) => {
+    const canonicalKicks = [...ALL_ANIMATIONS].filter(([, clip]) => getKickStyle(clip.name) !== null);
+    expect(canonicalKicks.length).toBeGreaterThan(0);
+    for (const [name, clip] of canonicalKicks) {
+      const guarded = clip.keyframes.some((kf) => {
         const sl = kf.boneRotations.get("shoulder_L");
         const el = kf.boneRotations.get("elbow_L");
         const sr = kf.boneRotations.get("shoulder_R");

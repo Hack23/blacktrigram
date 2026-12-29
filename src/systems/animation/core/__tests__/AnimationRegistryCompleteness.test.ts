@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import { TrigramStance } from "../../../../types/common";
 import { BoneName } from "../../../../types/skeletal";
 import { getAllTechniques } from "../../../trigram/techniques";
+import { getKickStyle, KICK_STYLE_INFO } from "@/data/kickStyles";
 import { AnimationType } from "../../builders/MartialArtsAnimationBuilder";
 import {
   ALL_ANIMATIONS,
@@ -684,19 +685,19 @@ describe("AnimationRegistry - Biomechanical Validation (생체역학)", () => {
   describe("Kick Animations - Support Foot Pivot (축발 회전)", () => {
     it("grounded roundhouse kicks should have proper support foot pivot (≥1.0 rad)", () => {
       // Only test grounded kicks - aerial kicks (tornado, jumping) have different mechanics
-      const roundhouseAnimations = [
-        "roundhouse_kick",
-        "geon_roundhouse",
-        "spinning_heel_kick",
-        "spinning_back_kick",
-      ];
+      const roundhouseAnimations = [...ALL_ANIMATIONS]
+        .filter(([, clip]) => {
+          const style = getKickStyle(clip.name);
+          return style === "roundhouse" || style === "spinning_heel";
+        })
+        .map(([name]) => name);
 
       const insufficientPivot: string[] = [];
       const MINIMUM_PIVOT = 1.0; // ~57° minimum for proper hip opening
 
+      expect(roundhouseAnimations.length).toBeGreaterThan(0);
       for (const animName of roundhouseAnimations) {
-        const anim = ALL_ANIMATIONS.get(animName);
-        if (!anim) continue;
+        const anim = ALL_ANIMATIONS.get(animName)!;
 
         // Check for proper support foot pivot during extension (middle keyframes)
         let maxPivot = 0;
@@ -725,56 +726,19 @@ describe("AnimationRegistry - Biomechanical Validation (생체역학)", () => {
     });
 
     it("rotational kicks should have hip rotation during extension (≥0.5 rad pelvis Y)", () => {
-      // Linear kicks (front/axe/jumping-front/feint/low) intentionally keep
-      // the hips SQUARE (정면) — pelvis Y-rotation belongs to rotational
-      // kicks only (roundhouse, side, back, spinning, hook, tornado).
-      const LINEAR_KICKS = new Set([
-        "front_kick",
-        "jumping_kick",
-        "geon_frontal_kick",
-        "geon_axe_kick",
-        "jin_jumping_front_kick",
-        "movement_kick_feint",
-        "jin_shocking_low_kick",
-      ]);
-      const kickAnimations = Array.from(ALL_ANIMATIONS.entries())
-        .filter(([name]) => name.includes("kick") || name.includes("chagi"))
-        .map(([name]) => name)
-        .filter((name) => !LINEAR_KICKS.has(name));
-
-      const insufficientHipRotation: string[] = [];
-      const MINIMUM_HIP_ROTATION = 0.5; // ~29° minimum
-
-      for (const animName of kickAnimations) {
-        const anim = ALL_ANIMATIONS.get(animName);
-        if (!anim) continue;
-
-        let maxHipRotation = 0;
-        for (const kf of anim.keyframes) {
-          const pelvis = kf.boneRotations.get(BoneName.PELVIS);
-          if (pelvis) {
-            maxHipRotation = Math.max(maxHipRotation, Math.abs(pelvis.y));
-          }
-        }
-
-        if (maxHipRotation < MINIMUM_HIP_ROTATION) {
-          insufficientHipRotation.push(
-            `${animName} (hip rot: ${maxHipRotation.toFixed(2)})`,
-          );
-        }
-      }
-
-      if (insufficientHipRotation.length > 0) {
-        console.warn(
-          "⚠️ Kicks with low hip rotation:",
-          insufficientHipRotation.slice(0, 5),
+      const rotationalClips = [...ALL_ANIMATIONS].filter(([, clip]) => {
+        const style = getKickStyle(clip.name);
+        if (!style) return false;
+        const arc = KICK_STYLE_INFO[style].arc;
+        return arc === "lateral" || arc === "rotational";
+      });
+      expect(rotationalClips.length).toBeGreaterThanOrEqual(20);
+      for (const [name, clip] of rotationalClips) {
+        const maxHipRotation = Math.max(
+          ...clip.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.PELVIS)?.y ?? 0)),
         );
+        expect(maxHipRotation, name).toBeGreaterThanOrEqual(0.5);
       }
-
-      // At least 80% of kicks should have proper hip rotation
-      const passRate =
-        1 - insufficientHipRotation.length / kickAnimations.length;
-      expect(passRate).toBeGreaterThan(0.8);
     });
   });
 

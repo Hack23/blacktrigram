@@ -20,7 +20,6 @@ import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
 } from "../catalogs/StanceAttackAnimations";
-import { ATTACK_ANIMATIONS } from "../catalogs/AttackAnimations";
 import { ALL_ANIMATIONS } from "./AnimationRegistry";
 import { getAnimationHitTiming } from "./AnimationHitTiming";
 import { AnimationType } from "../builders/MartialArtsConstants";
@@ -161,27 +160,5 @@ describe("hit timing table", () => {
       expect(getAnimationHitTiming(fallback), String(fallback)).toBeDefined();
       expect(ALL_ANIMATIONS.get(String(fallback)), String(fallback)).toBeDefined();
     }
-  });
-});
-
-describe("registry precedence over legacy catalogs", () => {
-  it("lets canonical clips win for every name shared with ATTACK_ANIMATIONS", () => {
-    const canonicalKeys = new Set([
-      ...CANONICAL_COMBAT_ANIMATIONS.keys(),
-      ...CANONICAL_TECHNIQUE_ID_ANIMATIONS.keys(),
-    ]);
-    const shadowed = [...ATTACK_ANIMATIONS.keys()].filter((k) =>
-      canonicalKeys.has(k),
-    );
-    // The shared generic names (jab, cross, front_kick, …) must all resolve to
-    // the canonical instance so every consumer sees the same clip.
-    expect(shadowed.length).toBeGreaterThan(0);
-    const divergent = shadowed.filter((k) => {
-      const canonical =
-        CANONICAL_COMBAT_ANIMATIONS.get(k) ??
-        CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(k);
-      return ALL_ANIMATIONS.get(k) !== canonical;
-    });
-    expect(divergent).toEqual([]);
   });
 });
