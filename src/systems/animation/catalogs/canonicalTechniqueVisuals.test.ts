@@ -135,10 +135,13 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
 
   it("leaves unprefixed techniques at the raw family baseline", () => {
     // Straight-punch peak baseline from canonicalFamilyPose — no flavor delta.
+    // The peak pelvis drives forward 5 cm (weight transfer into the strike)
+    // with the hips turned — black-belt mechanics, not the old arm-only
+    // 4 cm shuffle.
     const jab = pelvisAt("jab", "peak");
     expect(jab.x).toBeCloseTo(0, 6);
     expect(jab.y).toBeCloseTo(-0.03, 6);
-    expect(jab.z).toBeCloseTo(0.04, 6);
+    expect(jab.z).toBeCloseTo(0.05, 6);
   });
 
   it("adds each stance's signature offset on top of the authored punch pose", () => {

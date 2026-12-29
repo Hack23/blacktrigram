@@ -340,9 +340,6 @@ export const MARTIAL_POSES = {
 
 } as const;
 
-/** Available martial pose names */
-export type MartialPoseName = keyof typeof MARTIAL_POSES;
-
 // ═══════════════════════════════════════════════════════════════════════════
 // KOREAN STANCE BIOMECHANICS (한국 무술 자세 생체역학)
 // ═══════════════════════════════════════════════════════════════════════════

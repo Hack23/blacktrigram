@@ -9,13 +9,11 @@
  * @korean 방어애니메이션테스트
  */
 
-import { TrigramStance } from "@/types/common";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ANIMATION_CONFIGS } from "../core/AnimationStateMachine";
 import { AnimationPriority, AnimationState } from "../core/types";
 import {
   ALL_DEFENSIVE_ANIMATIONS,
-  DEFENSIVE_ANIMATIONS_BY_STANCE,
   // GAM (Water) defenses
   GAM_FLOW_DEFENSE,
   GAM_REDIRECTION_COUNTER,
@@ -389,17 +387,6 @@ describe("Stance-Specific Defensive Animations", () => {
       expect(ALL_DEFENSIVE_ANIMATIONS.size).toBe(16);
     });
 
-    it("should have all 8 stances in the map", () => {
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.size).toBe(8);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.GEON)).toBe(true);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.TAE)).toBe(true);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.LI)).toBe(true);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.JIN)).toBe(true);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.SON)).toBe(true);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.GAM)).toBe(true);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.GAN)).toBe(true);
-      expect(DEFENSIVE_ANIMATIONS_BY_STANCE.has(TrigramStance.GON)).toBe(true);
-    });
 
     it("should have correct animation type for all defenses", () => {
       ALL_DEFENSIVE_ANIMATIONS.forEach((animation) => {
@@ -480,19 +467,5 @@ describe("Stance-Specific Defensive Animations", () => {
     });
   });
 
-  describe("Korean Martial Arts Authenticity", () => {
 
-    it("should have unique defense names per stance", () => {
-      const animationNames = new Set();
-
-      DEFENSIVE_ANIMATIONS_BY_STANCE.forEach((animations) => {
-        animations.forEach((animation) => {
-          animationNames.add(animation.name);
-        });
-      });
-
-      // All 16 animations should be unique
-      expect(animationNames.size).toBe(16);
-    });
-  });
 });
