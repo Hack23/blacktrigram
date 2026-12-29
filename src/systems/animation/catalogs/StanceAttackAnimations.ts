@@ -24,6 +24,7 @@ import {
   type CanonicalPose,
   type Vec3Tuple,
 } from "../builders/SkeletonRig";
+import { markBiomechanicalClip } from "../core/SkeletalPosePlayback";
 import { AnimationType } from "../builders/MartialArtsConstants";
 import { getAnimationHitTiming } from "../core/AnimationHitTiming";
 import {
@@ -6491,8 +6492,7 @@ function buildCanonicalClipFromStyle(
     canonicalPoseToKeyframe(recoverMid, phasePose("retract"), "ease-out"),
     canonicalNeutralKeyframe(duration, canonicalKickFinalYaw(clipKickStyle)),
   ];
-
-  return {
+  const clip: SkeletalAnimation = {
     name,
     koreanName:
       CANONICAL_SPECIAL_NAMES_KR[name] ?? CANONICAL_FAMILY_NAMES_KR[family],
@@ -6501,6 +6501,15 @@ function buildCanonicalClipFromStyle(
     loop: false,
     type: isDefense ? "defense" : "attack",
   };
+  markBiomechanicalClip(
+    clip,
+    // The fourth key is the recovery/retract pose. The fifth is the neutral
+    // return, whose zero rotations otherwise make both limb chains exactly
+    // straight; it must be corrected during playback just like an interior
+    // sample, while the strike and guard keys remain verbatim.
+    keyframes.slice(0, -1).map((key) => key.time),
+  );
+  return clip;
 }
 
 /** All combat `AnimationType` values in enum declaration order (193 values). */

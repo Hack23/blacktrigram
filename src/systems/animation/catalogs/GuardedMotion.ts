@@ -42,7 +42,12 @@ import {
 import { applyLaterality } from "../core/LateralityTransform";
 import type { PhysicalAttributes } from "@/types";
 import { DEFAULT_BODY_ATTRIBUTES } from "@/systems/vitalpoint/VitalPointBodyMapping";
-import { prepareSkeletalPose, SkeletalPosePlayback } from "../core/SkeletalPosePlayback";
+import {
+  getBiomechanicalAuthoredTimes,
+  markBiomechanicalClip,
+  prepareSkeletalPose,
+  SkeletalPosePlayback,
+} from "../core/SkeletalPosePlayback";
 import { getEasingFunction } from "../builders/KeyframeInterpolation";
 import { DEFAULT_ANIMATION_CONFIGS } from "../core/AnimationStateMachine";
 import type { AnimationState } from "../core/types";
@@ -91,6 +96,15 @@ const WALK_SEAM_SECONDS = 0.05;
 const SIDE_SWITCH_HOP = 0.05;
 const PLANTED_FOOT_TOLERANCE = 0.12;
 
+const propagateBiomechanicalLimits = (
+  source: SkeletalAnimation,
+  target: SkeletalAnimation,
+): SkeletalAnimation => {
+  const authoredTimes = getBiomechanicalAuthoredTimes(source);
+  if (authoredTimes) markBiomechanicalClip(target, [...authoredTimes]);
+  return target;
+};
+
 const mirrored = new WeakMap<SkeletalAnimation, SkeletalAnimation>();
 const walkCycles = new WeakMap<SkeletalAnimation, SkeletalAnimation>();
 const fitted = new WeakMap<SkeletalAnimation, Map<string, SkeletalAnimation>>();
@@ -99,8 +113,8 @@ const built = new Map<string, SkeletalAnimation>();
 /** Swap lead sides. Mirroring twice returns the original clip. @korean 좌우반전 */
 export function mirrorClip(clip: SkeletalAnimation): SkeletalAnimation {
   const cached = mirrored.get(clip);
-  if (cached) return cached;
-  const result = applyLaterality(clip, "left");
+  if (cached) return propagateBiomechanicalLimits(clip, cached);
+  const result = propagateBiomechanicalLimits(clip, applyLaterality(clip, "left"));
   mirrored.set(clip, result);
   mirrored.set(result, clip);
   return result;
@@ -154,7 +168,15 @@ function fit(
     fitted.set(clip, variants);
   }
   const probeKey = attributes
-    ? `|${attributes.totalHeight}-${attributes.legLength}-${attributes.shoulderWidth}`
+    ? `|${[
+        attributes.totalHeight,
+        attributes.legLength,
+        attributes.armLength,
+        attributes.shoulderWidth,
+        attributes.torsoLength,
+        attributes.neckLength,
+        attributes.headSize,
+      ].join("-")}`
     : "";
   const key = `${kind}|${stance}|${laterality}|${legGeometry?.id ?? "default"}${probeKey}`;
   const cached = variants.get(key);
@@ -203,7 +225,15 @@ const probeRigs = new Map<string, ProbeRig>();
 
 function getProbeRig(attributes?: PhysicalAttributes): ProbeRig {
   const attrs = attributes ?? DEFAULT_BODY_ATTRIBUTES;
-  const key = `${attrs.totalHeight}|${attrs.legLength}|${attrs.shoulderWidth}`;
+  const key = [
+    attrs.totalHeight,
+    attrs.legLength,
+    attrs.armLength,
+    attrs.shoulderWidth,
+    attrs.torsoLength,
+    attrs.neckLength,
+    attrs.headSize,
+  ].join("|");
   let probe = probeRigs.get(key);
   if (!probe) {
     const rig = createScaledHumanoidRig(attrs);
@@ -1155,6 +1185,8 @@ export function resolveGuardedClip(
   holding = false,
 ): SkeletalAnimation {
   const { stance, laterality } = guard;
+  const withBiomechanicalLimits = (resolved: SkeletalAnimation) =>
+    propagateBiomechanicalLimits(clip, resolved);
   if (state === "walk" || state === "run") return getGait(state, guard);
   if (state === "stance_side_switch") return getSideSwitch(guard);
   if (state === "idle" || state.startsWith("stance_")) {
@@ -1166,14 +1198,24 @@ export function resolveGuardedClip(
 
   // Falls and turns name a side of the arena, not of the stance.
   if (/^(fall|ground)_/.test(state)) return clip;
-  if (state.startsWith("turn_")) return settleIntoGuard(clip, guard);
-  if (state === "hit") return reactFromGuard(clip, guard);
+  if (state.startsWith("turn_")) {
+    return withBiomechanicalLimits(settleIntoGuard(clip, guard));
+  }
+  if (state === "hit") {
+    return withBiomechanicalLimits(reactFromGuard(clip, guard));
+  }
 
-  if (state === "death") return orient(clip, laterality);
+  if (state === "death") {
+    return withBiomechanicalLimits(orient(clip, laterality));
+  }
   if (state.startsWith("recovery_")) {
-    return settleIntoGuard(orient(clip, laterality), guard, false);
+    return withBiomechanicalLimits(
+      settleIntoGuard(orient(clip, laterality), guard, false),
+    );
   }
 
   const oriented = orient(plantInStance(clip, guard), laterality);
-  return holding ? holdBlock(oriented, guard) : settleIntoGuard(oriented, guard);
+  return withBiomechanicalLimits(
+    holding ? holdBlock(oriented, guard) : settleIntoGuard(oriented, guard),
+  );
 }
