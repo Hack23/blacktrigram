@@ -21,7 +21,10 @@ import {
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
 } from "../catalogs/StanceAttackAnimations";
 import { ALL_ANIMATIONS } from "./AnimationRegistry";
-import { getAnimationHitTiming } from "./AnimationHitTiming";
+import {
+  findPeakKeyframe,
+  getAnimationHitTiming,
+} from "./AnimationHitTiming";
 import { AnimationType } from "../builders/MartialArtsConstants";
 import {
   getAnimationTypeForTechnique,
@@ -42,10 +45,20 @@ describe("canonical technique clips", () => {
       const timing = mapped ? getAnimationHitTiming(mapped) : undefined;
       if (!timing) {
         problems.push(`${id}: no hit timing (mapped=${mapped})`);
-      } else if (Math.abs(clip.keyframes[2].time - timing.hitWindow.peakTime) > 0.001) {
-        problems.push(
-          `${id}: peak kf=${clip.keyframes[2].time} timing=${timing.hitWindow.peakTime}`,
+      } else {
+        // Peak key located by declared time (8-key staged clips), not index.
+        const peakKf = findPeakKeyframe(
+          clip.keyframes,
+          timing.hitWindow.peakTime,
         );
+        if (
+          !peakKf ||
+          Math.abs(peakKf.time - timing.hitWindow.peakTime) > 0.001
+        ) {
+          problems.push(
+            `${id}: peak kf=${peakKf?.time} timing=${timing.hitWindow.peakTime}`,
+          );
+        }
       }
       let prev = -Infinity;
       for (const kf of clip.keyframes) {
@@ -81,7 +94,7 @@ describe("canonical combat clips (AnimationType keys)", () => {
         problems.push(`${key}: no hit timing`);
         continue;
       }
-      const peakKf = clip.keyframes[2];
+      const peakKf = findPeakKeyframe(clip.keyframes, timing.hitWindow.peakTime);
       if (!peakKf) {
         problems.push(`${key}: no peak keyframe`);
       } else if (Math.abs(peakKf.time - timing.hitWindow.peakTime) > 0.001) {

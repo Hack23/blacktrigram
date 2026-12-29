@@ -34,7 +34,12 @@ describe("canonical stance attack catalogs", () => {
       const type = getAnimationTypeForTechnique(id);
       const timing = type ? getAnimationHitTiming(type) : undefined;
       expect(timing, id).toBeDefined();
-      expect(clip.keyframes[2].time).toBeCloseTo(timing!.hitWindow.peakTime, 5);
+      // Peak key located by declared time (8-key staged timeline), never index.
+      const peakTime = timing!.hitWindow.peakTime;
+      const peakKey = clip.keyframes.reduce((a, b) =>
+        Math.abs(b.time - peakTime) < Math.abs(a.time - peakTime) ? b : a,
+      );
+      expect(peakKey.time).toBeCloseTo(peakTime, 5);
       expect(clip.keyframes.at(-1)?.time).toBeCloseTo(clip.duration, 5);
     }
   });

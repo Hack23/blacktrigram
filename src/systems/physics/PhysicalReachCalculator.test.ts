@@ -249,7 +249,10 @@ describe("PhysicalReachCalculator", () => {
         5,
       );
       expect(result.effectiveReach).toBeGreaterThan(0.55);
-      expect(result.effectiveReach).toBeLessThan(1.1);
+      // Extended jab (elbow ~150° at contact): FK fist reach on the
+      // longest-limb archetype legitimately exceeds the old bent-jab cap;
+      // the punch<kick hierarchy is pinned in calculateMaxReach below.
+      expect(result.effectiveReach).toBeLessThan(1.3);
     });
   });
 
@@ -400,7 +403,10 @@ describe("PhysicalReachCalculator", () => {
           5,
         );
         expect(result.effectiveReach).toBeGreaterThan(0.45);
-        expect(result.effectiveReach).toBeLessThan(1.1);
+        // Extended jab (elbow ~150° at contact): FK fist reach on the
+      // longest-limb archetype legitimately exceeds the old bent-jab cap;
+      // the punch<kick hierarchy is pinned in calculateMaxReach below.
+      expect(result.effectiveReach).toBeLessThan(1.3);
       }
     });
 

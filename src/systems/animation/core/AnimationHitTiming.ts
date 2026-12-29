@@ -27,6 +27,7 @@
  */
 
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
+import type { AnimationKeyframe } from "@/types/skeletal";
 
 /**
  * Hit window timing for a technique animation.
@@ -1654,6 +1655,31 @@ export const ANIMATION_HIT_TIMING: Partial<
  *
  * @korean 애니메이션타격타이밍가져오기
  */
+/**
+ * Locate a clip's peak keyframe by declared hit-window time.
+ *
+ * Canonical clips stage guard/load/chamber/launch/peak/rechamber/settle/
+ * neutral, so the impact key is found by TIMING (the builder's contract:
+ * an exact keyframe exists at `hitWindow.peakTime`), never by raw index —
+ * index-based lookups silently re-pin to the chamber key when staging
+ * evolves. Returns the keyframe nearest the peak time.
+ */
+export function findPeakKeyframe(
+  keyframes: readonly AnimationKeyframe[],
+  peakTime: number,
+): AnimationKeyframe | undefined {
+  let best: AnimationKeyframe | undefined;
+  let bestDelta = Infinity;
+  for (const kf of keyframes) {
+    const delta = Math.abs(kf.time - peakTime);
+    if (delta < bestDelta) {
+      bestDelta = delta;
+      best = kf;
+    }
+  }
+  return best;
+}
+
 export function getAnimationHitTiming(
   animationType: AnimationType
 ): TechniqueHitTiming | undefined {

@@ -34,6 +34,7 @@ import {
 } from "../../movement/StepMotion";
 import {
   createScaledHumanoidRig,
+  DEFAULT_LEG_GEOMETRY,
   getBoneWorldPosition,
   solveLegRotations,
   type LegGeometry,
@@ -94,7 +95,6 @@ const HIT_REACTION_BONES: ReadonlySet<string> = new Set([
 const STEP_SAMPLES = 10;
 const WALK_SEAM_SECONDS = 0.05;
 const SIDE_SWITCH_HOP = 0.05;
-const PLANTED_FOOT_TOLERANCE = 0.12;
 
 const propagateBiomechanicalLimits = (
   source: SkeletalAnimation,
@@ -243,31 +243,87 @@ function getProbeRig(attributes?: PhysicalAttributes): ProbeRig {
   return probe;
 }
 
-/** Whether both feet stay put for the whole clip (hand techniques, blocks). */
-function keepsFeetPlanted(clip: SkeletalAnimation, probe: ProbeRig): boolean {
-  const feet = [BoneName.FOOT_L, BoneName.FOOT_R].map((name) => probe.rig.bones.get(name));
+/** Rise/travel span of each foot across probed frames (0 = left, 1 = right). */
+function footSpans(frames: readonly Vector3[][]): { rise: number; travel: number }[] {
+  return [0, 1].map((side) => {
+    const ys = frames.map((feet) => feet[side].y);
+    const rise = Math.max(...ys) - Math.min(...ys);
+    const travel = Math.max(
+      ...frames.map(
+        (feet) => Math.hypot(feet[side].x - frames[0][side].x, feet[side].z - frames[0][side].z),
+      ),
+    );
+    return { rise, travel };
+  });
+}
+
+/**
+ * Whether both feet stay grounded through the clip (hand techniques,
+ * blocks): neither foot rises, and neither drifts farther than a weight
+ * shift. Authored feet may drift toward the generic base mid-clip (the
+ * cross's rear foot slides ~0.14 m in authored space) — that drift is an
+ * artifact, not a step, so the planted branch below re-solves both feet to
+ * the stance guard's own placements.
+ */
+function keepsFeetGrounded(frames: readonly Vector3[][]): boolean {
+  return footSpans(frames).every(
+    (span) => span.rise <= SUPPORT_GROUND_TOLERANCE && span.travel <= SUPPORT_MAX_TRAVEL,
+  );
+}
+
+/** Bone-pair world positions of a clip at every keyframe, probed on the rig. */
+function probeChainPositions(
+  clip: SkeletalAnimation,
+  probe: ProbeRig,
+  bones: readonly [BoneName, BoneName],
+): Vector3[][] {
+  const objs = bones.map((name) => probe.rig.bones.get(name));
   const prepared = prepareSkeletalPose(clip);
-  const origins: Vector3[] = [];
-  // The last keyframe is the recovery target and is replaced by the guard.
-  return clip.keyframes.slice(0, -1).every(({ time }) => {
+  return clip.keyframes.map(({ time }) => {
     probe.playback.apply(prepared, time);
-    return feet.every((foot, side) => {
-      if (!foot) return false;
-      const position = getBoneWorldPosition(foot);
-      origins[side] ??= position;
-      return position.distanceTo(origins[side]) < PLANTED_FOOT_TOLERANCE;
-    });
+    return objs.map((obj) => (obj ? getBoneWorldPosition(obj) : new Vector3()));
   });
 }
 
 /** Foot world positions of a clip at every keyframe, probed on the rig. */
 function probeFootPositions(clip: SkeletalAnimation, probe: ProbeRig): Vector3[][] {
-  const feet = [BoneName.FOOT_L, BoneName.FOOT_R].map((name) => probe.rig.bones.get(name));
-  const prepared = prepareSkeletalPose(clip);
-  return clip.keyframes.map(({ time }) => {
-    probe.playback.apply(prepared, time);
-    return feet.map((foot) => (foot ? getBoneWorldPosition(foot) : new Vector3()));
-  });
+  return probeChainPositions(clip, probe, [BoneName.FOOT_L, BoneName.FOOT_R]);
+}
+
+/**
+ * Authored knee-pole direction (pelvis frame) for one leg at one keyframe,
+ * recovered from the probed knee offset off the hip→foot axis. Re-solving
+ * legs in the guard fit without the authored pole collapses raised-knee
+ * techniques onto the solver's forward default — a knee strike from a deep
+ * stance folded its knee to ankle height even though the authored pole
+ * pointed up-forward. The offset direction (not the thigh direction) is
+ * what survives the stance fit: from a low pelvis the hip→foot axis itself
+ * rotates upward, and a thigh-direction pole ends up parallel to it.
+ */
+function legPoleFor(
+  knee: Vector3,
+  hip: Vector3,
+  foot: Vector3,
+  pelvisRot: Euler | undefined,
+): Vec3 | undefined {
+  if (!pelvisRot) return undefined;
+  // Plain component math (no Vector3 method chains): this runs inside
+  // render paths whose environments may stub three with partial fakes.
+  const dx = knee.x - (hip.x + foot.x) / 2;
+  const dy = knee.y - (hip.y + foot.y) / 2;
+  const dz = knee.z - (hip.z + foot.z) / 2;
+  if (dx * dx + dy * dy + dz * dz < 1e-8) return undefined;
+  // Rotate by the inverse pelvis quaternion (conjugate of the unit quat).
+  const q = new Quaternion().setFromEuler(pelvisRot);
+  const ix = -q.x, iy = -q.y, iz = -q.z, iw = q.w;
+  const tx = 2 * (iy * dz - iz * dy);
+  const ty = 2 * (iz * dx - ix * dz);
+  const tz = 2 * (ix * dy - iy * dx);
+  return [
+    dx + iw * tx + (iy * tz - iz * ty),
+    dy + iw * ty + (iz * tx - ix * tz),
+    dz + iw * tz + (ix * ty - iy * tx),
+  ];
 }
 
 /**
@@ -432,12 +488,18 @@ function plantInStance(
     // keyframes: evaluating it on densified midpoints flips techniques
     // whose authored feet drift slightly between keyframes into the
     // unanchored path. Decide on the original, process the dense clip.
-    const planted = keepsFeetPlanted(clip, probe);
+    // Both feet grounded takes the planted branch even when the authored
+    // feet drift (cross rear foot): exactly-one-planted is the *kick*
+    // support signature, and "both planted-ish" must not fall through to
+    // the unanchored path, which left the pelvis popping ~0.14 m between
+    // the guard bookend and the authored middle keys.
+    const authoredFrames = probeFootPositions(subdivideClip(clip), probe);
+    const planted = keepsFeetGrounded(authoredFrames);
     // Settle first so densification samples toward the guard bookends the
     // clip will actually play between, then densify so the pin/anchor
     // below re-solves legs at sub-segment samples too — see subdivideClip
     // (support-foot and swing-foot floor sag in sparse segments).
-    const dense = subdivideClip(alignSettledPelvis(settleIntoGuard(clip, ctx), clip));
+    const dense = subdivideClip(alignSettledPelvis(settleIntoGuard(clip, ctx), clip), 4);
     // Grounded placement: a stance whose ready posture raises a leg (Son's
     // crane stance) still strikes from two planted feet — idle/steps keep
     // the verbatim crane, attack clips ground the cocked leg.
@@ -445,16 +507,17 @@ function plantInStance(
       STANCE_GUARD_CONFIGS[stance].guardPose,
     );
     if (!planted) {
-      const support = detectSupportSide(
-        probeFootPositions(subdivideClip(clip), probe),
-      );
+      const support = detectSupportSide(authoredFrames);
       return pinSupportFoot(dense, guard, legGeometry, probe, support);
     }
     const first = dense.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
     const base: Vec3 = first ? [first.x, first.y, first.z] : guard.pelvisOffset;
+    const knees = probeChainPositions(dense, probe, [BoneName.KNEE_L, BoneName.KNEE_R]);
+    const hips = probeChainPositions(dense, probe, [BoneName.HIP_L, BoneName.HIP_R]);
+    const feet = probeFootPositions(dense, probe);
     return {
       ...dense,
-      keyframes: dense.keyframes.map((key) => {
+      keyframes: dense.keyframes.map((key, index) => {
         const offset = key.bonePositions.get(BoneName.PELVIS);
         const anchored = anchorPelvisOffset(
           offset,
@@ -467,6 +530,8 @@ function plantInStance(
             ...guard,
             pelvisOffset: anchored,
             pelvisRot: turn ? [turn.x, turn.y, turn.z] : guard.pelvisRot,
+            leftLegPole: legPoleFor(knees[index][0], hips[index][0], feet[index][0], turn),
+            rightLegPole: legPoleFor(knees[index][1], hips[index][1], feet[index][1], turn),
           },
           legGeometry,
         );
@@ -508,16 +573,7 @@ const SUPPORT_MAX_TRAVEL = 0.3;
  * stepping throws travel on both — all correctly untouched).
  */
 function detectSupportSide(frames: Vector3[][]): 0 | 1 | -1 {
-  const spans = [0, 1].map((side) => {
-    const ys = frames.map((feet) => feet[side].y);
-    const rise = Math.max(...ys) - Math.min(...ys);
-    const travel = Math.max(
-      ...frames.map(
-        (feet) => Math.hypot(feet[side].x - frames[0][side].x, feet[side].z - frames[0][side].z),
-      ),
-    );
-    return { rise, travel };
-  });
+  const spans = footSpans(frames);
   const plantedish = (span: { rise: number; travel: number }): boolean =>
     span.rise <= SUPPORT_GROUND_TOLERANCE && span.travel <= SUPPORT_MAX_TRAVEL;
   const leftPlanted = plantedish(spans[0]);
@@ -541,6 +597,8 @@ function pinSupportFoot(
 ): SkeletalAnimation {
   if (clip.keyframes.length < 2 || support < 0) return clip;
   const frames = probeFootPositions(clip, probe);
+  const knees = probeChainPositions(clip, probe, [BoneName.KNEE_L, BoneName.KNEE_R]);
+  const hips = probeChainPositions(clip, probe, [BoneName.HIP_L, BoneName.HIP_R]);
 
   const supportFoot = support === 0 ? guard.leftFoot : guard.rightFoot;
   const supportYaw = support === 0 ? guard.leftFootYaw : guard.rightFootYaw;
@@ -557,6 +615,17 @@ function pinSupportFoot(
   // orientation), hip and knee re-solve.
   const first = clip.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
   const base: Vec3 = first ? [first.x, first.y, first.z] : guard.pelvisOffset;
+  // Contact key = the swing foot's maximum forward reach. Recovery keys
+  // after it are not aimed at a vital, so their goals are carried
+  // pelvis-relative from the anchored hip: an absolute rechamber goal
+  // authored against a standing pelvis lands inside the hip socket of a
+  // deep stance and folds the knee forward past the strike peak.
+  let peakIndex = 0;
+  for (let i = 1; i < frames.length; i++) {
+    if (frames[i][1 - support].z > frames[peakIndex][1 - support].z) {
+      peakIndex = i;
+    }
+  }
   return {
     ...clip,
     keyframes: clip.keyframes.map((key, index) => {
@@ -580,7 +649,45 @@ function pinSupportFoot(
       // anchored pelvis moved far enough that the leg cannot reach the
       // target, solveLeg clamps along the pelvis→target direction,
       // preserving the height/forward ratio of the authored strike.
-      const swing: Vec3 = [probed.x, probed.y, probed.z];
+      let swing: Vec3 = [probed.x, probed.y, probed.z];
+      // …but a target INSIDE minimum leg reach of the anchored hip (a
+      // rechambered foot beside a deep-stance pelvis) folds the knee
+      // forward past the strike peak along an unstable near-zero axis.
+      // Push the goal out to a reachable tuck along the hip→target line.
+      const geo = geometry ?? DEFAULT_LEG_GEOMETRY;
+      const pelvisPos = new Vector3(
+        anchored[0],
+        geo.pelvisRestY + anchored[1],
+        anchored[2],
+      );
+      const hipRest = new Vector3(
+        (support === 0 ? 1 : -1) * geo.hipHalfWidth,
+        -geo.hipDrop,
+        0,
+      ).applyQuaternion(
+        new Quaternion().setFromEuler(
+          turn ?? new Euler(...guard.pelvisRot),
+        ),
+      );
+      const hipPos = pelvisPos.add(hipRest);
+      if (index > peakIndex) {
+        const goal = hipPos
+          .clone()
+          .add(new Vector3(...swing).sub(hips[index][1 - support]));
+        goal.y = Math.max(goal.y, 0.045);
+        swing = goal.toArray() as Vec3;
+      }
+      const toFoot = new Vector3(...swing).sub(hipPos);
+      const minReach = 0.4;
+      if (toFoot.length() < minReach) {
+        const dir =
+          toFoot.lengthSq() > 1e-6
+            ? toFoot.normalize()
+            : new Vector3(0, -0.3, 0.9).normalize();
+        swing = hipPos
+          .add(dir.multiplyScalar(minReach))
+          .toArray() as Vec3;
+      }
       const legs = solveLegRotations(
         {
           pelvisOffset: anchored,
@@ -589,6 +696,11 @@ function pinSupportFoot(
           rightFoot: support === 1 ? supportFoot : swing,
           leftFootYaw: support === 0 ? supportYaw : swingYaw,
           rightFootYaw: support === 1 ? supportYaw : swingYaw,
+          // Preserve the authored knee bend plane: re-solving the swing leg
+          // with the default forward pole folds chambered knees under the
+          // thigh from deep stances (see legPoleFor).
+          leftLegPole: legPoleFor(knees[index][0], hips[index][0], frames[index][0], turn),
+          rightLegPole: legPoleFor(knees[index][1], hips[index][1], frames[index][1], turn),
         },
         geometry,
       );
