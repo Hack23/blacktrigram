@@ -125,9 +125,10 @@ describe("tornado kick (회오리차기)", () => {
     expect(y).toBeGreaterThan(1.05);
   });
 
-  it("finishes the revolution on the neutral frame instead of unwinding", () => {
+  it("finishes the revolution on the recovery frame instead of unwinding", () => {
+    const guard = clipPelvisYaw("jin_tornado_kick", 0);
     const neutral = clipPelvisYaw("jin_tornado_kick", 4);
-    expect(Math.abs(neutral)).toBeCloseTo(Math.PI * 2, 2);
+    expect(neutral - guard).toBeCloseTo(Math.PI * 2, 2);
     // Monotonic through the clip: the body never spins backwards.
     const yaws = [1, 2, 3, 4].map((i) => clipPelvisYaw("jin_tornado_kick", i));
     for (let i = 1; i < yaws.length; i += 1) {
@@ -220,11 +221,34 @@ describe("kick technique routing (기술 → 애니메이션)", () => {
       } else {
         expect(peakYaw, `${id} does not spin`).toBeLessThan(1.6);
       }
-      const neutral = Math.abs(clipPelvisYaw(id, 4));
-      expect(neutral, `${id} neutral rotation`).toBeCloseTo(
+      const guard = clipPelvisYaw(id, 0);
+      const recovery = clipPelvisYaw(id, 4);
+      expect(recovery - guard, `${id} recovery revolution`).toBeCloseTo(
         canonicalKickFinalYaw(style),
         2,
       );
+    }
+  });
+
+  it("recovers to the authored guard instead of a rest-pose skeleton", () => {
+    for (const [id, style] of Object.entries(KICK_STYLE_BY_TECHNIQUE_ID)) {
+      if (KICK_STYLE_INFO[style].spin !== 0) continue;
+      const clip = mustClip(id);
+      const guard = clip.keyframes[0];
+      const recovery = clip.keyframes.at(-1)!;
+      for (const [bone, rotation] of guard.boneRotations) {
+        const end = recovery.boneRotations.get(bone);
+        expect(end, `${id} recovery ${bone}`).toBeDefined();
+        expect(end!.x, `${id} recovery ${bone} x`).toBeCloseTo(rotation.x, 6);
+        expect(end!.y, `${id} recovery ${bone} y`).toBeCloseTo(rotation.y, 6);
+        expect(end!.z, `${id} recovery ${bone} z`).toBeCloseTo(rotation.z, 6);
+      }
+      expect(
+        recovery.bonePositions.get(BoneName.PELVIS)?.equals(
+          guard.bonePositions.get(BoneName.PELVIS)!,
+        ),
+        `${id} recovery pelvis`,
+      ).toBe(true);
     }
   });
 

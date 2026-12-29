@@ -331,9 +331,40 @@ export function validateRecoveryPhase(
     );
   }
 
-  // Validate return to neutral. A whole-turn pelvis yaw (2π, 회전 발차기) is
-  // the same orientation as 0 — spinning clips end there so the turn unwinds
-  // forwards instead of snapping back — so it counts as neutral.
+  // Canonical clips finish on their authored guard, not on a zero-rotation
+  // rest skeleton. Compare orientations (rather than Euler components) so a
+  // completed 2π spin is the same rendered guard without hiding a wrong pose.
+  const firstKeyframe = animation.keyframes[0];
+  const sameOrientation = (
+    a: { x: number; y: number; z: number; order?: string },
+    b: { x: number; y: number; z: number; order?: string },
+  ) => {
+    const qa = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(a.x, a.y, a.z, (a.order ?? "XYZ") as THREE.EulerOrder),
+    );
+    const qb = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(b.x, b.y, b.z, (b.order ?? "XYZ") as THREE.EulerOrder),
+    );
+    return Math.abs(qa.dot(qb)) >= 1 - 1e-6;
+  };
+  const samePosition = (
+    a: { x: number; y: number; z: number },
+    b: { x: number; y: number; z: number },
+  ) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= 1e-6;
+  const returnsToAuthoredGuard =
+    animation.keyframes.length >= 5 &&
+    firstKeyframe.boneRotations.size === lastKeyframe.boneRotations.size &&
+    [...firstKeyframe.boneRotations].every(([bone, rotation]) => {
+      const end = lastKeyframe.boneRotations.get(bone);
+      return end ? sameOrientation(rotation, end) : false;
+    }) &&
+    [...firstKeyframe.bonePositions].every(([bone, position]) => {
+      const end = lastKeyframe.bonePositions.get(bone);
+      return end ? samePosition(position, end) : false;
+    });
+
+  // Legacy enhanced clips still use the neutral-zero convention. Accept that
+  // convention too, including a whole-turn pelvis yaw (2π, 회전 발차기).
   const isNeutralRotation = (bone: string, rotation: { x: number; y: number; z: number }) => {
     const isFullTurn =
       bone === BoneName.PELVIS &&
@@ -343,15 +374,17 @@ export function validateRecoveryPhase(
     if (Math.abs(rotation.y) <= 0.01) return true;
     return isFullTurn;
   };
-  let hasNonZeroRotation = false;
-  lastKeyframe.boneRotations.forEach((rotation, bone) => {
-    if (!isNeutralRotation(bone, rotation)) {
-      hasNonZeroRotation = true;
-    }
-  });
+  if (!returnsToAuthoredGuard) {
+    let hasNonZeroRotation = false;
+    lastKeyframe.boneRotations.forEach((rotation, bone) => {
+      if (!isNeutralRotation(bone, rotation)) {
+        hasNonZeroRotation = true;
+      }
+    });
 
-  if (hasNonZeroRotation) {
-    issues.push("Final keyframe should return to neutral position (0, 0, 0)");
+    if (hasNonZeroRotation) {
+      issues.push("Final keyframe should return to the authored guard or neutral position");
+    }
   }
 
   return {

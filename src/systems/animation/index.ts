@@ -7,7 +7,8 @@
  * - catalogs: curated animation sets for stances, attacks, defense, and locomotion
  * - systems: runtime helpers for expressions, head/body tracking, and recovery visualization
  *
- * All previous exports remain available through these barrels for backward compatibility.
+ * The barrels expose the active runtime catalogs and canonical combat/technique
+ * contracts; obsolete animation variants are intentionally not re-exported.
  */
 
 export * from "./core";

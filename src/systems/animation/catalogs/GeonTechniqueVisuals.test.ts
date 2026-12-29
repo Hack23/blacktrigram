@@ -225,3 +225,44 @@ describe("Geon front kick leg line", () => {
     expect(knee.y).toBeLessThanOrEqual(foot.y + 0.15);
   });
 });
+
+describe("Geon roundhouse kick leg phases", () => {
+  const technique = GEON_TECHNIQUES.find((t) => t.id === "geon_roundhouse_kick");
+  if (!technique) throw new Error("geon_roundhouse_kick missing from GEON_TECHNIQUES");
+  const raw = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(technique.id);
+  if (!raw) throw new Error("geon_roundhouse_kick missing from canonical clips");
+  const clip = guardedClip(technique.id);
+  const chamberTime = raw.keyframes[1]?.time ?? 0;
+  const peakTime = declaredPeakTime(technique);
+  const retractTime = raw.keyframes[3]?.time ?? peakTime;
+
+  it("raises a high knee chamber above the hip before extending", () => {
+    const hip = boneAt(clip, BoneName.HIP_R, chamberTime);
+    const knee = boneAt(clip, BoneName.KNEE_R, chamberTime);
+    const foot = boneAt(clip, BoneName.FOOT_R, chamberTime);
+    const support = boneAt(clip, BoneName.FOOT_L, chamberTime);
+    expect(knee.y).toBeGreaterThan(hip.y + 0.15);
+    expect(knee.y).toBeGreaterThan(foot.y + 0.2);
+    expect(support.y).toBeLessThan(0.15);
+  });
+
+  it("extends the striking leg through the rib-height impact", () => {
+    const hip = boneAt(clip, BoneName.HIP_R, peakTime);
+    const knee = boneAt(clip, BoneName.KNEE_R, peakTime);
+    const foot = boneAt(clip, BoneName.FOOT_R, peakTime);
+    const straight = dist(hip, knee) + dist(knee, foot);
+    expect(dist(hip, foot) / straight).toBeGreaterThan(0.9);
+    expect(knee.y).toBeLessThan(foot.y);
+    expect(foot.y).toBeGreaterThan(1.1);
+  });
+
+  it("retracts through a bent chamber while keeping the support foot planted", () => {
+    const peakFoot = boneAt(clip, BoneName.FOOT_R, peakTime);
+    const foot = boneAt(clip, BoneName.FOOT_R, retractTime);
+    const knee = boneAt(clip, BoneName.KNEE_R, retractTime);
+    const support = boneAt(clip, BoneName.FOOT_L, retractTime);
+    expect(foot.y).toBeLessThan(peakFoot.y - 0.3);
+    expect(knee.y).toBeGreaterThan(foot.y + 0.2);
+    expect(support.y).toBeLessThan(0.15);
+  });
+});

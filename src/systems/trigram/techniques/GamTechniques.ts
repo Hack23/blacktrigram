@@ -76,7 +76,7 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     animationCategory: "counter", // Type: shared category
     animationId: "gam_water_counter", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
-    // Animation: Flowing counter-attack (matches TechniqueAnimationMapping)
+    // Animation: canonical technique ID `gam_water_counter`
     animationType: AnimationType.WATER_COUNTER,
     category: "medium",
     range: "medium",

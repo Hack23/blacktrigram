@@ -304,10 +304,10 @@ describe("canonical aerial kicks (도약)", () => {
       expect(windup, `${name} pre-coil`).toBeGreaterThan(0);
       expect(peak, `${name} peak turn`).toBeGreaterThan(windup + 1);
       expect(retract, `${name} retract keeps turning`).toBeGreaterThan(peak + 1);
-      expect(neutral, `${name} neutral completes the turn`).toBeCloseTo(
-        Math.PI * 2,
-        2,
-      );
+      expect(
+        neutral - pelvisYawAt(name, 0),
+        `${name} recovery completes the turn from guard`,
+      ).toBeCloseTo(Math.PI * 2, 2);
     }
   });
 

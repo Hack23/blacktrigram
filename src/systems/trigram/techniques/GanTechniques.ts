@@ -192,7 +192,7 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     animationCategory: "defensive", // Type: shared category
     animationId: "gan_iron_block", // ID: unique 1-1 mapping
     // Legacy field for backward compatibility
-    // Animation: Powerful blocking motion (matches TechniqueAnimationMapping)
+    // Animation: canonical technique ID `gan_rock_defense`
     animationType: AnimationType.IRON_BLOCK,
     category: "light",
     range: "medium",

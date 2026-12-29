@@ -44,10 +44,10 @@ import {
   AnimationEvents,
   AnimationState,
   AnimationType,
-  CANONICAL_TECHNIQUE_ID_ANIMATIONS,
   determineRecoveryType,
   getAnimation,
   getRecoveryAnimationState,
+  resolveTechniqueAnimation,
 } from "../../../systems/animation";
 import { BalanceSystem } from "../../../systems/combat/BalanceSystem";
 import type { BalancePlayerState } from "../../../systems/combat/BalanceSystem";
@@ -76,7 +76,10 @@ import {
   KOREAN_COLORS,
   ROUND_ANNOUNCEMENT_TIMINGS,
 } from "@/types/constants";
-import { getAnimationTypeForTechnique } from "../../../data/techniqueMappings";
+import {
+  getAnimationTypeForTechnique,
+  resolveTechniqueCombatAnimationType,
+} from "../../../data/techniqueMappings";
 import { toHexColor } from "../../../utils/colorHelpers";
 import { usePlayerMovement } from "../../../utils/inputSystem";
 import { PerformanceOverlay3D } from "../../../utils/performance";
@@ -260,16 +263,14 @@ function getCombatAttackVisual(
   techniqueId: string | undefined,
   fallbackType: AnimationType,
 ): CombatAttackVisual {
-  const techClip = techniqueId
-    ? CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(techniqueId)
-    : undefined;
-  if (techClip) {
-    return { animationName: techClip.name, duration: techClip.duration };
-  }
-  const fallbackClip = getAnimation(String(fallbackType));
+  const animationName = resolveTechniqueAnimation({
+    id: techniqueId,
+    animationType: fallbackType,
+  });
+  const clip = getAnimation(animationName);
   return {
-    animationName: String(fallbackType),
-    duration: fallbackClip?.duration ?? 0.55,
+    animationName,
+    duration: clip?.duration ?? 0.55,
   };
 }
 
@@ -876,6 +877,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     string | undefined
   >(undefined);
   const [player2AttackType, setPlayer2AttackType] = useState<AnimationType | undefined>(undefined);
+  const [player1AttackType, setPlayer1AttackType] = useState<AnimationType | undefined>(undefined);
   const [player1PlaybackKey, setPlayer1PlaybackKey] = useState<number>(0);
   const [player2PlaybackKey, setPlayer2PlaybackKey] = useState<number>(0);
 
@@ -943,6 +945,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const clearPlayer1AttackAnimation = useRef<() => void>(() => {
     setPlayer1AttackAnimation(undefined);
     setPlayer1TechniqueId(undefined);
+    setPlayer1AttackType(undefined);
   });
   const clearPlayer2AttackAnimation = useRef<() => void>(() => {
     setPlayer2AttackAnimation(undefined);
@@ -1091,7 +1094,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     player2Position: player2PositionWithAttackMovement,
   } = useCombatAttackMovement({
     player1Attacking: player1Animation.currentState === AnimationState.ATTACK,
-    player1AnimationType: getTechniqueAnimationType(player1TechniqueId),
+    player1AnimationType: player1AttackType ?? getTechniqueAnimationType(player1TechniqueId),
     player1Stance: player1Data.currentStance,
     player1BasePosition: player1Position3D,
     player1AnimationDuration: player1AttackDuration,
@@ -1471,12 +1474,12 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
           technique.name.english,
         );
 
-        const visual = getCombatAttackVisual(
-          technique.id,
-          getAnimationTypeForTechnique(technique.id) ?? AnimationType.JAB,
-        );
+        const animationType =
+          resolveTechniqueCombatAnimationType(technique) ?? AnimationType.JAB;
+        const visual = getCombatAttackVisual(technique.id, animationType);
         setPlayer1AttackAnimation(visual.animationName);
         setPlayer1TechniqueId(technique.id);
+        setPlayer1AttackType(animationType);
         setPlayer1PlaybackKey((k) => k + 1);
 
         const attackDuration = preparePlayer1AttackTiming(visual.animationName);
@@ -2013,7 +2016,9 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
         case "attack":
         case "counter": {
           if (!handleAIAttack(selectedTechnique, targetVitalPoint)) return false;
-          const animationType = selectedTechnique?.animationType ?? AnimationType.JAB;
+          const animationType =
+            resolveTechniqueCombatAnimationType(selectedTechnique) ??
+            AnimationType.JAB;
           const visual = getCombatAttackVisual(selectedTechnique?.id, animationType);
           setPlayer2AttackAnimation(visual.animationName);
           setPlayer2TechniqueId(selectedTechnique?.id);
@@ -2040,7 +2045,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             aiPlayer.ki >= specKiCost && aiPlayer.stamina >= specStaminaCost;
           if (!handleAITechnique(selectedTechnique, targetVitalPoint)) return false;
           const animationType = specialRuns
-            ? selectedTechnique?.animationType ?? AnimationType.SPINNING_HOOK
+            ? resolveTechniqueCombatAnimationType(selectedTechnique) ??
+              AnimationType.SPINNING_HOOK
             : AnimationType.JAB;
           const visual = getCombatAttackVisual(specialRuns ? selectedTechnique?.id : undefined, animationType);
           setPlayer2AttackAnimation(visual.animationName);

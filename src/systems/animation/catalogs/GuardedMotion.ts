@@ -42,7 +42,12 @@ import {
 import { applyLaterality } from "../core/LateralityTransform";
 import type { PhysicalAttributes } from "@/types";
 import { DEFAULT_BODY_ATTRIBUTES } from "@/systems/vitalpoint/VitalPointBodyMapping";
-import { prepareSkeletalPose, SkeletalPosePlayback } from "../core/SkeletalPosePlayback";
+import {
+  getBiomechanicalAuthoredTimes,
+  markBiomechanicalClip,
+  prepareSkeletalPose,
+  SkeletalPosePlayback,
+} from "../core/SkeletalPosePlayback";
 import { getEasingFunction } from "../builders/KeyframeInterpolation";
 import { DEFAULT_ANIMATION_CONFIGS } from "../core/AnimationStateMachine";
 import type { AnimationState } from "../core/types";
@@ -91,6 +96,15 @@ const WALK_SEAM_SECONDS = 0.05;
 const SIDE_SWITCH_HOP = 0.05;
 const PLANTED_FOOT_TOLERANCE = 0.12;
 
+const propagateBiomechanicalLimits = (
+  source: SkeletalAnimation,
+  target: SkeletalAnimation,
+): SkeletalAnimation => {
+  const authoredTimes = getBiomechanicalAuthoredTimes(source);
+  if (authoredTimes) markBiomechanicalClip(target, [...authoredTimes]);
+  return target;
+};
+
 const mirrored = new WeakMap<SkeletalAnimation, SkeletalAnimation>();
 const walkCycles = new WeakMap<SkeletalAnimation, SkeletalAnimation>();
 const fitted = new WeakMap<SkeletalAnimation, Map<string, SkeletalAnimation>>();
@@ -99,8 +113,8 @@ const built = new Map<string, SkeletalAnimation>();
 /** Swap lead sides. Mirroring twice returns the original clip. @korean 좌우반전 */
 export function mirrorClip(clip: SkeletalAnimation): SkeletalAnimation {
   const cached = mirrored.get(clip);
-  if (cached) return cached;
-  const result = applyLaterality(clip, "left");
+  if (cached) return propagateBiomechanicalLimits(clip, cached);
+  const result = propagateBiomechanicalLimits(clip, applyLaterality(clip, "left"));
   mirrored.set(clip, result);
   mirrored.set(result, clip);
   return result;
@@ -154,7 +168,15 @@ function fit(
     fitted.set(clip, variants);
   }
   const probeKey = attributes
-    ? `|${attributes.totalHeight}-${attributes.legLength}-${attributes.shoulderWidth}`
+    ? `|${[
+        attributes.totalHeight,
+        attributes.legLength,
+        attributes.armLength,
+        attributes.shoulderWidth,
+        attributes.torsoLength,
+        attributes.neckLength,
+        attributes.headSize,
+      ].join("-")}`
     : "";
   const key = `${kind}|${stance}|${laterality}|${legGeometry?.id ?? "default"}${probeKey}`;
   const cached = variants.get(key);
@@ -203,7 +225,15 @@ const probeRigs = new Map<string, ProbeRig>();
 
 function getProbeRig(attributes?: PhysicalAttributes): ProbeRig {
   const attrs = attributes ?? DEFAULT_BODY_ATTRIBUTES;
-  const key = `${attrs.totalHeight}|${attrs.legLength}|${attrs.shoulderWidth}`;
+  const key = [
+    attrs.totalHeight,
+    attrs.legLength,
+    attrs.armLength,
+    attrs.shoulderWidth,
+    attrs.torsoLength,
+    attrs.neckLength,
+    attrs.headSize,
+  ].join("|");
   let probe = probeRigs.get(key);
   if (!probe) {
     const rig = createScaledHumanoidRig(attrs);
@@ -288,9 +318,26 @@ function subdivideClip(clip: SkeletalAnimation, parts = 3): SkeletalAnimation {
         const to = b.boneRotations.get(name);
         if (!to) continue;
         qFrom.setFromEuler(from);
-        qTo.setFromEuler(to);
+        let targetY = to.y;
+        if (name === BoneName.PELVIS) {
+          // Euler yaw can carry an authored full revolution (0 → 2π). Choose
+          // the equivalent target yaw nearest the preceding key before making
+          // a quaternion, otherwise slerp takes the short way backwards and
+          // destroys the spin before the guard fit sees it.
+          targetY = to.y + Math.round((from.y - to.y) / (Math.PI * 2)) * Math.PI * 2;
+          qTo.setFromEuler(new Euler(to.x, targetY, to.z, to.order));
+        } else {
+          qTo.setFromEuler(to);
+        }
         qMid.slerpQuaternions(qFrom, qTo, alpha);
-        boneRotations.set(name, new Euler().setFromQuaternion(qMid, to.order));
+        const midpoint = new Euler().setFromQuaternion(qMid, to.order);
+        if (name === BoneName.PELVIS) {
+          // setFromQuaternion normalizes yaw to [-π, π]. Restore the authored
+          // revolution without changing the sampled orientation.
+          const expectedY = from.y + (targetY - from.y) * alpha;
+          midpoint.y += Math.round((expectedY - midpoint.y) / (Math.PI * 2)) * Math.PI * 2;
+        }
+        boneRotations.set(name, midpoint);
       }
       const bonePositions = new Map<string, Vector3>();
       for (const [name, from] of a.bonePositions) {
@@ -564,6 +611,39 @@ function pinSupportFoot(
   };
 }
 
+/**
+ * Choose the equivalent guard yaw closest to the preceding pose. A spinning
+ * technique must finish at guard yaw + 2π (or the mirrored equivalent), not
+ * snap backwards to the shortest Euler representation of the same orientation.
+ */
+function continuousGuardFrame(
+  clip: SkeletalAnimation,
+  guard: GuardContext,
+): AnimationKeyframe {
+  const frame = getGuardFrame(guard);
+  const previous = clip.keyframes[clip.keyframes.length - 2];
+  const from = previous?.boneRotations.get(BoneName.PELVIS);
+  const to = frame.boneRotations.get(BoneName.PELVIS);
+  if (!from || !to) return frame;
+  const turns = Math.round((from.y - to.y) / (Math.PI * 2));
+  if (turns === 0) return frame;
+  const rotation = new Euler(
+    to.x,
+    to.y + turns * Math.PI * 2,
+    to.z,
+    to.order,
+  );
+  return {
+    ...frame,
+    boneRotations: new Map(
+      [...frame.boneRotations].map(([name, value]) => [
+        name,
+        name === BoneName.PELVIS ? rotation : value,
+      ]),
+    ),
+  };
+}
+
 /** Start and/or end a one-shot clip in the fighter's guard. */
 function settleIntoGuard(
   clip: SkeletalAnimation,
@@ -572,15 +652,23 @@ function settleIntoGuard(
 ): SkeletalAnimation {
   if (clip.loop || clip.keyframes.length < 2) return clip;
   return fit(clip, startsInGuard ? "settle" : "recover", guard, () => {
-    const { boneRotations, bonePositions } = getGuardFrame(guard);
+    const startFrame = getGuardFrame(guard);
+    const endFrame = continuousGuardFrame(clip, guard);
     const last = clip.keyframes.length - 1;
     return {
       ...clip,
-      keyframes: clip.keyframes.map((key, index) =>
-        (startsInGuard && index === 0) || index === last
-          ? { ...key, boneRotations, bonePositions }
-          : key,
-      ),
+      keyframes: clip.keyframes.map((key, index) => {
+        const frame = index === last
+          ? endFrame
+          : startsInGuard && index === 0 ? startFrame : undefined;
+        return frame
+          ? {
+              ...key,
+              boneRotations: frame.boneRotations,
+              bonePositions: frame.bonePositions,
+            }
+          : key;
+      }),
     };
   });
 }
@@ -1155,6 +1243,8 @@ export function resolveGuardedClip(
   holding = false,
 ): SkeletalAnimation {
   const { stance, laterality } = guard;
+  const withBiomechanicalLimits = (resolved: SkeletalAnimation) =>
+    propagateBiomechanicalLimits(clip, resolved);
   if (state === "walk" || state === "run") return getGait(state, guard);
   if (state === "stance_side_switch") return getSideSwitch(guard);
   if (state === "idle" || state.startsWith("stance_")) {
@@ -1166,14 +1256,24 @@ export function resolveGuardedClip(
 
   // Falls and turns name a side of the arena, not of the stance.
   if (/^(fall|ground)_/.test(state)) return clip;
-  if (state.startsWith("turn_")) return settleIntoGuard(clip, guard);
-  if (state === "hit") return reactFromGuard(clip, guard);
+  if (state.startsWith("turn_")) {
+    return withBiomechanicalLimits(settleIntoGuard(clip, guard));
+  }
+  if (state === "hit") {
+    return withBiomechanicalLimits(reactFromGuard(clip, guard));
+  }
 
-  if (state === "death") return orient(clip, laterality);
+  if (state === "death") {
+    return withBiomechanicalLimits(orient(clip, laterality));
+  }
   if (state.startsWith("recovery_")) {
-    return settleIntoGuard(orient(clip, laterality), guard, false);
+    return withBiomechanicalLimits(
+      settleIntoGuard(orient(clip, laterality), guard, false),
+    );
   }
 
   const oriented = orient(plantInStance(clip, guard), laterality);
-  return holding ? holdBlock(oriented, guard) : settleIntoGuard(oriented, guard);
+  return withBiomechanicalLimits(
+    holding ? holdBlock(oriented, guard) : settleIntoGuard(oriented, guard),
+  );
 }

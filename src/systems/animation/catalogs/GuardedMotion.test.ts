@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import type { PlayerAnimation } from "@/types/player-visual";
 import { BoneName, type SkeletalAnimation, type SkeletalRig } from "@/types/skeletal";
@@ -105,6 +105,21 @@ describe("resolveGuardedClip", () => {
       expect(drift(poseAt(clip, 0), home), `${name} start`).toBeLessThan(0.001);
       expect(drift(poseAt(clip, clip.duration), home), `${name} end`).toBeLessThan(0.001);
     }
+  });
+
+  it("keeps a full spin continuous through guard fitting", () => {
+    const guard = GUARDS[1];
+    const clip = resolve("attack", guard, clipNamed("jin_tornado_kick"));
+    const home = resolve("idle", guard);
+    const end = clip.keyframes.at(-1)!.boneRotations.get(BoneName.PELVIS)!;
+    const previous = clip.keyframes.at(-2)!.boneRotations.get(BoneName.PELVIS)!;
+    const homeYaw = home.keyframes[0].boneRotations.get(BoneName.PELVIS)!;
+    const endQuaternion = new Quaternion().setFromEuler(end);
+    const homeQuaternion = new Quaternion().setFromEuler(homeYaw);
+    // 2π is the same rendered orientation, but not the same animation path.
+    expect(Math.abs(endQuaternion.dot(homeQuaternion))).toBeCloseTo(1, 6);
+    expect(end.y - previous.y).toBeGreaterThan(0);
+    expect(end.y).toBeGreaterThan(Math.PI * 1.5);
   });
 
   it("keeps the feet planted in the stance during hand techniques", () => {

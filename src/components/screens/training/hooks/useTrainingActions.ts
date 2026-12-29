@@ -3,10 +3,12 @@ import type { useCombatAudio } from "../../combat/hooks/useCombatAudio";
 import type { useAudio } from "../../../../audio/AudioProvider";
 import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import type { usePlayerAnimation } from "../../../../hooks/usePlayerAnimation";
-import { resolveTechniqueAnimation } from "../../../../systems/animation";
-import { getAnimationForTechniqueOrDefault } from "../../../../systems/animation/core/TechniqueAnimationMapping";
+import {
+  AnimationType,
+  resolveTechniqueAnimation,
+} from "../../../../systems/animation";
+import { resolveTechniqueCombatAnimationType } from "../../../../data/techniqueMappings";
 import { getTechniqueReach } from "../../../../systems/combat/TechniqueReach";
-import { KoreanTechniquesSystem } from "../../../../systems/trigram/KoreanTechniques";
 import { TRIGRAM_STANCES_ORDER } from "../../../../systems/trigram/types";
 import type { PlayerState } from "../../../../systems/player";
 import type { PlayerArchetype, TrigramStance } from "../../../../types/common";
@@ -18,7 +20,6 @@ import { VitalPointSystem } from "../../../../systems/VitalPointSystem";
 import { calculateVitalQuality } from "../../../../systems/vitalpoint/VitalTargeting";
 import { getVitalPointBodyPosition } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import type { KoreanTechnique } from "../../../../systems/vitalpoint/types";
-import type { AnimationType } from "../../../../systems/animation";
 import type { TrainingActions, TrainingScreenState } from "./useTrainingState";
 
 /** Shared training vital-point resolver (meridian state persists per session). */
@@ -44,11 +45,13 @@ export function getTrainingTechnique(
   archetype: PlayerArchetype,
   stance: TrigramStance,
 ): Omit<TrainingAttack, "key"> {
-  const definition = KoreanTechniquesSystem.getTechniqueById(technique.id);
-  const animation = resolveTechniqueAnimation(definition ?? technique);
+  // Use the exact combat definition conversion here. In particular, archetype
+  // techniques must use their combat AnimationType for hit/vital geometry,
+  // rather than the legacy per-technique animation config type.
+  const combatTechnique = convertTechniqueToKorean(technique, stance);
+  const animation = resolveTechniqueAnimation(combatTechnique);
   const animationType =
-    definition?.animationType ??
-    getAnimationForTechniqueOrDefault(technique.id).type;
+    resolveTechniqueCombatAnimationType(combatTechnique) ?? AnimationType.JAB;
   const reach = getTechniqueReach(technique, {
       archetype, stance, defenderArchetype: archetype, distance: 0,
     }).reach;
@@ -56,7 +59,7 @@ export function getTrainingTechnique(
     animation,
     ...getAttackPresentation(animation),
     reach,
-    technique: definition ?? convertTechniqueToKorean(technique, stance),
+    technique: combatTechnique,
     animationType,
   };
 }

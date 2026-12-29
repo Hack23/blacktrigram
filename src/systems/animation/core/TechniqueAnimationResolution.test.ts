@@ -1,10 +1,9 @@
 /**
  * Tests for the technique → animation resolver.
  *
- * These tests protect against a past regression where every stance-specific
- * attack collapsed to the generic "jab" animation because only
- * `technique.name.english` was fed into `getAnimationForTechnique`, which
- * matched the broad `/strike/` / `/punch/` rules first.
+ * These tests protect against a past regression where display names and broad
+ * `/strike/` / `/punch/` rules collapsed stance-specific attacks to generic
+ * animations. Resolution now uses only canonical technique IDs.
  *
  * 기술-애니메이션 해결 테스트
  */
@@ -13,7 +12,6 @@ import { describe, expect, it } from "vitest";
 import { TRIGRAM_TECHNIQUES } from "../../trigram/techniques";
 import {
   ALL_ANIMATIONS,
-  getAnimationForTechnique,
   resolveTechniqueAnimation,
 } from "./AnimationRegistry";
 
@@ -23,14 +21,12 @@ describe("resolveTechniqueAnimation", () => {
     expect(resolveTechniqueAnimation(undefined)).toBe("jab");
   });
 
-  it("prefers animationId over id and english name", () => {
-    expect(
-      resolveTechniqueAnimation({
-        id: "something_else",
-        animationId: "geon_heaven_strike",
-        name: { english: "Thunder Strike" },
-      }),
-    ).toBe("geon_heaven_strike");
+  it("rejects conflicting IDs instead of preferring an alias", () => {
+    expect(() => resolveTechniqueAnimation({
+      id: "something_else",
+      animationId: "geon_heaven_strike",
+      name: { english: "Thunder Strike" },
+    })).toThrow(/conflicting animationId/);
   });
 
   it("falls back to id when animationId is absent", () => {
@@ -87,32 +83,52 @@ describe("resolveTechniqueAnimation", () => {
   });
 });
 
-describe("getAnimationForTechnique (regex/normalized fallback)", () => {
-  it("routes 'Heaven Strike' to the heaven_strike animation, not jab", () => {
-    expect(getAnimationForTechnique("Heaven Strike")).toBe("heaven_strike");
+
+describe("canonical technique clip registry", () => {
+  it("maps every canonical technique ID to a distinct same-ID clip", async () => {
+    const { CANONICAL_TECHNIQUE_ID_ANIMATIONS, CANONICAL_TECHNIQUE_IDS } =
+      await import("../catalogs/StanceAttackAnimations");
+    const clips = new Set();
+    for (const id of CANONICAL_TECHNIQUE_IDS) {
+      const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id);
+      expect(clip, id).toBeDefined();
+      expect(clip!.name).toBe(id);
+      expect(resolveTechniqueAnimation({ id })).toBe(id);
+      expect(ALL_ANIMATIONS.get(id)).toBe(clip);
+      clips.add(clip);
+    }
+    expect(clips.size).toBe(CANONICAL_TECHNIQUE_IDS.length);
   });
 
-  it("routes 'Nerve Strike' to nerve_strike, not jab", () => {
-    expect(getAnimationForTechnique("Nerve Strike")).toBe("nerve_strike");
-  });
-
-  it("routes 'Pressure Point Strike' to pressure_point_strike, not jab", () => {
-    expect(getAnimationForTechnique("Pressure Point Strike")).toBe(
-      "pressure_point_strike",
+  it("does not use display names or generic types to override a technique", () => {
+    expect(resolveTechniqueAnimation({
+      id: "geon_heaven_strike",
+      animationType: "jab",
+      name: { english: "Thunder Strike" },
+    })).toBe("geon_heaven_strike");
+    expect(resolveTechniqueAnimation({
+      id: "ai_basic_attack",
+      animationType: "jab",
+    })).toBe("jab");
+    expect(() => resolveTechniqueAnimation({ id: "unknown_technique" })).toThrow(
+      /No animation mapping/,
     );
-  });
-
-  it("normalizes spaced English names that exactly match an animation key", () => {
-    // "front kick" → "front_kick" is a registered animation; must not fall
-    // through to the regex alone.
-    expect(ALL_ANIMATIONS.has("front_kick")).toBe(true);
-    expect(getAnimationForTechnique("Front Kick")).toBe("front_kick");
-  });
-
-  it("still returns 'jab' only for truly generic unknown inputs", () => {
-    expect(getAnimationForTechnique("")).toBe("jab");
-    expect(getAnimationForTechnique("some_unknown_generic_attack")).toBe(
-      "jab",
-    );
+    expect(() => resolveTechniqueAnimation({
+      id: "unknown_technique",
+      animationType: "jab",
+      name: { english: "Thunder Strike" },
+    })).toThrow(/No animation mapping/);
+    expect(resolveTechniqueAnimation({
+      id: "ai_special_technique",
+      animationType: "spinning_hook",
+    })).toBe("spinning_hook");
+    expect(resolveTechniqueAnimation({
+      id: "basic_jab_tae",
+      animationType: "jab",
+    })).toBe("jab");
+    expect(() => resolveTechniqueAnimation({
+      id: "basic_jab_unknown",
+      animationType: "jab",
+    })).toThrow(/No animation mapping/);
   });
 });

@@ -38,6 +38,7 @@
 
 import { PlayerState } from "@/systems";
 import { convertTechniqueToKorean } from "@/data/techniqueCombatAdapter";
+import { resolveTechniqueCombatAnimationType } from "@/data/techniqueMappings";
 import {
   AnimationType,
   getAnimationHitTiming,
@@ -535,7 +536,8 @@ export function useCombatActions(
               : "light";
       combatAudio?.playAttackSound(intensity);
 
-      const animationType = attackTechnique.animationType ?? AnimationType.JAB;
+      const animationType =
+        resolveTechniqueCombatAnimationType(attackTechnique) ?? AnimationType.JAB;
       const hitTiming = getAnimationHitTiming(animationType);
       const peakTime = hitTiming?.hitWindow.peakTime ?? 0.15; // Default to typical punch peak
 
@@ -1008,7 +1010,8 @@ export function useCombatActions(
               : "light";
       combatAudio?.playAttackSound(intensity);
 
-      const animationType = attackTechnique.animationType ?? AnimationType.JAB;
+      const animationType =
+        resolveTechniqueCombatAnimationType(attackTechnique) ?? AnimationType.JAB;
       const hitTiming = getAnimationHitTiming(animationType);
       const peakTime = hitTiming?.hitWindow.peakTime ?? 0.15;
 
@@ -1236,7 +1239,8 @@ export function useCombatActions(
       combatAudio?.playSpecialTechniqueSound();
 
       const animationType =
-        specialTechnique.animationType ?? AnimationType.SPINNING_HOOK;
+        resolveTechniqueCombatAnimationType(specialTechnique) ??
+        AnimationType.SPINNING_HOOK;
       const hitTiming = getAnimationHitTiming(animationType);
       const peakTime = hitTiming?.hitWindow.peakTime ?? 0.25; // Special techniques often have longer peak times
 

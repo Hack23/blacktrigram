@@ -232,10 +232,9 @@ export interface TechniqueCombatAnimationHint {
  * Combat hit windows (CombatSystem.resolveAttack), technique reach calculations,
  * canonical clip authoring, and CombatScreen3D visual playback all use this exact
  * function so the rendered strike peaks at the moment hits are resolved:
- *  1. An explicit `technique.animationType` that is a valid AnimationType value.
- *  2. The Korean technique's combat `animationType` (66 KT techniques).
- *  3. The archetype technique mapping `TECHNIQUE_TO_ANIMATION_TYPE` (21 techniques).
- *  4. `ATTACK_ANIMATION_TO_MOVEMENT_TYPE` derived from `technique.animation.type`.
+ *  1. The canonical technique ID's Korean or archetype combat mapping (87 IDs).
+ *  2. An explicit `technique.animationType` for generic attacks without a known ID.
+ *  3. `ATTACK_ANIMATION_TO_MOVEMENT_TYPE` derived from `technique.animation.type`.
  *
  * @param technique - Technique or technique-like object.
  * @returns Resolved AnimationType, or undefined when nothing matches.
@@ -244,19 +243,21 @@ export function resolveTechniqueCombatAnimationType(
   technique: TechniqueCombatAnimationHint | null | undefined,
 ): AnimationType | undefined {
   if (!technique) return undefined;
+  const id = technique.id;
+  if (id) {
+    // The ID mapping describes the canonical clip and therefore its hit window.
+    // Legacy animationType metadata must not change timing for a named technique.
+    const ktAt = KOREAN_TECHNIQUE_ANIMATION_MAP[id];
+    if (ktAt) return ktAt;
+    const archAt = TECHNIQUE_TO_ANIMATION_TYPE[id as TechniqueId];
+    if (archAt) return archAt;
+  }
   const explicit = technique.animationType;
   if (
     explicit &&
     (Object.values(AnimationType) as readonly string[]).includes(explicit)
   ) {
     return explicit as AnimationType;
-  }
-  const id = technique.id;
-  if (id) {
-    const ktAt = KOREAN_TECHNIQUE_ANIMATION_MAP[id];
-    if (ktAt) return ktAt;
-    const archAt = TECHNIQUE_TO_ANIMATION_TYPE[id as TechniqueId];
-    if (archAt) return archAt;
   }
   const animType = technique.animation?.type;
   if (animType && ATTACK_ANIMATION_TO_MOVEMENT_TYPE[animType]) {

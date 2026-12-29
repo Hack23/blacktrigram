@@ -13,16 +13,20 @@ import { describe, expect, it } from "vitest";
 import { TrigramStance } from "../../../../types/common";
 import { BoneName } from "../../../../types/skeletal";
 import { getAllTechniques } from "../../../trigram/techniques";
+import { getKickStyle, KICK_STYLE_INFO } from "@/data/kickStyles";
 import { AnimationType } from "../../builders/MartialArtsAnimationBuilder";
 import {
   ALL_ANIMATIONS,
-  ANIMATION_REGISTRY,
   ANIMATION_ID_REGISTRY,
-  CATEGORY_DEFAULT_ANIMATIONS,
+  ANIMATION_REGISTRY,
   getAnimation,
   getAnimationByName,
   getAnimationByType,
+  resolveTechniqueAnimation,
 } from "../AnimationRegistry";
+import {
+  CANONICAL_TECHNIQUE_IDS,
+} from "../../catalogs/StanceAttackAnimations";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // REGISTRY COMPLETENESS TESTS
@@ -498,89 +502,18 @@ describe("AnimationRegistry - Uniqueness Validation", () => {
     expect(uniqueTypes.size).toBe(types.length);
   });
 
-  it("all animations should have unique content (not duplicated data)", () => {
-    const animationSignatures = new Map<string, string[]>();
-
-    for (const [name, anim] of ALL_ANIMATIONS) {
-      // Create a signature based on animation properties
-      const signature = JSON.stringify({
-        duration: anim.duration,
-        loop: anim.loop,
-        keyframeCount: anim.keyframes.length,
-        // Include first keyframe bone count as part of signature
-        firstKeyframeBones:
-          anim.keyframes.length > 0 ? anim.keyframes[0].boneRotations.size : 0,
-      });
-
-      if (!animationSignatures.has(signature)) {
-        animationSignatures.set(signature, []);
-      }
-      animationSignatures.get(signature)?.push(name);
+  it("keeps one distinct canonical clip object per technique ID", async () => {
+    const { CANONICAL_TECHNIQUE_ID_ANIMATIONS, CANONICAL_TECHNIQUE_IDS } =
+      await import("../../catalogs/StanceAttackAnimations");
+    const clips = new Set();
+    for (const id of CANONICAL_TECHNIQUE_IDS) {
+      const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id);
+      expect(clip, id).toBeDefined();
+      expect(clip!.name).toBe(id);
+      expect(ALL_ANIMATIONS.get(id)).toBe(clip);
+      clips.add(clip);
     }
-
-    // Detect TRUE duplicates: animations with identical bone rotations in first keyframe
-    // This uses detailed bone rotation comparison, not just metadata
-    const trueDuplicates: string[][] = [];
-    const detailedSignatures = new Map<string, string[]>();
-
-    for (const [name, anim] of ALL_ANIMATIONS) {
-      if (anim.keyframes.length === 0) continue;
-
-      // Create detailed signature from actual bone rotations
-      const firstKf = anim.keyframes[0];
-      const boneData: string[] = [];
-      for (const [bone, rot] of firstKf.boneRotations) {
-        boneData.push(
-          `${bone}:${rot.x.toFixed(2)},${rot.y.toFixed(2)},${rot.z.toFixed(2)}`,
-        );
-      }
-      const detailedSig = `d:${anim.duration.toFixed(3)}|${boneData.sort().join("|")}`;
-
-      if (!detailedSignatures.has(detailedSig)) {
-        detailedSignatures.set(detailedSig, []);
-      }
-      detailedSignatures.get(detailedSig)?.push(name);
-    }
-
-    // Find TRUE duplicates (identical bone rotations)
-    for (const [, names] of detailedSignatures) {
-      if (names.length > 1) {
-        // Exclude expected duplicates (left/right variants, stance variants)
-        const filtered = names.filter(
-          (n) =>
-            !n.startsWith("stance_") &&
-            !n.endsWith("_left") &&
-            !n.endsWith("_right") &&
-            // Intentional backward-compat aliases (e.g. `gan_rock_defense_legacy`
-            // → canonical `gan_rock_defense`) share bone rotations with their
-            // canonical entry by design and must not count as true duplicates.
-            !n.endsWith("_legacy"),
-        );
-        if (filtered.length > 1) {
-          trueDuplicates.push(filtered);
-        }
-      }
-    }
-
-    // Track duplicate count for improvement over time
-    // Goal: reduce to 0 as unique animations are created
-    // Baseline ratcheted 36 -> 23 as duplicate groups were differentiated.
-    if (trueDuplicates.length > 0) {
-      console.error(
-        "TRUE DUPLICATE ANIMATIONS (identical bone rotations):",
-        trueDuplicates,
-      );
-    }
-
-    // Allow current baseline, fail if duplicates INCREASE. Ratchet this
-    // number DOWN whenever a duplicate group is given unique keyframes;
-    // never raise it without a matching differentiation.
-    const DUPLICATE_BASELINE = 23;
-    expect(trueDuplicates.length).toBeLessThanOrEqual(DUPLICATE_BASELINE);
-
-    // Also validate: no exact name duplicates
-    const allNames = Array.from(ALL_ANIMATIONS.keys());
-    expect(new Set(allNames).size).toBe(allNames.length);
+    expect(clips.size).toBe(CANONICAL_TECHNIQUE_IDS.length);
   });
 
   it("all stance animations should be distinct from each other", () => {
@@ -617,40 +550,7 @@ describe("AnimationRegistry - Uniqueness Validation", () => {
     expect(uniqueSignatures.size).toBe(stanceAnimations.size);
   });
 
-  it("all technique animations should have unique names", () => {
-    const techniquePatterns = [
-      "kick",
-      "punch",
-      "strike",
-      "jab",
-      "cross",
-      "hook",
-      "uppercut",
-      "elbow",
-      "knee",
-      "throw",
-      "grapple",
-      "sweep",
-      "block",
-    ];
 
-    const techniqueAnimations: string[] = [];
-
-    for (const name of ALL_ANIMATIONS.keys()) {
-      for (const pattern of techniquePatterns) {
-        if (name.includes(pattern)) {
-          techniqueAnimations.push(name);
-          break;
-        }
-      }
-    }
-
-    const uniqueTechniques = new Set(techniqueAnimations);
-    expect(
-      uniqueTechniques.size,
-      `Found ${uniqueTechniques.size} unique technique animations`,
-    ).toBe(techniqueAnimations.length);
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -711,424 +611,69 @@ describe("AnimationRegistry - Coverage Statistics", () => {
 // TECHNIQUE ANIMATION COVERAGE TESTS
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe("AnimationRegistry - Technique Animation Coverage", () => {
-  it("all AnimationType enum values in ANIMATION_REGISTRY should have valid animations", () => {
-    const missingAnimations: string[] = [];
-
-    for (const [type, anim] of ANIMATION_REGISTRY) {
-      if (!anim) {
-        missingAnimations.push(type);
-      } else if (anim.keyframes.length === 0) {
-        missingAnimations.push(`${type} (empty keyframes)`);
-      }
-    }
-
-    expect(
-      missingAnimations,
-      `Missing or invalid animations: ${missingAnimations.join(", ")}`,
-    ).toHaveLength(0);
-  });
-
-  it("all techniques should have valid animationType that exists in registry or has fallback", () => {
-    const techniques = getAllTechniques();
-    const missingAnimations: string[] = [];
-    const techniquesWithoutAnimation: string[] = [];
-
-    for (const technique of techniques) {
-      if (!technique.animationType) {
-        techniquesWithoutAnimation.push(technique.id);
-        continue;
-      }
-
-      // Check if animationType exists in ANIMATION_REGISTRY (legacy)
-      const legacyAnimation = ANIMATION_REGISTRY.get(technique.animationType);
-
-      // OR check if technique has animationId in new ANIMATION_ID_REGISTRY
-      const hasNewAnimation = technique.animationId
-        ? ANIMATION_ID_REGISTRY.has(technique.animationId) ||
-          ANIMATION_ID_REGISTRY.has(technique.id)
-        : false;
-
-      // OR check if technique has a category that can be used for fallback
-      const hasCategoryFallback = technique.animationCategory
-        ? CATEGORY_DEFAULT_ANIMATIONS.has(technique.animationCategory)
-        : false;
-
-      if (!legacyAnimation && !hasNewAnimation && !hasCategoryFallback) {
-        missingAnimations.push(`${technique.id} (${technique.animationType})`);
-      }
-    }
-
-    if (techniquesWithoutAnimation.length > 0) {
-      console.warn(
-        `Techniques without animationType: ${techniquesWithoutAnimation.length}`,
-        techniquesWithoutAnimation.slice(0, 10),
-      );
-    }
-
-    if (missingAnimations.length > 0) {
-      console.error(
-        "Techniques with unmapped animations:",
-        missingAnimations.slice(0, 20),
-      );
-    }
-
-    // All techniques with animationType should have valid animation in either registry or category fallback
-    expect(missingAnimations.length).toBe(0);
-  });
-
-  it("all techniques should have complete animation data (keyframes, duration)", () => {
-    const techniques = getAllTechniques();
-    const incompleteAnimations: string[] = [];
-
-    for (const technique of techniques) {
-      if (!technique.animationType) continue;
-
-      const animation = ANIMATION_REGISTRY.get(technique.animationType);
-      if (animation) {
-        if (animation.keyframes.length === 0) {
-          incompleteAnimations.push(
-            `${technique.id} - ${technique.animationType} (no keyframes)`,
-          );
-        }
-        if (animation.duration <= 0) {
-          incompleteAnimations.push(
-            `${technique.id} - ${technique.animationType} (invalid duration)`,
-          );
-        }
-      }
-    }
-
-    if (incompleteAnimations.length > 0) {
-      console.error(
-        "Techniques with incomplete animations:",
-        incompleteAnimations,
-      );
-    }
-
-    expect(incompleteAnimations.length).toBe(0);
-  });
-
-  it("different techniques should use different animations where appropriate", () => {
-    const techniques = getAllTechniques();
-    const animationUsage = new Map<string, string[]>();
-
-    // Group techniques by their animation type
-    for (const technique of techniques) {
-      if (!technique.animationType) continue;
-
-      const animType = technique.animationType;
-      if (!animationUsage.has(animType)) {
-        animationUsage.set(animType, []);
-      }
-      animationUsage.get(animType)?.push(technique.id);
-    }
-
-    // Report animation reuse (not an error, but useful info)
-    console.log("\nAnimation type usage by techniques:");
-    const highlyReused: [string, string[]][] = [];
-
-    for (const [animType, techniqueIds] of animationUsage) {
-      if (techniqueIds.length > 5) {
-        highlyReused.push([animType, techniqueIds]);
-      }
-    }
-
-    if (highlyReused.length > 0) {
-      console.log("Highly reused animation types (>5 techniques):");
-      for (const [animType, techniqueIds] of highlyReused.slice(0, 5)) {
-        console.log(`  ${animType}: ${techniqueIds.length} techniques`);
-      }
-    }
-
-    // Verify we have variety in animations used
-    expect(animationUsage.size).toBeGreaterThan(10);
-  });
-
-  it("should report technique animation coverage statistics", () => {
-    const techniques = getAllTechniques();
-    let withAnimation = 0;
-    let withoutAnimation = 0;
-    const animationTypes = new Set<string>();
-
-    for (const technique of techniques) {
-      if (technique.animationType) {
-        withAnimation++;
-        animationTypes.add(technique.animationType);
-      } else {
-        withoutAnimation++;
-      }
-    }
-
-    console.log(`\nTechnique Animation Coverage:`);
-    console.log(`  Total techniques: ${techniques.length}`);
-    console.log(`  With animationType: ${withAnimation}`);
-    console.log(`  Without animationType: ${withoutAnimation}`);
-    console.log(`  Unique animation types used: ${animationTypes.size}`);
-    console.log(
-      `  Coverage: ${((withAnimation / techniques.length) * 100).toFixed(1)}%`,
-    );
-
-    // At least 90% of techniques should have animation types
-    expect(withAnimation / techniques.length).toBeGreaterThan(0.9);
-  });
-
-  it("all techniques should have unique IDs", () => {
-    const techniques = getAllTechniques();
-    const ids = techniques.map((t) => t.id);
-    const uniqueIds = new Set(ids);
-
-    const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
-
-    if (duplicates.length > 0) {
-      console.error("Duplicate technique IDs found:", [...new Set(duplicates)]);
-    }
-
-    expect(uniqueIds.size).toBe(ids.length);
-  });
-
-  it("each trigram stance should have techniques with varied animations", () => {
-    const techniques = getAllTechniques();
-    const stanceAnimationVariety = new Map<string, Set<string>>();
-
-    for (const technique of techniques) {
-      if (!technique.animationType || !technique.stance) continue;
-
-      const stance = technique.stance;
-      if (!stanceAnimationVariety.has(stance)) {
-        stanceAnimationVariety.set(stance, new Set());
-      }
-      stanceAnimationVariety.get(stance)?.add(technique.animationType);
-    }
-
-    console.log("\nAnimation variety per stance:");
-    const lowVarietyStances: string[] = [];
-    for (const [stance, animTypes] of stanceAnimationVariety) {
-      console.log(`  ${stance}: ${animTypes.size} unique animation types`);
-      if (animTypes.size < 3) {
-        lowVarietyStances.push(`${stance} (${animTypes.size} types)`);
-      }
-    }
-
-    // Report stances with low variety as warning
-    if (lowVarietyStances.length > 0) {
-      console.warn(
-        "\n⚠️ WARNING: Stances with low animation variety (<3 types):",
-        lowVarietyStances,
-      );
-    }
-
-    // Each stance should use at least 2 different animation types (minimum)
-    for (const [, animTypes] of stanceAnimationVariety) {
-      expect(animTypes.size).toBeGreaterThanOrEqual(2);
-    }
-  });
-});
-
 // ═══════════════════════════════════════════════════════════════════════════
 // TECHNIQUE ANIMATION MAPPING VALIDATION TESTS
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe("AnimationRegistry - TechniqueAnimationMapping Validation", () => {
-  it("should have animation for every technique in TECHNIQUE_ANIMATIONS map", async () => {
-    // Import the technique animation mapping
-    const { TECHNIQUE_ANIMATIONS } =
-      await import("../TechniqueAnimationMapping");
-    const missingAnimations: string[] = [];
-
-    for (const [techniqueId, config] of TECHNIQUE_ANIMATIONS) {
-      const animationType = config.type;
-      const animation = ANIMATION_REGISTRY.get(animationType);
-
-      // Check if animation exists in registry OR has a valid fallback
-      if (!animation) {
-        // Check if it's a specialized type that should use base animation
-        const baseTypes = [
-          "jab",
-          "cross",
-          "hook",
-          "uppercut",
-          "front_kick",
-          "roundhouse_kick",
-          "side_kick",
-          "grapple",
-          "throw",
-          "block",
-          "counter_strike",
-        ];
-
-        // Try to find fallback
-        let hasFallback = false;
-        for (const baseType of baseTypes) {
-          if (animationType.toLowerCase().includes(baseType.replace("_", ""))) {
-            hasFallback = true;
-            break;
-          }
-        }
-
-        if (!hasFallback) {
-          missingAnimations.push(`${techniqueId} -> ${animationType}`);
-        }
-      }
+describe("AnimationRegistry - Technique Animation Coverage", () => {
+  it("every registered animation has complete keyframes and duration", () => {
+    for (const [type, animation] of ANIMATION_REGISTRY) {
+      expect(animation.keyframes.length, type).toBeGreaterThan(0);
+      expect(animation.duration, type).toBeGreaterThan(0);
     }
-
-    // Report missing animations
-    if (missingAnimations.length > 0) {
-      console.warn(
-        `\n⚠️ ${missingAnimations.length} technique animations missing from ANIMATION_REGISTRY:`,
-      );
-      for (const missing of missingAnimations.slice(0, 10)) {
-        console.warn(`  - ${missing}`);
-      }
-      if (missingAnimations.length > 10) {
-        console.warn(`  ... and ${missingAnimations.length - 10} more`);
-      }
-    }
-
-    // This test is informational - we allow fallbacks
-    // But we should have at least 50% direct mappings
-    const totalMappings = TECHNIQUE_ANIMATIONS.size;
-    const directMappings = totalMappings - missingAnimations.length;
-    const coverage = directMappings / totalMappings;
-
-    console.log(
-      `\nTechnique Animation Direct Coverage: ${(coverage * 100).toFixed(1)}%`,
-    );
-    console.log(`  Direct mappings: ${directMappings}/${totalMappings}`);
-    console.log(`  Using fallbacks: ${missingAnimations.length}`);
-
-    // At least 30% should have direct animations (rest use fallbacks which is OK)
-    expect(coverage).toBeGreaterThan(0.3);
   });
 
-  it("all kick animations should include guard hand protection", () => {
-    const kickAnimationNames = [
-      "front_kick",
-      "roundhouse_kick",
-      "side_kick",
-      "axe_kick",
-      "back_kick",
-      "tornado_kick",
-      "jumping_kick",
-      "sweep",
-      "low_kick",
-      "crescent_kick",
-      "push_kick",
-      "spinning_heel_kick",
-      "spinning_hook",
-      "flying_kick",
-      "jumping_roundhouse",
-      "question_mark_kick",
-      "hook_kick",
-      "double_kick",
-      "spinning_back_kick",
-    ];
-
-    const kicksWithGuard: string[] = [];
-    const kicksWithoutGuard: string[] = [];
-
-    for (const kickName of kickAnimationNames) {
-      const animation = ALL_ANIMATIONS.get(kickName);
-      if (!animation) continue;
-
-      // Check if any keyframe has guard-like arm positions
-      // Guard positions have shoulder and elbow rotations for protection
-      let hasGuardPosition = false;
-
-      for (const keyframe of animation.keyframes) {
-        const shoulderL = keyframe.boneRotations.get(BoneName.SHOULDER_L);
-        const shoulderR = keyframe.boneRotations.get(BoneName.SHOULDER_R);
-        const elbowL = keyframe.boneRotations.get(BoneName.ELBOW_L);
-        const elbowR = keyframe.boneRotations.get(BoneName.ELBOW_R);
-
-        // Check for guard-like positions (shoulders raised, elbows bent)
-        if (shoulderL && shoulderR && elbowL && elbowR) {
-          // Guard typically has negative x rotation on shoulder (forward) and
-          // significant z rotation on elbow (bent)
-          const hasLeftGuard =
-            Math.abs(shoulderL.x) > 0.2 && Math.abs(elbowL.z) > 0.5;
-          const hasRightGuard =
-            Math.abs(shoulderR.x) > 0.2 && Math.abs(elbowR.z) > 0.5;
-
-          if (hasLeftGuard || hasRightGuard) {
-            hasGuardPosition = true;
-            break;
-          }
-        }
-      }
-
-      if (hasGuardPosition) {
-        kicksWithGuard.push(kickName);
-      } else {
-        kicksWithoutGuard.push(kickName);
-      }
+  it("every canonical technique has a distinct complete same-ID clip", () => {
+    const clips = new Set();
+    for (const id of CANONICAL_TECHNIQUE_IDS) {
+      const clip = ANIMATION_ID_REGISTRY.get(id);
+      expect(clip, id).toBeDefined();
+      expect(clip!.name).toBe(id);
+      expect(clip!.keyframes.length).toBeGreaterThan(0);
+      expect(clip!.duration).toBeGreaterThan(0);
+      expect(resolveTechniqueAnimation({ id })).toBe(id);
+      expect(ALL_ANIMATIONS.get(id)).toBe(clip);
+      clips.add(clip);
     }
-
-    console.log(
-      `\nKick animations with guard: ${kicksWithGuard.length}/${kickAnimationNames.length}`,
-    );
-    if (kicksWithoutGuard.length > 0) {
-      console.warn(
-        `⚠️ Kicks without guard positions: ${kicksWithoutGuard.join(", ")}`,
-      );
-    }
-
-    // At least 80% of kicks should have guard positions
-    expect(kicksWithGuard.length / kickAnimationNames.length).toBeGreaterThan(
-      0.8,
-    );
+    expect(clips.size).toBe(CANONICAL_TECHNIQUE_IDS.length);
   });
 
-  it("AnimationType enum values should match ANIMATION_REGISTRY keys", () => {
-    // Get all values from AnimationType enum
+  it("keeps technique IDs unique and each stance varied", () => {
+    const techniques = getAllTechniques();
+    const ids = techniques.map((technique) => technique.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const animationsByStance = new Map<string, Set<string>>();
+    for (const technique of techniques) {
+      expect(technique.animationId).toBe(technique.id);
+      expect(ANIMATION_ID_REGISTRY.has(technique.id)).toBe(true);
+      if (!animationsByStance.has(technique.stance)) {
+        animationsByStance.set(technique.stance, new Set());
+      }
+      animationsByStance.get(technique.stance)!.add(technique.id);
+    }
+    for (const [stance, animations] of animationsByStance) {
+      expect(animations.size, stance).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("registers every AnimationType exactly once", () => {
     const enumValues = Object.values(AnimationType).filter(
-      (v) => typeof v === "string",
+      (value): value is AnimationType => typeof value === "string",
     );
-
-    const registeredTypes = new Set(ANIMATION_REGISTRY.keys());
-    const missingFromRegistry: string[] = [];
-
-    // Check which AnimationType values are NOT in the registry
-    for (const animType of enumValues) {
-      if (!registeredTypes.has(animType as AnimationType)) {
-        missingFromRegistry.push(animType as string);
-      }
+    expect(ANIMATION_REGISTRY.size).toBe(enumValues.length);
+    expect(new Set(ANIMATION_REGISTRY.keys()).size).toBe(enumValues.length);
+    for (const type of enumValues) {
+      expect(ANIMATION_REGISTRY.has(type), type).toBe(true);
     }
+  });
 
-    // Report coverage
-    const coverage =
-      (enumValues.length - missingFromRegistry.length) / enumValues.length;
-    console.log(
-      `\nAnimationType enum coverage: ${(coverage * 100).toFixed(1)}%`,
+  it("covers every authored stance technique without a fallback", () => {
+    const techniques = getAllTechniques();
+    const covered = techniques.filter((technique) =>
+      ANIMATION_ID_REGISTRY.has(technique.id),
     );
-    console.log(`  Registered: ${registeredTypes.size}/${enumValues.length}`);
-    console.log(`  Missing: ${missingFromRegistry.length}`);
-
-    if (missingFromRegistry.length > 0) {
-      console.log(`\nAnimationType values without implementations:`);
-      // Group by category for better readability
-      const categories = {
-        specialized: missingFromRegistry.filter((t) => t.includes("_")),
-        basic: missingFromRegistry.filter((t) => !t.includes("_")),
-      };
-
-      if (categories.basic.length > 0) {
-        console.log(
-          `  Basic types: ${categories.basic.slice(0, 5).join(", ")}`,
-        );
-      }
-      if (categories.specialized.length > 0) {
-        console.log(
-          `  Specialized types (first 10): ${categories.specialized
-            .slice(0, 10)
-            .join(", ")}`,
-        );
-      }
-    }
-
-    // We expect most basic types to be covered
-    // At least 30% overall (many specialized types may use fallbacks)
-    expect(coverage).toBeGreaterThan(0.25);
+    expect(covered).toHaveLength(techniques.length);
   });
 });
 
@@ -1140,19 +685,19 @@ describe("AnimationRegistry - Biomechanical Validation (생체역학)", () => {
   describe("Kick Animations - Support Foot Pivot (축발 회전)", () => {
     it("grounded roundhouse kicks should have proper support foot pivot (≥1.0 rad)", () => {
       // Only test grounded kicks - aerial kicks (tornado, jumping) have different mechanics
-      const roundhouseAnimations = [
-        "roundhouse_kick",
-        "geon_roundhouse",
-        "spinning_heel_kick",
-        "spinning_back_kick",
-      ];
+      const roundhouseAnimations = [...ALL_ANIMATIONS]
+        .filter(([, clip]) => {
+          const style = getKickStyle(clip.name);
+          return style === "roundhouse" || style === "spinning_heel";
+        })
+        .map(([name]) => name);
 
       const insufficientPivot: string[] = [];
       const MINIMUM_PIVOT = 1.0; // ~57° minimum for proper hip opening
 
+      expect(roundhouseAnimations.length).toBeGreaterThan(0);
       for (const animName of roundhouseAnimations) {
-        const anim = ALL_ANIMATIONS.get(animName);
-        if (!anim) continue;
+        const anim = ALL_ANIMATIONS.get(animName)!;
 
         // Check for proper support foot pivot during extension (middle keyframes)
         let maxPivot = 0;
@@ -1181,56 +726,19 @@ describe("AnimationRegistry - Biomechanical Validation (생체역학)", () => {
     });
 
     it("rotational kicks should have hip rotation during extension (≥0.5 rad pelvis Y)", () => {
-      // Linear kicks (front/axe/jumping-front/feint/low) intentionally keep
-      // the hips SQUARE (정면) — pelvis Y-rotation belongs to rotational
-      // kicks only (roundhouse, side, back, spinning, hook, tornado).
-      const LINEAR_KICKS = new Set([
-        "front_kick",
-        "jumping_kick",
-        "geon_frontal_kick",
-        "geon_axe_kick",
-        "jin_jumping_front_kick",
-        "movement_kick_feint",
-        "jin_shocking_low_kick",
-      ]);
-      const kickAnimations = Array.from(ALL_ANIMATIONS.entries())
-        .filter(([name]) => name.includes("kick") || name.includes("chagi"))
-        .map(([name]) => name)
-        .filter((name) => !LINEAR_KICKS.has(name));
-
-      const insufficientHipRotation: string[] = [];
-      const MINIMUM_HIP_ROTATION = 0.5; // ~29° minimum
-
-      for (const animName of kickAnimations) {
-        const anim = ALL_ANIMATIONS.get(animName);
-        if (!anim) continue;
-
-        let maxHipRotation = 0;
-        for (const kf of anim.keyframes) {
-          const pelvis = kf.boneRotations.get(BoneName.PELVIS);
-          if (pelvis) {
-            maxHipRotation = Math.max(maxHipRotation, Math.abs(pelvis.y));
-          }
-        }
-
-        if (maxHipRotation < MINIMUM_HIP_ROTATION) {
-          insufficientHipRotation.push(
-            `${animName} (hip rot: ${maxHipRotation.toFixed(2)})`,
-          );
-        }
-      }
-
-      if (insufficientHipRotation.length > 0) {
-        console.warn(
-          "⚠️ Kicks with low hip rotation:",
-          insufficientHipRotation.slice(0, 5),
+      const rotationalClips = [...ALL_ANIMATIONS].filter(([, clip]) => {
+        const style = getKickStyle(clip.name);
+        if (!style) return false;
+        const arc = KICK_STYLE_INFO[style].arc;
+        return arc === "lateral" || arc === "rotational";
+      });
+      expect(rotationalClips.length).toBeGreaterThanOrEqual(20);
+      for (const [name, clip] of rotationalClips) {
+        const maxHipRotation = Math.max(
+          ...clip.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.PELVIS)?.y ?? 0)),
         );
+        expect(maxHipRotation, name).toBeGreaterThanOrEqual(0.5);
       }
-
-      // At least 80% of kicks should have proper hip rotation
-      const passRate =
-        1 - insufficientHipRotation.length / kickAnimations.length;
-      expect(passRate).toBeGreaterThan(0.8);
     });
   });
 
@@ -1378,46 +886,5 @@ describe("AnimationRegistry - Biomechanical Validation (생체역학)", () => {
       expect(lowCoverageStances.length).toBeLessThanOrEqual(5);
     });
 
-    it("all techniques should have valid animationType in registry", () => {
-      const techniques = getAllTechniques();
-      const missingAnimations: string[] = [];
-
-      for (const tech of techniques) {
-        if (!tech.animationType) {
-          missingAnimations.push(`${tech.id} (no animationType)`);
-          continue;
-        }
-
-        // Check legacy ANIMATION_REGISTRY
-        const legacyAnim = ANIMATION_REGISTRY.get(tech.animationType);
-
-        // OR check new ANIMATION_ID_REGISTRY
-        const hasNewAnim = tech.animationId
-          ? ANIMATION_ID_REGISTRY.has(tech.animationId) ||
-            ANIMATION_ID_REGISTRY.has(tech.id)
-          : false;
-
-        // OR check if technique has a category that can be used for fallback
-        const hasCategoryFallback = tech.animationCategory
-          ? CATEGORY_DEFAULT_ANIMATIONS.has(tech.animationCategory)
-          : false;
-
-        if (!legacyAnim && !hasNewAnim && !hasCategoryFallback) {
-          missingAnimations.push(
-            `${tech.id} (${tech.animationType} not in registry)`,
-          );
-        }
-      }
-
-      if (missingAnimations.length > 0) {
-        console.error(
-          "❌ Techniques with missing animations:",
-          missingAnimations.slice(0, 10),
-        );
-      }
-
-      // All techniques must have valid animations - check both registries and category fallbacks
-      expect(missingAnimations.length).toBe(0);
-    });
   });
 });

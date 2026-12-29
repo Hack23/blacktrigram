@@ -368,7 +368,7 @@ describe("input bindings reach the new slides (입력 연결)", () => {
 });
 
 describe("jump kicks leave the ground (점프차기)", () => {
-  it.each(["jumping_roundhouse", "jumping_kick"] as const)(
+  it.each(["tornado_kick", "jumping_kick"] as const)(
     "%s rises with both feet clear of the floor",
     (name) => {
       const clip = getAnimation(name)!;
