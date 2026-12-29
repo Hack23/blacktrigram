@@ -36,7 +36,7 @@ describe('Technique-Animation Mapping Architecture', () => {
     
     techniques.forEach(tech => {
       // For proper 1-1 mapping, animationId should equal technique id
-      if (tech.animationId && tech.animationId !== tech.id) {
+      if (tech.animationId !== tech.id) {
         mismatches.push(`${tech.id}: animationId="${tech.animationId}" should be "${tech.id}"`);
       }
     });
@@ -71,9 +71,7 @@ describe('Technique-Animation Mapping Architecture', () => {
 
   it('should have all techniques with animationId defined', () => {
     const missing = techniques.filter(t => !t.animationId);
-
-    // Eventually all should have animationId, but allow migration period
-    expect(missing.length).toBeLessThan(techniques.length * 0.5); // <50% missing
+    expect(missing).toHaveLength(0);
   });
 
   it('should have all techniques with animationCategory defined', () => {

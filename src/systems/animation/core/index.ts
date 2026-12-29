@@ -28,27 +28,20 @@ export * from "./AnimationStateMachine";
 
 export {
   ALL_ANIMATIONS,
+  ANIMATION_ID_REGISTRY,
   ANIMATION_REGISTRY,
   ELBOW_KNEE_ANIMATIONS,
-   getAnimation,
-   getAnimationDurationOrFallback,
-   getAnimationByName,
-  getAnimationByType,
-  getAnimationByTypeOrDefault,
-  getAnimationForTechnique,
-  getAnimationForTechniqueId,
-  getAnimationForTechniqueIdWithConfig,
-  resolveTechniqueAnimation,
   GRAPPLING_ANIMATIONS,
   KICK_ANIMATIONS,
   PUNCH_ANIMATIONS,
-  // New ID-based animation lookups (Option A Step 1)
-  ANIMATION_ID_REGISTRY,
-  CATEGORY_DEFAULT_ANIMATIONS,
+  getAnimation,
   getAnimationById,
-  getAnimationByIdWithFallback,
+  getAnimationByName,
+  getAnimationByType,
+  getAnimationDurationOrFallback,
+  getAnimationForTechniqueId,
   hasAnimationId,
-  getCategoryDefaultAnimation,
+  resolveTechniqueAnimation,
 } from "./AnimationRegistry";
 
 export {

@@ -14,18 +14,12 @@ import {
   ALL_ANIMATIONS,
   ANIMATION_ID_REGISTRY,
   ANIMATION_REGISTRY,
-  CATEGORY_DEFAULT_ANIMATIONS,
   getAnimation,
   getAnimationDurationOrFallback,
   getAnimationById,
-  getAnimationByIdWithFallback,
   getAnimationByName,
   getAnimationByType,
-  getAnimationByTypeOrDefault,
-  getAnimationForTechnique,
   getAnimationForTechniqueId,
-  getAnimationForTechniqueIdWithConfig,
-  getCategoryDefaultAnimation,
   hasAnimationId,
   resolveTechniqueAnimation,
 } from "./AnimationRegistry";
@@ -41,9 +35,9 @@ import {
 } from "../catalogs/StanceAttackAnimations";
 import { GEON_WALK_ANIMATION } from "../catalogs/StanceLocomotionAnimations";
 import {
-  ATTACK_ANIMATION_TO_MOVEMENT_TYPE,
   getAnimationTypeForTechnique,
   KOREAN_TECHNIQUE_ANIMATION_MAP,
+  resolveTechniqueCombatAnimationType,
   TECHNIQUE_TO_ANIMATION_TYPE,
 } from "@/data/techniqueMappings";
 import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
@@ -125,11 +119,13 @@ describe("AnimationRegistry", () => {
       expect(ALL_ANIMATIONS.size).toBeGreaterThan(50); // Many animations
     });
 
-    it("should contain dedicated Li, Gam, and Gon trigram animations", () => {
-      expect(ALL_ANIMATIONS.has("li_fire_spear_animation")).toBe(true);
-      expect(ALL_ANIMATIONS.has("gam_water_flow_counter")).toBe(true);
+    it("contains canonical technique IDs without legacy ID aliases", () => {
+      expect(ALL_ANIMATIONS.has("li_flame_spear")).toBe(true);
+      expect(ALL_ANIMATIONS.has("gam_water_counter")).toBe(true);
       expect(ALL_ANIMATIONS.has("gon_earth_embrace")).toBe(true);
       expect(ALL_ANIMATIONS.has("gon_leg_sweep")).toBe(true);
+      expect(ANIMATION_ID_REGISTRY.has("li_fire_spear_animation")).toBe(false);
+      expect(ANIMATION_ID_REGISTRY.has("gam_water_flow_counter")).toBe(false);
     });
 
     it("should return valid SkeletalAnimation objects", () => {
@@ -163,35 +159,6 @@ describe("AnimationRegistry", () => {
       expect(firstEntry).toBeDefined();
       expect(firstEntry.name).toBeDefined();
       expect(firstEntry.duration).toBeGreaterThan(0);
-    });
-  });
-
-  describe("CATEGORY_DEFAULT_ANIMATIONS", () => {
-    it("should export ReadonlyMap of category to default animation", () => {
-      expect(CATEGORY_DEFAULT_ANIMATIONS).toBeInstanceOf(Map);
-      expect(CATEGORY_DEFAULT_ANIMATIONS.size).toBeGreaterThan(0);
-    });
-
-    it("should contain standard combat categories", () => {
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("punch")).toBe(true);
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("kick")).toBe(true);
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("strike")).toBe(true);
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("joint_lock")).toBe(true);
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("throw")).toBe(true);
-    });
-
-    it("should contain defensive and movement categories", () => {
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("defensive")).toBe(true);
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("footwork")).toBe(true);
-      expect(CATEGORY_DEFAULT_ANIMATIONS.has("stance")).toBe(true);
-    });
-
-    it("should return enhanced animations for primary categories", () => {
-      const punchDefault = CATEGORY_DEFAULT_ANIMATIONS.get("punch");
-      const kickDefault = CATEGORY_DEFAULT_ANIMATIONS.get("kick");
-      
-      expect(punchDefault).toBeDefined();
-      expect(kickDefault).toBeDefined();
     });
   });
 
@@ -230,109 +197,17 @@ describe("AnimationRegistry", () => {
     });
   });
 
-  describe("getAnimationByTypeOrDefault", () => {
-    it("should return animation for valid AnimationType", () => {
-      const hook = getAnimationByTypeOrDefault(AnimationType.HOOK);
-      expect(hook).toBeDefined();
-      expect(hook.name).toContain("hook");
-    });
-
-    it("should return fallback for invalid AnimationType", () => {
-      const fallback = getAnimationByTypeOrDefault(
-        "NONEXISTENT" as AnimationType
-      );
-      expect(fallback).toBeDefined();
-      expect(fallback.name).toContain("jab"); // Default fallback
-    });
-
-    it("should use custom fallback when provided", () => {
-      const fallback = getAnimationByTypeOrDefault(
-        "NONEXISTENT" as AnimationType,
-        AnimationType.HOOK
-      );
-      expect(fallback).toBeDefined();
-      expect(fallback.name).toContain("hook");
-    });
-
-    it("should throw error if both type and fallback are missing", () => {
-      expect(() => {
-        getAnimationByTypeOrDefault(
-          "NONEXISTENT" as AnimationType,
-          "ALSO_NONEXISTENT" as AnimationType
-        );
-      }).toThrow();
-    });
-
-    it("should never return undefined", () => {
-      const result = getAnimationByTypeOrDefault(AnimationType.UPPERCUT);
-      expect(result).not.toBeUndefined();
-    });
-  });
-
   describe("getAnimationForTechniqueId", () => {
     it("should return undefined for unmapped technique", () => {
       const result = getAnimationForTechniqueId("nonexistent_technique");
       expect(result).toBeUndefined();
     });
 
-    it("should return animation for valid technique ID", () => {
-      // This depends on TechniqueAnimationMapping having registered techniques
-      // We'll test the function's behavior pattern
-      const result = getAnimationForTechniqueId("some_technique");
-      // Either defined or undefined, but should not throw
-      expect(result === undefined || result?.name).toBeTruthy();
-    });
-
-    it("should return valid SkeletalAnimation when technique is mapped", () => {
-      // Test with a known mapped technique if one exists
-      // This is integration-level testing
-      const result = getAnimationForTechniqueId("test_technique");
-      if (result) {
-        expect(result.name).toBeDefined();
-        expect(result.duration).toBeGreaterThan(0);
-      }
-    });
-  });
-
-  describe("getAnimationForTechniqueIdWithConfig", () => {
-    it("should return animation and speed config", () => {
-      const result = getAnimationForTechniqueIdWithConfig("test_technique");
-      
-      expect(result).toBeDefined();
-      expect(result.animation).toBeDefined();
-      expect(result.speed).toBeGreaterThan(0);
-    });
-
-    it("should return fallback animation for unmapped technique", () => {
-      const result = getAnimationForTechniqueIdWithConfig("nonexistent");
-      
-      expect(result.animation).toBeDefined();
-      expect(result.animation.name).toContain("jab"); // Default fallback
-    });
-
-    it("should use custom fallback type when provided", () => {
-      const result = getAnimationForTechniqueIdWithConfig(
-        "nonexistent",
-        AnimationType.HOOK
-      );
-      
-      expect(result.animation.name).toContain("hook");
-    });
-
-    it("should return speed multiplier", () => {
-      const result = getAnimationForTechniqueIdWithConfig("test");
-      expect(typeof result.speed).toBe("number");
-      expect(result.speed).toBeGreaterThan(0);
-      expect(result.speed).toBeLessThanOrEqual(2.0); // Reasonable range
-    });
-
-    it("should throw error if fallback animation is missing", () => {
-      expect(() => {
-        getAnimationForTechniqueIdWithConfig(
-          "nonexistent",
-          "BAD_FALLBACK" as AnimationType
-        );
-      }).toThrow();
+    it("returns the canonical clip for a known technique ID", () => {
+      const id = CANONICAL_TECHNIQUE_IDS[0];
+      const result = getAnimationForTechniqueId(id);
+      expect(result).toBe(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id));
+      expect(result?.name).toBe(id);
     });
   });
 
@@ -388,8 +263,11 @@ describe("AnimationRegistry", () => {
   });
 
   describe("resolveTechniqueAnimation", () => {
-    it("should resolve animationId entries before generic name fallback", () => {
-      const result = getAnimationForTechnique("gon_earth_embrace");
+    it("resolves a canonical technique ID before combat-type metadata", () => {
+      const result = resolveTechniqueAnimation({
+        id: "gon_earth_embrace",
+        animationType: AnimationType.JAB,
+      });
       expect(result).toBe("gon_earth_embrace");
       expect(getAnimation(result)?.name).toBe("gon_earth_embrace");
     });
@@ -406,60 +284,6 @@ describe("AnimationRegistry", () => {
       for (const animationId of gonAnimationIds) {
         expect(getAnimationById(animationId)).toBe(getAnimation(animationId));
         expect(getAnimationById(animationId)?.name).toBe(animationId);
-      }
-    });
-  });
-
-  describe("getAnimationByIdWithFallback", () => {
-    it("should return animation for valid animationId", () => {
-      const firstId = Array.from(ANIMATION_ID_REGISTRY.keys())[0];
-      if (firstId) {
-        const animation = getAnimationByIdWithFallback(firstId);
-        expect(animation).toBeDefined();
-      }
-    });
-
-    it("should return category default when animationId not found", () => {
-      const animation = getAnimationByIdWithFallback("nonexistent", "punch");
-      expect(animation).toBeDefined();
-      expect(animation.name).toContain("jab"); // Punch category default
-    });
-
-    it("should return idle stance as ultimate fallback", () => {
-      const animation = getAnimationByIdWithFallback("nonexistent", "invalid_category");
-      expect(animation).toBeDefined();
-      expect(animation.name).toBe("idle_stance");
-    });
-
-    it("should handle undefined animationId", () => {
-      const animation = getAnimationByIdWithFallback(undefined, "kick");
-      expect(animation).toBeDefined();
-      // Should use kick category default
-    });
-
-    it("should handle undefined animationId and category", () => {
-      const animation = getAnimationByIdWithFallback(undefined, undefined);
-      expect(animation).toBeDefined();
-      expect(animation.name).toBe("idle_stance");
-    });
-
-    it("should never return undefined", () => {
-      const result1 = getAnimationByIdWithFallback("anything");
-      const result2 = getAnimationByIdWithFallback(undefined);
-      const result3 = getAnimationByIdWithFallback("", "");
-      
-      expect(result1).not.toBeUndefined();
-      expect(result2).not.toBeUndefined();
-      expect(result3).not.toBeUndefined();
-    });
-
-    it("should prioritize direct ID lookup over category", () => {
-      const firstId = Array.from(ANIMATION_ID_REGISTRY.keys())[0];
-      if (firstId) {
-        const animation = getAnimationByIdWithFallback(firstId, "punch");
-        expect(animation).toBeDefined();
-        // Should use the ID, not the category default
-        expect(animation).toBe(ANIMATION_ID_REGISTRY.get(firstId));
       }
     });
   });
@@ -485,46 +309,6 @@ describe("AnimationRegistry", () => {
       if (firstId && firstId.toLowerCase() !== firstId) {
         expect(hasAnimationId(firstId.toUpperCase())).toBe(false);
       }
-    });
-  });
-
-  describe("getCategoryDefaultAnimation", () => {
-    it("should return animation for valid category", () => {
-      const punchDefault = getCategoryDefaultAnimation("punch");
-      expect(punchDefault).toBeDefined();
-      expect(punchDefault?.name).toBeDefined();
-    });
-
-    it("should return undefined for invalid category", () => {
-      const result = getCategoryDefaultAnimation("nonexistent_category");
-      expect(result).toBeUndefined();
-    });
-
-    it("should return correct animations for all standard categories", () => {
-      const categories = [
-        "punch",
-        "kick",
-        "strike",
-        "joint_lock",
-        "throw",
-        "defensive",
-        "elbow_strike",
-        "knee_strike",
-      ];
-
-      categories.forEach(category => {
-        const animation = getCategoryDefaultAnimation(category);
-        expect(animation).toBeDefined();
-        expect(animation?.duration).toBeGreaterThan(0);
-      });
-    });
-
-    it("should return enhanced animations for primary categories", () => {
-      const punch = getCategoryDefaultAnimation("punch");
-      const kick = getCategoryDefaultAnimation("kick");
-      
-      expect(punch).toBeDefined();
-      expect(kick).toBeDefined();
     });
   });
 
@@ -593,122 +377,10 @@ describe("AnimationRegistry", () => {
   // TECHNIQUE TO ANIMATION LOOKUP
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe("getAnimationForTechnique", () => {
-    it("should return animation name for technique ID in ALL_ANIMATIONS", () => {
-      // Test direct lookup
-      const result = getAnimationForTechnique("jab");
-      expect(result).toBe("jab");
-    });
-
-    it("should match kick patterns", () => {
-      expect(getAnimationForTechnique("front kick")).toBe("front_kick");
-      expect(getAnimationForTechnique("roundhouse")).toBe("roundhouse_kick");
-      expect(getAnimationForTechnique("side_kick")).toBe("side_kick");
-      expect(getAnimationForTechnique("앞차기")).toBe("front_kick");
-    });
-
-    it("should match punch patterns", () => {
-      expect(getAnimationForTechnique("hook punch")).toBe("hook");
-      expect(getAnimationForTechnique("cross")).toBe("cross");
-      expect(getAnimationForTechnique("uppercut")).toBe("uppercut");
-      expect(getAnimationForTechnique("잽")).toBe("jab");
-    });
-
-    it("should match elbow patterns", () => {
-      expect(getAnimationForTechnique("elbow strike")).toBe("elbow_strike");
-      expect(getAnimationForTechnique("팔꿈치")).toBe("elbow_strike");
-    });
-
-    it("should match knee patterns", () => {
-      expect(getAnimationForTechnique("knee strike")).toBe("knee_strike");
-      expect(getAnimationForTechnique("무릎")).toBe("knee_strike");
-    });
-
-    it("should match grappling patterns", () => {
-      expect(getAnimationForTechnique("arm bar")).toBe("arm_bar");
-      expect(getAnimationForTechnique("wrist lock")).toBe("wrist_lock");
-      expect(getAnimationForTechnique("팔꺾기")).toBe("arm_bar");
-    });
-
-    it("should match throw patterns", () => {
-      expect(getAnimationForTechnique("throw")).toBe("throw");
-      expect(getAnimationForTechnique("slam")).toBe("slam");
-    });
-
-    it("should match counter patterns", () => {
-      expect(getAnimationForTechnique("counter strike")).toBe("counter_strike");
-      expect(getAnimationForTechnique("counter attack")).toBe("counter_attack");
-    });
-
-    it("should match block patterns", () => {
-      expect(getAnimationForTechnique("block")).toBe("block");
-      expect(getAnimationForTechnique("막기")).toBe("block");
-    });
-
-    it("should fallback to jab for unknown techniques", () => {
-      expect(getAnimationForTechnique("unknown_technique")).toBe("jab");
-      expect(getAnimationForTechnique("")).toBe("jab");
-      expect(getAnimationForTechnique("xyz123")).toBe("jab");
-    });
-
-    it("should be case-insensitive for pattern matching", () => {
-      expect(getAnimationForTechnique("FRONT KICK")).toBe("front_kick");
-      expect(getAnimationForTechnique("RoUnDhOuSe")).toBe("roundhouse_kick");
-    });
-
-    it("should prioritize specific patterns over generic ones", () => {
-      // Axe kick should match before generic kick
-      expect(getAnimationForTechnique("axe kick")).toBe("axe_kick");
-      // Back kick should match before generic kick
-      expect(getAnimationForTechnique("back kick")).toBe("back_kick");
-    });
-
-    it("should handle Korean names", () => {
-      expect(getAnimationForTechnique("돌려차기")).toBe("roundhouse_kick");
-      expect(getAnimationForTechnique("옆차기")).toBe("side_kick");
-      expect(getAnimationForTechnique("뒤차기")).toBe("back_kick");
-    });
-
-    it("should handle stance-specific technique IDs", () => {
-      // If technique exists in ALL_ANIMATIONS, return it directly
-      const firstAnimationName = Array.from(ALL_ANIMATIONS.keys())[0];
-      if (firstAnimationName) {
-        expect(getAnimationForTechnique(firstAnimationName)).toBe(
-          firstAnimationName
-        );
-      }
-    });
-  });
-
   // ═══════════════════════════════════════════════════════════════════════════
   // EDGE CASES AND ERROR HANDLING
   // ═══════════════════════════════════════════════════════════════════════════
 
-  describe("Edge Cases", () => {
-    it("should handle empty registries gracefully", () => {
-      // Even if registries are empty, functions should not crash
-      expect(() => getAnimationByType(AnimationType.JAB)).not.toThrow();
-      expect(() => getAnimation("test")).not.toThrow();
-      expect(() => hasAnimationId("test")).not.toThrow();
-    });
-
-    it("should handle special characters in technique names", () => {
-      expect(() => getAnimationForTechnique("test-technique")).not.toThrow();
-      expect(() => getAnimationForTechnique("test_technique")).not.toThrow();
-      expect(() => getAnimationForTechnique("test.technique")).not.toThrow();
-    });
-
-    it("should handle unicode characters", () => {
-      expect(() => getAnimationForTechnique("한글기술")).not.toThrow();
-      expect(() => getAnimationForTechnique("日本語")).not.toThrow();
-    });
-
-    it("should handle very long technique names", () => {
-      const longName = "a".repeat(1000);
-      expect(() => getAnimationForTechnique(longName)).not.toThrow();
-      expect(getAnimationForTechnique(longName)).toBe("jab"); // Fallback
-    });
-  });
 });
 
 describe("Canonical IK combat & technique animations", () => {
@@ -796,7 +468,6 @@ describe("Canonical IK combat & technique animations", () => {
       // Even a generic fallback type must not replace a technique's own clip.
       expect(resolveTechniqueAnimation({ id, animationType: AnimationType.JAB })).toBe(id);
       expect(getAnimationForTechniqueId(id)).toBe(clip);
-      expect(getAnimationForTechniqueIdWithConfig(id).animation).toBe(clip);
       expect(getAnimationById(id)).toBe(clip);
     }
     expect(resolveTechniqueAnimation({ animationType: AnimationType.HOOK })).toBe(
@@ -804,27 +475,24 @@ describe("Canonical IK combat & technique animations", () => {
     );
   });
 
-  it("retains legacy aliases and authored speed modifiers", () => {
-    expect(
-      resolveTechniqueAnimation({
-        id: "darkops_finger_break",
-        animationType: AnimationType.JAB,
-      }),
-    ).toBe("darkops_finger_break");
-    expect(getAnimationForTechniqueIdWithConfig("musa_thunder_strike").speed).toBe(
-      1.1,
-    );
-    expect(getAnimationForTechniqueIdWithConfig("darkops_sleeper_hold").speed).toBe(
-      0.75,
-    );
+  it("rejects conflicting technique and animation IDs instead of aliasing", () => {
+    expect(() => resolveTechniqueAnimation({
+      id: "geon_heaven_strike",
+      animationId: "jin_lightning_flash",
+    })).toThrow(/conflicting animationId/);
+    expect(() => resolveTechniqueAnimation({
+      id: "not_a_technique",
+      animationType: AnimationType.JAB,
+    })).toThrow(/No animation mapping/);
   });
+
 
   it("aligns canonical technique clip peaks with handleAttack and handleAIAttack hit peaks", () => {
     // KoreanTechniquesSystem path (AI handleAIAttack / handleAITechnique, plus handleAttack() default)
     const allKt = KoreanTechniquesSystem.getAllTechniques();
     expect(allKt).toHaveLength(66);
     for (const kt of allKt) {
-      const at = kt.animationType ?? AnimationType.JAB;
+      const at = resolveTechniqueCombatAnimationType(kt) ?? AnimationType.JAB;
       const pk = getAnimationHitTiming(at)!.hitWindow.peakTime;
       const clip = getAnimation(kt.id)!;
       expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(kt.id)).toBe(true);
@@ -843,21 +511,8 @@ describe("Canonical IK combat & technique animations", () => {
     }
     expect(uiIds.size).toBeGreaterThanOrEqual(80);
     for (const id of uiIds) {
-      const sample = Object.values(TrigramStance)
-        .flatMap((s) =>
-          Object.values(PlayerArchetype).flatMap((a) =>
-            getTechniquesForStanceAndArchetype(s, a).filter((t) => t.id === id),
-          ),
-        )[0] as { animation?: { type?: string }; animationType?: AnimationType };
-      const animMove = sample.animation?.type
-        ? (ATTACK_ANIMATION_TO_MOVEMENT_TYPE as Record<string, AnimationType>)[sample.animation.type]
-        : undefined;
       const handlerAt =
-        sample.animationType ??
-        KoreanTechniquesSystem.getTechniqueById(id)?.animationType ??
-        getAnimationTypeForTechnique(id) ??
-        animMove ??
-        AnimationType.JAB;
+        resolveTechniqueCombatAnimationType({ id }) ?? AnimationType.JAB;
       const pk = getAnimationHitTiming(handlerAt)?.hitWindow.peakTime ?? 0.15;
       const clip = getAnimation(id)!;
       expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(id)).toBe(true);

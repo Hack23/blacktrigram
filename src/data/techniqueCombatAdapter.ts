@@ -1,9 +1,8 @@
-import { AnimationType } from "../systems/animation";
 import { physicalReachCalculator } from "../systems/physics/PhysicalReachCalculator";
 import { KoreanTechniquesSystem } from "../systems/trigram/KoreanTechniques";
 import type { KoreanTechnique } from "../systems/vitalpoint/types";
 import type { Technique, TrigramStance } from "../types";
-import { ATTACK_ANIMATION_TO_MOVEMENT_TYPE, getAnimationTypeForTechnique } from "./techniqueMappings";
+import { ATTACK_ANIMATION_TO_MOVEMENT_TYPE, resolveTechniqueCombatAnimationType } from "./techniqueMappings";
 
 /** Convert UI/archetype techniques to the same combat format used by stance techniques. */
 export function convertTechniqueToKorean(
@@ -11,9 +10,7 @@ export function convertTechniqueToKorean(
   stance: TrigramStance,
 ): KoreanTechnique {
   const koreanMatch = KoreanTechniquesSystem.getTechniqueById(technique.id);
-  const explicitAnimationType = (technique as Technique & { readonly animationType?: AnimationType }).animationType;
-  const mappedAnimationType = explicitAnimationType ?? koreanMatch?.animationType ??
-    getAnimationTypeForTechnique(technique.id) ??
+  const mappedAnimationType = resolveTechniqueCombatAnimationType(technique) ??
     (technique.animation?.type ? ATTACK_ANIMATION_TO_MOVEMENT_TYPE[technique.animation.type] : undefined);
   const techniqueType = mappedAnimationType
     ? physicalReachCalculator.getTechniqueTypeFromAnimation(mappedAnimationType)
@@ -60,5 +57,8 @@ export function convertTechniqueToKorean(
     targetVitalPointIds:
       technique.targetVitalPointIds ?? koreanMatch?.targetVitalPointIds ?? [],
     ...(mappedAnimationType ? { animationType: mappedAnimationType } : {}),
+    // The canonical clip is addressed by the technique ID, never by a
+    // legacy animationType or a different animationId.
+    animationId: technique.animationId ?? koreanMatch?.id ?? technique.id,
   };
 }
