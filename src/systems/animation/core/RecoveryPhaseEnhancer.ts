@@ -18,6 +18,12 @@ import type {
   SkeletalAnimation,
 } from "@/types/skeletal";
 import { BoneName } from "@/types/skeletal";
+import {
+  findPeakKeyframe,
+  getAnimationHitTiming,
+} from "./AnimationHitTiming";
+import { getAnimationTypeForTechnique } from "@/data/techniqueMappings";
+import type { AnimationType } from "../builders/MartialArtsConstants";
 
 /**
  * Recovery phase configuration options
@@ -299,12 +305,28 @@ export function validateRecoveryPhase(
     };
   }
 
-  // Recovery phase is from the third-to-last keyframe (peak) to last keyframe (final recovery)
-  // This is because addRecoveryPhase adds TWO keyframes: intermediate and final
+  // Recovery phase runs from the PEAK keyframe to the final keyframe.
+  // The peak is located by declared hit timing (canonical clips stage
+  // guard/load/chamber/launch/peak/rechamber/settle/neutral, so index
+  // arithmetic like "third-to-last" silently lands on an early recovery
+  // key); legacy enhanced clips without timing fall back to the
+  // third-to-last key, where addRecoveryPhase appended its two keys.
   const lastKeyframe = animation.keyframes[animation.keyframes.length - 1];
-  const thirdLastKeyframe = animation.keyframes[animation.keyframes.length - 3];
+  const byName = getAnimationHitTiming(animation.name as AnimationType);
+  const mappedType = byName ? undefined : getAnimationTypeForTechnique(animation.name);
+  const peakTime =
+    byName?.hitWindow.peakTime ??
+    (mappedType ? getAnimationHitTiming(mappedType)?.hitWindow.peakTime : undefined);
+  const peakKeyframe =
+    peakTime !== undefined
+      ? findPeakKeyframe(animation.keyframes, peakTime)
+      : animation.keyframes[animation.keyframes.length - 3];
 
-  const recoveryDuration = (lastKeyframe.time - thirdLastKeyframe.time) * 1000; // ms
+  const recoveryDuration =
+    (lastKeyframe.time - (peakKeyframe?.time ?? lastKeyframe.time)) * 1000; // ms
+  const recoveryKeyframes = peakKeyframe
+    ? animation.keyframes.length - 1 - animation.keyframes.indexOf(peakKeyframe)
+    : 2;
 
   // Validate duration
   if (recoveryDuration < 150) {
@@ -391,7 +413,7 @@ export function validateRecoveryPhase(
     isValid: issues.length === 0,
     issues,
     recoveryDuration,
-    recoveryKeyframes: 2,
+    recoveryKeyframes,
   };
 }
 

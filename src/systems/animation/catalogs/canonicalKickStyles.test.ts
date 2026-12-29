@@ -32,6 +32,8 @@ import {
   KICK_STYLE_INFO,
   getKickStyle,
 } from "@/data/kickStyles";
+import { getAnimationTypeForTechnique } from "@/data/techniqueMappings";
+import { getAnimationHitTiming } from "../core/AnimationHitTiming";
 
 /** Foot height bands (metres) each style's authored impact frame must respect. */
 const HEIGHT_BAND: Record<"low" | "mid" | "high", readonly [number, number]> = {
@@ -49,6 +51,27 @@ function mustClip(id: string): SkeletalAnimation {
   expect(clip, `clip ${id}`).toBeDefined();
   if (!clip) throw new Error(`missing canonical clip ${id}`);
   return clip;
+}
+
+/** Peak keyframe index, located from the declared hit-window peak time
+ * (canonical clips stage guard/load/chamber/launch/peak/rechamber/settle/
+ * neutral, so the impact key is found by timing, never by raw index). */
+function peakIndexOf(id: string): number {
+  const clip = mustClip(id);
+  const type = getAnimationTypeForTechnique(id);
+  const timing = type ? getAnimationHitTiming(type) : undefined;
+  expect(timing, `${id} hit timing`).toBeDefined();
+  const peakTime = timing!.hitWindow.peakTime;
+  return clip.keyframes.reduce((best, kf, i) =>
+    Math.abs(kf.time - peakTime) <
+    Math.abs(clip.keyframes[best].time - peakTime)
+      ? i
+      : best,
+  0);
+}
+
+function lastIndexOf(id: string): number {
+  return mustClip(id).keyframes.length - 1;
 }
 
 function clipPelvisYaw(id: string, index: number): number {
@@ -92,8 +115,8 @@ describe("axe kick (내려차기)", () => {
   });
 
   it("lands in the game with a square-hip clip, unlike the roundhouse", () => {
-    expect(Math.abs(clipPelvisYaw("geon_axe_kick", 2))).toBeLessThan(0.4);
-    expect(Math.abs(clipPelvisYaw("geon_roundhouse_kick", 2))).toBeGreaterThan(
+    expect(Math.abs(clipPelvisYaw("geon_axe_kick", peakIndexOf("geon_axe_kick")))).toBeLessThan(0.4);
+    expect(Math.abs(clipPelvisYaw("geon_roundhouse_kick", peakIndexOf("geon_roundhouse_kick")))).toBeGreaterThan(
       0.6,
     );
   });
@@ -127,21 +150,35 @@ describe("tornado kick (회오리차기)", () => {
 
   it("finishes the revolution on the recovery frame instead of unwinding", () => {
     const guard = clipPelvisYaw("jin_tornado_kick", 0);
-    const neutral = clipPelvisYaw("jin_tornado_kick", 4);
+    const neutral = clipPelvisYaw("jin_tornado_kick", lastIndexOf("jin_tornado_kick"));
     expect(neutral - guard).toBeCloseTo(Math.PI * 2, 2);
-    // Monotonic through the clip: the body never spins backwards.
-    const yaws = [1, 2, 3, 4].map((i) => clipPelvisYaw("jin_tornado_kick", i));
+    // Monotonic through the clip: the body never spins backwards. The
+    // launch key intentionally shares the peak's yaw (hips arrive at their
+    // peak orientation while the limb is still extending — the whip
+    // transfer), so keys are non-decreasing and the phase keys
+    // (chamber → peak → settle → neutral) strictly increase.
+    const last = lastIndexOf("jin_tornado_kick");
+    const peakIdx = peakIndexOf("jin_tornado_kick");
+    const yaws = Array.from({ length: last }, (_, i) =>
+      clipPelvisYaw("jin_tornado_kick", i + 1),
+    );
     for (let i = 1; i < yaws.length; i += 1) {
-      expect(yaws[i], `tornado k${i + 1}`).toBeGreaterThan(yaws[i - 1]);
+      expect(yaws[i], `tornado k${i + 1}`).toBeGreaterThanOrEqual(yaws[i - 1]);
     }
+    // yaws[] is 0-based over keys 1..last: chamber key (peakIdx-2) is yaws[peakIdx-3].
+    expect(yaws[peakIdx - 3], "tornado chamber yaw").toBeLessThan(
+      yaws[peakIdx - 1],
+    );
+    expect(yaws[peakIdx - 1], "tornado peak yaw").toBeLessThan(yaws[peakIdx + 1]);
+    expect(yaws[peakIdx + 1], "tornado settle yaw").toBeLessThan(yaws[last - 1]);
   });
 
   it("is a real spin while the roundhouse stays a grounded pivot", () => {
-    expect(Math.abs(clipPelvisYaw("jin_tornado_kick", 2))).toBeGreaterThan(2);
-    expect(Math.abs(clipPelvisYaw("geon_roundhouse_kick", 2))).toBeLessThan(1.2);
+    expect(Math.abs(clipPelvisYaw("jin_tornado_kick", peakIndexOf("jin_tornado_kick")))).toBeGreaterThan(2);
+    expect(Math.abs(clipPelvisYaw("geon_roundhouse_kick", peakIndexOf("geon_roundhouse_kick")))).toBeLessThan(1.2);
     // Airborne at the peak, unlike the grounded roundhouse.
-    const tornadoPeak = clipPelvisY("jin_tornado_kick", 2);
-    const roundhousePeak = clipPelvisY("geon_roundhouse_kick", 2);
+    const tornadoPeak = clipPelvisY("jin_tornado_kick", peakIndexOf("jin_tornado_kick"));
+    const roundhousePeak = clipPelvisY("geon_roundhouse_kick", peakIndexOf("geon_roundhouse_kick"));
     expect(tornadoPeak).toBeGreaterThan(roundhousePeak + 0.1);
   });
 });
@@ -215,14 +252,14 @@ describe("kick technique routing (기술 → 애니메이션)", () => {
       const clip = mustClip(id);
       expect(clip.name, `${id} clip name`).toBe(id);
       const spinning = KICK_STYLE_INFO[style].spin > 0;
-      const peakYaw = Math.abs(clipPelvisYaw(id, 2));
+      const peakYaw = Math.abs(clipPelvisYaw(id, peakIndexOf(id)));
       if (spinning) {
         expect(peakYaw, `${id} spins`).toBeGreaterThan(2);
       } else {
         expect(peakYaw, `${id} does not spin`).toBeLessThan(1.6);
       }
       const guard = clipPelvisYaw(id, 0);
-      const recovery = clipPelvisYaw(id, 4);
+      const recovery = clipPelvisYaw(id, lastIndexOf(id));
       expect(recovery - guard, `${id} recovery revolution`).toBeCloseTo(
         canonicalKickFinalYaw(style),
         2,

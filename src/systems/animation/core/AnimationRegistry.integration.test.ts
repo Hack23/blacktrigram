@@ -170,7 +170,7 @@ describe("Enhanced Animation Registry Integration", () => {
           expect(result.isValid).toBe(true);
           expect(result.recoveryDuration).toBeGreaterThanOrEqual(150);
           expect(result.recoveryDuration).toBeLessThanOrEqual(250);
-          expect(result.recoveryKeyframes).toBe(2);
+          expect(result.recoveryKeyframes).toBeGreaterThanOrEqual(2); // staged recovery (rechamber/settle/neutral)
         }
       });
     });
@@ -228,7 +228,7 @@ describe("Enhanced Animation Registry Integration", () => {
 
           // All should have proper recovery (복귀)
           expect(result.isValid).toBe(true);
-          expect(result.recoveryKeyframes).toBe(2);
+          expect(result.recoveryKeyframes).toBeGreaterThanOrEqual(2); // staged recovery (rechamber/settle/neutral)
         }
       });
     });

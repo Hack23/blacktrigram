@@ -66,9 +66,13 @@ import { type ElbowStyle, getElbowStyle } from "../../../data/elbowStyles";
 //   — the exact AnimationType and peakTime `useCombatActions` passes to
 //   `CombatSystem.resolveAttack`.
 // - All limb placement comes from `canonicalPoseToKeyframe` IK on `SkeletonRig`.
-//   Five chronological keyframes: guard (0), windup, peak (`peakTime`), retract,
-//   neutral recovery (`duration`), where `duration === keyframes.at(-1).time` and
-//   `duration - peakTime` stays in [150, 250] ms so `validateRecoveryPhase` passes.
+//   Eight chronological keyframes staging the kinetic chain: guard (0), load
+//   (weight/coil, striking limb still at guard), chamber, launch (hips at
+//   peak values, striking limb ~43% extended), peak (`peakTime`), rechamber
+//   (striking limb pulled back while hips stay turned), settle, and neutral
+//   recovery (`duration`), where `duration === keyframes.at(-1).time` and
+//   `duration - peakTime` stays in [150, 250] ms so `validateRecoveryPhase`
+//   passes.
 
 /** Non-combat `AnimationType` values that must NOT receive combat clips or timing. */
 export const NON_COMBAT_ANIMATION_TYPES: ReadonlySet<string> = new Set([
@@ -127,17 +131,6 @@ const CANONICAL_SPECIAL_NAMES_KR: Readonly<Record<string, string>> = {
   palm_strike: "손바닥 타격",
   block: "기본 막기",
 };
-
-/** Linear kick keys in ALL_ANIMATIONS that intentionally keep hips square. */
-const CANONICAL_LINEAR_KICK_KEYS: ReadonlySet<string> = new Set([
-  "front_kick",
-  "jumping_kick",
-  "geon_frontal_kick",
-  "geon_axe_kick",
-  "jin_jumping_front_kick",
-  "movement_kick_feint",
-  "jin_shocking_low_kick",
-]);
 
 /** Result of name-based family classification: the family plus whether a keyword matched. */
 interface FamilyClassification {
@@ -365,16 +358,25 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   // 정권지르기 — rear straight, full hip drive (the baseline punch).
   straight: {
     windup: {
-      pelvisRot: [0.08, -0.2, 0],
-      rightHand: [0.2, 1.4, 0.3],
-      rightElbowPole: [0.4, -0.85, 0.12],
+      pelvisRot: [0.08, -0.14, 0],
+      // Jab fires FROM the guard: the fist barely pulls back (telegraphing
+      // a jab is a beginner tell) and the hips stay near square.
+      rightHand: [0.17, 1.42, 0.34],
+      rightElbowPole: [0.32, -0.55, -0.25],
       leftHand: [-0.18, 1.42, 0.32],
     },
     peak: {
       pelvisOffset: [0, -0.03, 0.04],
-      pelvisRot: [0.06, -0.32, 0],
-      rightHand: [0.12, 1.46, 0.84],
-      rightElbowPole: [0.4, -0.85, 0.12],
+      pelvisRot: [0.06, -0.3, 0],
+      // Goal pushed along the shoulder line so the elbow reaches near-full
+      // extension at contact (measured 93° at the old 0.84 m goal — a
+      // half-bent push, not a jab).
+      // Extended but anatomical: hand target inside shoulder reach with
+      // torso lean (FK hand z ~0.95 m, elbow ~150°). The previous 1.06 m
+      // goal hyperextended past the punch<kick reach hierarchy (FK
+      // effective reach 1.29 m on Amsalja, longer than the side kick).
+      rightHand: [0.0, 1.4, 0.96],
+      rightElbowPole: [0.3, -0.4, -0.45],
       leftHand: [-0.18, 1.42, 0.32],
     },
     retract: {
@@ -389,15 +391,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
     windup: {
       pelvisOffset: [0, -0.03, -0.02],
       pelvisRot: [0.08, -0.52, 0],
-      leftHand: [-0.22, 1.38, 0.22],
-      leftElbowPole: [-0.4, -0.85, 0.15],
+      leftHand: [-0.18, 1.4, 0.28],
+      leftElbowPole: [-0.32, -0.55, -0.2],
       rightHand: [0.2, 1.44, 0.28],
     },
     peak: {
       pelvisOffset: [0, -0.03, 0.06],
       pelvisRot: [0.1, 0.36, 0],
-      leftHand: [-0.06, 1.44, 0.92],
-      leftElbowPole: [-0.4, -0.85, 0.15],
+      leftHand: [-0.04, 1.44, 1.0],
+      leftElbowPole: [-0.3, -0.4, -0.45],
       rightHand: [0.2, 1.44, 0.28],
       leftFoot: [-0.2, PLANTED_FOOT_Y, -0.04],
     },
@@ -420,8 +422,8 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0.05],
       pelvisRot: [0.05, 0.24, 0],
-      leftHand: [-0.1, 1.44, 0.86],
-      leftElbowPole: [-0.4, -0.85, 0.12],
+      leftHand: [-0.08, 1.44, 0.94],
+      leftElbowPole: [-0.3, -0.4, -0.45],
       rightHand: [0.14, 1.46, 0.38],
     },
     retract: {
@@ -444,7 +446,7 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.04, 0],
       pelvisRot: [0.06, -0.2, 0],
-      rightHand: [0.14, 1.46, 0.72],
+      rightHand: [0.12, 1.45, 0.82],
       rightElbowPole: [0.42, -0.8, 0.15],
       leftHand: [-0.16, 1.44, 0.3],
     },
@@ -805,7 +807,8 @@ export const KICK_STYLE_MECHANICS: Readonly<
   front: {
     windup: {
       pelvisRot: [0.06, 0.16, 0],
-      rightFoot: [0.14, 0.62, 0.24],
+      rightFoot: [0.14, 0.68, 0.26],
+      rightLegPole: [0.08, 0.55, 0.85],
       rightFootYaw: -0.15,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.12,
@@ -851,6 +854,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
     windup: {
       pelvisRot: [0.06, 0.14, 0],
       rightFoot: [0.12, 0.72, 0.2],
+      rightLegPole: [0.06, 0.5, 0.85],
       rightFootYaw: 0,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.02],
       leftFootYaw: 0.1,
@@ -902,6 +906,8 @@ export const KICK_STYLE_MECHANICS: Readonly<
       // 0.82 m goal with the pelvis forward left the hip-to-foot span short;
       // this reachable goal and backward weight drive give a straight strike
       // without increasing the fighter's root reach.
+      // Near-max-reach goal: roundhouse straightness is span-driven
+      // (0.74 m tucked the knee to ~109°; 0.87 m lands ~154°+).
       rightFoot: [-0.05, 1.27, 0.87],
       rightLegPole: [0.1, 0.45, 1],
       rightFootYaw: -0.65,
@@ -1087,10 +1093,13 @@ export const KICK_STYLE_MECHANICS: Readonly<
   side: {
     windup: {
       pelvisRot: [0.05, 0.15, -0.05],
-      // Chamber at waist height: the slerp arc to the peak goal otherwise
-      // reaches full forward extension ~15 ms early at hip height
-      // (measured argmax h 1.04 vs peak 1.27).
-      rightFoot: [0.2, 0.98, -0.1],
+      // Chamber at waist height beside the hip: the slerp arc to the peak
+      // goal otherwise reaches full forward extension ~15 ms early at hip
+      // height (measured argmax h 1.04 vs peak 1.27). The foot goal stays
+      // reachable beside the pelvis — the old z=-0.10 goal clamped behind
+      // the body into a high knee raise.
+      rightFoot: [0.26, 0.9, 0.1],
+      rightLegPole: [0.1, 0.55, 0.85],
       rightFootYaw: 0.9,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.02],
       leftFootYaw: 0.4,
@@ -1102,7 +1111,13 @@ export const KICK_STYLE_MECHANICS: Readonly<
       // offset 0 so the grounded clip keeps its pelvis on the floor).
       pelvisOffset: [0, 0.0, 0.02],
       pelvisRot: [-0.05, -0.58, -0.12],
-      rightFoot: [0.3, 1.16, 1.0],
+      // Extended spear: goal near max leg span so the kicking leg lands
+      // straight and outranges the (now fully extended) jab in FK truth.
+      rightFoot: [0.32, 1.24, 1.16],
+      // Knee pole along the leg line: without it the default forward pole
+      // folded the shin under the thigh (measured 125° at contact — a bent
+      // push, not a spearing side kick).
+      rightLegPole: [0.12, 0.35, 1],
       rightFootYaw: 1.35,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.3,
@@ -1133,12 +1148,12 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0],
       pelvisRot: [-0.06, -0.2, 0],
-      rightFoot: [0.05, 1.26, 0.92],
+      rightFoot: [0.05, 1.3, 0.9],
       rightFootYaw: 2.6,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.0,
-      rightHand: [0.2, 1.3, 0.5],
-      leftHand: [-0.2, 1.35, 0.45],
+      rightHand: [0.18, 1.36, 0.36],
+      leftHand: [-0.18, 1.38, 0.34],
     },
     retract: {
       pelvisRot: [0.02, 0.05, 0],
@@ -1240,7 +1255,12 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.03, 0.02],
       pelvisRot: [-0.05, -0.5, 0],
-      rightFoot: [-0.12, 1.42, 0.78],
+      // Near-max-reach goal (~1.05 m hip span): the straight-leg heel
+      // strike needs the span, not a tucked goal (a 0.66 m goal bent the
+      // knee to 111°; bend angle is span-driven, the pole only sets the
+      // knee plane — pelvis-frame azimuth ~60° keeps the knee up-forward).
+      rightFoot: [-0.12, 1.42, 0.84],
+      rightLegPole: [0.61, 0.5, 0.35],
       rightFootYaw: -0.5,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.2,
@@ -1272,9 +1292,12 @@ export const KICK_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, -0.03, 0.01],
       pelvisRot: [-0.08, -0.35, 0],
       rightFoot: [0.04, 1.0, 1.02],
+      rightLegPole: [-0.35, 0.45, -0.66],
       rightFootYaw: 1.2,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
-      leftFootYaw: 1.1,
+      // Support foot pivots on the ball through the spin (baked FOOT_L yaw
+      // FK-verified ≥1.0 rad like the other spin styles; 1.1 baked to 0.91).
+      leftFootYaw: 1.25,
       rightHand: [0.24, 1.32, 0.18],
       leftHand: [-0.24, 1.42, 0.34],
     },
@@ -1300,9 +1323,14 @@ export const KICK_STYLE_MECHANICS: Readonly<
       leftHand: [-0.28, 1.4, 0.3],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.02],
+      // Airborne extension: the pelvis drives up through the spin so the
+      // instep can reach the head line (resolved foot height was ~1.45 m
+      // vs the 1.79 m jaw target — the generic jump bump alone, anchored
+      // to the low Jin guard in the fit, could not buy the height).
+      pelvisOffset: [0, 0.06, 0.02],
       pelvisRot: [-0.08, -0.4, 0],
       rightFoot: [-0.08, 1.52, 0.88],
+      rightLegPole: [-0.33, 0.5, -0.62],
       rightFootYaw: -0.7,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.2,
@@ -1484,7 +1512,11 @@ export const KICK_STYLE_MECHANICS: Readonly<
     windup: {
       pelvisOffset: [0, -0.05, -0.03],
       pelvisRot: [0.04, 0.3, 0],
-      rightFoot: [0.12, 0.16, -0.06],
+      // Chamber lifts the striking foot clear of the floor and tucks it
+      // under the coming thigh — the old ground-level windup read as a
+      // standing leg that suddenly teleported upward at the peak.
+      rightFoot: [0.12, 0.3, 0.02],
+      rightLegPole: [0.05, 0.85, 0.5],
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.08],
       rightHand: [0.14, 1.32, 0.64],
       leftHand: [-0.14, 1.32, 0.64],
@@ -1494,7 +1526,11 @@ export const KICK_STYLE_MECHANICS: Readonly<
     peak: {
       pelvisOffset: [0, -0.04, 0.06],
       pelvisRot: [0.04, -0.28, 0],
-      rightFoot: [0.09, 0.56, 0.56],
+      rightFoot: [0.08, 0.6, 0.5],
+      // Knee pole up-forward drives the knee joint itself to solar-plexus
+      // height; the default forward pole collapsed the knee to ankle
+      // height from deep-stances (measured 0.09 m in Gon).
+      rightLegPole: [0.08, 0.75, 0.65],
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.08],
       rightHand: [0.14, 1.32, 0.64],
       leftHand: [-0.14, 1.32, 0.64],
@@ -1530,6 +1566,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, -0.1, 0.12],
       pelvisRot: [0.06, -0.24, 0],
       rightFoot: [0.06, 0.7, 0.5],
+      rightLegPole: [0.08, 0.75, 0.6],
       leftFoot: [-0.18, KICK_SUPPORT_FOOT_Y, 0.06],
       rightHand: [0.12, 1.42, 0.46],
       leftHand: [-0.12, 1.42, 0.46],
@@ -1564,6 +1601,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, -0.02, 0.08],
       pelvisRot: [0.05, -0.9, 0.1],
       rightFoot: [0.34, 0.6, 0.34],
+      rightLegPole: [0.35, 0.7, 0.5],
       leftFoot: [-0.12, KICK_SUPPORT_FOOT_Y, 0.12],
       rightHand: [0.18, 1.34, 0.46],
       leftHand: [-0.02, 1.28, 0.5],
@@ -1598,6 +1636,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, -0.13, 0.1],
       pelvisRot: [0.06, -0.22, 0],
       rightFoot: [0.1, 0.32, 0.42],
+      rightLegPole: [0.08, 0.7, 0.55],
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.06],
       rightHand: [0.16, 1.02, 0.44],
       leftHand: [-0.16, 1.0, 0.46],
@@ -1630,6 +1669,7 @@ export const KICK_STYLE_MECHANICS: Readonly<
       pelvisOffset: [0, 0.22, 0.14],
       pelvisRot: [0.1, -0.3, 0],
       rightFoot: [0.08, 0.92, 0.5],
+      rightLegPole: [0.08, 0.6, 0.7],
       leftFoot: [-0.12, 0.34, -0.16],
       rightHand: [0.16, 1.4, 0.5],
       leftHand: [-0.16, 1.42, 0.42],
@@ -2479,10 +2519,12 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
       pelvisOffset: [0, -0.03, 0.02],
       pelvisRot: [0.06, -0.36, 0],
       rightHand: [0.22, 1.38, 0.3],
-      // Elbow re-chambers to the ribs on retract: pole down and in, so the
-      // elbow point falls inside its peak reach instead of unfurling
-      // outboard (FK showed x=0.62 at retract vs 0.42 at peak).
-      rightElbowPole: [0.35, -0.6, 0.2],
+      // Elbow re-chambers to the ribs on retract: pole mostly DOWN with a
+      // small outboard component, so the folded arm hangs the elbow below
+      // the shoulder instead of winging it out (FK: the previous [0.35,-0.6]
+      // pole still put the settle elbow at radius 0.60 m vs 0.56 m at peak,
+      // with x=0.59 m outboard of a shoulder at x~0.3 m).
+      rightElbowPole: [0.15, -0.8, 0.2],
       leftHand: [-0.16, 1.42, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
@@ -2585,7 +2627,11 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
       spineUpperRot: [0.1, -0.04, 0],
       headRot: [0.08, 0, 0],
       rightHand: [0.3, 1.4, 0.32],
-      rightElbowPole: [0.45, 0.5, 0.2],
+      // Recovery re-chambers the elbow DOWN at the ribs: the previous
+      // up-out pole kept the elbow winged wide through rechamber/settle
+      // (FK radius 0.68 m vs 0.56 m at peak — recovery read as more
+      // extended than the strike itself).
+      rightElbowPole: [0.35, -0.55, 0.25],
       leftHand: [-0.14, 1.4, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
@@ -2617,12 +2663,18 @@ export function canonicalKickStylePose(
   const spin = KICK_STYLE_INFO[style].spin;
   if (!spin) return pose;
   const bodyYaw = spin * KICK_SPIN_PHASE_FRACTIONS[phase];
-  // The support foot, arms and torso turn with the body (authored body-local),
-  // but the kicking foot is authored *where it lands in fighter space*, so its
-  // target is de-rotated into the spinning body frame here.
+  // The arms and torso turn with the body (authored body-local), but both
+  // feet are authored *where they land in fighter space*, so their targets
+  // are de-rotated into the spinning body frame here. The support foot in
+  // particular must stay planted and pivot under the turning hips — spun
+  // with the body it orbited ~0.35 m across the floor and its travel
+  // defeated the guard-fit support pin, leaving the pelvis unanchored.
+  // Leg poles are PELVIS-frame directions (the solver's native frame):
+  // spin styles author them directly in pelvis frame, unlike the feet.
   return {
     ...pose,
     rightFoot: rotateAboutY(pose.rightFoot, -bodyYaw),
+    leftFoot: rotateAboutY(pose.leftFoot, -bodyYaw),
     bodyYaw,
   };
 }
@@ -2787,671 +2839,65 @@ function isAerialKickKey(family: CanonicalCombatFamily, name: string): boolean {
   return k.includes("jumping") || k.includes("flying") || k.includes("tornado");
 }
 
-function canonicalPhaseBlend<T>(
-  phase: "windup" | "peak" | "retract",
-  windup: T,
-  peak: T,
-  retract: T,
-): T {
-  return phase === "windup" ? windup : phase === "peak" ? peak : retract;
-}
-
-/** Build the CanonicalPose for a family, key string, and phase. */
+/**
+ * Build the CanonicalPose for a family, key string, and phase.
+ *
+ * Every canonical name resolves to an authored style in its family table
+ * (pinned by canonicalStyleCoverage), so dispatch is a table lookup with a
+ * family-default style as the total fallback — the previous per-keyword
+ * fallback branches duplicated the style tables verbatim and were
+ * unreachable for every one of the 280 canonical clips.
+ */
 function canonicalFamilyPose(
   family: CanonicalCombatFamily,
   styleKey: string,
   phase: "windup" | "peak" | "retract",
-  requireHipTurn: boolean,
 ): CanonicalPose {
-  const base = canonicalGuardPose();
-  const k = styleKey.toLowerCase();
-
-  if (family === "kick" || family === "low_kick") {
-    // Authored kick style (발차기 유형) wins: it fully determines the chamber,
-    // the arc, the striking surface and the body rotation of the clip.
-    const kickStyle = getKickStyle(styleKey);
-    if (kickStyle) return canonicalKickStylePose(kickStyle, phase);
-
-    const isLow =
-      family === "low_kick" ||
-      k.includes("low_kick") ||
-      k.includes("shocking_low") ||
-      k.includes("sweep");
-    const supportFoot = (z: number): Vec3Tuple => [-0.2, KICK_SUPPORT_FOOT_Y, z];
-
-    if (family === "low_kick" && (k.includes("sweep") || k.includes("reap") || k.includes("leg_sweep"))) {
-      return {
-        ...base,
-        pelvisOffset:
-          phase === "windup" ? [0, -0.05, -0.02] : [0, -0.1, 0.03],
-        pelvisRot:
-          phase === "windup"
-            ? [0.04, 0.25, 0]
-            : phase === "peak"
-              ? [0.06, -0.95, 0]
-              : [0.05, -0.45, 0],
-        spineUpperRot: [0.12, -0.06, 0],
-        leftFoot: [-0.22, KICK_SUPPORT_FOOT_Y, -0.02],
-        rightFoot: canonicalPhaseBlend(
-          phase,
-          [0.12, 0.24, 0.24],
-          [-0.06, 0.16, 0.86],
-          [0.04, 0.2, 0.5],
-        ),
-        leftFootYaw: phase === "windup" ? 0.2 : phase === "peak" ? 1.2 : 0.7,
-        rightHand: [0.22, 1.2, 0.36],
-        leftHand: [-0.24, 1.2, 0.4],
-      };
+  switch (family) {
+    case "kick":
+    case "low_kick":
+      return canonicalKickStylePose(getKickStyle(styleKey) ?? "front", phase);
+    case "knee":
+      return canonicalKickStylePose(getKickStyle(styleKey) ?? "knee", phase);
+    case "punch":
+      return canonicalPunchStylePose(
+        getPunchStyle(styleKey) ?? "straight",
+        phase,
+      );
+    case "pressure":
+      return canonicalPunchStylePose(
+        getPunchStyle(styleKey) ?? "spear_hand",
+        phase,
+      );
+    case "elbow":
+      return styledPose(
+        ELBOW_STYLE_MECHANICS,
+        getElbowStyle(styleKey) ?? "horizontal",
+        phase,
+      );
+    case "throw":
+      return styledPose(
+        THROW_STYLE_MECHANICS,
+        getThrowStyle(styleKey) ?? "hip_throw",
+        phase,
+      );
+    case "grapple": {
+      const pose = styledPose(
+        GRAPPLE_STYLE_MECHANICS,
+        getGrappleStyle(styleKey) ?? "wrist_lock",
+        phase,
+      );
+      return { ...pose, leftHandPose: "grappling", rightHandPose: "grappling" };
     }
-
-    if (isLow) {
-      return {
-        ...base,
-        pelvisOffset:
-          phase === "windup" ? [0, -0.04, -0.03] : [0, -0.05, 0.02],
-        pelvisRot:
-          phase === "windup"
-            ? [0.04, 0.2, 0]
-            : phase === "peak"
-              ? [0.04, -0.65, 0]
-              : [0.04, -0.32, 0],
-        leftFoot: supportFoot(0.04),
-        rightFoot: canonicalPhaseBlend(
-          phase,
-          [0.08, 0.32, 0.28],
-          [-0.02, 0.26, 0.8],
-          [0.06, 0.3, 0.32],
-        ),
-        leftFootYaw: phase === "windup" ? 0.1 : phase === "peak" ? 0.9 : 0.5,
-        rightHand: [0.28, 1.26, 0.32],
-        leftHand: [-0.2, 1.38, 0.36],
-      };
-    }
-
-    if (k.includes("axe")) {
-      return {
-        ...base,
-        pelvisOffset:
-          phase === "peak" ? [0, -0.04, 0.04] : [0, -0.04, -0.02],
-        pelvisRot:
-          phase === "windup"
-            ? [0.02, -0.62, 0]
-            : phase === "peak"
-              ? [0.1, -0.62, 0]
-              : [0.04, -0.3, 0],
-        leftFoot: supportFoot(0.04),
-        rightFoot: canonicalPhaseBlend(
-          phase,
-          [0.08, 1.5, 0.55],
-          [0.06, 1.0, 1.02],
-          [0.1, 0.62, 0.48],
-        ),
-        leftFootYaw: phase === "windup" ? 0.9 : 0.6,
-        rightHand: [0.26, 1.3, 0.32],
-        leftHand: [-0.22, 1.38, 0.36],
-      };
-    }
-
-    if (
-      k.includes("roundhouse") ||
-      k.includes("heel") ||
-      k.includes("crescent") ||
-      k.includes("hook_kick") ||
-      k.includes("spinning_hook") || // AI generic special: spinning hook KICK, not a hook punch
-      k.includes("tornado")
-    ) {
-      // Tornado kick (회오리차기): a jumping spin — deep pre-coil, near-83°
-      // hip whip at the peak, full support-foot pivot, chambered leg across
-      // the body. Grounded roundhouse variants keep the moderate values.
-      const isTornado = k.includes("tornado");
-      const hipYaw = isTornado ? -1.4 : -0.8;
-      return {
-        ...base,
-        pelvisOffset: phase === "peak" ? [0, -0.03, 0.02] : [0, -0.03, -0.01],
-        pelvisRot:
-          phase === "windup"
-            ? [0.04, isTornado ? 0.55 : 0.28, 0]
-            : phase === "peak"
-              ? [-0.08, hipYaw, 0]
-              : [-0.05, hipYaw * 0.45, 0],
-        leftFoot: supportFoot(0.04),
-        rightFoot: canonicalPhaseBlend(
-          phase,
-          isTornado ? [0.12, 0.5, 0.3] : [0.1, 0.62, 0.38],
-          isTornado ? [-0.16, 1.16, 0.98] : [-0.05, 1.12, 1.1],
-          [0.08, 0.7, 0.42],
-        ),
-        leftFootYaw:
-          phase === "windup"
-            ? isTornado
-              ? 0.5
-              : 0.3
-            : phase === "peak"
-              ? isTornado
-                ? 1.55
-                : 1.2
-              : isTornado
-                ? 0.9
-                : 0.7,
-        rightHand: [0.26, 1.26, 0.32],
-        leftHand: [-0.24, 1.38, 0.4],
-      };
-    }
-
-    if (k.includes("side") || k.includes("back")) {
-      const isBack = k.includes("back") && !k.includes("back_hook");
-      return {
-        ...base,
-        pelvisOffset:
-          phase === "windup" ? [0, -0.04, -0.03] : [0, -0.03, 0],
-        pelvisRot:
-          phase === "windup"
-            ? [0.06, 0.35, 0]
-            : phase === "peak"
-              ? [-0.12, isBack ? -1.15 : -0.95, -0.06]
-              : [-0.07, (isBack ? -1.15 : -0.95) * 0.5, -0.03],
-        leftFoot: supportFoot(0.04),
-        rightFoot: canonicalPhaseBlend(
-          phase,
-          [0.12, 0.58, 0.34],
-          [0.08, k.includes("back") ? 0.96 : 0.98, 1.08],
-          [0.1, 0.55, 0.3],
-        ),
-        leftFootYaw: phase === "windup" ? 0.3 : phase === "peak" ? 1.2 : 0.7,
-        rightHand: [0.28, 1.32, 0.32],
-        leftHand: [-0.22, 1.36, 0.38],
-      };
-    }
-
-    // Square-hip linear front / push / jumping / stomp kick.
-    const isStomp = k.includes("stomp");
-    const isJump = k.includes("jumping") || k.includes("flying");
-    return {
-      ...base,
-      pelvisOffset:
-        phase === "windup" ? [0, -0.03, -0.01] : [0, -0.03, 0.02],
-      pelvisRot:
-        phase === "windup"
-          ? [0.04, requireHipTurn ? 0.3 : -0.06, 0]
-          : phase === "peak"
-            ? [-0.08, requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12, 0]
-            : [
-                -0.05,
-                (requireHipTurn ? -0.65 : isStomp ? -0.15 : -0.12) * 0.5,
-                0,
-              ],
-      leftFoot: supportFoot(0.04),
-      rightFoot: canonicalPhaseBlend(
-        phase,
-        [0.1, 0.62, 0.38],
-        isStomp
-          ? [0.1, 0.18, 0.58]
-          : [0.06, isJump ? 1.15 : 1.08, 1.12],
-        [0.08, 0.58, 0.36],
-      ),
-      leftFootYaw: 0.1,
-      rightHand: [0.28, 1.3, 0.3],
-      leftHand: [-0.22, 1.4, 0.36],
-    };
-  }
-
-  if (family === "knee") {
-    const kneeStyle = getKickStyle(styleKey);
-    if (kneeStyle) return canonicalKickStylePose(kneeStyle, phase);
-    return {
-      ...base,
-      pelvisOffset:
-        phase === "windup" ? [0, -0.05, -0.03] : [0, -0.04, 0.06],
-      pelvisRot:
-        phase === "windup"
-          ? [0.04, 0.3, 0]
-          : phase === "peak"
-            ? [0.04, -0.28, 0]
-            : [0.04, -0.1, 0],
-      leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.08],
-      rightFoot: canonicalPhaseBlend(
-        phase,
-        [0.12, 0.16, -0.06],
-        [0.09, 0.56, 0.56],
-        [0.12, 0.24, 0.05],
-      ),
-      rightHand: [0.14, 1.32, 0.64],
-      leftHand: [-0.14, 1.32, 0.64],
-      leftHandPose: "grappling",
-      rightHandPose: "grappling",
-    };
-  }
-
-  if (family === "elbow") {
-    // Authored elbow style (팔꿈치 유형) wins: the elbow point travels across,
-    // up, around, behind or down depending on the technique.
-    const elbowStyle = getElbowStyle(styleKey);
-    if (elbowStyle) return styledPose(ELBOW_STYLE_MECHANICS, elbowStyle, phase);
-    // Horizontal elbow strike (수평 팔꿈치): torso drives right side forward and the
-    // right hand cocks high by the cheek so the elbow leads in front (+Z) of it.
-    const rightHandPeak: Vec3Tuple = k.includes("uppercut") || k.includes("up")
-      ? [0.34, 1.66, 0.28]
-      : [0.36, 1.58, 0.28];
-    const pelvisYawPeak = k.includes("uppercut") || k.includes("up") ? -0.6 : -0.7;
-    return {
-      ...base,
-      pelvisOffset:
-        phase === "windup" ? [0, -0.03, -0.02] : [0, -0.03, 0.06],
-      pelvisRot:
-        phase === "windup"
-          ? [0.06, 0.34, 0]
-          : phase === "peak"
-            ? [0.08, pelvisYawPeak, 0]
-            : [0.07, pelvisYawPeak * 0.6, 0],
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.32, 1.48, 0.22],
-        rightHandPeak,
-        [0.26, 1.46, 0.34],
-      ),
-      rightElbowPole:
-        phase === "windup"
-          ? [0.5, -0.3, 0.4]
-          : phase === "peak"
-            ? [0.6, 0.1, 1.0]
-            : [0.55, -0.1, 0.7],
-      leftHand: [-0.16, 1.42, 0.34],
-      shoulderLRot: [-0.5, 0, -0.05],
-      shoulderRRot: [-0.5, 0, 0.15],
-      leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
-      rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
-    };
-  }
-
-  if (family === "throw") {
-    // Authored throw style (던지기 유형) wins: it owns the loading direction and
-    // the finish, so a 허리치기 hip throw and a 발걸기 reap differ throughout.
-    const throwStyle = getThrowStyle(styleKey);
-    if (throwStyle) return styledPose(THROW_STYLE_MECHANICS, throwStyle, phase);
-    const isTakedown =
-      k.includes("takedown") || k.includes("slam") || k.includes("ground");
-    const handY = isTakedown ? 1.04 : 1.16;
-    return {
-      ...base,
-      pelvisOffset: canonicalPhaseBlend(
-        phase,
-        [0, -0.05, -0.04],
-        [0, -0.09, 0.12],
-        [0, -0.07, 0.04],
-      ),
-      pelvisRot: canonicalPhaseBlend(
-        phase,
-        [0.06, 0.42, 0],
-        [0.08, -0.72, 0],
-        [0.08, -0.2, 0],
-      ),
-      spineUpperRot: [0.2, -0.08, 0],
-      leftHand: canonicalPhaseBlend(
-        phase,
-        [-0.26, 1.48, 0.3],
-        [-0.22, handY, 0.86],
-        [-0.2, 1.32, 0.5],
-      ),
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.28, 1.5, 0.4],
-        [0.22, handY, 0.88],
-        [0.2, 1.34, 0.52],
-      ),
-      leftFoot: [-0.22, PLANTED_FOOT_Y - 0.004, -0.04],
-      rightFoot: [0.22, PLANTED_FOOT_Y - 0.004, 0.28],
-      leftHandPose: "grappling",
-      rightHandPose: "grappling",
-    };
-  }
-
-  if (family === "grapple") {
-    // Authored grapple style (관절기 유형) wins: grip geometry, hip line and
-    // spine differ per lock, choke and clinch.
-    const grappleStyle = getGrappleStyle(styleKey);
-    if (grappleStyle) {
-      return {
-        ...styledPose(GRAPPLE_STYLE_MECHANICS, grappleStyle, phase),
-        leftHandPose: "grappling",
-        rightHandPose: "grappling",
-      };
-    }
-    if (k.includes("ankle")) {
-      return {
-        ...base,
-        pelvisOffset: [0, phase === "windup" ? -0.07 : -0.13, 0.14],
-        pelvisRot: [0.08, -0.1, 0],
-        spineLowerRot: [0.08, 0, 0],
-        spineMiddleRot: [0.1, 0, 0],
-        spineUpperRot: [0.24, 0, 0],
-        leftFoot: [-0.24, PLANTED_FOOT_Y - 0.004, 0.1],
-        rightFoot: [0.24, PLANTED_FOOT_Y - 0.004, -0.1],
-        leftHand: canonicalPhaseBlend(
-          phase,
-          [-0.14, 1.2, 0.5],
-          [-0.14, 0.62, 0.8],
-          [-0.14, 0.98, 0.62],
-        ),
-        rightHand: canonicalPhaseBlend(
-          phase,
-          [0.16, 1.2, 0.5],
-          [0.16, 0.64, 0.8],
-          [0.16, 0.98, 0.62],
-        ),
-        leftHandPose: "grappling",
-        rightHandPose: "grappling",
-      };
-    }
-    const isChoke = k.includes("choke") || k.includes("carotid") || k.includes("guillotine") || k.includes("collar");
-    const isWrist = k.includes("wrist") || k.includes("finger") || k.includes("lock");
-    const handY = isChoke ? 1.46 : isWrist ? 1.28 : 1.36;
-    const spread = isChoke ? 0.08 : isWrist ? 0.09 : 0.12;
-    return {
-      ...base,
-      pelvisOffset:
-        phase === "windup" ? [0, -0.04, -0.02] : [0, -0.05, 0.12],
-      pelvisRot:
-        phase === "windup"
-          ? [0.06, 0.3, 0]
-          : phase === "peak"
-            ? [0.08, -0.14, 0]
-            : [0.07, 0, 0],
-      leftHand: canonicalPhaseBlend(
-        phase,
-        [-0.22, 1.42, 0.32],
-        [-spread, handY, 0.8],
-        [-0.18, 1.36, 0.48],
-      ),
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.22, 1.42, 0.34],
-        [spread, handY + 0.02, 0.82],
-        [0.18, 1.38, 0.5],
-      ),
-      leftFoot: [-0.22, PLANTED_FOOT_Y, 0],
-      rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
-      leftHandPose: "grappling",
-      rightHandPose: "grappling",
-    };
-  }
-
-  if (family === "block" || family === "parry") {
-    // Authored defence style (막기·받아넘기기 유형) wins: the guard height, the
-    // forearm path and the redirect direction belong to the style.
-    const defenseStyle = getDefenseStyle(styleKey);
-    if (defenseStyle) {
+    case "block":
+    case "parry": {
+      const defenseStyle = getDefenseStyle(styleKey) ?? "middle_block";
       const pose = styledPose(DEFENSE_STYLE_MECHANICS, defenseStyle, phase);
       return defenseStyle === "catch"
         ? { ...pose, leftHandPose: "grappling", rightHandPose: "grappling" }
         : pose;
     }
-    const isLow =
-      family === "block" &&
-      (k.includes("low") || k.includes("down") || k.includes("sweep"));
-    const isParry = family === "parry";
-    const peakHandY = isLow ? 1.1 : isParry ? 1.44 : 1.52;
-    const peakHandZ = isLow ? 0.62 : isParry ? 0.66 : 0.62;
-    const leftPeak: Vec3Tuple = isParry
-      ? [-0.26, peakHandY, peakHandZ + 0.06]
-      : [-0.1, peakHandY, peakHandZ];
-    const rightPeak: Vec3Tuple = isParry
-      ? [0.14, peakHandY, peakHandZ - 0.12]
-      : [0.12, peakHandY + 0.02, peakHandZ];
-    return {
-      ...base,
-      pelvisOffset: phase === "windup" ? [0, -0.04, -0.02] : [0, -0.04, 0.03],
-      pelvisRot:
-        phase === "windup"
-          ? [0.08, -0.36, 0]
-          : phase === "peak"
-            ? [isLow ? 0.1 : 0.08, isParry ? -0.2 : -0.15, 0]
-            : [0.08, -0.08, 0],
-      leftHand: canonicalPhaseBlend(
-        phase,
-        [-0.14, 1.36, 0.28],
-        leftPeak,
-        [-0.12, 1.38, 0.4],
-      ),
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.24, 1.32, 0.24],
-        rightPeak,
-        [0.2, 1.36, 0.38],
-      ),
-      shoulderLRot: [-0.65, 0, -0.06],
-      shoulderRRot: [-0.65, 0, 0.06],
-    };
   }
-
-  // Hand strikes with an authored punch style render that style's mechanics
-  // across windup, impact, and retract — this is what keeps a Taekwondo
-  // backfist, a Hapkido palm press, and a Taekkyon push visibly distinct.
-  if (family === "punch" || family === "pressure") {
-    const punchStyle = getPunchStyle(k);
-    if (punchStyle) return canonicalPunchStylePose(punchStyle, phase);
-  }
-
-  if (family === "pressure") {
-    const isPalm =
-      (k.includes("palm") || k.includes("ear") || k.includes("push")) &&
-      !k.includes("spear");
-    const handPose = isPalm ? "palm_heel" : "spear_hand";
-    return {
-      ...base,
-      pelvisOffset:
-        phase === "windup" ? [0, -0.04, -0.03] : [0, -0.04, 0.07],
-      pelvisRot:
-        phase === "windup"
-          ? [0.06, 0.34, 0]
-          : phase === "peak"
-            ? [0.08, -0.3, 0]
-            : [0.07, -0.1, 0],
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.24, 1.4, 0.22],
-        [0.06, isPalm ? 1.4 : 1.48, 0.86],
-        [0.2, 1.44, 0.46],
-      ),
-      rightHandPose: handPose,
-      rightElbowPole:
-        phase === "windup"
-          ? [0.5, -0.8, -0.3]
-          : phase === "peak"
-            ? [0.35, -0.85, 0.12]
-            : [0.42, -0.85, 0],
-      leftHand: [-0.16, 1.42, 0.32],
-    };
-  }
-
-  // Punch family: straight (jab / cross), hook, uppercut, overhand/hammer.
-  const isCross = k.includes("cross");
-  const isHook = k.includes("hook");
-  const isUpper = k.includes("uppercut") || k.includes("rising");
-  const isBackfist = k.includes("backfist");
-  const isOverhand = k.includes("overhand");
-  const isHammer =
-    k.includes("hammer") ||
-    k.includes("axe_fist") ||
-    // 파산격: Musa's "Mountain Breaker" is a crushing descending blow (PUNCH_HIGH),
-    // not a throw — render it as an overhand/hammer smash.
-    k.includes("mountain_breaker");
-
-  if (isBackfist) {
-    // 뒤주먹 (backfist): the fist whips across in a horizontal arc with the
-    // elbow flaring high-out — the back of the hand lands at temple height.
-    return {
-      ...base,
-      pelvisOffset: phase === "peak" ? [0, -0.03, 0.03] : [0, -0.03, -0.01],
-      pelvisRot:
-        phase === "windup"
-          ? [0.05, 0.45, 0]
-          : phase === "peak"
-            ? [0.07, -0.38, 0]
-            : [0.06, -0.1, 0],
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.3, 1.5, 0.26],
-        [0.5, 1.52, 0.78],
-        [0.3, 1.46, 0.4],
-      ),
-      rightElbowPole: [0.75, 0.35, 0.3],
-      leftHand: [-0.16, 1.42, 0.32],
-    };
-  }
-
-  if (isOverhand) {
-    // 오버핸드: cocked high over the guard, then driven down-forward at a
-    // diagonal with the elbow above the wrist — the classic overhand right.
-    return {
-      ...base,
-      pelvisOffset: phase === "peak" ? [0, -0.05, 0.06] : [0, -0.04, 0],
-      pelvisRot:
-        phase === "windup"
-          ? [0.04, 0.36, 0]
-          : phase === "peak"
-            ? [0.12, -0.26, 0]
-            : [0.08, -0.06, 0],
-      spineUpperRot:
-        phase === "windup"
-          ? [-0.1, -0.05, 0]
-          : phase === "peak"
-            ? [0.16, -0.1, 0]
-            : [0.04, -0.07, 0],
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.28, 1.72, 0.34],
-        [0.16, 1.4, 0.86],
-        [0.2, 1.5, 0.44],
-      ),
-      rightElbowPole: [0.55, -0.5, 0.75],
-      leftHand: [-0.14, 1.42, 0.32],
-      leftFoot: [-0.22, PLANTED_FOOT_Y - 0.006, -0.16],
-      rightFoot: [0.21, PLANTED_FOOT_Y - 0.006, 0.22],
-    };
-  }
-
-  if (isHook) {
-    return {
-      ...base,
-      pelvisOffset: phase === "peak" ? [0, -0.04, 0.05] : [0, -0.04, -0.02],
-      pelvisRot:
-        phase === "windup"
-          ? [0.06, -0.55, 0]
-          : phase === "peak"
-            ? [0.08, 0.24, 0]
-            : [0.07, 0, 0],
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.24, 1.42, 0.46],
-        [0.02, 1.46, 0.78],
-        [0.2, 1.44, 0.44],
-      ),
-      rightElbowPole:
-        phase === "windup"
-          ? [0.85, -0.3, -0.1]
-          : phase === "peak"
-            ? [0.85, -0.25, 0.45]
-            : [0.7, -0.27, 0.22],
-      leftHand: [-0.14, 1.42, 0.32],
-    };
-  }
-
-  if (isUpper) {
-    return {
-      ...base,
-      pelvisOffset:
-        phase === "windup" ? [0, -0.08, 0] : [0, -0.06, 0.05],
-      pelvisRot:
-        phase === "windup"
-          ? [0.1, 0.35, 0]
-          : phase === "peak"
-            ? [0.04, -0.24, 0]
-            : [0.06, -0.06, 0],
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.18, 1.2, 0.5],
-        [0.06, 1.56, 0.72],
-        [0.2, 1.42, 0.4],
-      ),
-      rightElbowPole:
-        phase === "windup" ? [0.3, -1, 0.25] : [0.35, -1, 0.25],
-      leftHand: [-0.14, 1.42, 0.34],
-      leftFoot: [-0.22, PLANTED_FOOT_Y - 0.006, -0.16],
-      rightFoot: [0.21, PLANTED_FOOT_Y - 0.006, 0.22],
-    };
-  }
-
-  if (isHammer) {
-    return {
-      ...base,
-      pelvisOffset: phase === "peak" ? [0, -0.05, 0.05] : [0, -0.04, 0],
-      pelvisRot:
-        phase === "windup"
-          ? [0.04, 0.3, 0]
-          : phase === "peak"
-            ? [0.1, -0.22, 0]
-            : [0.07, -0.04, 0],
-      spineUpperRot:
-        phase === "windup"
-          ? [-0.08, -0.04, 0]
-          : phase === "peak"
-            ? [0.14, -0.08, 0]
-            : [0.03, -0.06, 0],
-      rightHand: canonicalPhaseBlend(
-        phase,
-        [0.24, 1.62, 0.32],
-        [0.1, 1.32, 0.8],
-        [0.2, 1.44, 0.44],
-      ),
-      rightElbowPole: [0.4, -1, 0.4],
-      leftHand: [-0.14, 1.4, 0.32],
-      leftFoot: [-0.22, PLANTED_FOOT_Y - 0.006, -0.16],
-      rightFoot: [0.21, PLANTED_FOOT_Y - 0.006, 0.22],
-    };
-  }
-
-  if (isCross) {
-    return {
-      ...base,
-      pelvisOffset: phase === "windup" ? [0, -0.03, -0.02] : [0, -0.03, 0.06],
-      pelvisRot:
-        phase === "windup"
-          ? [0.08, -0.52, 0]
-          : phase === "peak"
-            ? [0.1, 0.36, 0]
-            : [0.09, 0.06, 0],
-      leftHand: canonicalPhaseBlend(
-        phase,
-        [-0.22, 1.38, 0.22],
-        [-0.06, 1.44, 0.92],
-        [-0.18, 1.42, 0.4],
-      ),
-      leftElbowPole: [-0.4, -0.85, 0.15],
-      rightHand: [0.2, 1.44, 0.28],
-      shoulderRRot: [-0.5, 0, 0.05],
-      leftFoot: [-0.2, PLANTED_FOOT_Y, -0.04],
-    };
-  }
-
-  // Straight jab / straight punch family default.
-  return {
-    ...base,
-    pelvisOffset: phase === "peak" ? [0, -0.03, 0.04] : [0, -0.03, 0],
-    pelvisRot:
-      phase === "windup"
-        ? [0.08, -0.2, 0]
-        : phase === "peak"
-          ? [0.06, -0.32, 0]
-          : [0.06, -0.08, 0],
-    rightHand: canonicalPhaseBlend(
-      phase,
-      [0.2, 1.4, 0.3],
-      [0.12, 1.46, 0.84],
-      [0.18, 1.44, 0.44],
-    ),
-    rightElbowPole: [0.4, -0.85, 0.12],
-    leftHand: [-0.18, 1.42, 0.32],
-  };
 }
 
 /**
@@ -3470,27 +2916,223 @@ function canonicalNeutralKeyframe(
   return canonicalPoseToKeyframe(time, { ...guard, bodyYaw }, "ease-out");
 }
 
-const canonicalUsedDurMs = new Set<string>();
-
-function canonicalDurationAfterPeak(
-  peakTime: number,
-  baseRecoverySec: number,
-  fixed = false,
+/**
+ * Recovery time after the declared peak, by family and strike speed.
+ *
+ * Recovery is part of the technique's identity: a jab snaps back to guard
+ * in 160 ms while an axe kick needs 240 ms to re-chamber and land. The old
+ * builder derived recovery from a hash of the clip name, so a jab and a
+ * spinning kick could draw the same recovery by accident. Every value
+ * stays inside the [150, 250] ms band `validateRecoveryPhase` enforces.
+ */
+function canonicalRecoverySec(
+  family: CanonicalCombatFamily,
+  name: string,
 ): number {
-  if (fixed) {
-    const dur = peakTime + baseRecoverySec;
-    canonicalUsedDurMs.add(dur.toFixed(3));
-    return dur;
+  // Named combat contracts (AnimationRegistry recovery-timing pin):
+  // elbow 160ms < jab 200ms < cross 220ms, knee 190ms.
+  if (name === "cross") return 0.22;
+  if (name === "jab") return 0.2;
+  switch (family) {
+    case "punch":
+    case "pressure": {
+      const style = getPunchStyle(name);
+      if (
+        style === "lead_straight" ||
+        style === "counter" ||
+        style === "backfist" ||
+        style === "knuckle" ||
+        style === "finger_press"
+      ) {
+        return 0.16;
+      }
+      if (
+        style === "hook" ||
+        style === "uppercut" ||
+        style === "overhand" ||
+        style === "hammer"
+      ) {
+        return 0.2;
+      }
+      return 0.19;
+    }
+    case "elbow":
+      return 0.16;
+    case "knee":
+      return 0.19;
+    case "kick":
+    case "low_kick": {
+      const style = getKickStyle(name);
+      if (
+        style === "axe" ||
+        style === "tornado" ||
+        style === "spinning_hook" ||
+        style === "spinning_heel" ||
+        style === "flying_side" ||
+        style === "jumping_front"
+      ) {
+        return 0.24;
+      }
+      if (style === "footwork" || style === "low" || style === "low_kneecap") {
+        return 0.18;
+      }
+      return 0.22;
+    }
+    case "block":
+    case "parry":
+      return 0.16;
+    case "grapple":
+    case "throw":
+      return 0.21;
   }
-  let dur = Number((peakTime + baseRecoverySec).toFixed(3));
-  while (dur - peakTime < 0.156) {
-    dur = Number((dur + 0.001).toFixed(3));
-  }
-  while (canonicalUsedDurMs.has(dur.toFixed(3)) && dur - peakTime < 0.243) {
-    dur = Number((dur + 0.001).toFixed(3));
-  }
-  canonicalUsedDurMs.add(dur.toFixed(3));
-  return dur;
+}
+
+/** Which limbs carry the strike (vs. guarding/support), from pose travel. */
+interface StrikingLimbs {
+  readonly leftHand: boolean;
+  readonly rightHand: boolean;
+  readonly leftFoot: boolean;
+  readonly rightFoot: boolean;
+}
+
+function tupleDistance(a: Vec3Tuple, b: Vec3Tuple): number {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+/**
+ * Identify the striking limbs by chamber→peak travel: the limb that moves
+ * decisively more than its pair carries the strike. When both limbs travel
+ * together (blocks, grapples, two-palm pushes) both are striking/support
+ * working limbs and stage together.
+ */
+function detectStrikingLimbs(
+  chamber: CanonicalPose,
+  peak: CanonicalPose,
+): StrikingLimbs {
+  const pair = (l: number, r: number, threshold: number) => {
+    if (Math.max(l, r) < threshold) return { left: false, right: false };
+    if (l >= threshold && r >= threshold && Math.min(l, r) >= 0.65 * Math.max(l, r)) {
+      return { left: true, right: true };
+    }
+    return l > r ? { left: true, right: false } : { left: false, right: true };
+  };
+  const hands = pair(
+    tupleDistance(chamber.leftHand, peak.leftHand),
+    tupleDistance(chamber.rightHand, peak.rightHand),
+    0.12,
+  );
+  const feet = pair(
+    tupleDistance(chamber.leftFoot, peak.leftFoot),
+    tupleDistance(chamber.rightFoot, peak.rightFoot),
+    0.15,
+  );
+  return {
+    leftHand: hands.left,
+    rightHand: hands.right,
+    leftFoot: feet.left,
+    rightFoot: feet.right,
+  };
+}
+
+function lerpTuple(
+  a: Vec3Tuple | undefined,
+  b: Vec3Tuple | undefined,
+  f: number,
+): Vec3Tuple | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+
+function lerpScalar(
+  a: number | undefined,
+  b: number | undefined,
+  f: number,
+): number | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return a + (b - a) * f;
+}
+
+/**
+ * Blend two target poses into a staged intermediate pose.
+ *
+ * Proximal fields (pelvis, spine, head, shoulders) travel toward `b` at
+ * `fProximal`; striking-limb fields travel toward `c` at `fStriking`;
+ * guard/support limbs toward `b` at `fGuard`. Passing different targets
+ * per group is what stages the kinetic chain: hips can already be turned
+ * at the launch key while the shin is still chambered, and the striking
+ * limb can re-chamber on the way back while the hips are still turned.
+ */
+function blendStagedPose(
+  a: CanonicalPose,
+  b: CanonicalPose,
+  c: CanonicalPose,
+  limbs: StrikingLimbs,
+  fProximal: number,
+  fStriking: number,
+  fGuard: number,
+): CanonicalPose {
+  const handL = limbs.leftHand ? fStriking : fGuard;
+  const handR = limbs.rightHand ? fStriking : fGuard;
+  const footL = limbs.leftFoot ? fStriking : fProximal;
+  const footR = limbs.rightFoot ? fStriking : fProximal;
+  // Hand/foot targets (and elbow poles) are authored in the spinning body
+  // frame: for spin styles each phase pre-de-rotates its targets by that
+  // phase's bodyYaw. Blend in fighter space instead — rotate each target
+  // out by its own phase yaw, lerp, then de-rotate by the blended yaw — so
+  // a planted support foot stays planted instead of orbiting with the body.
+  const bodyYaw = lerpScalar(a.bodyYaw, b.bodyYaw, fProximal);
+  const spin = (v: Vec3Tuple | undefined, yaw: number | undefined) =>
+    v && yaw ? rotateAboutY(v, yaw) : v;
+  const unspin = (v: Vec3Tuple | undefined) =>
+    v && bodyYaw ? rotateAboutY(v, -bodyYaw) : v;
+  const blendTarget = (
+    av: Vec3Tuple,
+    cv: Vec3Tuple,
+    aYaw: number | undefined,
+    cYaw: number | undefined,
+    f: number,
+  ): Vec3Tuple =>
+    unspin(lerpTuple(spin(av, aYaw), spin(cv, cYaw), f)) as Vec3Tuple;
+  const blendPole = (
+    av: Vec3Tuple | undefined,
+    cv: Vec3Tuple | undefined,
+    aYaw: number | undefined,
+    cYaw: number | undefined,
+    f: number,
+  ): Vec3Tuple | undefined =>
+    av && cv ? blendTarget(av, cv, aYaw, cYaw, f) : lerpTuple(av, cv, f);
+  const pose: CanonicalPose = {
+    bodyYaw,
+    pelvisOffset: lerpTuple(a.pelvisOffset, b.pelvisOffset, fProximal),
+    pelvisRot: lerpTuple(a.pelvisRot, b.pelvisRot, fProximal),
+    spineLowerRot: lerpTuple(a.spineLowerRot, b.spineLowerRot, fProximal),
+    spineMiddleRot: lerpTuple(a.spineMiddleRot, b.spineMiddleRot, fProximal),
+    spineUpperRot: lerpTuple(a.spineUpperRot, b.spineUpperRot, fProximal),
+    headRot: lerpTuple(a.headRot, b.headRot, fProximal),
+    shoulderLRot: lerpTuple(a.shoulderLRot, b.shoulderLRot, fProximal),
+    shoulderRRot: lerpTuple(a.shoulderRRot, b.shoulderRRot, fProximal),
+    leftHand: blendTarget(a.leftHand, c.leftHand, a.bodyYaw, c.bodyYaw, handL),
+    rightHand: blendTarget(a.rightHand, c.rightHand, a.bodyYaw, c.bodyYaw, handR),
+    // Elbow poles follow the proximal (b) target, not the striking (c)
+    // target: at the rechamber key the hand pulls back to its chamber
+    // while the elbow must already be dropping toward its tucked retract
+    // direction — chasing the chamber pole kept the elbow winged wide
+    // through the whole recovery (FK radius peaked AFTER the strike).
+    leftElbowPole: blendPole(a.leftElbowPole, b.leftElbowPole, a.bodyYaw, b.bodyYaw, handL),
+    rightElbowPole: blendPole(a.rightElbowPole, b.rightElbowPole, a.bodyYaw, b.bodyYaw, handR),
+    leftFoot: blendTarget(a.leftFoot, c.leftFoot, a.bodyYaw, c.bodyYaw, footL),
+    rightFoot: blendTarget(a.rightFoot, c.rightFoot, a.bodyYaw, c.bodyYaw, footR),
+    leftLegPole: lerpTuple(a.leftLegPole, c.leftLegPole, footL),
+    rightLegPole: lerpTuple(a.rightLegPole, c.rightLegPole, footR),
+    leftFootYaw: lerpScalar(a.leftFootYaw, c.leftFootYaw, footL),
+    rightFootYaw: lerpScalar(a.rightFootYaw, c.rightFootYaw, footR),
+    leftHandPose: handL > 0.5 ? c.leftHandPose : a.leftHandPose,
+    rightHandPose: handR > 0.5 ? c.rightHandPose : a.rightHandPose,
+    overrides: fStriking > 0.5 ? c.overrides : a.overrides,
+  };
+  return pose;
 }
 
 /**
@@ -3698,7 +3340,10 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   // frame was replaced by the grounded frame — see VitalTargeting): kicks
   // whose shared goals sat low against their declared targets.
   jin_jumping_front_kick: { f: [0, 0.26, -0.08] },
-  jin_tornado_kick: { f: [0, 0.24, -0.04] },
+  // Jin back kick (뒤차기) targets the torso heart high (1.55 m); the shared
+  // back-kick goal lands ~0.35 m under it from Jin's guard height.
+  jin_back_kick: { f: [0, 0.22, -0.04] },
+  jin_tornado_kick: { f: [0, 0.6, -0.08] },
   geon_axe_kick: { f: [0, 0.38, -0.04] },
   // Scaled-probe retunes: with foot probing on the measurement rig, these
   // kicks' authored goals land ~0.2 m under their grounded vital targets.
@@ -3789,7 +3434,6 @@ function applyStrikeSignature(
 function buildCanonicalClipFromStyle(
   name: string,
   animationTypeForTiming: AnimationType,
-  fixedRecoverySec?: number,
 ): SkeletalAnimation {
   const timing = getAnimationHitTiming(animationTypeForTiming);
   if (!timing) {
@@ -3800,60 +3444,92 @@ function buildCanonicalClipFromStyle(
   const family = getCanonicalCombatFamily(styleKey);
   const clipKickStyle = getKickStyle(styleKey);
   const isDefense = family === "block" || family === "parry";
-  const requireHipTurn =
-    (name.includes("kick") || name.includes("chagi")) &&
-    !CANONICAL_LINEAR_KICK_KEYS.has(name);
+  const duration = Number((peakTime + canonicalRecoverySec(family, name)).toFixed(3));
 
-  let baseRecoverySec = fixedRecoverySec ?? 0.2;
-  if (fixedRecoverySec === undefined) {
-    // Deterministic spread inside [0.18, 0.23] s keeps recovery varied yet valid.
-    baseRecoverySec = 0.18 + ((name.length * 7 + (styleKey.charCodeAt(0) ?? 0)) % 6) * 0.01;
-  }
-  const duration = canonicalDurationAfterPeak(
-    peakTime,
-    baseRecoverySec,
-    fixedRecoverySec !== undefined,
-  );
-
-  // Windup (준비 동작) placement: the chamber/coil pose is reached at 45% of
+  // Chamber (준비 동작) placement: the chamber/coil pose is reached at 45% of
   // the time-to-peak so it reads as a deliberate load (~100 ms on a typical
   // strike) instead of a 60 ms blur squeezed under the old hit-window cap.
   // The axe kick (내려차기) inverts the emphasis: the straight leg must rise
   // overhead under control while the chop down is the fast segment, so its
-  // windup sits at 62% of the time-to-peak.
+  // chamber sits at 62% of the time-to-peak.
   const windupFraction = clipKickStyle === "axe" ? 0.62 : 0.45;
   let windup = Number((peakTime * windupFraction).toFixed(4));
   if (windup <= 0 || windup >= peakTime) {
     windup = Number((peakTime * 0.4).toFixed(4));
   }
-  const recoverMid = Number(
-    (peakTime + (duration - peakTime) * 0.45).toFixed(4),
-  );
+  const recovery = duration - peakTime;
+  const loadTime = Number((windup * 0.5).toFixed(4));
+  const launchTime = Number((windup + (peakTime - windup) * 0.6).toFixed(4));
+  const rechamberTime = Number((peakTime + recovery * 0.35).toFixed(4));
+  const settleTime = Number((peakTime + recovery * 0.68).toFixed(4));
 
-  const guardPose = applyTrigramStanceFlavor(
-    canonicalGuardPose(((name.charCodeAt(0) % 11) - 5) * 0.014),
-    name,
-  );
+  const guardRaw = canonicalGuardPose(((name.charCodeAt(0) % 11) - 5) * 0.014);
+  const guardPose = applyTrigramStanceFlavor(guardRaw, name);
   const aerial = clipKickStyle
     ? KICK_STYLE_INFO[clipKickStyle].aerial
     : isAerialKickKey(family, name);
-  const phasePose = (phase: "windup" | "peak" | "retract"): CanonicalPose => {
-    let pose = canonicalFamilyPose(family, styleKey, phase, requireHipTurn);
+  const rawPose = (phase: "windup" | "peak" | "retract"): CanonicalPose => {
+    let pose = canonicalFamilyPose(family, styleKey, phase);
     if (aerial) pose = applyJumpAirtime(pose, phase);
     pose = applyStrikeSignature(pose, family, name, phase);
-    pose = applyCanonicalSpotting(pose, phase);
-    return applyTrigramStanceFlavor(pose, name);
+    return pose;
   };
+  const chamber = rawPose("windup");
+  const peak = rawPose("peak");
+  const retract = rawPose("retract");
+  const limbs = detectStrikingLimbs(chamber, peak);
+  // Staged intermediates (운동 사슬 단계화): the load key settles weight and
+  // coils the hips while the striking limb is still at guard; the launch
+  // key has the hips/spine already at their peak values while the striking
+  // limb is only ~43% extended (the fraction that keeps striker speed
+  // continuous across the ease-in→linear segment boundary — the whip
+  // transfer, hips decelerating as the limb accelerates); the rechamber
+  // key then pulls the striking limb 75% back to its RETRACT pose while
+  // the hips are still turned (recovery returns via the retract/guard
+  // path — rechambering toward the windup pose dragged hands down to
+  // hip height and winged elbows wide), and the settle key completes the
+  // retract pose before the guard frame, instead of unwinding at once.
+  const spot = (
+    pose: CanonicalPose,
+    phase: "windup" | "peak" | "retract",
+  ): CanonicalPose =>
+    applyTrigramStanceFlavor(applyCanonicalSpotting(pose, phase), name);
+  const load = spot(
+    blendStagedPose(guardRaw, chamber, chamber, limbs, 0.8, 0.15, 0.4),
+    "windup",
+  );
+  const launch = spot(
+    blendStagedPose(chamber, peak, peak, limbs, 1.0, 0.43, 1.0),
+    "peak",
+  );
+  // Knee strikes recover by lowering the leg back under the hip before
+  // planting; pulling 85% to the planted retract foot in the first
+  // recovery beat snapped the knee forward past its impact point from
+  // deep stances (FK: knee z overshoot 0.38 m in Gon), so the knee
+  // family rechambers at a gentler rate and plants at the settle key.
+  const rechamberRate = family === "knee" ? 0.55 : 0.85;
+  const rechamber = spot(
+    blendStagedPose(peak, retract, retract, limbs, 0.8, rechamberRate, 0.3),
+    "retract",
+  );
+  const settle = spot(
+    blendStagedPose(peak, retract, retract, limbs, 1.0, 1.0, 0.85),
+    "retract",
+  );
   // Easing profile (playback applies the *next* keyframe's easing to each
-  // segment): chamber loads deliberately (ease-in-out), the strike segment
-  // ACCELERATES into contact (ease-in — a limb that decelerates into the
-  // target reads as a slow push, and its measured peak then precedes the
-  // declared hit peak), and the retract settles back under control (ease-out).
+  // segment): preparation loads deliberately (ease-in-out), the launch
+  // segment ACCELERATES (ease-in) and the limb whips through contact on a
+  // linear segment — a limb that decelerates into the target reads as a
+  // slow push, and its measured peak then precedes the declared hit peak.
+  // Rechamber pulls back fast and settles under control (ease-out).
   const keyframes = [
     canonicalPoseToKeyframe(0, guardPose, "ease-out"),
-    canonicalPoseToKeyframe(windup, phasePose("windup"), "ease-in-out"),
-    canonicalPoseToKeyframe(peakTime, phasePose("peak"), "ease-in"),
-    canonicalPoseToKeyframe(recoverMid, phasePose("retract"), "ease-out"),
+    canonicalPoseToKeyframe(loadTime, load, "ease-in-out"),
+    canonicalPoseToKeyframe(windup, spot(chamber, "windup"), "ease-in-out"),
+    canonicalPoseToKeyframe(launchTime, launch, "ease-in"),
+    canonicalPoseToKeyframe(peakTime, spot(peak, "peak"), "linear"),
+    canonicalPoseToKeyframe(rechamberTime, rechamber, "ease-out"),
+    canonicalPoseToKeyframe(settleTime, settle, "ease-out"),
     canonicalNeutralKeyframe(
       duration,
       canonicalKickFinalYaw(clipKickStyle),
@@ -3871,10 +3547,10 @@ function buildCanonicalClipFromStyle(
   };
   markBiomechanicalClip(
     clip,
-    // The fourth key is the recovery/retract pose. The fifth is the neutral
-    // return, whose zero rotations otherwise make both limb chains exactly
-    // straight; it must be corrected during playback just like an interior
-    // sample, while the strike and guard keys remain verbatim.
+    // Every key except the last: the neutral return's zero rotations
+    // otherwise make both limb chains exactly straight, so it must be
+    // corrected during playback just like an interior sample, while the
+    // authored keys remain verbatim.
     keyframes.slice(0, -1).map((key) => key.time),
   );
   return clip;
@@ -3888,13 +3564,6 @@ export const CANONICAL_COMBAT_KEYS: readonly AnimationType[] = Object.values(
     typeof v === "string" && !NON_COMBAT_ANIMATION_TYPES.has(v),
 );
 
-const CANONICAL_FIXED_RECOVERY_SEC: Readonly<Record<string, number>> = {
-  cross: 0.22,
-  elbow_strike: 0.16,
-  knee_strike: 0.19,
-  jab: 0.2,
-};
-
 /**
  * Canonical IK clips keyed by `AnimationType` string (193 entries). Each clip's
  * `.name === key`, `loop === false`, and has an exact keyframe at `hitWindow.peakTime`.
@@ -3906,7 +3575,7 @@ export const CANONICAL_COMBAT_ANIMATIONS: ReadonlyMap<
   const map = new Map<string, SkeletalAnimation>();
   for (const key of CANONICAL_COMBAT_KEYS) {
     const k = String(key);
-    map.set(k, buildCanonicalClipFromStyle(k, key, CANONICAL_FIXED_RECOVERY_SEC[k]));
+    map.set(k, buildCanonicalClipFromStyle(k, key));
   }
   return map;
 })();

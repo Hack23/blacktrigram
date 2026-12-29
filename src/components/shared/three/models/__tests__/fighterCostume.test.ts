@@ -6,7 +6,7 @@ import { createInitialHandAnimationState } from "../../../../../systems/animatio
 import { ALL_TRIGRAM_IDLE_ANIMATIONS } from "../../../../../systems/animation/catalogs/StanceIdleAnimations";
 import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
-import { BoneName } from "../../../../../types/skeletal";
+import { BoneName, type SkeletalAnimation } from "../../../../../types/skeletal";
 import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, FINGER_CURL_SPLIT, getBootSupportHeight, THUMB_CURL, updateFighterCostume } from "../fighterCostume";
 import { getFighterHead } from "../fighterHead";
 import { FighterMeshGeometry } from "../fighterMeshGeometry";
@@ -24,6 +24,12 @@ import {
   prepareSkeletalPose,
   SkeletalPosePlayback,
 } from "../../../../../systems/animation/core/SkeletalPosePlayback";
+import {
+  findPeakKeyframe,
+  getAnimationHitTiming,
+} from "../../../../../systems/animation/core/AnimationHitTiming";
+import { getAnimationTypeForTechnique } from "../../../../../data/techniqueMappings";
+import type { AnimationType } from "../../../../../systems/animation/builders/MartialArtsConstants";
 
 function createCostume(archetype: PlayerArchetype, mobile = false) {
   const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(archetype));
@@ -32,6 +38,20 @@ function createCostume(archetype: PlayerArchetype, mobile = false) {
     rig, mesh,
     dispose: () => disposeFighterCostume(mesh),
   };
+}
+
+/** Peak keyframe located by declared hit time (8-key staged clips). */
+function peakKeyframeOf(name: string, clip: SkeletalAnimation) {
+  const type = CANONICAL_COMBAT_ANIMATIONS.has(name)
+    ? (name as AnimationType)
+    : getAnimationTypeForTechnique(name);
+  const peakTime = type
+    ? getAnimationHitTiming(type)?.hitWindow.peakTime
+    : undefined;
+  if (peakTime === undefined) throw new Error(`no hit timing for ${name}`);
+  const kf = findPeakKeyframe(clip.keyframes, peakTime);
+  if (!kf) throw new Error(`no peak keyframe for ${name}`);
+  return kf;
 }
 
 describe("fighter costumes", () => {
@@ -326,7 +346,7 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
         const family = getCanonicalCombatFamily(name);
         const oneLegged = canonicalIsOneLegged(family);
         const prep = prepareSkeletalPose(clip);
-        const pkKf = clip.keyframes[2];
+        const pkKf = peakKeyframeOf(name, clip);
 
         for (const inst of instances) {
           const footL = inst.mesh.skeleton.getBoneByName(BoneName.FOOT_L);
@@ -418,9 +438,10 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
         const style = getElbowStyle(name);
         expect(style, `${name} elbow style`).not.toBeNull();
         const prep = prepareSkeletalPose(clip);
-        const pkTime = clip.keyframes[2].time;
+        const pkKf = peakKeyframeOf(name, clip);
+        const pkTime = pkKf.time;
         const pelvisYaw =
-          clip.keyframes[2].boneRotations.get(BoneName.PELVIS)?.y ?? 0;
+          pkKf.boneRotations.get(BoneName.PELVIS)?.y ?? 0;
         for (const inst of instances) {
           inst.pb.apply(prep, pkTime);
           updateFighterCostume(inst.mesh, inst.rig, open, open);

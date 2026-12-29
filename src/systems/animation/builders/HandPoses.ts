@@ -19,6 +19,12 @@ import type {
 } from "@/types/hand-animation";
 import { HandPoseType } from "@/types/hand-animation";
 import { getAnimation } from "../core/AnimationRegistry";
+import {
+  findPeakKeyframe,
+  getAnimationHitTiming,
+} from "../core/AnimationHitTiming";
+import { getAnimationTypeForTechnique } from "@/data/techniqueMappings";
+import type { AnimationType } from "./MartialArtsConstants";
 
 /**
  * Standard finger curl values for common poses
@@ -364,8 +370,7 @@ export const TECHNIQUE_HAND_POSES: Record<string, TechniqueHandPose> = {
   },
 };
 
-/** Peak keyframe index of canonical clips (guard → windup → PEAK → recover → neutral). */
-const PEAK_KEYFRAME_INDEX = 2;
+
 
 /** Map an authored keyframe `handPose` string to a HandPoseType, if valid. */
 function toHandPoseType(value: string | undefined): HandPoseType | undefined {
@@ -395,7 +400,17 @@ export const getTechniqueHandPose = (
 ): TechniqueHandPose => {
   const explicit = TECHNIQUE_HAND_POSES[techniqueName];
   if (explicit) return explicit;
-  const peak = getAnimation(techniqueName)?.keyframes[PEAK_KEYFRAME_INDEX];
+  // Peak key located by declared hit time (canonical clips stage eight
+  // keys; the impact hand shape is authored on the peak key only).
+  const clip = getAnimation(techniqueName);
+  const timingType =
+    getAnimationTypeForTechnique(techniqueName) ??
+    (techniqueName as AnimationType);
+  const peakTime = getAnimationHitTiming(timingType)?.hitWindow.peakTime;
+  const peak =
+    clip && peakTime !== undefined
+      ? findPeakKeyframe(clip.keyframes, peakTime)
+      : undefined;
   const leftHandPose = toHandPoseType(peak?.leftHandPose);
   const rightHandPose = toHandPoseType(peak?.rightHandPose);
   if (leftHandPose || rightHandPose) {

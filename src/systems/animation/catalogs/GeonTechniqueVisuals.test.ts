@@ -232,9 +232,18 @@ describe("Geon roundhouse kick leg phases", () => {
   const raw = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(technique.id);
   if (!raw) throw new Error("geon_roundhouse_kick missing from canonical clips");
   const clip = guardedClip(technique.id);
-  const chamberTime = raw.keyframes[1]?.time ?? 0;
   const peakTime = declaredPeakTime(technique);
-  const retractTime = raw.keyframes[3]?.time ?? peakTime;
+  // Canonical clips are staged 8-key timelines (guard, load, chamber,
+  // launch, peak, rechamber, settle, neutral): locate the chamber and
+  // rechamber keys by their authored time fractions instead of pinning
+  // old 5-key indices (chamber at 45% of time-to-peak, rechamber at 35%
+  // through the recovery), so the test tracks the staging contract.
+  const keyNear = (time: number) =>
+    raw.keyframes.reduce((a, b) =>
+      Math.abs(b.time - time) < Math.abs(a.time - time) ? b : a,
+    ).time;
+  const chamberTime = keyNear(peakTime * 0.45);
+  const retractTime = keyNear(peakTime + (raw.duration - peakTime) * 0.35);
 
   it("raises a high knee chamber above the hip before extending", () => {
     const hip = boneAt(clip, BoneName.HIP_R, chamberTime);

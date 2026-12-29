@@ -13,9 +13,11 @@
  *    pelvis by its signature offset, verified against an unprefixed baseline
  *    that runs through the identical pose branch.
  *
- * Structural invariants (5 keyframes, peak before retract before neutral,
- * duration = final keyframe) guard the timing wiring while these pose-level
- * changes evolve.
+ * Structural invariants (8 staged keyframes: guard, load, chamber, launch,
+ * peak, rechamber, settle, neutral; duration = final keyframe) guard the
+ * timing wiring while these pose-level changes evolve. Tests address keys
+ * by ROLE (located from the declared peak time), never by raw index, so
+ * the staging can evolve without silently re-pinning poses.
  */
 
 import { describe, expect, it } from "vitest";
@@ -30,6 +32,9 @@ import {
   TRIGRAM_STANCE_PELVIS_OFFSET,
 } from "./StanceAttackAnimations";
 import { PUNCH_STYLE_BY_TECHNIQUE_ID, getPunchStyle } from "@/data/punchStyles";
+import { getAnimationTypeForTechnique } from "@/data/techniqueMappings";
+import { getAnimationHitTiming } from "../core/AnimationHitTiming";
+import type { AnimationType } from "../builders/MartialArtsConstants";
 
 function getClip(name: string) {
   const clip =
@@ -40,21 +45,77 @@ function getClip(name: string) {
   return clip!;
 }
 
-function pelvisAt(name: string, index: number) {
+/** Staged roles of the canonical 8-key timeline, addressed from the peak. */
+type KeyRole =
+  | "guard"
+  | "load"
+  | "chamber"
+  | "launch"
+  | "peak"
+  | "rechamber"
+  | "settle"
+  | "neutral";
+
+function declaredPeakTime(name: string): number {
+  const type = CANONICAL_COMBAT_ANIMATIONS.has(name)
+    ? (name as AnimationType)
+    : getAnimationTypeForTechnique(name);
+  const timing = type ? getAnimationHitTiming(type) : undefined;
+  expect(timing, `${name} hit timing`).toBeDefined();
+  return timing!.hitWindow.peakTime;
+}
+
+function peakIndexOf(name: string): number {
+  const clip = getClip(name);
+  const peakTime = declaredPeakTime(name);
+  return clip.keyframes.reduce((best, kf, i) =>
+    Math.abs(kf.time - peakTime) <
+    Math.abs(clip.keyframes[best].time - peakTime)
+      ? i
+      : best,
+  0);
+}
+
+function roleIndex(name: string, role: KeyRole): number {
+  const peak = peakIndexOf(name);
+  switch (role) {
+    case "guard":
+      return 0;
+    case "load":
+      return 1;
+    case "chamber":
+      return peak - 2;
+    case "launch":
+      return peak - 1;
+    case "peak":
+      return peak;
+    case "rechamber":
+      return peak + 1;
+    case "settle":
+      return peak + 2;
+    case "neutral":
+      return getClip(name).keyframes.length - 1;
+  }
+}
+
+function pelvisAt(name: string, role: KeyRole) {
+  const index = roleIndex(name, role);
   const p = getClip(name).keyframes[index].bonePositions?.get(BoneName.PELVIS);
-  expect(p, `${name} keyframe ${index} pelvis position`).toBeDefined();
+  expect(p, `${name} ${role} pelvis position`).toBeDefined();
   return p!;
 }
 
-function headYawAt(name: string, index: number) {
+function headYawAt(name: string, role: KeyRole) {
+  const index = roleIndex(name, role);
   const h = getClip(name).keyframes[index].boneRotations.get(BoneName.HEAD);
-  expect(h, `${name} keyframe ${index} head rotation`).toBeDefined();
+  expect(h, `${name} ${role} head rotation`).toBeDefined();
   return h!.y;
 }
 
-function pelvisYawAt(name: string, index: number) {
+function pelvisYawAt(name: string, role: KeyRole) {
+  const index = roleIndex(name, role);
   const p = getClip(name).keyframes[index].boneRotations.get(BoneName.PELVIS);
-  expect(p, `${name} keyframe ${index} pelvis rotation`).toBeDefined();
+  expect(p, `${name} ${role} pelvis rotation`).toBeDefined();
   return p!.y;
 }
 
@@ -74,7 +135,7 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
 
   it("leaves unprefixed techniques at the raw family baseline", () => {
     // Straight-punch peak baseline from canonicalFamilyPose — no flavor delta.
-    const jab = pelvisAt("jab", 2);
+    const jab = pelvisAt("jab", "peak");
     expect(jab.x).toBeCloseTo(0, 6);
     expect(jab.y).toBeCloseTo(-0.03, 6);
     expect(jab.z).toBeCloseTo(0.04, 6);
@@ -100,7 +161,7 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
         canonicalPunchStylePose(style!, "peak").pelvisOffset ?? [0, -0.03, 0];
       const delta = TRIGRAM_STANCE_PELVIS_OFFSET[stance];
       expect(delta, `table entry ${stance}`).toBeDefined();
-      const pelvis = pelvisAt(technique, 2);
+      const pelvis = pelvisAt(technique, "peak");
       expect(pelvis.x, `${technique} dx`).toBeCloseTo(
         authored[0] + delta[0],
         6,
@@ -141,8 +202,8 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
     expect(getCanonicalCombatFamily("li_sidekick")).toBe(
       getCanonicalCombatFamily("side_kick"),
     );
-    const baseline = pelvisAt("side_kick", 2);
-    const pelvis = pelvisAt("li_sidekick", 2);
+    const baseline = pelvisAt("side_kick", "peak");
+    const pelvis = pelvisAt("li_sidekick", "peak");
     const delta = TRIGRAM_STANCE_PELVIS_OFFSET.li;
     expect(pelvis.x - baseline.x).toBeCloseTo(delta[0], 6);
     expect(pelvis.y - baseline.y).toBeCloseTo(delta[1], 6);
@@ -153,8 +214,8 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
     expect(getCanonicalCombatFamily("gon_leg_sweep")).toBe(
       getCanonicalCombatFamily("sweep"),
     );
-    const baseline = pelvisAt("sweep", 2);
-    const pelvis = pelvisAt("gon_leg_sweep", 2);
+    const baseline = pelvisAt("sweep", "peak");
+    const pelvis = pelvisAt("gon_leg_sweep", "peak");
     const delta = TRIGRAM_STANCE_PELVIS_OFFSET.gon;
     expect(pelvis.x - baseline.x).toBeCloseTo(delta[0], 6);
     expect(pelvis.y - baseline.y).toBeCloseTo(delta[1], 6);
@@ -168,8 +229,8 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
     // square hip, identical to plain low_kick apart from its own pose data —
     // the guard keyframe (t=0) is the clean comparison: both use the raw
     // canonical guard pelvis.
-    const darkopsGuard = pelvisAt("darkops_femoral_nerve_strike", 0);
-    const lowKickGuard = pelvisAt("low_kick", 0);
+    const darkopsGuard = pelvisAt("darkops_femoral_nerve_strike", "guard");
+    const lowKickGuard = pelvisAt("low_kick", "guard");
     expect(darkopsGuard.x).toBeCloseTo(lowKickGuard.x, 6);
     expect(darkopsGuard.y).toBeCloseTo(lowKickGuard.y, 6);
     expect(darkopsGuard.z).toBeCloseTo(lowKickGuard.z, 6);
@@ -178,15 +239,15 @@ describe("canonical technique stance flavor (괘식 자세)", () => {
 
 describe("canonical technique gaze spotting (시선 고정)", () => {
   it("keeps the guard head untouched at t=0", () => {
-    expect(headYawAt("geon_roundhouse_kick", 0)).toBeCloseTo(0.12, 6);
-    expect(headYawAt("front_kick", 0)).toBeCloseTo(0.12, 6);
+    expect(headYawAt("geon_roundhouse_kick", "guard")).toBeCloseTo(0.12, 6);
+    expect(headYawAt("front_kick", "guard")).toBeCloseTo(0.12, 6);
   });
 
   it("whips the gaze past turned hips on rotational kicks", () => {
     for (const name of ["geon_roundhouse_kick", "li_sidekick"]) {
-      const guard = headYawAt(name, 0);
-      const windup = headYawAt(name, 1);
-      const peak = headYawAt(name, 2);
+      const guard = headYawAt(name, "guard");
+      const windup = headYawAt(name, "chamber");
+      const peak = headYawAt(name, "peak");
       // Peak must lead the windup and the guard by a clear margin: the head
       // compensates the hip turn with a positive local yaw.
       expect(peak, `${name} peak leads windup`).toBeGreaterThan(windup);
@@ -200,9 +261,11 @@ describe("canonical technique gaze spotting (시선 고정)", () => {
     // counter-rotate the spin, otherwise the neck would wind 200°+ and the
     // fighter would look backwards while spinning forwards.
     for (const name of ["tornado_kick", "jin_tornado_kick", "spinning_hook"]) {
-      for (const index of [1, 2, 3]) {
+      const clip = getClip(name);
+      for (let index = 1; index < clip.keyframes.length - 1; index++) {
+        const h = clip.keyframes[index].boneRotations.get(BoneName.HEAD);
         expect(
-          Math.abs(headYawAt(name, index)),
+          Math.abs(h?.y ?? 0),
           `${name} head yaw at k${index}`,
         ).toBeLessThan(0.45);
       }
@@ -229,8 +292,8 @@ describe("canonical technique retract follow-through", () => {
       "block",
     ];
     for (const name of names) {
-      const peak = Math.abs(pelvisYawAt(name, 2));
-      const retract = Math.abs(pelvisYawAt(name, 3));
+      const peak = Math.abs(pelvisYawAt(name, "peak"));
+      const retract = Math.abs(pelvisYawAt(name, "rechamber"));
       expect(peak, `${name} peak hip yaw`).toBeGreaterThanOrEqual(0.1);
       expect(retract, `${name} retract < peak`).toBeLessThan(peak);
       // Still mid-unwind (not snapped fully square) for rotational techniques.
@@ -243,8 +306,8 @@ describe("canonical technique retract follow-through", () => {
   it("returns the kicking leg toward the chamber on retract", () => {
     for (const name of ["geon_roundhouse_kick", "li_sidekick", "gon_leg_sweep"]) {
       const clip = getClip(name);
-      const peak = clip.keyframes[2].boneRotations.get(BoneName.FOOT_R);
-      const retract = clip.keyframes[3].boneRotations.get(BoneName.FOOT_R);
+      const peak = clip.keyframes[roleIndex(name, "peak")].boneRotations.get(BoneName.FOOT_R);
+      const retract = clip.keyframes[roleIndex(name, "rechamber")].boneRotations.get(BoneName.FOOT_R);
       expect(peak, `${name} peak FOOT_R`).toBeDefined();
       expect(retract, `${name} retract FOOT_R`).toBeDefined();
       const delta =
@@ -268,9 +331,9 @@ describe("canonical aerial kicks (도약)", () => {
 
   it("leaves the floor: crouch on windup, flight at peak, descent on retract", () => {
     for (const name of AERIAL) {
-      const windup = pelvisAt(name, 1).y;
-      const peak = pelvisAt(name, 2).y;
-      const retract = pelvisAt(name, 3).y;
+      const windup = pelvisAt(name, "chamber").y;
+      const peak = pelvisAt(name, "peak").y;
+      const retract = pelvisAt(name, "rechamber").y;
       expect(peak, `${name} flight height`).toBeGreaterThan(0.08);
       expect(peak - windup, `${name} rises from crouch`).toBeGreaterThan(0.15);
       expect(retract, `${name} descends from flight`).toBeLessThan(peak - 0.05);
@@ -287,7 +350,7 @@ describe("canonical aerial kicks (도약)", () => {
       "li_sidekick",
     ]) {
       expect(
-        pelvisAt(name, 2).y,
+        pelvisAt(name, "peak").y,
         `${name} stays grounded`,
       ).toBeLessThanOrEqual(0.01);
     }
@@ -295,17 +358,17 @@ describe("canonical aerial kicks (도약)", () => {
 
   it("spins the tornado a real full turn instead of a wide roundhouse", () => {
     for (const name of ["tornado_kick", "jin_tornado_kick"]) {
-      const windup = pelvisYawAt(name, 1);
-      const peak = pelvisYawAt(name, 2);
-      const retract = pelvisYawAt(name, 3);
-      const neutral = pelvisYawAt(name, 4);
+      const windup = pelvisYawAt(name, "chamber");
+      const peak = pelvisYawAt(name, "peak");
+      const retract = pelvisYawAt(name, "settle");
+      const neutral = pelvisYawAt(name, "neutral");
       // Continuous, monotonically increasing body yaw: the turn never unwinds
       // backwards, and the neutral frame finishes the revolution (2π ≡ 0).
       expect(windup, `${name} pre-coil`).toBeGreaterThan(0);
       expect(peak, `${name} peak turn`).toBeGreaterThan(windup + 1);
       expect(retract, `${name} retract keeps turning`).toBeGreaterThan(peak + 1);
       expect(
-        neutral - pelvisYawAt(name, 0),
+        neutral - pelvisYawAt(name, "guard"),
         `${name} recovery completes the turn from guard`,
       ).toBeCloseTo(Math.PI * 2, 2);
     }
@@ -317,10 +380,10 @@ describe("canonical aerial kicks (도약)", () => {
     // on the opposite side of the body at the peak, not nailed to its start.
     for (const name of ["tornado_kick", "spinning_hook"]) {
       const clip = getClip(name);
-      const bootAt = (index: number) =>
-        clip.keyframes[index].boneRotations.get(BoneName.FOOT_L)!;
-      expect(bootAt(1), `${name} support boot windup`).toBeDefined();
-      const peak = bootAt(2);
+      const bootAt = (role: KeyRole) =>
+        clip.keyframes[roleIndex(name, role)].boneRotations.get(BoneName.FOOT_L)!;
+      expect(bootAt("chamber"), `${name} support boot windup`).toBeDefined();
+      const peak = bootAt("peak");
       expect(
         Math.abs(peak.y),
         `${name} support boot pivots`,
@@ -332,7 +395,7 @@ describe("canonical aerial kicks (도약)", () => {
 describe("canonical punch & elbow uniqueness (고유 기법)", () => {
   /** Peak-pose fingerprint: pelvis position + torso/head + striking-arm solves. */
   function peakFingerprint(name: string, clip: { keyframes: readonly unknown[] }) {
-    const kf = clip.keyframes[2] as {
+    const kf = clip.keyframes[peakIndexOf(name)] as {
       boneRotations: Map<BoneName, { x: number; y: number; z: number }>;
       bonePositions?: Map<BoneName, { x: number; y: number; z: number }>;
     };
@@ -394,7 +457,8 @@ describe("canonical punch & elbow uniqueness (고유 기법)", () => {
     for (const name of handStrikeNames) {
       const clip = getClip(name);
       const parts: string[] = [];
-      for (const index of [1, 2, 3]) {
+      for (const role of ["chamber", "peak", "settle"] as const) {
+        const index = roleIndex(name, role);
         const kf = clip.keyframes[index] as {
           boneRotations: Map<BoneName, { x: number; y: number; z: number }>;
           leftHandPose?: string;
@@ -432,7 +496,7 @@ describe("canonical punch & elbow uniqueness (고유 기법)", () => {
     for (const [name, clip] of CANONICAL_TECHNIQUE_ID_ANIMATIONS) {
       const style = getPunchStyle(name);
       if (!style) continue;
-      const peak = clip.keyframes[2];
+      const peak = clip.keyframes[peakIndexOf(name)];
       expect(
         peak.rightHandPose ?? peak.leftHandPose,
         `${name} impact hand pose`,
@@ -451,7 +515,7 @@ describe("canonical punch & elbow uniqueness (고유 기법)", () => {
 });
 
 describe("canonical technique clip structure", () => {
-  it("keeps five ordered keyframes with duration at the final frame", () => {
+  it("keeps eight staged keyframes with duration at the final frame", () => {
     for (const name of [
       "jab",
       "geon_roundhouse_kick",
@@ -460,7 +524,7 @@ describe("canonical technique clip structure", () => {
       "darkops_rear_choke",
     ]) {
       const clip = getClip(name);
-      expect(clip.keyframes, `${name} keyframes`).toHaveLength(5);
+      expect(clip.keyframes, `${name} keyframes`).toHaveLength(8);
       const times = clip.keyframes.map((kf) => kf.time);
       expect(times[0], `${name} starts at 0`).toBe(0);
       for (let i = 1; i < times.length; i++) {
