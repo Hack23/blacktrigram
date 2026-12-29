@@ -7,7 +7,7 @@ import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
 import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
 import { FIGHTER_COSTUME_BUILD } from "../../../../data/archetypePhysicalAttributes";
 import type { FighterWeave } from "./fighterAtlas";
-import { createFighterHead, getFighterHead, headScale, type FighterCostume } from "./fighterHead";
+import { createFighterHead, getFighterHead, headScale, skullSurfacePoint, type FighterCostume } from "./fighterHead";
 import { bindFighterRig, FIGHTER_FINGERS, FINGER_SEGMENTS, FighterMeshGeometry, type ShellRow } from "./fighterMeshGeometry";
 
 /** Shared primitives that `detail()` clones; `small` keeps tiny parts cheap. */
@@ -34,26 +34,52 @@ interface Costume {
 
 const fabric = (color: number, weave: FighterWeave): Fabric => ({ color, weave });
 
+/**
+ * Cloth tones as sRGB hex, midtone and saturated.
+ *
+ * Vertex tints multiply the shared atlas, whose weave averages 80% gray, and
+ * the shaded rings then scale the result down again. The UI panel grays used
+ * before (0x2a2a3e and darker) consumed over half the albedo before lighting
+ * and rendered as near-black cloth, so the palette carries its own midtones.
+ */
+const CLOTH = {
+  // Steel tunic over indigo trousers, gold trim (무사).
+  musaJacket: 0x4f6280, musaPanels: 0x8a9cb2, musaPants: 0x3a4560,
+  // Moss-dyed linen with dark leather guards (암살자).
+  amsaljaJacket: 0x44796a, amsaljaPanels: 0x2c4a43, amsaljaPants: 0x3c4841,
+  // Teal techwear shell over graphite cargo trousers (해커).
+  hackerJacket: 0x2f7d90, hackerPanels: 0x1f4d5e, hackerPants: 0x35404d,
+  // Slate suit with a pale shirt (정보요원).
+  jeongboJacket: 0x556583, jeongboPanels: 0x394352, jeongboPants: 0x3f4959,
+  // Worn oxblood leather and charcoal cargo (조직폭력배).
+  jojikJacket: 0x5a453d, jojikPanels: 0x766b64, jojikPants: 0x3a4048,
+  // Shared hardware and leather tones (still readable against the floor).
+  gloveBrown: 0x5c4a3f, gloveCharcoal: 0x3c4048, gloveSlate: 0x4d5665,
+  wrapLinen: 0x9a9488, bootLeather: 0x4a3f37, bootCharcoal: 0x33373f,
+  bootBrown: 0x55463c, hardwareSteel: 0x7c8798, hardwareDark: 0x3d4a57,
+  frame: 0x39424c,
+} as const;
+
 const COSTUMES: Readonly<Record<PlayerArchetype, Costume>> = {
   [PlayerArchetype.MUSA]: {
-    jacket: fabric(COLORS.UI_STEEL_GRAY_DARK, "tech"), panels: fabric(COLORS.UI_STEEL_GRAY, "armor"),
-    pants: fabric(COLORS.UI_DISABLED_BORDER, "tech"), accent: COLORS.ACCENT_GOLD, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.MUSA], hem: 0.09,
+    jacket: fabric(CLOTH.musaJacket, "tech"), panels: fabric(CLOTH.musaPanels, "armor"),
+    pants: fabric(CLOTH.musaPants, "tech"), accent: COLORS.ACCENT_GOLD, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.MUSA], hem: 0.09,
   },
   [PlayerArchetype.AMSALJA]: {
-    jacket: fabric(COLORS.TRIGRAM_GON_PRIMARY, "cloth"), panels: fabric(COLORS.UI_DISABLED_FILL, "leather"),
-    pants: fabric(COLORS.UI_DISABLED_BORDER, "cloth"), accent: COLORS.ACCENT_CYAN, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.AMSALJA], hem: 0.13,
+    jacket: fabric(CLOTH.amsaljaJacket, "cloth"), panels: fabric(CLOTH.amsaljaPanels, "leather"),
+    pants: fabric(CLOTH.amsaljaPants, "cloth"), accent: COLORS.ACCENT_CYAN, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.AMSALJA], hem: 0.13,
   },
   [PlayerArchetype.HACKER]: {
-    jacket: fabric(COLORS.UI_DISABLED_BORDER, "leather"), panels: fabric(COLORS.UI_STEEL_GRAY_DARK, "tech"),
-    pants: fabric(COLORS.UI_BACKGROUND_LIGHT, "cloth"), accent: COLORS.TRIGRAM_TAE_PRIMARY, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.HACKER], hem: 0.07,
+    jacket: fabric(CLOTH.hackerJacket, "tech"), panels: fabric(CLOTH.hackerPanels, "armor"),
+    pants: fabric(CLOTH.hackerPants, "tech"), accent: COLORS.ACCENT_CYAN, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.HACKER], hem: 0.07,
   },
   [PlayerArchetype.JEONGBO_YOWON]: {
-    jacket: fabric(COLORS.UI_STEEL_GRAY_DARK, "cloth"), panels: fabric(COLORS.UI_DISABLED_BORDER, "cloth"),
-    pants: fabric(COLORS.UI_DISABLED_FILL, "cloth"), accent: COLORS.TEXT_SECONDARY, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JEONGBO_YOWON], hem: 0.15,
+    jacket: fabric(CLOTH.jeongboJacket, "cloth"), panels: fabric(CLOTH.jeongboPanels, "cloth"),
+    pants: fabric(CLOTH.jeongboPants, "cloth"), accent: COLORS.TEXT_SECONDARY, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JEONGBO_YOWON], hem: 0.15,
   },
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: {
-    jacket: fabric(COLORS.UI_DISABLED_BG, "leather"), panels: fabric(COLORS.UI_STEEL_GRAY_DARK, "leather"),
-    pants: fabric(COLORS.UI_BACKGROUND_LIGHT, "cloth"), accent: COLORS.ACCENT_RED, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JOJIK_POKRYEOKBAE], hem: 0.08,
+    jacket: fabric(CLOTH.jojikJacket, "leather"), panels: fabric(CLOTH.jojikPanels, "leather"),
+    pants: fabric(CLOTH.jojikPants, "cloth"), accent: COLORS.ACCENT_RED, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JOJIK_POKRYEOKBAE], hem: 0.08,
   },
 };
 
@@ -94,24 +120,24 @@ function getHandStyle(archetype: PlayerArchetype, skin: number): HandStyle {
     case PlayerArchetype.MUSA:
       // Tactical gloves with an armor-weave knuckle plate.
       return {
-        palm: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
-        back: fabric(COLORS.UI_STEEL_GRAY, "armor"),
-        tip: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
-        thumb: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
+        palm: fabric(CLOTH.gloveBrown, "leather"),
+        back: fabric(CLOTH.hardwareSteel, "armor"),
+        tip: fabric(CLOTH.gloveBrown, "leather"),
+        thumb: fabric(CLOTH.gloveBrown, "leather"),
       };
     case PlayerArchetype.AMSALJA:
       // Cloth hand wraps (붕대) up the wrist for silent grip work.
       return {
-        palm: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
-        back: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
-        tip: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
-        thumb: fabric(COLORS.UI_DISABLED_TEXT, "cloth"),
+        palm: fabric(CLOTH.wrapLinen, "cloth"),
+        back: fabric(CLOTH.wrapLinen, "cloth"),
+        tip: fabric(CLOTH.wrapLinen, "cloth"),
+        thumb: fabric(CLOTH.wrapLinen, "cloth"),
       };
     case PlayerArchetype.HACKER:
       // Fingerless gloves: leather palm, tech back, bare fingertips.
       return {
-        palm: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
-        back: fabric(COLORS.UI_STEEL_GRAY_DARK, "tech"),
+        palm: fabric(CLOTH.gloveCharcoal, "leather"),
+        back: fabric(CLOTH.hardwareDark, "tech"),
         tip: bare,
         thumb: bare,
       };
@@ -147,46 +173,46 @@ interface Footwear {
 
 const FOOTWEAR: Readonly<Record<PlayerArchetype, Footwear>> = {
   [PlayerArchetype.MUSA]: {
-    outsole: COLORS.UI_BACKGROUND_DARK,
-    midsole: COLORS.UI_STEEL_GRAY,
-    upper: fabric(COLORS.UI_DISABLED_BORDER, "leather"),
+    outsole: 0x23262c,
+    midsole: CLOTH.hardwareSteel,
+    upper: fabric(CLOTH.bootLeather, "leather"),
     collar: COLORS.ACCENT_GOLD,
     shaft: 0.185,
-    toeCap: fabric(COLORS.UI_STEEL_GRAY_DARK, "armor"),
+    toeCap: fabric(CLOTH.gloveSlate, "armor"),
     laceRows: 2,
   },
   [PlayerArchetype.AMSALJA]: {
-    outsole: COLORS.UI_BACKGROUND_DARK,
-    midsole: COLORS.UI_BACKGROUND_DARK,
-    upper: fabric(COLORS.UI_DISABLED_BORDER, "cloth"),
-    collar: COLORS.UI_DISABLED_BORDER,
+    outsole: 0x23262c,
+    midsole: 0x2c3138,
+    upper: fabric(CLOTH.bootCharcoal, "cloth"),
+    collar: CLOTH.bootCharcoal,
     shaft: 0.14,
     laceRows: 0,
   },
   [PlayerArchetype.HACKER]: {
-    outsole: COLORS.UI_DISABLED_FILL,
+    outsole: 0x23262c,
     midsole: COLORS.TRIGRAM_TAE_PRIMARY,
-    upper: fabric(COLORS.UI_DISABLED_BORDER, "cloth"),
+    upper: fabric(CLOTH.bootCharcoal, "tech"),
     collar: COLORS.TRIGRAM_TAE_PRIMARY,
     shaft: 0.17,
     laceRows: 3,
   },
   [PlayerArchetype.JEONGBO_YOWON]: {
-    outsole: COLORS.UI_BACKGROUND_DARK,
-    midsole: COLORS.UI_BACKGROUND_DARK,
-    upper: fabric(COLORS.UI_STEEL_GRAY, "leather"),
-    collar: COLORS.UI_STEEL_GRAY_DARK,
+    outsole: 0x23262c,
+    midsole: 0x2c3138,
+    upper: fabric(CLOTH.bootBrown, "leather"),
+    collar: CLOTH.bootBrown,
     shaft: 0.14,
-    toeCap: fabric(COLORS.UI_STEEL_GRAY_DARK, "leather"),
+    toeCap: fabric(CLOTH.bootLeather, "leather"),
     laceRows: 0,
   },
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: {
-    outsole: COLORS.UI_BACKGROUND_DARK,
-    midsole: COLORS.UI_DISABLED_BORDER,
-    upper: fabric(COLORS.UI_DISABLED_BG, "leather"),
+    outsole: 0x23262c,
+    midsole: CLOTH.bootLeather,
+    upper: fabric(CLOTH.bootBrown, "leather"),
     collar: COLORS.ACCENT_RED,
     shaft: 0.17,
-    toeCap: fabric(COLORS.UI_STEEL_GRAY_DARK, "armor"),
+    toeCap: fabric(CLOTH.gloveSlate, "armor"),
     laceRows: 2,
   },
 };
@@ -304,7 +330,7 @@ function addFoot(
       geometry: shapes.box,
       at: body.at(foot, offset[0], offset[1], offset[2]),
       size: [0.012, 0.006, 0.02],
-      color: COLORS.UI_DISABLED_TEXT,
+      color: 0x8e9198,
       weave: "cloth",
       // Lay the lace along the instep slope rather than flat.
       rotation: [-0.65, 0, 0],
@@ -343,11 +369,11 @@ function addLimbs(
       { center: body.at(forearm, sign * 0.07), radius: [0.072 * build, 0.07 * build], blend: 1 },
       { center: body.at(wrist, -sign * 0.145), radius: [0.056 * build, 0.055 * build], blend: 1 },
       { center: body.at(wrist, -sign * 0.085), radius: [0.045 * build, 0.047 * build], blend: 1, shade: 0.72 },
-      { center: body.at(wrist, -sign * 0.08), radius: [0.051 * build, 0.052 * build], blend: 1, color: COLORS.UI_BACKGROUND_MEDIUM },
-      { center: body.at(wrist, -sign * 0.022), radius: [0.046 * build, 0.048 * build], blend: 1, color: COLORS.UI_BACKGROUND_MEDIUM },
+      { center: body.at(wrist, -sign * 0.08), radius: [0.051 * build, 0.052 * build], blend: 1, color: CLOTH.gloveCharcoal },
+      { center: body.at(wrist, -sign * 0.022), radius: [0.046 * build, 0.048 * build], blend: 1, color: CLOTH.gloveCharcoal },
       { center: body.at(wrist, -sign * 0.016), radius: [0.046 * build, 0.048 * build], blend: 1, color: accent },
       { center: body.at(wrist, -sign * 0.01), radius: [0.046 * build, 0.048 * build], blend: 1, color: accent },
-      { center: body.at(wrist, sign * 0.012), radius: [0.035 * build, 0.039 * build], blend: 1, color: COLORS.UI_BACKGROUND_MEDIUM },
+      { center: body.at(wrist, sign * 0.012), radius: [0.035 * build, 0.039 * build], blend: 1, color: CLOTH.gloveCharcoal },
     ] });
     addHand(body, shapes, suffix, sign, handStyle, build);
 
@@ -381,7 +407,7 @@ function addHeadgear(body: FighterMeshGeometry, shape: THREE.BufferGeometry, arc
   const { accent, jacket, build, panels } = COSTUMES[archetype];
   const detail = (offset: Offset, size: Offset, { color, weave }: Fabric, roll = 0) =>
     body.detail({ joint: "head", geometry: shape, at: body.at("head", ...offset), size, color, weave, roll });
-  const frame = fabric(COLORS.UI_BACKGROUND_MEDIUM, "armor");
+  const frame = fabric(CLOTH.frame, "armor");
   const face = headScale(build);
   switch (archetype) {
     case PlayerArchetype.MUSA:
@@ -422,20 +448,70 @@ function addHeadgear(body: FighterMeshGeometry, shape: THREE.BufferGeometry, arc
         { center: body.at("head", 0, -0.2, 0), radius: [0.18, 0.13], opening: 0.04, blend: 0, shade: 0.7 },
       ] });
       break;
-    case PlayerArchetype.HACKER:
-    case PlayerArchetype.JEONGBO_YOWON: {
-      const isHacker = archetype === PlayerArchetype.HACKER;
+    case PlayerArchetype.HACKER: {
+      // Angular wrap-around visor built on the skull's own profile, so the
+      // lens band hugs the face. Each lens is tallest over the eye, thins
+      // across the nose bridge and tapers to a strap at the temples; a steel
+      // brow bar squares the frame and a cyan light runs the lower rim.
+      // Two ear modules with cyan status strips complete the headset.
+      const lensColor = 0x121b25;
+      const browColor = CLOTH.hardwareSteel;
+      const columns = 25;
+      const angles: number[] = [];
+      for (let i = 0; i < columns; i++) angles.push(-1.72 + (i / (columns - 1)) * 3.44);
+      // t is the position down the band: a thin brow, a tall dark lens, a low rim.
+      const rows = [
+        { t: 0.0, color: browColor, shade: 1.14, offset: 0.0062 },
+        { t: 0.14, color: browColor, shade: 1.0, offset: 0.0072 },
+        { t: 0.26, color: lensColor, shade: 1.0, offset: 0.0068 },
+        { t: 0.52, color: lensColor, shade: 0.95, offset: 0.0058 },
+        { t: 0.8, color: lensColor, shade: 0.9, offset: 0.0048 },
+        { t: 1.0, color: browColor, shade: 0.95, offset: 0.004 },
+      ] as const;
+      const smooth = THREE.MathUtils.smoothstep;
+      // Top of the frame lifts a touch at the temples; the bottom rises over
+      // the nose bridge and again where the lens becomes the temple strap.
+      const topY = (angle: number) => 0.0365 - 0.0025 * smooth(Math.abs(angle), 0.9, 1.5);
+      const bottomY = (angle: number) => {
+        const side = Math.abs(angle);
+        const bridge = 1 - smooth(side, 0.1, 0.34);
+        const temple = smooth(side, 0.78, 1.25);
+        return -0.003 + 0.024 * bridge + 0.022 * temple;
+      };
+      const origin = body.at("head");
+      const point = new THREE.Vector3();
+      body.grid({
+        joints: ["head", "head"],
+        rows: rows.length,
+        columns,
+        blend: () => 0,
+        point: (row, column, target) => {
+          const angle = angles[column];
+          const y = topY(angle) + rows[row].t * (bottomY(angle) - topY(angle));
+          skullSurfacePoint(y, angle, face, rows[row].offset, point);
+          target.set(origin.x + point.x, origin.y + point.y, origin.z + point.z);
+        },
+        uv: (row, column) => [column / (columns - 1), row / (rows.length - 1)],
+        color: (row, column, target) => {
+          const { color, shade } = rows[row];
+          const edge = row === rows.length - 1 && Math.abs(angles[column]) > 0.55;
+          target.setHex(edge ? accent : color).multiplyScalar(shade);
+        },
+      });
       for (const { sign } of SIDES) {
-        if (isHacker) {
-          detail([sign * 0.035 * face, 0.011, 0.083], [0.034, 0.016, 0.011], fabric(COLORS.UI_BACKGROUND_DARK, "leather"), sign * 0.05);
-          detail([sign * 0.035 * face, 0.025, 0.082], [0.036, 0.004, 0.013], frame, sign * -0.06);
-        } else {
-          // Slim browline frame; the eyes stay visible.
-          detail([sign * 0.033 * face, 0.024, 0.086], [0.028, 0.0028, 0.006], frame);
-          detail([sign * 0.033 * face, -0.002, 0.085], [0.024, 0.0014, 0.004], frame);
-          detail([sign * 0.06 * face, 0.011, 0.076], [0.0018, 0.014, 0.004], frame);
-          detail([sign * 0.009 * face, 0.011, 0.093], [0.0016, 0.012, 0.004], frame);
-        }
+        // Ear module: armored cup with a cyan status strip.
+        detail([sign * 0.0742 * face, 0.007, -0.008], [0.0078, 0.019, 0.023], fabric(panels.color, "armor"));
+        detail([sign * 0.0806 * face, 0.009, -0.001], [0.0018, 0.007, 0.009], fabric(accent, "armor"));
+      }
+      break;
+    }
+    case PlayerArchetype.JEONGBO_YOWON: {
+      // Slim browline frame; the eyes stay visible.
+      for (const { sign } of SIDES) {
+        detail([sign * 0.033 * face, 0.024, 0.086], [0.028, 0.0028, 0.006], frame);
+        detail([sign * 0.033 * face, -0.002, 0.085], [0.024, 0.0014, 0.004], frame);
+        detail([sign * 0.06 * face, 0.011, 0.076], [0.0018, 0.014, 0.004], frame);
+        detail([sign * 0.009 * face, 0.011, 0.093], [0.0016, 0.012, 0.004], frame);
         detail([sign * 0.073 * face, 0.021, 0.026], [0.004, 0.005, 0.056], frame);
       }
       detail([0, 0.018, 0.097], [0.011, 0.003, 0.004], frame);
@@ -475,9 +551,9 @@ function addCollar(body: FighterMeshGeometry, box: THREE.BufferGeometry, archety
     { center: body.at("neck", 0, 0.034, 0.066 * build), radius: [0.034, 0.016], blend: 1 },
   ] });
   body.detail({ joint: "spine_upper", geometry: box, at: body.at("spine_upper", 0, -0.06, chest + 0.022),
-    size: [0.026, 0.16, 0.012], color: COLORS.UI_BACKGROUND_MEDIUM, weave: "cloth" });
+    size: [0.026, 0.16, 0.012], color: CLOTH.hardwareDark, weave: "cloth" });
   body.detail({ joint: "spine_upper", geometry: box, at: body.at("neck", 0, 0.004, 0.096 * build),
-    size: [0.034, 0.03, 0.02], color: COLORS.UI_BACKGROUND_MEDIUM, weave: "cloth" });
+    size: [0.034, 0.03, 0.02], color: CLOTH.hardwareDark, weave: "cloth" });
 }
 
 function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, archetype: PlayerArchetype): void {
@@ -524,7 +600,7 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
     }
   }
   const belt = body.at("hip_R").x + 0.078 * build;
-  body.tube({ joints: ["pelvis", "pelvis"], axis: "y", profile: 0.8, color: COLORS.UI_BACKGROUND_MEDIUM, weave: "leather", rings: [
+  body.tube({ joints: ["pelvis", "pelvis"], axis: "y", profile: 0.8, color: CLOTH.gloveCharcoal, weave: "leather", rings: [
     { center: body.at("pelvis", 0, -0.062), radius: [belt, 0.151 * build], blend: 0 },
     { center: body.at("pelvis", 0, -0.056), radius: [belt + 0.004, 0.155 * build], blend: 0, shade: 1.8 },
     { center: body.at("pelvis", 0, -0.004), radius: [belt - 0.014, 0.14 * build], blend: 0 },
