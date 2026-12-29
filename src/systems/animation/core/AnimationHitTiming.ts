@@ -49,7 +49,7 @@ import type { AnimationKeyframe } from "@/types/skeletal";
  *
  * @korean 타격창타이밍
  */
-export interface AnimationHitWindow {
+interface AnimationHitWindow {
   /**
    * Time when hit window opens (seconds).
    * Start of extension phase where limb begins moving toward target.
@@ -95,7 +95,7 @@ export interface AnimationHitWindow {
  *
  * @korean 기술타격타이밍
  */
-export interface TechniqueHitTiming {
+interface TechniqueHitTiming {
   /**
    * Animation type this timing applies to.
    * @korean 애니메이션타입
@@ -127,7 +127,7 @@ export interface TechniqueHitTiming {
  *
  * @korean 애니메이션타격타이밍데이터베이스
  */
-export const ANIMATION_HIT_TIMING: Partial<
+const ANIMATION_HIT_TIMING: Partial<
   Record<AnimationType, TechniqueHitTiming>
 > = {
   // ═══════════════════════════════════════════════════════════════════════

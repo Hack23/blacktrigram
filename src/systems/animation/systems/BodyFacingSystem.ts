@@ -27,15 +27,7 @@ import type { BodyFacing } from "../core/types";
  *
  * @korean 기본회전속도
  */
-export const DEFAULT_ROTATION_SPEED = 45;
-
-/**
- * Maximum torso rotation range in degrees
- * Torso can rotate ±90° from facing direction
- *
- * @korean 최대몸통회전
- */
-export const MAX_TORSO_ROTATION = 90;
+const DEFAULT_ROTATION_SPEED = 45;
 
 /**
  * Maximum head rotation offset in degrees
@@ -43,7 +35,7 @@ export const MAX_TORSO_ROTATION = 90;
  *
  * @korean 최대머리회전
  */
-export const MAX_HEAD_ROTATION = 45;
+const MAX_HEAD_ROTATION = 45;
 
 /**
  * Threshold angle for triggering 180° turn animation
@@ -51,7 +43,7 @@ export const MAX_HEAD_ROTATION = 45;
  *
  * @korean 180도회전기준각도
  */
-export const TURN_THRESHOLD_ANGLE = 90;
+const TURN_THRESHOLD_ANGLE = 90;
 
 /**
  * Duration of 180° turn animation in milliseconds
@@ -59,7 +51,7 @@ export const TURN_THRESHOLD_ANGLE = 90;
  *
  * @korean 회전애니메이션시간
  */
-export const TURN_ANIMATION_DURATION = 200;
+const TURN_ANIMATION_DURATION = 200;
 
 /**
  * Head tracking smoothing factor (0-1)
@@ -68,7 +60,7 @@ export const TURN_ANIMATION_DURATION = 200;
  *
  * @korean 머리추적부드러움
  */
-export const HEAD_TRACKING_SMOOTHING = 0.1;
+const HEAD_TRACKING_SMOOTHING = 0.1;
 
 /**
  * Normalizes an angle to 0-360 degree range
@@ -84,7 +76,7 @@ export const HEAD_TRACKING_SMOOTHING = 0.1;
  *
  * @korean 각도정규화
  */
-export function normalizeAngle(angle: number): number {
+function normalizeAngle(angle: number): number {
   let normalized = angle % 360;
   if (normalized < 0) {
     normalized += 360;
@@ -112,7 +104,7 @@ export function normalizeAngle(angle: number): number {
  *
  * @korean 각도차이계산
  */
-export function calculateAngleDifference(from: number, to: number): number {
+function calculateAngleDifference(from: number, to: number): number {
   const fromNorm = normalizeAngle(from);
   const toNorm = normalizeAngle(to);
 
@@ -148,7 +140,7 @@ export function calculateAngleDifference(from: number, to: number): number {
  *
  * @korean 목표각도계산
  */
-export function calculateAngleToTarget(from: Position, to: Position): number {
+function calculateAngleToTarget(from: Position, to: Position): number {
   const dx = to.x - from.x;
   const dz = to.y - from.y; // Position.y is Z coordinate in 2D top-down
 
@@ -182,7 +174,7 @@ function lerp(start: number, end: number, t: number): number {
  *
  * @korean 기본몸향하기생성
  */
-export function createDefaultBodyFacing(initialAngle = 0): BodyFacing {
+function createDefaultBodyFacing(initialAngle = 0): BodyFacing {
   const initialRadians = (initialAngle * Math.PI) / 180;
   return {
     currentAngle: normalizeAngle(initialAngle),
@@ -221,7 +213,7 @@ export function createDefaultBodyFacing(initialAngle = 0): BodyFacing {
  *
  * @korean 몸향하기업데이트
  */
-export function updateBodyFacing(
+function updateBodyFacing(
   facing: BodyFacing,
   targetAngle: number,
   deltaTime: number,
@@ -389,19 +381,6 @@ export function isTurning(facing: BodyFacing): boolean {
 }
 
 /**
- * Gets current facing angle in radians
- * Useful for Three.js rotation (expects radians)
- *
- * @param facing - Current body facing state
- * @returns Current facing angle in radians
- *
- * @korean 라디안각도
- */
-export function getFacingAngleRadians(facing: BodyFacing): number {
-  return (facing.currentAngle * Math.PI) / 180;
-}
-
-/**
  * Gets head angle in radians including offset
  * Combines torso rotation with head tracking offset
  *
@@ -416,39 +395,13 @@ export function getHeadAngleRadians(facing: BodyFacing): number {
 }
 
 /**
- * Gets torso rotation in radians
- * Returns the torso rotation relative to hips
- *
- * @param facing - Current body facing state
- * @returns Torso rotation in radians (defaults to 0 if not set)
- *
- * @korean 허리회전라디안
- */
-export function getTorsoRotationRadians(facing: BodyFacing): number {
-  return facing.torsoRotation ?? 0;
-}
-
-/**
- * Gets hip rotation in radians
- * Returns the hip/pelvis base rotation
- *
- * @param facing - Current body facing state
- * @returns Hip rotation in radians
- *
- * @korean 골반회전라디안
- */
-export function getHipRotationRadians(facing: BodyFacing): number {
-  return facing.hipRotation ?? getFacingAngleRadians(facing);
-}
-
-/**
  * Body Facing System singleton for managing character rotation
  *
  * Provides centralized system for body facing calculations and updates.
  *
  * @korean 몸향하기시스템
  */
-export class BodyFacingSystem {
+class BodyFacingSystem {
   /**
    * Creates default body facing state for a new player
    *
@@ -519,6 +472,6 @@ export class BodyFacingSystem {
  *
  * @korean 기본몸향하기시스템
  */
-export const bodyFacingSystem = new BodyFacingSystem();
+const bodyFacingSystem = new BodyFacingSystem();
 
 export default bodyFacingSystem;

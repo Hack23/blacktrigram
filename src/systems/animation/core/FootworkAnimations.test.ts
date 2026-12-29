@@ -13,9 +13,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { ANIMATION_PRIORITY_MAP } from "./AnimationPriority";
 import { DEFAULT_ANIMATION_CONFIGS } from "./AnimationStateMachine";
-import type { FootworkPattern } from "./types";
 import { AnimationState, FOOTWORK_KOREAN_TERMS } from "./types";
 
 describe("Footwork Animation System", () => {
@@ -46,15 +44,6 @@ describe("Footwork Animation System", () => {
         expect(config?.duration).toBe(0.3);
       });
 
-      it("should have same priority as tactical steps", () => {
-        const leftPriority =
-          ANIMATION_PRIORITY_MAP[AnimationState.FOOTWORK_CIRCULAR_LEFT];
-        const stepPriority =
-          ANIMATION_PRIORITY_MAP[AnimationState.STEP_FORWARD];
-
-        expect(leftPriority).toBe(stepPriority);
-        expect(leftPriority).toBe(5); // ATTACK/STEP priority
-      });
     });
 
     describe("Pivot Step (축족회전)", () => {
@@ -82,11 +71,6 @@ describe("Footwork Animation System", () => {
         expect(config?.duration).toBe(0.25);
       });
 
-      it("should have high priority (non-interruptible)", () => {
-        const priority =
-          ANIMATION_PRIORITY_MAP[AnimationState.FOOTWORK_PIVOT_LEFT];
-        expect(priority).toBe(5); // STEP priority
-      });
     });
 
     describe("Slide Step (미끄럼보)", () => {
@@ -120,16 +104,6 @@ describe("Footwork Animation System", () => {
         });
       });
 
-      it("should have lower priority than circular/pivot (interruptible)", () => {
-        const slidePriority =
-          ANIMATION_PRIORITY_MAP[AnimationState.FOOTWORK_SLIDE_FORWARD];
-        const circularPriority =
-          ANIMATION_PRIORITY_MAP[AnimationState.FOOTWORK_CIRCULAR_LEFT];
-
-        expect(slidePriority).toBe(4); // DEFEND priority
-        expect(circularPriority).toBe(5); // STEP priority
-        expect(slidePriority).toBeLessThan(circularPriority);
-      });
     });
 
     describe("Shuffle Step (섞음보)", () => {
@@ -175,22 +149,6 @@ describe("Footwork Animation System", () => {
   });
 
   describe("Korean Terminology", () => {
-    it("should have Korean terms for all 4 footwork patterns", () => {
-      const patterns: FootworkPattern[] = [
-        "circular",
-        "pivot",
-        "slide",
-        "shuffle",
-      ];
-
-      patterns.forEach((pattern) => {
-        const terms = FOOTWORK_KOREAN_TERMS[pattern];
-        expect(terms).toBeDefined();
-        expect(terms.korean).toBeTruthy();
-        expect(terms.romanized).toBeTruthy();
-        expect(terms.english).toBeTruthy();
-      });
-    });
 
     it("should have correct Korean terminology", () => {
       expect(FOOTWORK_KOREAN_TERMS.circular.korean).toBe("원형보");
@@ -325,35 +283,9 @@ describe("Footwork Animation System", () => {
       });
     });
 
-    it("should integrate with animation priority system", () => {
-      const footworkStates: AnimationState[] = [
-        AnimationState.FOOTWORK_CIRCULAR_LEFT,
-        AnimationState.FOOTWORK_PIVOT_LEFT,
-        AnimationState.FOOTWORK_SLIDE_FORWARD,
-        AnimationState.FOOTWORK_SHUFFLE,
-      ];
-
-      footworkStates.forEach((state) => {
-        const priority = ANIMATION_PRIORITY_MAP[state];
-        expect(priority).toBeGreaterThanOrEqual(0);
-        expect(priority).toBeLessThanOrEqual(8);
-      });
-    });
   });
 
   describe("Acceptance Criteria Validation", () => {
-    it("✓ AC1: Should have 4 footwork pattern types", () => {
-      const patterns: FootworkPattern[] = [
-        "circular",
-        "pivot",
-        "slide",
-        "shuffle",
-      ];
-
-      patterns.forEach((pattern) => {
-        expect(FOOTWORK_KOREAN_TERMS[pattern]).toBeDefined();
-      });
-    });
 
     it("✓ AC2: Circular step should be 12-18 frames (200-300ms)", () => {
       const config = DEFAULT_ANIMATION_CONFIGS.get(
@@ -377,22 +309,6 @@ describe("Footwork Animation System", () => {
 
       expect(circular?.interruptible).toBe(false);
       expect(pivot?.interruptible).toBe(false);
-    });
-
-    it("✓ AC4: Should have Korean terminology for all patterns", () => {
-      const patterns: FootworkPattern[] = [
-        "circular",
-        "pivot",
-        "slide",
-        "shuffle",
-      ];
-
-      patterns.forEach((pattern) => {
-        const terms = FOOTWORK_KOREAN_TERMS[pattern];
-        expect(terms.korean).toBeTruthy();
-        expect(terms.romanized).toBeTruthy();
-        expect(terms.english).toBeTruthy();
-      });
     });
 
     it("✓ AC5: Should maintain 60fps with footwork animations", () => {

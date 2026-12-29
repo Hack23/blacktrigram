@@ -24,8 +24,6 @@ import {
   SON_WIND_GUARD_POSE,
   STANCE_GUARD_CONFIGS,
   TAE_FLUID_GUARD_POSE,
-  getAllStanceGuardPoses,
-  getGuardConfigForStance,
   getGuardPoseForStance,
 } from "./StanceGuardPoses";
 
@@ -400,22 +398,6 @@ describe("StanceGuardPoses", () => {
       });
     });
 
-    describe("getGuardConfigForStance", () => {
-      it("should return complete config for each stance", () => {
-        const geonConfig = getGuardConfigForStance(TrigramStance.GEON);
-        expect(geonConfig).toBeTruthy();
-        expect(geonConfig?.stance).toBe(TrigramStance.GEON);
-        expect(geonConfig?.guardPose).toBe(GEON_HIGH_GUARD_POSE);
-        expect(geonConfig?.koreanName).toBe("건");
-        expect(geonConfig?.englishName).toBe("Heaven");
-      });
-
-      it("should return undefined for invalid stance", () => {
-        expect(
-          getGuardConfigForStance("invalid_stance" as TrigramStance),
-        ).toBeUndefined();
-      });
-    });
   });
 
   describe("Guard Pose Structural Validation", () => {
@@ -660,34 +642,4 @@ describe("Laterality Support", () => {
     });
   });
 
-  describe("getAllStanceGuardPoses", () => {
-    it("should return 16 total poses (8 stances × 2 laterality)", () => {
-      const allPoses = getAllStanceGuardPoses();
-      expect(allPoses.size).toBe(16);
-    });
-
-    it("should have both left and right variants for each stance", () => {
-      const allPoses = getAllStanceGuardPoses();
-      const stances = Object.values(TrigramStance);
-
-      stances.forEach((stance) => {
-        expect(allPoses.has(`${stance}_left`)).toBe(true);
-        expect(allPoses.has(`${stance}_right`)).toBe(true);
-      });
-    });
-
-    it("should have distinct poses for left and right variants", () => {
-      const allPoses = getAllStanceGuardPoses();
-      const stances = Object.values(TrigramStance);
-
-      stances.forEach((stance) => {
-        const leftPose = allPoses.get(`${stance}_left`);
-        const rightPose = allPoses.get(`${stance}_right`);
-
-        expect(leftPose).toBeDefined();
-        expect(rightPose).toBeDefined();
-        expect(leftPose).not.toBe(rightPose);
-      });
-    });
-  });
 });

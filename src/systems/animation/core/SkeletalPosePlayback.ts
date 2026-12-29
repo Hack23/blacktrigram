@@ -20,7 +20,7 @@ interface BoneTracks {
   readonly offsets: TrackKey<Vector3>[];
 }
 
-export interface PreparedSkeletalPose {
+interface PreparedSkeletalPose {
   readonly tracks: ReadonlyMap<string, BoneTracks>;
   readonly start: number;
   readonly end: number;

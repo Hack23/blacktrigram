@@ -299,21 +299,6 @@ export function getCanonicalCombatFamily(name: string): CanonicalCombatFamily {
   return "punch";
 }
 
-/**
- * Kick style driving a combat clip, resolved from a technique ID, an
- * `AnimationType` key, or a keyword. Returns `null` for non-kicks.
- *
- * @korean 발차기유형해석
- */
-export function resolveCanonicalKickStyle(name: string): KickStyle | null {
-  return getKickStyle(name);
-}
-
-/** Families whose peak is delivered on one leg while FOOT_L stays planted. */
-export function canonicalIsOneLegged(family: CanonicalCombatFamily): boolean {
-  return family === "kick" || family === "low_kick" || family === "knee";
-}
-
 /** Planted FOOT_* target height giving level boot soles on all 5 archetypes. */
 const PLANTED_FOOT_Y = 0.044;
 

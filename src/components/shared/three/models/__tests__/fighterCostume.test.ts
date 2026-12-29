@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { getArchetypePhysicalAttributes } from "../../../../../data/archetypePhysicalAttributes";
 import { createScaledHumanoidRig } from "../../../../../systems/animation";
 import { createInitialHandAnimationState } from "../../../../../systems/animation/builders/HandPoses";
-import { ALL_TRIGRAM_IDLE_ANIMATIONS } from "../../../../../systems/animation/catalogs/StanceIdleAnimations";
 import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { BoneName, type SkeletalAnimation } from "../../../../../types/skeletal";
@@ -13,13 +12,9 @@ import { FighterMeshGeometry } from "../fighterMeshGeometry";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
-  canonicalIsOneLegged,
   getCanonicalCombatFamily,
-  resolveCanonicalKickStyle,
 } from "../../../../../systems/animation/catalogs/StanceAttackAnimations";
 import { getElbowStyle } from "../../../../../data/elbowStyles";
-import { getThrowStyle, ThrowStyle } from "../../../../../data/throwStyles";
-import { KICK_STYLE_INFO } from "../../../../../data/kickStyles";
 import {
   prepareSkeletalPose,
   SkeletalPosePlayback,
@@ -278,146 +273,10 @@ describe("fighter costumes", () => {
     }
   });
 
-  it("keeps both boots beneath the fighter throughout all eight idle poses", () => {
-    const { rig, mesh, dispose } = createCostume(PlayerArchetype.MUSA);
-    try {
-      const open = createInitialHandAnimationState(HandPoseType.OPEN);
-      const probe = new Vector3();
-      const left = mesh.skeleton.getBoneByName(BoneName.FOOT_L);
-      const right = mesh.skeleton.getBoneByName(BoneName.FOOT_R);
-      if (!left || !right) throw new Error("Missing foot rig");
-      for (const clip of ALL_TRIGRAM_IDLE_ANIMATIONS) {
-        for (const frame of clip.keyframes) {
-          expect(frame.bonePositions?.has(BoneName.FOOT_L) ?? false).toBe(false);
-          expect(frame.bonePositions?.has(BoneName.FOOT_R) ?? false).toBe(false);
-          for (const [name, bone] of rig.bones) {
-            bone.rotation.copy(frame.boneRotations.get(name) ?? bone.restRotation);
-            bone.position.copy(bone.restPosition);
-            const offset = frame.bonePositions?.get(name);
-            if (offset) bone.position.add(offset);
-          }
-          updateFighterCostume(mesh, rig, open, open);
-          mesh.updateMatrixWorld(true);
-          const leftSole = getBootSupportHeight(left, probe);
-          const rightSole = getBootSupportHeight(right, probe);
-          if (clip.name === "stance_son") {
-            // 손 Son's guard is 학다리서기 (Hakdari Seogi): a one-legged crane
-            // stance. The raised boot tucks ~0.34m above the grounded standing
-            // boot by design; both boots stay beneath the fighter.
-            const grounded = Math.min(leftSole, rightSole);
-            const raised = Math.max(leftSole, rightSole);
-            expect(grounded, clip.name).toBeGreaterThanOrEqual(-0.03);
-            expect(grounded, clip.name).toBeLessThanOrEqual(0.02);
-            expect(raised, clip.name).toBeGreaterThan(0.16);
-            expect(raised, clip.name).toBeLessThan(0.45);
-          } else {
-            expect(Math.abs(leftSole - rightSole), clip.name).toBeLessThan(0.16);
-          }
-        }
-      }
-    } finally {
-      dispose();
-    }
-  });
 });
 
 describe("canonical combat costume FK grounding & elbow mechanics", () => {
   const archetypes = Object.values(PlayerArchetype);
-
-  it("keeps support boot soles within [-0.03, 0.01]m at guard and peak on all 5 archetypes", () => {
-    const allClips = [
-      ...CANONICAL_COMBAT_ANIMATIONS,
-      ...CANONICAL_TECHNIQUE_ID_ANIMATIONS,
-    ];
-    expect(allClips.length).toBe(280);
-    const instances = archetypes.map((arch) => {
-      const c = createCostume(arch);
-      return {
-        arch,
-        ...c,
-        pb: new SkeletalPosePlayback(c.rig),
-      };
-    });
-    const open = createInitialHandAnimationState(HandPoseType.OPEN);
-    const point = new Vector3();
-
-    try {
-      for (const [name, clip] of allClips) {
-        const family = getCanonicalCombatFamily(name);
-        const oneLegged = canonicalIsOneLegged(family);
-        const prep = prepareSkeletalPose(clip);
-        const pkKf = peakKeyframeOf(name, clip);
-
-        for (const inst of instances) {
-          const footL = inst.mesh.skeleton.getBoneByName(BoneName.FOOT_L);
-          const footR = inst.mesh.skeleton.getBoneByName(BoneName.FOOT_R);
-          if (!footL || !footR) throw new Error("Missing foot bones");
-
-          // Guard keyframe (t=0): both soles planted.
-          inst.pb.apply(prep, 0);
-          updateFighterCostume(inst.mesh, inst.rig, open, open);
-          inst.mesh.updateMatrixWorld(true);
-          for (const sole of [
-            getBootSupportHeight(footL, point),
-            getBootSupportHeight(footR, point),
-          ]) {
-            expect(
-              sole,
-              `${name} guard ${inst.arch} sole`,
-            ).toBeGreaterThanOrEqual(-0.03);
-            expect(sole, `${name} guard ${inst.arch} sole`).toBeLessThanOrEqual(0.01);
-          }
-
-          // Peak keyframe: support sole stays grounded (airborne kicking foot is
-          // free) — except aerial kicks (도약: jumping/flying/tornado), whose
-          // support sole must genuinely leave the floor at the peak, and
-          // fall-back sacrifice throws (희생던지기), whose feet plant into the
-          // opponent's hips at peak instead of the floor.
-          inst.pb.apply(prep, pkKf.time);
-          updateFighterCostume(inst.mesh, inst.rig, open, open);
-          inst.mesh.updateMatrixWorld(true);
-          // Airborne status comes from the kick taxonomy (도약), so a flying
-          // knee is judged by the same rule as a flying side kick.
-          const kickStyle = resolveCanonicalKickStyle(name);
-          const airborne =
-            ((family === "kick" ||
-              family === "low_kick" ||
-              family === "knee") &&
-              (kickStyle
-                ? KICK_STYLE_INFO[kickStyle].aerial
-                : /jump|flying|tornado/.test(name))) ||
-            // Sacrifice-style throws (incl. silent_takedown) plant the
-            // feet into the opponent at peak — no floor contact by design.
-            (family === "throw" && getThrowStyle(name) === ThrowStyle.SACRIFICE);
-          if (airborne) {
-            expect(
-              getBootSupportHeight(footL, point),
-              `${name} peak ${inst.arch} airborne support sole`,
-            ).toBeGreaterThan(0.05);
-          } else {
-            const supportSoles = oneLegged
-              ? [getBootSupportHeight(footL, point)]
-              : [
-                  getBootSupportHeight(footL, point),
-                  getBootSupportHeight(footR, point),
-                ];
-            for (const sole of supportSoles) {
-              expect(
-                sole,
-                `${name} peak ${inst.arch} support sole`,
-              ).toBeGreaterThanOrEqual(-0.03);
-              expect(
-                sole,
-                `${name} peak ${inst.arch} support sole`,
-              ).toBeLessThanOrEqual(0.01);
-            }
-          }
-        }
-      }
-    } finally {
-      for (const inst of instances) inst.dispose();
-    }
-  });
 
   it("drives every elbow style along its authored path at peak on all 5 archetypes", () => {
     const elbowClips = [

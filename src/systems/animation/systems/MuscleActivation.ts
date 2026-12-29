@@ -200,7 +200,7 @@ export const getMuscleTensionForStance = (
  *
  * @korean 기법근육활성화가져오기
  */
-export const getMuscleActivationForTechnique = (
+const getMuscleActivationForTechnique = (
   technique: string,
 ): MuscleActivationMap => {
   const activations = new Map<MuscleGroupName, number>();

@@ -28,7 +28,7 @@ import { AnimationPriority, AnimationState, STEP_PRIORITY } from "./types";
  * 
  * @korean 애니메이션우선순위맵
  */
-export const ANIMATION_PRIORITY_MAP: Record<AnimationState, AnimationPriority> = {
+const ANIMATION_PRIORITY_MAP: Record<AnimationState, AnimationPriority> = {
   idle: AnimationPriority.IDLE,
   walk: AnimationPriority.WALK,
   run: AnimationPriority.RUN,
@@ -146,125 +146,7 @@ export function canInterrupt(
   return requestedPriority >= currentPriority;
 }
 
-/**
- * Get the priority level for an animation state
- * 
- * @param state - Animation state
- * @returns Priority level
- * 
- * @korean 우선순위가져오기
- */
-export function getPriority(state: AnimationState): AnimationPriority {
-  return ANIMATION_PRIORITY_MAP[state];
-}
-
-/**
- * Compare two animation priorities
- * 
- * @param state1 - First animation state
- * @param state2 - Second animation state
- * @returns Positive if state1 has higher priority, negative if state2 has higher priority, 0 if equal
- * 
- * @korean 우선순위비교
- */
-export function comparePriority(
-  state1: AnimationState,
-  state2: AnimationState
-): number {
-  return ANIMATION_PRIORITY_MAP[state1] - ANIMATION_PRIORITY_MAP[state2];
-}
-
 // ===== Korean Priority Level Terminology (우선순위 등급 용어) =====
-
-/**
- * Korean names for each priority level
- * 
- * Maps priority levels to their Korean martial arts terminology:
- * - IDLE (0): 대기 (Daegi) - Waiting/Ready state
- * - WALK (1): 보행 (Bohaeng) - Walking movement
- * - RUN (2): 질주 (Jilju) - Running movement
- * - STANCE_CHANGE (3): 자세전환 (Jase Jeonhwan) - Stance transition
- * - DEFEND (4): 방어 (Bangeo) - Defense action
- * - ATTACK (5): 공격 (Gonggyeok) - Attack action
- * - HIT (6): 피격 (Pigyeok) - Being hit
- * - KO (7): 기절 (Gijeol) - Knockout
- * - FALL (8): 낙법 (Nakbeop) - Falling technique
- * - RECOVERY (9): 기상 (Gisang) - Recovery/Getting up
- * 
- * @korean 우선순위한글용어
- */
-export const PRIORITY_LEVEL_KOREAN_NAMES: Record<AnimationPriority, {
-  korean: string;
-  romanized: string;
-  english: string;
-}> = {
-  [AnimationPriority.IDLE]: {
-    korean: "대기",
-    romanized: "Daegi",
-    english: "Ready State",
-  },
-  [AnimationPriority.WALK]: {
-    korean: "보행",
-    romanized: "Bohaeng",
-    english: "Walking",
-  },
-  [AnimationPriority.RUN]: {
-    korean: "질주",
-    romanized: "Jilju",
-    english: "Running",
-  },
-  [AnimationPriority.STANCE_CHANGE]: {
-    korean: "자세전환",
-    romanized: "Jase Jeonhwan",
-    english: "Stance Change",
-  },
-  [AnimationPriority.DEFEND]: {
-    korean: "방어",
-    romanized: "Bangeo",
-    english: "Defense",
-  },
-  [AnimationPriority.ATTACK]: {
-    korean: "공격",
-    romanized: "Gonggyeok",
-    english: "Attack",
-  },
-  [AnimationPriority.HIT]: {
-    korean: "피격",
-    romanized: "Pigyeok",
-    english: "Hit",
-  },
-  [AnimationPriority.KO]: {
-    korean: "기절",
-    romanized: "Gijeol",
-    english: "Knockout",
-  },
-  [AnimationPriority.FALL]: {
-    korean: "낙법",
-    romanized: "Nakbeop",
-    english: "Falling",
-  },
-  [AnimationPriority.RECOVERY]: {
-    korean: "기상",
-    romanized: "Gisang",
-    english: "Recovery",
-  },
-};
-
-/**
- * Get Korean name for a priority level
- * 
- * @param priority - Animation priority level
- * @returns Korean terminology object
- * 
- * @korean 우선순위한글이름가져오기
- */
-export function getPriorityKoreanName(priority: AnimationPriority): {
-  korean: string;
-  romanized: string;
-  english: string;
-} {
-  return PRIORITY_LEVEL_KOREAN_NAMES[priority];
-}
 
 // ===== Conflict Resolution (충돌 해결) =====
 
@@ -352,7 +234,7 @@ export interface AnimationRequest {
  * 
  * @korean 충돌해결
  */
-export function resolveConflict(
+function resolveConflict(
   current: AnimationRequest,
   requested: AnimationRequest,
   strategy: ConflictResolutionStrategy = "timestamp"
@@ -631,98 +513,3 @@ export class AnimationQueue {
 
 // ===== Interruptibility Windows (중단 가능 구간) =====
 
-/**
- * Interruptibility window definition
- * 
- * **Korean**: 중단 가능 구간
- * 
- * Defines specific frame ranges where an animation can be interrupted,
- * allowing for more nuanced control than simple boolean interruptibility.
- * 
- * Example: Attack animation might be interruptible only in startup frames (0-3)
- * and recovery frames (10-12), but not during active frames (4-9).
- * 
- * @korean 중단가능구간
- */
-export interface InterruptibilityWindow {
-  /** Starting frame (inclusive) */
-  readonly startFrame: number;
-  /** Ending frame (inclusive) */
-  readonly endFrame: number;
-  /** Minimum priority required to interrupt during this window */
-  readonly minPriorityToInterrupt: AnimationPriority;
-}
-
-/**
- * Check if an animation can be interrupted at a specific frame
- * 
- * **Korean**: 프레임별 중단 가능 여부
- * 
- * Determines if an animation can be interrupted based on:
- * - Current frame index
- * - Interruptibility windows
- * - Requested animation priority
- * 
- * @param currentFrame - Current frame index in animation
- * @param requestedPriority - Priority of animation trying to interrupt
- * @param windows - Array of interruptibility windows
- * @returns Whether animation can be interrupted at this frame
- * 
- * @example
- * ```typescript
- * const attackWindows: InterruptibilityWindow[] = [
- *   { startFrame: 0, endFrame: 3, minPriorityToInterrupt: AnimationPriority.ATTACK },
- *   { startFrame: 10, endFrame: 12, minPriorityToInterrupt: AnimationPriority.DEFEND },
- * ];
- * 
- * // Frame 2: interruptible by attacks or higher
- * canInterruptAtFrame(2, AnimationPriority.HIT, attackWindows); // true
- * canInterruptAtFrame(2, AnimationPriority.DEFEND, attackWindows); // false
- * 
- * // Frame 5: not interruptible (no window)
- * canInterruptAtFrame(5, AnimationPriority.KO, attackWindows); // false
- * ```
- * 
- * @korean 프레임별중단가능여부
- */
-export function canInterruptAtFrame(
-  currentFrame: number,
-  requestedPriority: AnimationPriority,
-  windows: readonly InterruptibilityWindow[]
-): boolean {
-  // Find window that contains current frame
-  const activeWindow = windows.find(
-    w => currentFrame >= w.startFrame && currentFrame <= w.endFrame
-  );
-
-  // If no window contains this frame, cannot interrupt
-  if (!activeWindow) {
-    return false;
-  }
-
-  // Check if requested priority meets window's minimum
-  return requestedPriority >= activeWindow.minPriorityToInterrupt;
-}
-
-/**
- * Get interruptibility window for current frame
- * 
- * **Korean**: 현재 프레임 중단 가능 구간
- * 
- * Returns the active interruptibility window for the given frame,
- * or null if frame is not in any window.
- * 
- * @param currentFrame - Current frame index
- * @param windows - Array of interruptibility windows
- * @returns Active window or null
- * 
- * @korean 현재프레임중단가능구간
- */
-export function getInterruptibilityWindow(
-  currentFrame: number,
-  windows: readonly InterruptibilityWindow[]
-): InterruptibilityWindow | null {
-  return windows.find(
-    w => currentFrame >= w.startFrame && currentFrame <= w.endFrame
-  ) ?? null;
-}

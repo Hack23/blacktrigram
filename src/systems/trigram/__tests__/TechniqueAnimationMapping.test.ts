@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { getAllTechniques } from '../techniques';
-import { AnimationCategory, getAnimationCategoryFromId } from '../../animation/AnimationCategory';
+import { AnimationCategory } from '../../animation/AnimationCategory';
 
 describe('Technique-Animation Mapping Architecture', () => {
   const techniques = getAllTechniques();
@@ -79,24 +79,6 @@ describe('Technique-Animation Mapping Architecture', () => {
 
     // Eventually all should have category, but allow migration period
     expect(missing.length).toBeLessThan(techniques.length * 0.5); // <50% missing
-  });
-
-  it('should have animationCategory match the inferred category from animationId', () => {
-    const mismatches: string[] = [];
-    
-    techniques.forEach(tech => {
-      if (tech.animationId && tech.animationCategory) {
-        const inferred = getAnimationCategoryFromId(tech.animationId);
-        if (inferred.toString() !== tech.animationCategory) {
-          mismatches.push(
-            `${tech.id}: category="${tech.animationCategory}" but animationId="${tech.animationId}" suggests "${inferred}"`
-          );
-        }
-      }
-    });
-
-    // Allow some mismatches during migration, but flag for review
-    expect(mismatches.length).toBeLessThan(techniques.length * 0.3); // <30% mismatch
   });
 
   it('should use proper AnimationCategory enum values', () => {

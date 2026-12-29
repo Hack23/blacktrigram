@@ -65,7 +65,7 @@ export { TRIGRAM_STANCES_ORDER };
  * @category Trigram System
  * @korean 전환시간계산
  */
-export function calculateTransitionDuration(
+function calculateTransitionDuration(
   from: TrigramStance,
   to: TrigramStance
 ): number {
@@ -177,7 +177,7 @@ function blendRotation(
  * @category Trigram System
  * @korean 팔괘자세전환
  */
-export function transitionBetweenStances(
+function transitionBetweenStances(
   from: TrigramStance,
   to: TrigramStance,
   laterality: StanceLaterality
@@ -535,26 +535,3 @@ export function getStanceTransition(
   return STANCE_TRANSITIONS.get(key);
 }
 
-/**
- * Ensure stance transitions have been initialized.
- *
- * **Korean**: 전환이미초기화확인
- *
- * This helper provides a convenient way for application startup code to lazily
- * initialize the stance transition matrix without performing any work at module
- * load time. It is safe to call multiple times; transitions will only be generated
- * on the first call when the internal map is still empty.
- *
- * @example
- * ```typescript
- * // During app startup or before using stance transitions
- * ensureStanceTransitionsInitialized();
- * ```
- *
- * @korean 전환이미초기화확인
- */
-export function ensureStanceTransitionsInitialized(): void {
-  if (STANCE_TRANSITIONS.size === 0) {
-    initializeStanceTransitions();
-  }
-}

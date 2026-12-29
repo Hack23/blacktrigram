@@ -2,17 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   HAND_POSES,
   MARTIAL_POSES,
-  KICK_PHASES,
-  PUNCH_PHASES,
   KOREAN_STANCE_BIOMECHANICS,
   AnimationType,
   calculateStanceWidth,
-  calculateFootPositions,
-  type HandPoseName,
   type HandPoseType,
-  type MartialPoseType,
-  type KickPhaseType,
-  type PunchPhaseType,
 } from "./MartialArtsConstants";
 
 describe("MartialArtsConstants", () => {
@@ -111,11 +104,11 @@ describe("MartialArtsConstants", () => {
 
     it("should have all poses with same joint structure", () => {
       const poseNames = Object.keys(HAND_POSES);
-      const firstPose = HAND_POSES[poseNames[0] as HandPoseName];
+      const firstPose = HAND_POSES[poseNames[0] as keyof typeof HAND_POSES];
       const jointCount = Object.keys(firstPose).length;
       
       poseNames.forEach((name) => {
-        const pose = HAND_POSES[name as HandPoseName];
+        const pose = HAND_POSES[name as keyof typeof HAND_POSES];
         expect(Object.keys(pose)).toHaveLength(jointCount);
       });
     });
@@ -130,9 +123,6 @@ describe("MartialArtsConstants", () => {
     it("should have common martial arts poses", () => {
       expect(MARTIAL_POSES.GUARD).toBeDefined();
       expect(MARTIAL_POSES.HIGH_GUARD).toBeDefined();
-      expect(MARTIAL_POSES.CLINCH).toBeDefined();
-      expect(MARTIAL_POSES.GRAPPLE_ENTRY).toBeDefined();
-      expect(MARTIAL_POSES.NEUTRAL).toBeDefined();
     });
 
     it("should have valid rotation arrays for each pose", () => {
@@ -142,9 +132,9 @@ describe("MartialArtsConstants", () => {
       });
     });
 
-    it("should have at least 5 different martial poses", () => {
+    it("should have exactly the guard poses", () => {
       const poseCount = Object.keys(MARTIAL_POSES).length;
-      expect(poseCount).toBeGreaterThanOrEqual(5);
+      expect(poseCount).toBe(2);
     });
 
     it("should have guard stance definition", () => {
@@ -169,99 +159,6 @@ describe("MartialArtsConstants", () => {
       const firstPose = poses[0];
       const secondPose = poses[1];
       expect(firstPose).not.toBe(secondPose);
-    });
-  });
-
-  describe("KICK_PHASES", () => {
-    it("should have all kick phase constants", () => {
-      expect(KICK_PHASES.CHAMBER).toBeDefined();
-      expect(KICK_PHASES.EXTENSION).toBeDefined();
-      expect(KICK_PHASES.HIGH_PEAK).toBeDefined();
-      expect(KICK_PHASES.ROUNDHOUSE_CHAMBER).toBeDefined();
-      expect(KICK_PHASES.SIDE_CHAMBER).toBeDefined();
-    });
-
-    it("should have valid phase values", () => {
-      Object.values(KICK_PHASES).forEach((phase) => {
-        expect(phase).toBeDefined();
-        expect(typeof phase).toBe("object");
-      });
-    });
-
-    it("should cover every kick family phase", () => {
-      // Inventory pin: front / axe / roundhouse / side / back / low /
-      // push / crescent / hook / spinning-heel / tornado chains.
-      const phaseCount = Object.keys(KICK_PHASES).length;
-      expect(phaseCount).toBe(22);
-    });
-
-    it("should have unique phase names", () => {
-      const phaseNames = Object.keys(KICK_PHASES);
-      const uniquePhases = new Set(phaseNames);
-      expect(uniquePhases.size).toBe(phaseNames.length);
-    });
-
-    it("should have chamber phase", () => {
-      expect(KICK_PHASES.CHAMBER).toBeDefined();
-      expect(KICK_PHASES.CHAMBER.hip).toBeDefined();
-      expect(KICK_PHASES.CHAMBER.knee).toBeDefined();
-    });
-
-    it("should have extend phase", () => {
-      expect(KICK_PHASES.EXTENSION).toBeDefined();
-      expect(KICK_PHASES.EXTENSION.hip).toBeDefined();
-      expect(KICK_PHASES.EXTENSION.knee).toBeDefined();
-    });
-
-    it("should have peak phase", () => {
-      expect(KICK_PHASES.HIGH_PEAK).toBeDefined();
-      expect(KICK_PHASES.HIGH_PEAK.hip).toBeDefined();
-      expect(KICK_PHASES.HIGH_PEAK.knee).toBeDefined();
-    });
-
-    it("should support retract through chamber phase", () => {
-      // Retract is handled by CHAMBER - verify chamber exists
-      expect(KICK_PHASES.CHAMBER).toBeDefined();
-    });
-
-    it("should have pelvis data for recovery motion", () => {
-      // Recover is handled by returning to neutral - verify phases have complete data
-      expect(KICK_PHASES.EXTENSION.pelvis).toBeDefined();
-    });
-  });
-
-  describe("PUNCH_PHASES", () => {
-    it("should have all punch phase constants", () => {
-      expect(PUNCH_PHASES.CHAMBER).toBeDefined();
-      expect(PUNCH_PHASES.WINDUP).toBeDefined();
-      expect(PUNCH_PHASES.EXTENSION).toBeDefined();
-      expect(PUNCH_PHASES.PEAK).toBeDefined();
-    });
-
-    it("should have valid phase values", () => {
-      Object.values(PUNCH_PHASES).forEach((phase) => {
-        expect(phase).toBeDefined();
-        expect(typeof phase).toBe("object");
-      });
-    });
-
-    it("should cover every punch family phase", () => {
-      // Inventory pin: straight chain + hook / uppercut / overhand.
-      const phaseCount = Object.keys(PUNCH_PHASES).length;
-      expect(phaseCount).toBe(9);
-    });
-
-    it("should have unique phase names", () => {
-      const phaseNames = Object.keys(PUNCH_PHASES);
-      const uniquePhases = new Set(phaseNames);
-      expect(uniquePhases.size).toBe(phaseNames.length);
-    });
-
-    it("should have proper joint configuration structure", () => {
-      expect(PUNCH_PHASES.CHAMBER.shoulder).toBeDefined();
-      expect(PUNCH_PHASES.CHAMBER.elbow).toBeDefined();
-      expect(PUNCH_PHASES.EXTENSION.shoulder).toBeDefined();
-      expect(PUNCH_PHASES.PEAK.shoulder).toBeDefined();
     });
   });
 
@@ -401,74 +298,6 @@ describe("MartialArtsConstants", () => {
     });
   });
 
-  describe("calculateFootPositions", () => {
-    it("should calculate foot positions for a stance", () => {
-      // Act
-      const positions = calculateFootPositions(1.0, 0.5);
-
-      // Assert
-      expect(positions).toBeDefined();
-      expect(positions).toHaveProperty("leftFootX");
-      expect(positions).toHaveProperty("rightFootX");
-    });
-
-    it("should return different positions for different stance widths", () => {
-      // Act
-      const narrow = calculateFootPositions(0.8, 0.5);
-      const wide = calculateFootPositions(1.5, 0.5);
-
-      // Assert
-      expect(Math.abs(wide.leftFootX)).toBeGreaterThan(Math.abs(narrow.leftFootX));
-      expect(Math.abs(wide.rightFootX)).toBeGreaterThan(Math.abs(narrow.rightFootX));
-    });
-
-    it("should have symmetric foot positions", () => {
-      // Act
-      const positions = calculateFootPositions(1.0, 0.5);
-
-      // Assert - Left should be negative, right should be positive, same magnitude
-      expect(positions.leftFootX).toBeLessThan(0);
-      expect(positions.rightFootX).toBeGreaterThan(0);
-      expect(Math.abs(positions.leftFootX)).toBeCloseTo(Math.abs(positions.rightFootX), 5);
-    });
-
-    it("should handle narrow stance width", () => {
-      // Act
-      const positions = calculateFootPositions(0.3, 0.5);
-
-      // Assert
-      expect(positions).toBeDefined();
-      expect(positions.leftFootX).toBeDefined();
-      expect(positions.rightFootX).toBeDefined();
-    });
-
-    it("should handle wide stance width", () => {
-      // Act
-      const positions = calculateFootPositions(2.0, 0.5);
-
-      // Assert
-      expect(positions).toBeDefined();
-    });
-
-    it("should handle different shoulder widths", () => {
-      // Act
-      const narrow = calculateFootPositions(1.0, 0.4);
-      const wide = calculateFootPositions(1.0, 0.6);
-
-      // Assert
-      expect(Math.abs(wide.leftFootX)).toBeGreaterThan(Math.abs(narrow.leftFootX));
-    });
-
-    it("should return numeric coordinates", () => {
-      // Act
-      const positions = calculateFootPositions(1.0, 0.5);
-
-      // Assert
-      expect(typeof positions.leftFootX).toBe("number");
-      expect(typeof positions.rightFootX).toBe("number");
-    });
-  });
-
   describe("Type Exports", () => {
     it("should export HandPoseType", () => {
       // This test verifies the type exists at compile time
@@ -476,39 +305,15 @@ describe("MartialArtsConstants", () => {
       expect(pose).toBeDefined();
     });
 
-    it("should export MartialPoseType", () => {
-      const pose: MartialPoseType = MARTIAL_POSES.GUARD;
+    it("should export MartialPoseName-keyed poses", () => {
+      const pose: (typeof MARTIAL_POSES)[keyof typeof MARTIAL_POSES] = MARTIAL_POSES.GUARD;
       expect(pose).toBeDefined();
       expect(pose).toHaveProperty("leftShoulder");
     });
 
-    it("should export KickPhaseType", () => {
-      const phase: KickPhaseType = KICK_PHASES.CHAMBER;
-      expect(phase).toBeDefined();
-    });
-
-    it("should export PunchPhaseType", () => {
-      const phase: PunchPhaseType = PUNCH_PHASES.CHAMBER;
-      expect(phase).toBeDefined();
-    });
   });
 
   describe("Edge Cases", () => {
-    it("should handle zero stance multiplier", () => {
-      // Act
-      const positions = calculateFootPositions(0, 0.5);
-
-      // Assert
-      expect(positions).toBeDefined();
-    });
-
-    it("should handle zero shoulder width", () => {
-      // Act
-      const positions = calculateFootPositions(1.0, 0);
-
-      // Assert
-      expect(positions).toBeDefined();
-    });
 
     it("should handle calculateStanceWidth with zero multiplier", () => {
       // Act

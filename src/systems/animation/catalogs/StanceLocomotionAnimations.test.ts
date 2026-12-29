@@ -50,8 +50,6 @@ import {
   TAE_RUN_ANIMATION,
   TAE_WALK_ANIMATION,
   getDirectionalGait,
-  getStanceRunAnimation,
-  getStanceWalkAnimation,
 } from "./StanceLocomotionAnimations";
 
 describe("StanceLocomotionAnimations", () => {
@@ -95,16 +93,6 @@ describe("StanceLocomotionAnimations", () => {
       },
     );
 
-    it("should retrieve walk animations via getStanceWalkAnimation", () => {
-      expect(getStanceWalkAnimation("geon")).toBe(GEON_WALK_ANIMATION);
-      expect(getStanceWalkAnimation("tae")).toBe(TAE_WALK_ANIMATION);
-      expect(getStanceWalkAnimation("li")).toBe(LI_WALK_ANIMATION);
-      expect(getStanceWalkAnimation("jin")).toBe(JIN_WALK_ANIMATION);
-      expect(getStanceWalkAnimation("son")).toBe(SON_WALK_ANIMATION);
-      expect(getStanceWalkAnimation("gam")).toBe(GAM_WALK_ANIMATION);
-      expect(getStanceWalkAnimation("gan")).toBe(GAN_WALK_ANIMATION);
-      expect(getStanceWalkAnimation("gon")).toBe(GON_WALK_ANIMATION);
-    });
   });
 
   describe("Run Animations", () => {
@@ -131,16 +119,6 @@ describe("StanceLocomotionAnimations", () => {
       },
     );
 
-    it("should retrieve run animations via getStanceRunAnimation", () => {
-      expect(getStanceRunAnimation("geon")).toBe(GEON_RUN_ANIMATION);
-      expect(getStanceRunAnimation("tae")).toBe(TAE_RUN_ANIMATION);
-      expect(getStanceRunAnimation("li")).toBe(LI_RUN_ANIMATION);
-      expect(getStanceRunAnimation("jin")).toBe(JIN_RUN_ANIMATION);
-      expect(getStanceRunAnimation("son")).toBe(SON_RUN_ANIMATION);
-      expect(getStanceRunAnimation("gam")).toBe(GAM_RUN_ANIMATION);
-      expect(getStanceRunAnimation("gan")).toBe(GAN_RUN_ANIMATION);
-      expect(getStanceRunAnimation("gon")).toBe(GON_RUN_ANIMATION);
-    });
   });
 
   describe("Combined Locomotion Animations", () => {

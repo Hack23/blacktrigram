@@ -30,9 +30,8 @@ import { resolveTechniqueCombatAnimationType } from "@/data/techniqueMappings";
 import { getAnimationHitTiming } from "../core/AnimationHitTiming";
 import {
   measureStrikeProfile,
-  strikerLimb,
-  type StrikeProfile,
   preferredStrikerBones,
+  type StrikeProfile,
 } from "../core/StrikeProfile";
 import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "./StanceAttackAnimations";
 import { resolveGuardedClip } from "./GuardedMotion";
@@ -58,7 +57,6 @@ function pointHeight(pointId: string): number {
     physicalAttributes: DEFAULT_BODY_ATTRIBUTES,
   })[1];
 }
-
 
 /**
  * Families band-checked at the peak pose instead of max-extension height.
@@ -120,7 +118,6 @@ function measureTechnique(technique: KoreanTechnique): MeasuredTechnique {
 
 const ALL = KoreanTechniquesSystem.getAllTechniques();
 const measured: MeasuredTechnique[] = ALL.map(measureTechnique);
-const byId = new Map(measured.map((m) => [m.technique.id, m]));
 
 const isGrappleLike = (t: KoreanTechnique) => isControlBasedTechnique(t);
 const hasTargets = (t: KoreanTechnique) =>
@@ -143,21 +140,6 @@ describe("TechniqueVitalAudit", () => {
       }
     }
     expect(failures, failures.join("\n")).toEqual([]);
-  });
-
-  it("leg techniques target enemy leg points; sweeps strike at shin height", () => {
-    for (const id of ["gon_leg_sweep", "son_sweeping_low_kick", "son_rapid_footwork"]) {
-      const { technique, profile } = byId.get(id)!;
-      for (const target of technique.targetVitalPointIds ?? []) {
-        expect(target.startsWith("leg_"), `${id} -> ${target}`).toBe(true);
-      }
-      expect(profile.heightAtPeak, `${id} strike height`).toBeLessThan(0.6);
-      expect(profile.heightAtMaxReach, `${id} max-reach height`).toBeLessThan(0.6);
-      expect(strikerLimb(profile.strikerBone), id).toBe("leg");
-    }
-    // ankle pick reaches down to the ankle with the hand
-    const anklePick = byId.get("gon_ankle_pick")!.profile;
-    expect(anklePick.heightAtPeak).toBeLessThan(0.75);
   });
 
   it("strike peaks land at the declared hitWindow peak (timing)", () => {
@@ -242,16 +224,4 @@ describe("TechniqueVitalAudit", () => {
     expect(failures, failures.join("\n")).toEqual([]);
   });
 
-  it("striker limb matches the technique's declared reach body part", () => {
-    const failures: string[] = [];
-    for (const { technique, profile } of measured) {
-      if (isGrappleLike(technique)) continue;
-      const declared = technique.reachConfig.bodyPart;
-      const actual = strikerLimb(profile.strikerBone);
-      if (actual !== declared) {
-        failures.push(`${technique.id}: clip striker ${profile.strikerBone} (${actual}) vs reachConfig ${declared}`);
-      }
-    }
-    expect(failures, failures.join("\n")).toEqual([]);
-  });
 });

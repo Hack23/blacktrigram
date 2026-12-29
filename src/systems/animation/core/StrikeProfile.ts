@@ -390,7 +390,7 @@ export function getStrikeProfile(
 }
 
 /** Whether a striker bone belongs to the arm or leg chain. */
-export function strikerLimb(strikerBone: BoneName): "arm" | "leg" {
+function strikerLimb(strikerBone: BoneName): "arm" | "leg" {
   return strikerBone === BoneName.HAND_L ||
     strikerBone === BoneName.HAND_R ||
     strikerBone === BoneName.ELBOW_L ||

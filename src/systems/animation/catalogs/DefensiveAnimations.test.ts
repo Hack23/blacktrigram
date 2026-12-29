@@ -42,7 +42,6 @@ import {
   TAE_SWEEP_DEFENSE,
   getDefensiveAnimation,
   // Helper functions
-  getDefensiveAnimationsForStance,
 } from "./DefensiveAnimations";
 
 describe("Defensive Animations - Configuration", () => {
@@ -258,10 +257,6 @@ describe("Defensive Animations - Configuration", () => {
  */
 describe("Stance-Specific Defensive Animations", () => {
   describe("☰ GEON (Heaven) - Direct Force Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.GEON);
-      expect(animations).toHaveLength(2);
-    });
 
     describe("High Block (상단막기)", () => {
       it("should have correct metadata", () => {
@@ -299,10 +294,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("☱ TAE (Lake) - Joint Manipulation Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.TAE);
-      expect(animations).toHaveLength(2);
-    });
 
     it("should have correct Korean names", () => {
       expect(TAE_JOINT_LOCK_DEFENSE.koreanName).toBe("태 관절방어");
@@ -316,10 +307,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("☲ LI (Fire) - Precision Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.LI);
-      expect(animations).toHaveLength(2);
-    });
 
     it("should have fast precision defenses (180-220ms)", () => {
       expect(LI_PRECISION_PARRY.duration).toBe(0.18);
@@ -333,10 +320,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("☳ JIN (Thunder) - Explosive Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.JIN);
-      expect(animations).toHaveLength(2);
-    });
 
     it("should have explosive fast defenses (150-180ms)", () => {
       expect(JIN_EXPLOSIVE_BLOCK.duration).toBe(0.15);
@@ -350,10 +333,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("☴ SON (Wind) - Continuous Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.SON);
-      expect(animations).toHaveLength(2);
-    });
 
     it("should have longer continuous defenses (350-400ms)", () => {
       expect(SON_CONTINUOUS_DEFLECTION.duration).toBe(0.35);
@@ -367,10 +346,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("☵ GAM (Water) - Flow Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.GAM);
-      expect(animations).toHaveLength(2);
-    });
 
     it("should have medium flow defenses (300-320ms)", () => {
       expect(GAM_FLOW_DEFENSE.duration).toBe(0.32);
@@ -384,10 +359,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("☶ GAN (Mountain) - Immovable Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.GAN);
-      expect(animations).toHaveLength(2);
-    });
 
     it("should have solid defensive durations (250-350ms)", () => {
       expect(GAN_IMMOVABLE_BLOCK.duration).toBe(0.25);
@@ -401,10 +372,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("☷ GON (Earth) - Grounding Defense", () => {
-    it("should have 2 defensive variations", () => {
-      const animations = getDefensiveAnimationsForStance(TrigramStance.GON);
-      expect(animations).toHaveLength(2);
-    });
 
     it("should have grounding defense durations (280-450ms)", () => {
       expect(GON_GROUNDING_DEFENSE.duration).toBe(0.28);
@@ -462,32 +429,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("Helper Functions", () => {
-    describe("getDefensiveAnimationsForStance", () => {
-      it("should return 2 animations for each stance", () => {
-        const stances = [
-          TrigramStance.GEON,
-          TrigramStance.TAE,
-          TrigramStance.LI,
-          TrigramStance.JIN,
-          TrigramStance.SON,
-          TrigramStance.GAM,
-          TrigramStance.GAN,
-          TrigramStance.GON,
-        ];
-
-        stances.forEach((stance) => {
-          const animations = getDefensiveAnimationsForStance(stance);
-          expect(animations).toHaveLength(2);
-        });
-      });
-
-      it("should return empty array for invalid stance", () => {
-        const animations = getDefensiveAnimationsForStance(
-          "invalid" as TrigramStance,
-        );
-        expect(animations).toHaveLength(0);
-      });
-    });
 
     describe("getDefensiveAnimation", () => {
       it("should retrieve animation by name", () => {
@@ -540,21 +481,6 @@ describe("Stance-Specific Defensive Animations", () => {
   });
 
   describe("Korean Martial Arts Authenticity", () => {
-    it("should reflect stance philosophy in defense characteristics", () => {
-      // Thunder (JIN) should have fastest defenses (explosive)
-      const jinAnimations = getDefensiveAnimationsForStance(TrigramStance.JIN);
-      const jinAvgDuration =
-        jinAnimations.reduce((sum, a) => sum + a.duration, 0) /
-        jinAnimations.length;
-
-      // Wind (SON) should have longer defenses (continuous)
-      const sonAnimations = getDefensiveAnimationsForStance(TrigramStance.SON);
-      const sonAvgDuration =
-        sonAnimations.reduce((sum, a) => sum + a.duration, 0) /
-        sonAnimations.length;
-
-      expect(jinAvgDuration).toBeLessThan(sonAvgDuration);
-    });
 
     it("should have unique defense names per stance", () => {
       const animationNames = new Set();

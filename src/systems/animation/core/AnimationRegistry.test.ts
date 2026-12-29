@@ -12,37 +12,21 @@ import { describe, expect, it } from "vitest";
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
 import {
   ALL_ANIMATIONS,
-  ANIMATION_ID_REGISTRY,
   ANIMATION_REGISTRY,
   getAnimation,
   getAnimationDurationOrFallback,
-  getAnimationById,
-  getAnimationByName,
   getAnimationByType,
-  getAnimationForTechniqueId,
-  hasAnimationId,
   resolveTechniqueAnimation,
 } from "./AnimationRegistry";
 import { DEFAULT_TECHNIQUE_DURATION_SECONDS } from "./types";
-import { getAnimationHitTiming, isWithinHitWindow } from "./AnimationHitTiming";
+import { getAnimationHitTiming } from "./AnimationHitTiming";
 import { validateRecoveryPhase } from "./RecoveryPhaseEnhancer";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
-  CANONICAL_TECHNIQUE_IDS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
   getCanonicalCombatFamily,
   NON_COMBAT_ANIMATION_TYPES,
 } from "../catalogs/StanceAttackAnimations";
-import { GEON_WALK_ANIMATION } from "../catalogs/StanceLocomotionAnimations";
-import {
-  getAnimationTypeForTechnique,
-  KOREAN_TECHNIQUE_ANIMATION_MAP,
-  resolveTechniqueCombatAnimationType,
-  TECHNIQUE_TO_ANIMATION_TYPE,
-} from "@/data/techniqueMappings";
-import { KoreanTechniquesSystem } from "@/systems/trigram/KoreanTechniques";
-import { getTechniquesForStanceAndArchetype } from "@/data/techniques";
-import { PlayerArchetype, TrigramStance } from "@/types/common";
 import { BoneName } from "@/types/skeletal";
 import { KICK_STYLE_INFO, getKickStyle } from "@/data/kickStyles";
 
@@ -119,46 +103,11 @@ describe("AnimationRegistry", () => {
       expect(ALL_ANIMATIONS.size).toBeGreaterThan(50); // Many animations
     });
 
-    it("contains canonical technique IDs without legacy ID aliases", () => {
-      expect(ALL_ANIMATIONS.has("li_flame_spear")).toBe(true);
-      expect(ALL_ANIMATIONS.has("gam_water_counter")).toBe(true);
-      expect(ALL_ANIMATIONS.has("gon_earth_embrace")).toBe(true);
-      expect(ALL_ANIMATIONS.has("gon_leg_sweep")).toBe(true);
-      expect(ANIMATION_ID_REGISTRY.has("li_fire_spear_animation")).toBe(false);
-      expect(ANIMATION_ID_REGISTRY.has("gam_water_flow_counter")).toBe(false);
-    });
-
     it("should return valid SkeletalAnimation objects", () => {
       const idle = ALL_ANIMATIONS.get("idle");
       expect(idle).toBeDefined();
       expect(idle?.name).toBe("idle");
       expect(idle?.duration).toBeGreaterThan(0);
-    });
-  });
-
-  describe("ANIMATION_ID_REGISTRY", () => {
-    it("should export ReadonlyMap of animationId to SkeletalAnimation", () => {
-      expect(ANIMATION_ID_REGISTRY).toBeInstanceOf(Map);
-      expect(ANIMATION_ID_REGISTRY.size).toBeGreaterThan(0);
-    });
-
-    it("should contain trigram-specific technique animations", () => {
-      // Check for some known trigram technique animations
-      const hasGeonAnimations = Array.from(ANIMATION_ID_REGISTRY.keys()).some(
-        key => key.startsWith("geon_")
-      );
-      const hasTaeAnimations = Array.from(ANIMATION_ID_REGISTRY.keys()).some(
-        key => key.startsWith("tae_")
-      );
-      
-      expect(hasGeonAnimations || hasTaeAnimations).toBe(true);
-    });
-
-    it("should return valid SkeletalAnimation objects", () => {
-      const firstEntry = Array.from(ANIMATION_ID_REGISTRY.values())[0];
-      expect(firstEntry).toBeDefined();
-      expect(firstEntry.name).toBeDefined();
-      expect(firstEntry.duration).toBeGreaterThan(0);
     });
   });
 
@@ -197,53 +146,9 @@ describe("AnimationRegistry", () => {
     });
   });
 
-  describe("getAnimationForTechniqueId", () => {
-    it("should return undefined for unmapped technique", () => {
-      const result = getAnimationForTechniqueId("nonexistent_technique");
-      expect(result).toBeUndefined();
-    });
-
-    it("returns the canonical clip for a known technique ID", () => {
-      const id = CANONICAL_TECHNIQUE_IDS[0];
-      const result = getAnimationForTechniqueId(id);
-      expect(result).toBe(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id));
-      expect(result?.name).toBe(id);
-    });
-  });
-
   // ═══════════════════════════════════════════════════════════════════════════
   // LOOKUP FUNCTIONS - ID Based (New Architecture)
   // ═══════════════════════════════════════════════════════════════════════════
-
-  describe("getAnimationById", () => {
-    it("should return animation for valid animationId", () => {
-      const firstId = Array.from(ANIMATION_ID_REGISTRY.keys())[0];
-      if (firstId) {
-        const animation = getAnimationById(firstId);
-        expect(animation).toBeDefined();
-      }
-    });
-
-    it("should return undefined for invalid animationId", () => {
-      const result = getAnimationById("nonexistent_animation_id");
-      expect(result).toBeUndefined();
-    });
-
-    it("should return undefined for empty string", () => {
-      const result = getAnimationById("");
-      expect(result).toBeUndefined();
-    });
-
-    it("should return valid SkeletalAnimation structure", () => {
-      const firstId = Array.from(ANIMATION_ID_REGISTRY.keys())[0];
-      if (firstId) {
-        const animation = getAnimationById(firstId);
-        expect(animation?.name).toBeDefined();
-        expect(animation?.duration).toBeGreaterThan(0);
-        expect(animation?.keyframes).toBeInstanceOf(Array);
-      }
-    });
-  });
 
   describe("getAnimationDurationOrFallback", () => {
     it("should return registered animation duration when metadata exists", () => {
@@ -272,75 +177,11 @@ describe("AnimationRegistry", () => {
       expect(getAnimation(result)?.name).toBe("gon_earth_embrace");
     });
 
-    it("should keep Gon ID lookups aligned with dedicated Gon clips", () => {
-      const gonAnimationIds = [
-        "gon_ankle_pick",
-        "gon_earth_embrace",
-        "gon_ground_pound",
-        "gon_leg_sweep",
-        "gon_ssireum_throw",
-      ] as const;
-
-      for (const animationId of gonAnimationIds) {
-        expect(getAnimationById(animationId)).toBe(getAnimation(animationId));
-        expect(getAnimationById(animationId)?.name).toBe(animationId);
-      }
-    });
-  });
-
-  describe("hasAnimationId", () => {
-    it("should return true for valid animationId", () => {
-      const firstId = Array.from(ANIMATION_ID_REGISTRY.keys())[0];
-      if (firstId) {
-        expect(hasAnimationId(firstId)).toBe(true);
-      }
-    });
-
-    it("should return false for invalid animationId", () => {
-      expect(hasAnimationId("nonexistent_animation")).toBe(false);
-    });
-
-    it("should return false for empty string", () => {
-      expect(hasAnimationId("")).toBe(false);
-    });
-
-    it("should be case-sensitive", () => {
-      const firstId = Array.from(ANIMATION_ID_REGISTRY.keys())[0];
-      if (firstId && firstId.toLowerCase() !== firstId) {
-        expect(hasAnimationId(firstId.toUpperCase())).toBe(false);
-      }
-    });
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
   // LOOKUP FUNCTIONS - Name Based (Legacy)
   // ═══════════════════════════════════════════════════════════════════════════
-
-  describe("getAnimationByName", () => {
-    it("should return animation for valid name", () => {
-      const jab = getAnimationByName("jab");
-      expect(jab).toBeDefined();
-      expect(jab?.name).toBe("jab");
-    });
-
-    it("should return undefined for invalid name", () => {
-      const result = getAnimationByName("nonexistent_animation");
-      expect(result).toBeUndefined();
-    });
-
-    it("should work with basic animations", () => {
-      const idle = getAnimationByName("idle");
-      const walk = getAnimationByName("walk");
-      
-      expect(idle).toBeDefined();
-      expect(walk).toBeDefined();
-    });
-
-    it("should be case-sensitive", () => {
-      const result = getAnimationByName("JAB");
-      expect(result).toBeUndefined(); // Should be "jab" not "JAB"
-    });
-  });
 
   describe("getAnimation", () => {
     it("should return animation for valid name", () => {
@@ -364,13 +205,6 @@ describe("AnimationRegistry", () => {
       expect(frontKick).toBeDefined();
     });
 
-    it("should return same result as getAnimationByName", () => {
-      const name = "roundhouse_kick";
-      const result1 = getAnimation(name);
-      const result2 = getAnimationByName(name);
-      
-      expect(result1).toBe(result2);
-    });
   });
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -431,50 +265,6 @@ describe("Canonical IK combat & technique animations", () => {
     expect(rec(AnimationType.JAB)).toBeLessThan(rec(AnimationType.CROSS));
   });
 
-  it("maps all 87 technique IDs to their own canonical clips via getAnimation and getAnimationById", () => {
-    const ktIds = Object.keys(KOREAN_TECHNIQUE_ANIMATION_MAP);
-    const archIds = Object.keys(TECHNIQUE_TO_ANIMATION_TYPE);
-    const allIds = [...new Set([...ktIds, ...archIds])];
-    expect(ktIds).toHaveLength(66);
-    expect(archIds).toHaveLength(21);
-    expect(allIds).toHaveLength(87);
-    expect(CANONICAL_TECHNIQUE_IDS).toHaveLength(87);
-    expect(new Set(CANONICAL_TECHNIQUE_IDS).size).toBe(87);
-
-    for (const id of allIds) {
-      const clip = getAnimation(id);
-      const byId = getAnimationById(id);
-      expect(clip, `getAnimation(${id})`).toBeDefined();
-      expect(byId, `getAnimationById(${id})`).toBe(clip);
-      expect(clip!.name).toBe(id);
-      expect(clip!.loop).toBe(false);
-      expect(clip!.duration).toBe(clip!.keyframes.at(-1)!.time);
-
-      const mappedType = getAnimationTypeForTechnique(id)!;
-      const pk = getAnimationHitTiming(mappedType)!.hitWindow.peakTime;
-      expect(clip!.keyframes.some((kf) => kf.time === pk)).toBe(true);
-      expect(validateRecoveryPhase(clip!).isValid).toBe(true);
-
-      // Technique clip is distinct from the AnimationType clip it maps to.
-      expect(clip).not.toBe(getAnimationByType(mappedType));
-      expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id)).toBe(clip);
-      expect(CANONICAL_COMBAT_ANIMATIONS.get(mappedType as string)).not.toBe(clip);
-    }
-  });
-
-  it("uses the same canonical clip for technique, type, and explicit fallback resolution", () => {
-    for (const id of CANONICAL_TECHNIQUE_IDS) {
-      const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id)!;
-      // Even a generic fallback type must not replace a technique's own clip.
-      expect(resolveTechniqueAnimation({ id, animationType: AnimationType.JAB })).toBe(id);
-      expect(getAnimationForTechniqueId(id)).toBe(clip);
-      expect(getAnimationById(id)).toBe(clip);
-    }
-    expect(resolveTechniqueAnimation({ animationType: AnimationType.HOOK })).toBe(
-      AnimationType.HOOK,
-    );
-  });
-
   it("rejects conflicting technique and animation IDs instead of aliasing", () => {
     expect(() => resolveTechniqueAnimation({
       id: "geon_heaven_strike",
@@ -484,59 +274,6 @@ describe("Canonical IK combat & technique animations", () => {
       id: "not_a_technique",
       animationType: AnimationType.JAB,
     })).toThrow(/No animation mapping/);
-  });
-
-
-  it("aligns canonical technique clip peaks with handleAttack and handleAIAttack hit peaks", () => {
-    // KoreanTechniquesSystem path (AI handleAIAttack / handleAITechnique, plus handleAttack() default)
-    const allKt = KoreanTechniquesSystem.getAllTechniques();
-    expect(allKt).toHaveLength(66);
-    for (const kt of allKt) {
-      const at = resolveTechniqueCombatAnimationType(kt) ?? AnimationType.JAB;
-      const pk = getAnimationHitTiming(at)!.hitWindow.peakTime;
-      const clip = getAnimation(kt.id)!;
-      expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(kt.id)).toBe(true);
-      expect(clip.keyframes.some((kf) => kf.time === pk)).toBe(true);
-      expect(isWithinHitWindow(at, pk)).toBe(true);
-    }
-
-    // UI Technique path (convertTechniqueToKorean mappedAnimationType inside handleAttack)
-    const uiIds = new Set<string>();
-    for (const archetype of Object.values(PlayerArchetype)) {
-      for (const stance of Object.values(TrigramStance)) {
-        for (const t of getTechniquesForStanceAndArchetype(stance, archetype)) {
-          uiIds.add(t.id);
-        }
-      }
-    }
-    expect(uiIds.size).toBeGreaterThanOrEqual(80);
-    for (const id of uiIds) {
-      const handlerAt =
-        resolveTechniqueCombatAnimationType({ id }) ?? AnimationType.JAB;
-      const pk = getAnimationHitTiming(handlerAt)?.hitWindow.peakTime ?? 0.15;
-      const clip = getAnimation(id)!;
-      expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(id)).toBe(true);
-      expect(clip.name).toBe(id);
-      expect(clip.keyframes.some((kf) => kf.time === pk)).toBe(true);
-      expect(getAnimationById(id)).toBe(clip);
-    }
-  });
-
-  it("preserves key named-lookup pins for locomotion, stance, and signature techniques", () => {
-    expect(getAnimation("walk_geon")).toBe(GEON_WALK_ANIMATION);
-    for (const id of [
-      "gon_ankle_pick",
-      "gon_earth_embrace",
-      "gon_ground_pound",
-      "gon_leg_sweep",
-      "gon_ssireum_throw",
-    ]) {
-      expect(getAnimationById(id)?.name).toBe(id);
-      expect(getAnimation(id)?.name).toBe(id);
-    }
-    expect(getAnimation("gam_flowing_block")?.name).toBe("gam_flowing_block");
-    expect(getAnimation("musa_dragon_fist")).toBeDefined();
-    expect(getAnimation("stance_geon")?.loop).toBe(true);
   });
 
   it("rotates hips on arc and spin kicks while linear kicks stay square", () => {

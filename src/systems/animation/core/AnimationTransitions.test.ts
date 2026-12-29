@@ -6,8 +6,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  buildTransitionMap,
-  DEFAULT_TRANSITIONS,
   getValidTransitions,
   isTransitionAllowed,
 } from "./AnimationTransitions";
@@ -240,68 +238,4 @@ describe("AnimationTransitions", () => {
     });
   });
 
-  describe("buildTransitionMap", () => {
-    it("should build a valid transition map", () => {
-      const map = buildTransitionMap();
-      expect(map).toBeInstanceOf(Map);
-      expect(map.size).toBeGreaterThan(0);
-    });
-
-    it("should have entries for all non-terminal states", () => {
-      const map = buildTransitionMap();
-      expect(map.has(AnimationState.IDLE)).toBe(true);
-      expect(map.has(AnimationState.WALK)).toBe(true);
-      expect(map.has(AnimationState.RUN)).toBe(true);
-      expect(map.has(AnimationState.ATTACK)).toBe(true);
-      expect(map.has(AnimationState.DEFEND)).toBe(true);
-      expect(map.has(AnimationState.HIT)).toBe(true);
-      expect(map.has(AnimationState.STANCE_CHANGE)).toBe(true);
-    });
-
-    it("should have correct transitions for idle", () => {
-      const map = buildTransitionMap();
-      const idleTransitions = map.get(AnimationState.IDLE);
-      expect(idleTransitions).toBeDefined();
-      expect(idleTransitions?.has(AnimationState.WALK)).toBe(true);
-      expect(idleTransitions?.has(AnimationState.RUN)).toBe(true);
-      expect(idleTransitions?.has(AnimationState.ATTACK)).toBe(true);
-    });
-
-    it("should not have transitions from ko (terminal state)", () => {
-      const map = buildTransitionMap();
-      const koTransitions = map.get(AnimationState.KO);
-      expect(koTransitions).toBeUndefined();
-    });
-
-    it("should build map with custom transitions", () => {
-      const customTransitions = [
-        { from: AnimationState.IDLE, to: AnimationState.WALK, allowed: true },
-        { from: AnimationState.WALK, to: AnimationState.IDLE, allowed: true },
-      ];
-      const map = buildTransitionMap(customTransitions);
-      expect(map.size).toBe(2);
-      expect(map.get(AnimationState.IDLE)?.has(AnimationState.WALK)).toBe(true);
-      expect(map.get(AnimationState.WALK)?.has(AnimationState.IDLE)).toBe(true);
-    });
-  });
-
-  describe("DEFAULT_TRANSITIONS", () => {
-    it("should be defined and be an array", () => {
-      expect(DEFAULT_TRANSITIONS).toBeDefined();
-      expect(Array.isArray(DEFAULT_TRANSITIONS)).toBe(true);
-    });
-
-    it("should have multiple transition rules", () => {
-      expect(DEFAULT_TRANSITIONS.length).toBeGreaterThan(20);
-    });
-
-    it("should have transitions for all major states", () => {
-      const fromStates = new Set(DEFAULT_TRANSITIONS.map((t) => t.from));
-      expect(fromStates.has(AnimationState.IDLE)).toBe(true);
-      expect(fromStates.has(AnimationState.WALK)).toBe(true);
-      expect(fromStates.has(AnimationState.ATTACK)).toBe(true);
-      expect(fromStates.has(AnimationState.DEFEND)).toBe(true);
-      expect(fromStates.has(AnimationState.HIT)).toBe(true);
-    });
-  });
 });

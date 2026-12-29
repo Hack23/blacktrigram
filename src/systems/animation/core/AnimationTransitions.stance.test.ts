@@ -14,9 +14,7 @@ import { TrigramStance } from "@/types/common";
 import {
   calculateStanceDistance,
   determineTransitionType,
-  createStanceTransition,
   getStanceTransition,
-  getTransitionsFromStance,
   STANCE_TRANSITIONS,
   TRIGRAM_STANCES_ORDER,
   initializeStanceTransitions,
@@ -84,73 +82,6 @@ describe("AnimationTransitions - Stance Transition System", () => {
     it('should return "indirect" for opposite stances', () => {
       expect(determineTransitionType(TrigramStance.GEON, TrigramStance.SON)).toBe("indirect");
       expect(determineTransitionType(TrigramStance.TAE, TrigramStance.GAM)).toBe("indirect");
-    });
-  });
-
-  describe("createStanceTransition", () => {
-    it("should create self-transition with 0 duration", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.GEON);
-      
-      expect(transition.type).toBe("self");
-      expect(transition.duration).toBe(0);
-      expect(transition.keyframes).toHaveLength(1);
-      expect(transition.keyframes[0].stance).toBe(TrigramStance.GEON);
-    });
-
-    it("should create direct transition with 600ms duration", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      expect(transition.type).toBe("direct");
-      expect(transition.duration).toBe(600);
-      expect(transition.keyframes.length).toBeGreaterThan(1);
-    });
-
-    it("should create indirect transition with 600ms duration", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.SON);
-      
-      expect(transition.type).toBe("indirect");
-      expect(transition.duration).toBe(600);
-      expect(transition.keyframes.length).toBeGreaterThan(1);
-    });
-
-    it("should have keyframes spanning 0 to 36 frames", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      const frames = transition.keyframes.map(kf => kf.frame);
-      expect(frames[0]).toBe(0);
-      expect(frames[frames.length - 1]).toBe(36);
-    });
-
-    it("should start at source stance with full blend", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      const firstKeyframe = transition.keyframes[0];
-      expect(firstKeyframe.frame).toBe(0);
-      expect(firstKeyframe.stance).toBe(TrigramStance.GEON);
-      expect(firstKeyframe.blend).toBe(1.0);
-    });
-
-    it("should end at target stance with full blend", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      const lastKeyframe = transition.keyframes[transition.keyframes.length - 1];
-      expect(lastKeyframe.frame).toBe(36);
-      expect(lastKeyframe.stance).toBe(TrigramStance.TAE);
-      expect(lastKeyframe.blend).toBe(1.0);
-    });
-
-    it("should include neutral position in keyframes", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      const hasNeutral = transition.keyframes.some(kf => kf.stance === 'neutral');
-      expect(hasNeutral).toBe(true);
-    });
-
-    it("should have bilingual description", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      expect(transition.description.korean).toBeTruthy();
-      expect(transition.description.english).toBeTruthy();
     });
   });
 
@@ -224,53 +155,7 @@ describe("AnimationTransitions - Stance Transition System", () => {
     });
   });
 
-  describe("getTransitionsFromStance", () => {
-    it("should return 8 transitions from any stance", () => {
-      for (const stance of TRIGRAM_STANCES_ORDER) {
-        const transitions = getTransitionsFromStance(stance);
-        expect(transitions).toHaveLength(8);
-      }
-    });
-
-    it("should include self-transition", () => {
-      const transitions = getTransitionsFromStance(TrigramStance.GEON);
-      
-      const selfTransition = transitions.find(
-        t => t.from === TrigramStance.GEON && t.to === TrigramStance.GEON
-      );
-      
-      expect(selfTransition).toBeDefined();
-    });
-
-    it("should include all other stances as targets", () => {
-      const transitions = getTransitionsFromStance(TrigramStance.GEON);
-      
-      const targetStances = transitions.map(t => t.to);
-      for (const stance of TRIGRAM_STANCES_ORDER) {
-        expect(targetStances).toContain(stance);
-      }
-    });
-  });
-
   describe("Transition Keyframe Quality", () => {
-    it("should have monotonically increasing frame numbers", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      for (let i = 1; i < transition.keyframes.length; i++) {
-        expect(transition.keyframes[i].frame).toBeGreaterThan(
-          transition.keyframes[i - 1].frame
-        );
-      }
-    });
-
-    it("should have valid blend weights (0.0 to 1.0)", () => {
-      const transition = createStanceTransition(TrigramStance.GEON, TrigramStance.TAE);
-      
-      for (const keyframe of transition.keyframes) {
-        expect(keyframe.blend).toBeGreaterThanOrEqual(0.0);
-        expect(keyframe.blend).toBeLessThanOrEqual(1.0);
-      }
-    });
 
     it("should have at least 3 keyframes for non-self transitions", () => {
       for (const from of TRIGRAM_STANCES_ORDER) {

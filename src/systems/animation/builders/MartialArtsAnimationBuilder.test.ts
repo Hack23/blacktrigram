@@ -10,7 +10,6 @@ import {
   AnimationType,
   TECHNIQUE_TIMING,
 } from "./MartialArtsAnimationBuilder";
-import { TrigramStance } from "@/types/common";
 import { BoneName } from "@/types/skeletal";
 
 describe("MartialArtsAnimationBuilder", () => {
@@ -140,60 +139,7 @@ describe("MartialArtsAnimationBuilder", () => {
     });
   });
 
-  describe("Guard Position Methods", () => {
-    it("should apply basic guard", () => {
-      const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
-      const result = builder.asIdle(1.0).withGuard();
-
-      expect(result).toBe(builder); // Fluent interface
-    });
-
-    it("should apply high guard", () => {
-      const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
-      const result = builder.asDefense(0.6).withHighGuard();
-
-      expect(result).toBe(builder);
-    });
-
-    it("should apply Korean guard positions", () => {
-      const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
-
-      expect(() => builder.withKoreanHighGuard("both")).not.toThrow();
-      expect(() => builder.withKoreanMiddleGuard("right")).not.toThrow();
-      expect(() => builder.withKoreanLowGuard("left")).not.toThrow();
-    });
-
-    it("should apply trigram guard", () => {
-      const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
-      const result = builder
-        .asStance(1.5)
-        .withTrigramGuard(TrigramStance.GEON);
-
-      expect(result).toBe(builder);
-    });
-  });
-
   describe("Hand Pose Methods", () => {
-    it("should apply open palm pose", () => {
-      const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
-      const result = builder.asAttack(0.5).withOpenPalm("both");
-
-      expect(result).toBe(builder);
-    });
-
-    it("should apply spear hand pose", () => {
-      const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
-      const result = builder.asAttack(0.5).withSpearHand("right");
-
-      expect(result).toBe(builder);
-    });
-
-    it("should apply backfist pose", () => {
-      const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
-      const result = builder.asAttack(0.5).withBackfist("left");
-
-      expect(result).toBe(builder);
-    });
 
     it("should apply grab pose", () => {
       const builder = MartialArtsAnimationBuilder.create("Test", "테스트");
@@ -327,39 +273,6 @@ describe("MartialArtsAnimationBuilder", () => {
         timing.retract +
         timing.recover;
       expect(sum).toBeCloseTo(timing.total, 2);
-    });
-  });
-
-  describe("Complex Animation Building", () => {
-    it("should build complex attack with guards and poses", () => {
-      const animation = MartialArtsAnimationBuilder.create("Jab", "직권")
-        .asAttack(0.55)
-        .withKoreanMiddleGuard("both")
-        .at(0.0)
-        .rotate(BoneName.SHOULDER_R, 0, 0, 0)
-        .done()
-        .at(0.25)
-        .rotate(BoneName.SHOULDER_R, 0, 0, 0.5)
-        .done()
-        .build();
-
-      expect(animation).toBeDefined();
-      expect(animation.type).toBe("attack");
-      expect(animation.keyframes).toHaveLength(2);
-    });
-
-    it("should build idle stance with trigram guard", () => {
-      const animation = MartialArtsAnimationBuilder.create(
-        "Geon Stance",
-        "건 자세"
-      )
-        .asIdle(2.0, true)
-        .withTrigramGuard(TrigramStance.GEON)
-        .build();
-
-      expect(animation.type).toBe("idle");
-      expect(animation.loop).toBe(true);
-      expect(animation.duration).toBe(2.0);
     });
   });
 

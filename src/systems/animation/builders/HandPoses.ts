@@ -75,7 +75,7 @@ const FINGER_SPREAD = {
  *
  * @korean 주먹자세
  */
-export const FIST_POSE: HandPose = {
+const FIST_POSE: HandPose = {
   type: HandPoseType.FIST,
   nameKorean: "주먹",
   nameEnglish: "Fist",
@@ -104,7 +104,7 @@ export const FIST_POSE: HandPose = {
  *
  * @korean 수도자세
  */
-export const KNIFE_HAND_POSE: HandPose = {
+const KNIFE_HAND_POSE: HandPose = {
   type: HandPoseType.KNIFE_HAND,
   nameKorean: "수도",
   nameEnglish: "Knife-Hand",
@@ -139,7 +139,7 @@ export const KNIFE_HAND_POSE: HandPose = {
  *
  * @korean 관수자세
  */
-export const SPEAR_HAND_POSE: HandPose = {
+const SPEAR_HAND_POSE: HandPose = {
   type: HandPoseType.SPEAR_HAND,
   nameKorean: "관수",
   nameEnglish: "Spear-Hand",
@@ -168,7 +168,7 @@ export const SPEAR_HAND_POSE: HandPose = {
  *
  * @korean 장력자세
  */
-export const PALM_HEEL_POSE: HandPose = {
+const PALM_HEEL_POSE: HandPose = {
   type: HandPoseType.PALM_HEEL,
   nameKorean: "장력",
   nameEnglish: "Palm-Heel",
@@ -197,7 +197,7 @@ export const PALM_HEEL_POSE: HandPose = {
  *
  * @korean 잡기자세
  */
-export const GRAPPLING_POSE: HandPose = {
+const GRAPPLING_POSE: HandPose = {
   type: HandPoseType.GRAPPLING,
   nameKorean: "잡기",
   nameEnglish: "Grappling",
@@ -232,7 +232,7 @@ export const GRAPPLING_POSE: HandPose = {
  *
  * @korean 펴기자세
  */
-export const OPEN_POSE: HandPose = {
+const OPEN_POSE: HandPose = {
   type: HandPoseType.OPEN,
   nameKorean: "펴기",
   nameEnglish: "Open",
@@ -259,7 +259,7 @@ export const OPEN_POSE: HandPose = {
  *
  * @korean 휴식자세
  */
-export const RELAXED_POSE: HandPose = {
+const RELAXED_POSE: HandPose = {
   type: HandPoseType.RELAXED,
   nameKorean: "휴식",
   nameEnglish: "Relaxed",
@@ -307,7 +307,7 @@ export const getHandPose = (poseType: HandPoseType): HandPose => {
  *
  * @korean 기술손자세매핑
  */
-export const TECHNIQUE_HAND_POSES: Record<string, TechniqueHandPose> = {
+const TECHNIQUE_HAND_POSES: Record<string, TechniqueHandPose> = {
   idle: {
     techniqueName: "idle",
     leftHandPose: HandPoseType.OPEN,
@@ -369,8 +369,6 @@ export const TECHNIQUE_HAND_POSES: Record<string, TechniqueHandPose> = {
     transitionDuration: 0.1,
   },
 };
-
-
 
 /** Map an authored keyframe `handPose` string to a HandPoseType, if valid. */
 function toHandPoseType(value: string | undefined): HandPoseType | undefined {
@@ -438,7 +436,7 @@ export const getTechniqueHandPose = (
  * @returns Interpolated finger curl
  * @korean 손가락구부림보간
  */
-export const interpolateFingerCurl = (
+const interpolateFingerCurl = (
   from: FingerCurl,
   to: FingerCurl,
   progress: number
@@ -462,7 +460,7 @@ export const interpolateFingerCurl = (
  * @returns Interpolated finger spread
  * @korean 손가락벌림보간
  */
-export const interpolateFingerSpread = (
+const interpolateFingerSpread = (
   from: FingerSpread,
   to: FingerSpread,
   progress: number
@@ -485,7 +483,7 @@ export const interpolateFingerSpread = (
  * @returns Interpolated wrist rotation
  * @korean 손목회전보간
  */
-export const interpolateWristRotation = (
+const interpolateWristRotation = (
   from: THREE.Euler,
   to: THREE.Euler,
   progress: number
@@ -634,23 +632,3 @@ export const updateHandAnimationState = (
   };
 };
 
-/**
- * Set hand highlight mode for vital point targeting
- *
- * @param state - Current hand animation state
- * @param isHighlighted - Whether hand is highlighted
- * @param mode - Highlight mode for striking surface
- * @returns Updated hand animation state
- * @korean 손표시설정
- */
-export const setHandHighlight = (
-  state: HandAnimationState,
-  isHighlighted: boolean,
-  mode: HandAnimationState["highlightMode"] = null
-): HandAnimationState => {
-  return {
-    ...state,
-    isHighlighted,
-    highlightMode: isHighlighted ? mode : null,
-  };
-};
