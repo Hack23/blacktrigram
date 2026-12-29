@@ -37,14 +37,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>9/9</span>
+                <span class='fraction'>8/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">85.41% </span>
+                <span class="strong">85.71% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>41/48</span>
+                <span class='fraction'>42/49</span>
             </div>
         
             
@@ -58,7 +58,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>9/9</span>
+                <span class='fraction'>8/8</span>
             </div>
         
             
@@ -150,24 +150,21 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">38486x</span>
+<span class="cline-any cline-yes">38486x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">37920x</span>
-<span class="cline-any cline-yes">37920x</span>
-<span class="cline-any cline-yes">37920x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">37920x</span>
+<span class="cline-any cline-yes">38486x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">37920x</span>
-<span class="cline-any cline-yes">37920x</span>
+<span class="cline-any cline-yes">38486x</span>
+<span class="cline-any cline-yes">38486x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">37920x</span>
-<span class="cline-any cline-yes">37920x</span>
+<span class="cline-any cline-yes">38486x</span>
+<span class="cline-any cline-yes">38486x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">37920x</span>
+<span class="cline-any cline-yes">38486x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -203,12 +200,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { AnimationType } from "../systems/animation";
-import { physicalReachCalculator } from "../systems/physics/PhysicalReachCalculator";
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { physicalReachCalculator } from "../systems/physics/PhysicalReachCalculator";
 import { KoreanTechniquesSystem } from "../systems/trigram/KoreanTechniques";
 import type { KoreanTechnique } from "../systems/vitalpoint/types";
 import type { Technique, TrigramStance } from "../types";
-import { ATTACK_ANIMATION_TO_MOVEMENT_TYPE, getAnimationTypeForTechnique } from "./techniqueMappings";
+import { ATTACK_ANIMATION_TO_MOVEMENT_TYPE, resolveTechniqueCombatAnimationType } from "./techniqueMappings";
 &nbsp;
 /** Convert UI/archetype techniques to the same combat format used by stance techniques. */
 export function convertTechniqueToKorean(
@@ -216,9 +215,7 @@ export function convertTechniqueToKorean(
   stance: TrigramStance,
 ): KoreanTechnique {
   const koreanMatch = KoreanTechniquesSystem.getTechniqueById(technique.id);
-  const explicitAnimationType = (technique as Technique &amp; { readonly animationType?: AnimationType }).animationType;
-  const mappedAnimationType = explicitAnimationType ?? koreanMatch?.animationType ??
-    getAnimationTypeForTechnique(technique.id) ??
+  const mappedAnimationType = resolveTechniqueCombatAnimationType(technique) ??
     (technique.animation?.type ? <span class="branch-0 cbranch-no" title="branch not covered" >ATTACK_ANIMATION_TO_MOVEMENT_TYPE[technique.animation.type] </span>: undefined);
   const techniqueType = mappedAnimationType
     ? physicalReachCalculator.getTechniqueTypeFromAnimation(mappedAnimationType)
@@ -265,6 +262,9 @@ export function convertTechniqueToKorean(
     targetVitalPointIds:
       technique.targetVitalPointIds ?? koreanMatch?.targetVitalPointIds ?? [],
     ...(mappedAnimationType ? { animationType: mappedAnimationType } : {}),
+    // The canonical clip is addressed by the technique ID, never by a
+    // legacy animationType or a different animationId.
+    animationId: technique.animationId ?? koreanMatch?.id ?? technique.id,
   };
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -274,7 +274,7 @@ export function convertTechniqueToKorean(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-28T23:04:02.267Z
+                at 2026-12-29T13:02:37.656Z
             </div>
         <script src="../prettify.js"></script>
         <script>

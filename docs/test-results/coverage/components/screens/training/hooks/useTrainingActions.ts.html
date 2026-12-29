@@ -42,9 +42,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">72.72% </span>
+                <span class="strong">74.5% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>40/55</span>
+                <span class='fraction'>38/51</span>
             </div>
         
             
@@ -304,7 +304,11 @@
 <a name='L227'></a><a href='#L227'>227</a>
 <a name='L228'></a><a href='#L228'>228</a>
 <a name='L229'></a><a href='#L229'>229</a>
-<a name='L230'></a><a href='#L230'>230</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -350,15 +354,17 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">580x</span>
-<span class="cline-any cline-yes">580x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">580x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">580x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">580x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">581x</span>
+<span class="cline-any cline-yes">581x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">581x</span>
+<span class="cline-any cline-yes">581x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">581x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -417,27 +423,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -446,6 +439,19 @@
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -538,10 +544,12 @@ import type { useCombatAudio } from "../../combat/hooks/useCombatAudio";
 import type { useAudio } from "../../../../audio/AudioProvider";
 import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import type { usePlayerAnimation } from "../../../../hooks/usePlayerAnimation";
-import { resolveTechniqueAnimation } from "../../../../systems/animation";
-import { getAnimationForTechniqueOrDefault } from "../../../../systems/animation/core/TechniqueAnimationMapping";
+import {
+  AnimationType,
+  resolveTechniqueAnimation,
+} from "../../../../systems/animation";
+import { resolveTechniqueCombatAnimationType } from "../../../../data/techniqueMappings";
 import { getTechniqueReach } from "../../../../systems/combat/TechniqueReach";
-import { KoreanTechniquesSystem } from "../../../../systems/trigram/KoreanTechniques";
 import { TRIGRAM_STANCES_ORDER } from "../../../../systems/trigram/types";
 import type { PlayerState } from "../../../../systems/player";
 import type { PlayerArchetype, TrigramStance } from "../../../../types/common";
@@ -553,7 +561,6 @@ import { VitalPointSystem } from "../../../../systems/VitalPointSystem";
 import { calculateVitalQuality } from "../../../../systems/vitalpoint/VitalTargeting";
 import { getVitalPointBodyPosition } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import type { KoreanTechnique } from "../../../../systems/vitalpoint/types";
-import type { AnimationType } from "../../../../systems/animation";
 import type { TrainingActions, TrainingScreenState } from "./useTrainingState";
 &nbsp;
 /** Shared training vital-point resolver (meridian state persists per session). */
@@ -579,11 +586,13 @@ export function getTrainingTechnique(
   archetype: PlayerArchetype,
   stance: TrigramStance,
 ): Omit&lt;TrainingAttack, "key"&gt; {
-  const definition = KoreanTechniquesSystem.getTechniqueById(technique.id);
-  const animation = resolveTechniqueAnimation(definition ?? <span class="branch-1 cbranch-no" title="branch not covered" >technique)</span>;
+  // Use the exact combat definition conversion here. In particular, archetype
+  // techniques must use their combat AnimationType for hit/vital geometry,
+  // rather than the legacy per-technique animation config type.
+  const combatTechnique = convertTechniqueToKorean(technique, stance);
+  const animation = resolveTechniqueAnimation(combatTechnique);
   const animationType =
-    definition?.animationType ??
-<span class="branch-1 cbranch-no" title="branch not covered" >    getAnimationForTechniqueOrDefault(technique.id).type;</span>
+    resolveTechniqueCombatAnimationType(combatTechnique) ?? <span class="branch-1 cbranch-no" title="branch not covered" >AnimationType.JAB;</span>
   const reach = getTechniqueReach(technique, {
       archetype, stance, defenderArchetype: archetype, distance: 0,
     }).reach;
@@ -591,7 +600,7 @@ export function getTrainingTechnique(
     animation,
     ...getAttackPresentation(animation),
     reach,
-    technique: definition ?? <span class="branch-1 cbranch-no" title="branch not covered" >convertTechniqueToKorean(technique, stance),</span>
+    technique: combatTechnique,
     animationType,
   };
 }
@@ -769,7 +778,7 @@ export function useTrainingActions(options: TrainingActionOptions): {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-28T23:04:01.989Z
+                at 2026-12-29T13:02:37.378Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
