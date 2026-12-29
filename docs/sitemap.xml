@@ -185,37 +185,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/classes/systems_animation.AnimationPatternHelpers.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/classes/systems_animation.AnimationPresets.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/classes/systems_animation.BodyFacingSystem.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/classes/systems_animation.BoneRotationHelpers.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/classes/systems_animation.KeyframeConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/classes/systems_animation.KeyframeFactories.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1727,18 +1697,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.addRecoveryPhase.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyGuardPositionToConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.applyHandPoseToConfig.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -1751,37 +1709,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyHeadMovementKeyframe.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyHighPeakPhaseToConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyHipRotationToEuler.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyJointConstraint.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.applyKeyframeToRig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyKickPhaseToConfig.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1793,187 +1721,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyMartialPoseToConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyMartialPoseToKeyframe.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyPunchPhaseToConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applyRoundhousePhaseToConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.applySideKickPhaseToConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.areLateralityVariants.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.batchTransformBones.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.batchUpdateBones.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.blendKeyframes.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.buildTransitionMap.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateAngleDifference.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateAngleToTarget.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateAnkleArticulation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateDirtyBones.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateFacialDamage.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateFootPositions.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateHipRotationForKick.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateHipRotationPowerModifier.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateKickPowerFromHipRotation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateKneeDrive.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateKneeStrikePowerModifier.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateMuscleTension.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateShoulderElevation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateSmoothHeadRotation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateSpinalFlexion.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.calculateStanceWidth.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateTransitionDuration.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateWristSnap.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.calculateWristSnapPowerModifier.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.canInterrupt.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.canonicalIsOneLegged.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1997,97 +1751,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.comparePriority.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.compareRecoveryPhases.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createBone.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createDefaultBodyFacing.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createDefaultExpressionState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.createDefaultFacialDamage.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createExpressionTransition.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHandBones.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHeadDropAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHeadNodAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHeadRecoilAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHeadShakeAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHeadTiltAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHeadTurnAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.createHumanoidRig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createHumanoidRigWithHands.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2100,12 +1770,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.createScaledHumanoidRig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.createTechniqueWithRecovery.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2129,55 +1793,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.ensureStanceTransitionsInitialized.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.findSurroundingKeyframes.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.generateRecoveryVisualization.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.generateTensionChart.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getAllAnimationStates.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getAllStanceGuardPoses.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getAnimationById.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getAnimationByName.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2195,19 +1811,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getAnimationForTechniqueId.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getAnimationHitTiming.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getAnimationLaterality.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2220,12 +1824,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getBoneWorldPosition.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getBoneWorldRotation.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2249,12 +1847,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getDefensiveAnimationsForStance.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getDirectionalGait.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -2273,55 +1865,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getExpressionIntensity.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getFacingAngleRadians.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getFallKeyframes.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getFootworkAnimation.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getGuardConfigForStance.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getGuardForStanceHeight.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getGuardHandPoses.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getGuardPoseForStance.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getGuardPosition.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2339,31 +1889,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getHeadMovementByType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getHipRotationRadians.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getImpactFrame.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getInterpolatedKeyframe.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getKickPhase.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2375,31 +1901,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getMartialPose.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getMuscleActivationForTechnique.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getMuscleTensionForStance.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getPriority.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getPunchPhase.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2423,19 +1925,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getStanceRunAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getStanceTransition.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getStanceWalkAnimation.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2453,19 +1943,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getTorsoRotationRadians.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.getTrigramIdleAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.getTrigramIdleByName.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2483,31 +1961,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.hasAnimationId.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.initializeStanceTransitions.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.interpolateKeyframeCached.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.interpolatePosition.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.interpolateRotation.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2519,55 +1973,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isFootworkState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isGroundState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isHeadMovementComplete.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isRecoveryState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isStanceGuardState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isStepState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.isTransitionAllowed.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isTurning.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.isValidAnimationState.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2615,43 +2021,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.normalizeAngle.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.precomputeAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.printRecoveryAnalysis.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.resetBoneToRestPose.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.resetFacialDamage.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.resetRigToRestPose.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.resolveCanonicalKickStyle.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2669,18 +2039,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.stringToAnimationState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.transitionBetweenStances.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.unlockFacing.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -2688,18 +2046,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.updateAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.updateBodyFacing.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.updateExpressionState.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -5009,31 +4355,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.AnimationHitWindow.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/systems_animation.AnimationMachineState.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.AnimationPerformanceMetrics.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/systems_animation.AnimationUpdateResult.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.AnkleArticulationState.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -5051,55 +4379,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.ExpressionTransitionConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.GuardArmPosition.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.GuardPosition.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.HandPoseSelection.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.HandPoseSelectionOptions.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.HipRotationState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.KneeDriveState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/systems_animation.LegGeometry.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.MappingValidationResult.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -5129,79 +4409,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.RecoveryTimelinePoint.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.RecoveryValidationResult.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.RecoveryVisualization.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.ShoulderElevationState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.SpinalFlexionState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.StepConfig.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.StepKeyframe.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.TechniqueAnimation.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.TechniqueAnimationKey.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.TechniqueHitTiming.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.TorsoRotationState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/systems_animation.TransitionRule.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_animation.WristSnapState.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6587,12 +5795,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.BodySide.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/types/systems_animation.CanonicalCombatFamily.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -6611,25 +5813,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.FootworkDirection.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.FootworkPattern.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/types/systems_animation.GroundState.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.GuardPositionType.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6641,7 +5825,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.HandPoseName.html</loc>
+    <loc>https://blacktrigram.com/api/types/systems_animation.HandPose.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6653,73 +5837,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.HandStrikeType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/types/systems_animation.KickHeight.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KickPhaseName.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KickPhaseType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KickSide.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KickType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KneePhase.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KneeTechniqueType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KoreanStanceBiomechanicsType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.KoreanStanceName.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.MartialPoseName.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.MartialPoseType.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6731,79 +5849,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.PunchPhaseName.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.PunchPhaseType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.PunchSide.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/types/systems_animation.RecoveryAnimationType.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.ShoulderPhase.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.ShoulderTechniqueType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.SpinalMovementType.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.StepDirection.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.StrikePhase.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/types/systems_animation.StyleMechanics.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.TechniqueIntensity.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.TechniquePhase.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/systems_animation.TechniqueTypeCategory.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -8801,12 +7853,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.ADVANCED_JOINT_CONSTRAINTS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.ALL_ANIMATIONS.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -8819,37 +7865,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.ALL_TRIGRAM_IDLE_ANIMATIONS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.ANIMATION_HIT_TIMING.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.ANIMATION_ID_REGISTRY.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.ANIMATION_PRIORITY_MAP.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.ANIMATION_REGISTRY.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.animationCache.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -8862,18 +7878,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.BASIC_ANIMATIONS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.bodyFacingSystem.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.BONE_CHAINS.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -8921,61 +7925,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.DEFAULT_ROTATION_SPEED.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.DEFAULT_TECHNIQUE_DURATION_SECONDS.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.DEFAULT_TRANSITION_CONFIG.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.DEFAULT_TRANSITIONS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.DEFENSE_STYLE_MECHANICS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.DEFENSIVE_ANIMATIONS_BY_STANCE.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.easeIn.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.easeInOut.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.easeLinear.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.easeOut.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -8993,31 +7949,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.FALL_BACKWARD_KEYFRAMES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.FALL_FORWARD_ANIMATION.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.FALL_FORWARD_KEYFRAMES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.FALL_IMPACT_FRAMES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.FALL_SIDE_KEYFRAMES.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9048,12 +7980,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.FOOTWORK_ANIMATIONS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.FOOTWORK_BOUNCE_STEP_ANIMATION.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9120,12 +8046,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.FOOTWORK_SWITCH_STEP_ANIMATION.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.FOOTWORK_TRIANGLE_ANIMATION.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9293,12 +8213,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.GROUND_STATE_TO_ANIMATION.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.GROUND_STATE_TO_RECOVERY.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -9306,18 +8220,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.HAND_POSES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.HEAD_TRACKING_SMOOTHING.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.HIGH_GUARD.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9371,25 +8273,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.JOINT_CONSTRAINTS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.KICK_PHASES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.KICK_STYLE_MECHANICS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.KOREAN_GUARD_POSITIONS.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9437,37 +8321,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.LOW_GUARD.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.MARTIAL_POSES.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.MAX_HEAD_ROTATION.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.MAX_TORSO_ROTATION.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.MAX_VISUAL_FRAME_DELTA_SECONDS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.MIDDLE_GUARD.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9521,18 +8381,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.PRIORITY_LEVEL_KOREAN_NAMES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.PUNCH_PHASES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.PUNCH_STYLE_MECHANICS.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -9546,12 +8394,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.RECOVERY_DEFENSIVE_KEYFRAMES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.RECOVERY_KOREAN_TERMS.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9737,12 +8579,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.TECHNIQUE_HAND_POSES.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.TECHNIQUE_TIMING.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -9750,12 +8586,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.THROW_STYLE_MECHANICS.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.TORSO_CONSTRAINTS.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9773,25 +8603,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.TRIGRAM_IDLE_METADATA.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.TRIGRAM_STANCE_PELVIS_OFFSET.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.TURN_ANIMATION_DURATION.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.TURN_THRESHOLD_ANGLE.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -13997,18 +12809,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/KickPhaseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/KoreanGuardPositions.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/MartialArtsAnimationBuilder.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -14016,18 +12816,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/MartialArtsConstants.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/MartialPoseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/builders/PunchPhaseApplicator.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -14147,18 +12935,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/constants/AnatomicalLimits.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/constants/index.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/core/AnimationHitTiming.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -14255,12 +13031,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/systems/AdvancedJointMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/systems/BodyFacingSystem.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -14279,12 +13049,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/systems/HeadMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/systems/index.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -14298,12 +13062,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/systems/MuscleActivation.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/systems/RecoveryVisualization.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -15425,18 +14183,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/builders/KickPhaseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/builders/KoreanGuardPositions.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/systems/animation/builders/MartialArtsAnimationBuilder.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -15444,18 +14190,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/systems/animation/builders/MartialArtsConstants.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/builders/MartialPoseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/builders/PunchPhaseApplicator.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -15575,18 +14309,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/constants/AnatomicalLimits.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/constants/index.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/systems/animation/core/AnimationHitTiming.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -15683,12 +14405,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/systems/AdvancedJointMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/systems/animation/systems/BodyFacingSystem.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -15707,12 +14423,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/systems/HeadMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/systems/animation/systems/index.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -15726,12 +14436,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/systems/animation/systems/MuscleActivation.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/systems/RecoveryVisualization.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -20837,18 +19541,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/KickPhaseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/KoreanGuardPositions.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/MartialArtsAnimationBuilder.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -20856,18 +19548,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/MartialArtsConstants.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/MartialPoseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/builders/PunchPhaseApplicator.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -20987,18 +19667,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/constants/AnatomicalLimits.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/constants/index.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/core/AnimationHitTiming.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -21095,12 +19763,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/systems/AdvancedJointMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/systems/BodyFacingSystem.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -21119,12 +19781,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/systems/HeadMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/systems/index.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -21138,12 +19794,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/systems/MuscleActivation.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/systems/RecoveryVisualization.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -22265,18 +20915,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/KickPhaseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/KoreanGuardPositions.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/MartialArtsAnimationBuilder.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -22284,18 +20922,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/MartialArtsConstants.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/MartialPoseApplicator.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/builders/PunchPhaseApplicator.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -22415,18 +21041,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/constants/AnatomicalLimits.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/constants/index.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/animation/core/AnimationHitTiming.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -22523,12 +21137,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/systems/AdvancedJointMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/animation/systems/BodyFacingSystem.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -22547,12 +21155,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/systems/HeadMovements.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/animation/systems/index.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -22566,12 +21168,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/animation/systems/MuscleActivation.ts.html</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/systems/RecoveryVisualization.ts.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -23599,79 +22195,79 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125414.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195610.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125423.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195621.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125512.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195713.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125542.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195743.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125619.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195821.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125640.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195843.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125657.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195859.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125701.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195905.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125720.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195926.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125732.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195938.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125736.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_195944.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125753.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_200002.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_125816.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_12292026_200027.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

@@ -138,69 +138,7 @@
 <a name='L61'></a><a href='#L61'>61</a>
 <a name='L62'></a><a href='#L62'>62</a>
 <a name='L63'></a><a href='#L63'>63</a>
-<a name='L64'></a><a href='#L64'>64</a>
-<a name='L65'></a><a href='#L65'>65</a>
-<a name='L66'></a><a href='#L66'>66</a>
-<a name='L67'></a><a href='#L67'>67</a>
-<a name='L68'></a><a href='#L68'>68</a>
-<a name='L69'></a><a href='#L69'>69</a>
-<a name='L70'></a><a href='#L70'>70</a>
-<a name='L71'></a><a href='#L71'>71</a>
-<a name='L72'></a><a href='#L72'>72</a>
-<a name='L73'></a><a href='#L73'>73</a>
-<a name='L74'></a><a href='#L74'>74</a>
-<a name='L75'></a><a href='#L75'>75</a>
-<a name='L76'></a><a href='#L76'>76</a>
-<a name='L77'></a><a href='#L77'>77</a>
-<a name='L78'></a><a href='#L78'>78</a>
-<a name='L79'></a><a href='#L79'>79</a>
-<a name='L80'></a><a href='#L80'>80</a>
-<a name='L81'></a><a href='#L81'>81</a>
-<a name='L82'></a><a href='#L82'>82</a>
-<a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a>
-<a name='L85'></a><a href='#L85'>85</a>
-<a name='L86'></a><a href='#L86'>86</a>
-<a name='L87'></a><a href='#L87'>87</a>
-<a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a>
-<a name='L91'></a><a href='#L91'>91</a>
-<a name='L92'></a><a href='#L92'>92</a>
-<a name='L93'></a><a href='#L93'>93</a>
-<a name='L94'></a><a href='#L94'>94</a>
-<a name='L95'></a><a href='#L95'>95</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L64'></a><a href='#L64'>64</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -273,16 +211,10 @@
 export * from "./types";
 &nbsp;
 export {
-  ANIMATION_PRIORITY_MAP,
   canInterrupt,
-  comparePriority,
-  getPriority,
-  PRIORITY_LEVEL_KOREAN_NAMES,
 } from "./AnimationPriority";
 &nbsp;
 export {
-  buildTransitionMap,
-  DEFAULT_TRANSITIONS,
   getStanceTransition,
   getValidTransitions,
   isTransitionAllowed,
@@ -293,44 +225,26 @@ export * from "./AnimationStateMachine";
 &nbsp;
 export {
   ALL_ANIMATIONS,
-  ANIMATION_ID_REGISTRY,
   ANIMATION_REGISTRY,
   getAnimation,
-  getAnimationById,
-  getAnimationByName,
   getAnimationByType,
   getAnimationDurationOrFallback,
-  getAnimationForTechniqueId,
-  hasAnimationId,
   resolveTechniqueAnimation,
 } from "./AnimationRegistry";
 &nbsp;
 export {
-  ANIMATION_HIT_TIMING,
   getAnimationHitTiming,
   getCurrentReachMultiplier,
   isWithinHitWindow,
 } from "./AnimationHitTiming";
-export type {
-  AnimationHitWindow,
-  TechniqueHitTiming,
-} from "./AnimationHitTiming";
 &nbsp;
 export {
-  animationCache,
-  batchTransformBones,
-  batchUpdateBones,
-  calculateDirtyBones,
-  interpolateKeyframeCached,
   performanceMonitor,
   precomputeAnimation,
 } from "./AnimationOptimizations";
-export type { AnimationPerformanceMetrics } from "./AnimationOptimizations";
 &nbsp;
 export {
   applyLaterality,
-  areLateralityVariants,
-  getAnimationLaterality,
   mirrorAnimationKeyframe,
   mirrorBoneName,
   mirrorEuler,
@@ -338,24 +252,17 @@ export {
 } from "./LateralityTransform";
 &nbsp;
 export {
-  calculateTransitionDuration,
-  ensureStanceTransitionsInitialized,
   getStanceTransition as getTrigramStanceTransition,
   initializeStanceTransitions,
   STANCE_TRANSITIONS,
-  transitionBetweenStances,
   TRIGRAM_STANCES_ORDER as TRIGRAM_STANCES_ORDER_TRANSITIONS,
 } from "./TrigramStanceTransitions";
 &nbsp;
 export {
-  addRecoveryPhase,
-  calculateMuscleTension,
-  createTechniqueWithRecovery,
   validateRecoveryPhase,
 } from "./RecoveryPhaseEnhancer";
 export type {
   RecoveryPhaseConfig,
-  RecoveryValidationResult,
 } from "./RecoveryPhaseEnhancer";
 &nbsp;</pre></td></tr></table></pre>
 
@@ -364,7 +271,7 @@ export type {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-29T13:02:37.656Z
+                at 2026-12-29T20:05:13.410Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
