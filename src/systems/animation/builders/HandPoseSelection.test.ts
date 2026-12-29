@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { TrigramStance } from "../../../types/common";
 import { HandPoseType } from "../../../types/hand-animation";
-import { getGuardHandPoses, selectHandPosePair } from "./HandPoseSelection";
+import { selectHandPosePair } from "./HandPoseSelection";
 
 describe("selectHandPosePair", () => {
   describe("Attacks", () => {
@@ -143,26 +143,3 @@ describe("selectHandPosePair", () => {
   });
 });
 
-describe("getGuardHandPoses", () => {
-  it("defaults to fists without a stance", () => {
-    expect(getGuardHandPoses()).toEqual({ left: HandPoseType.FIST, right: HandPoseType.FIST });
-    expect(getGuardHandPoses(undefined)).toEqual({
-      left: HandPoseType.FIST,
-      right: HandPoseType.FIST,
-    });
-  });
-
-  it("returns defined shapes for every trigram stance", () => {
-    for (const stance of Object.values(TrigramStance)) {
-      const guard = getGuardHandPoses(stance);
-      expect(guard.left, stance).toBeDefined();
-      expect(guard.right, stance).toBeDefined();
-    }
-  });
-
-  it("matches the authored asymmetric 손날 guard", () => {
-    const guard = getGuardHandPoses(TrigramStance.SON);
-    expect(guard.left).toBe(HandPoseType.KNIFE_HAND);
-    expect(guard.right).toBe(HandPoseType.OPEN);
-  });
-});

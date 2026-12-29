@@ -298,7 +298,6 @@ export const HAND_POSES = {
 export type HandPoseType = (typeof HAND_POSES)[keyof typeof HAND_POSES];
 
 /** Available hand pose names */
-export type HandPoseName = keyof typeof HAND_POSES;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KOREAN MARTIAL ARTS POSES (한국 무술 자세)
@@ -313,13 +312,19 @@ export type HandPoseName = keyof typeof HAND_POSES;
 export const MARTIAL_POSES = {
   /**
    * Fighting Guard - Hands protecting face (경계자세)
-   * Standard defensive position in Taekwondo
+   *
+   * Rig-true values for the T-pose SkeletonRig (arms along ±X at rest):
+   * shoulder Y-negative swings the RIGHT arm forward (+Z), Z-negative
+   * lowers it; the left arm mirrors with Y/Z negated and the same X roll.
+   * Elbow flexion is Z-positive for the right arm, Z-negative for the
+   * left. FK-measured on the reference rig: hands at chin height in
+   * front of the shoulders, elbows tucked at the ribs.
    */
   GUARD: {
-    leftShoulder: [-0.6, 0.4, 0.3] as const,
-    leftElbow: [0, 0, -1.8] as const,
-    rightShoulder: [-0.6, -0.4, -0.3] as const,
-    rightElbow: [0, 0, 1.8] as const,
+    leftShoulder: [0.5, 0.45, 0.8] as const,
+    leftElbow: [0, 0, -1.7] as const,
+    rightShoulder: [0.5, -0.45, -0.8] as const,
+    rightElbow: [0, 0, 1.7] as const,
   },
 
   /**
@@ -327,250 +332,16 @@ export const MARTIAL_POSES = {
    * Used during kicks for head protection
    */
   HIGH_GUARD: {
-    leftShoulder: [-0.9, 0.3, 0.4] as const,
-    leftElbow: [0, 0, -1.6] as const,
-    rightShoulder: [-0.9, -0.3, -0.4] as const,
-    rightElbow: [0, 0, 1.6] as const,
+    leftShoulder: [0.5, 0.6, 0.55] as const,
+    leftElbow: [0, 0, -1.85] as const,
+    rightShoulder: [0.5, -0.6, -0.55] as const,
+    rightElbow: [0, 0, 1.85] as const,
   },
 
-  /**
-   * Clinch Position - Arms controlling opponent (클린치)
-   * Used for knee strikes and throws
-   */
-  CLINCH: {
-    leftShoulder: [0.8, 0, -0.5] as const,
-    leftElbow: [0, 0, -1.3] as const,
-    rightShoulder: [0.8, 0, 0.5] as const,
-    rightElbow: [0, 0, 1.3] as const,
-  },
-
-  /**
-   * Grappling Entry - Reaching for opponent (잡기진입)
-   */
-  GRAPPLE_ENTRY: {
-    leftShoulder: [0.4, 0.6, -0.2] as const,
-    leftElbow: [0, 0, -1.2] as const,
-    rightShoulder: [0.6, -0.4, 0.3] as const,
-    rightElbow: [0, 0, 0.8] as const,
-  },
-
-  /**
-   * Neutral Standing - Relaxed standing (기본선자세)
-   */
-  NEUTRAL: {
-    leftShoulder: [0, 0, 0.1] as const,
-    leftElbow: [0, 0, -0.2] as const,
-    rightShoulder: [0, 0, -0.1] as const,
-    rightElbow: [0, 0, 0.2] as const,
-  },
 } as const;
-
-/** Type for martial poses */
-export type MartialPoseType =
-  (typeof MARTIAL_POSES)[keyof typeof MARTIAL_POSES];
 
 /** Available martial pose names */
 export type MartialPoseName = keyof typeof MARTIAL_POSES;
-
-// ═══════════════════════════════════════════════════════════════════════════
-// KICK PHASES (발차기 단계)
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Kick phases for proper martial arts execution
- * 발차기 단계별 자세
- *
- * @korean 발차기단계
- */
-export const KICK_PHASES = {
-  /**
-   * Chamber Position (준비자세) - Knee lifted, tight
-   */
-  CHAMBER: {
-    hip: [1.57, 0, 0] as const, // 90° hip flexion (thigh parallel to ground)
-    knee: [-2.15, 0, 0] as const, // Tight chamber - heel toward buttock (within MAX_BEND 2.27)
-    ankle: [0, 0, 0] as const,
-    supportKnee: [-0.45, 0, 0] as const, // Deeper support bend for stability
-    pelvis: [-0.1, 0, 0] as const,
-  },
-
-  /**
-   * Extension Position (차기자세) - Leg extended with hip drive
-   *
-   * Front kick (앞차기) keeps the hips square (정면) — NO Y-rotation.
-   * Rotational kicks (돌려차기, 옆차기) own their pelvis Y-rotation via
-   * ROUNDHOUSE_CHAMBER / SIDE_CHAMBER instead of this shared phase.
-   */
-  EXTENSION: {
-    hip: [1.7, 0, 0] as const, // ~97° hip flexion at impact
-    knee: [-0.12, 0, 0] as const, // Nearly full extension with slight protective flex (~173°)
-    ankle: [0.4, 0, 0] as const, // Dorsiflexion for ball-of-foot strike (앞차기) within MAX 0.44
-    supportKnee: [-0.45, 0, 0] as const, // Deep support bend - critical for stability
-    pelvis: [0.15, 0, 0] as const, // X-axis forward tilt only
-    pelvisY: 0, // Hips remain square for straight snap kicks (정면)
-  },
-
-  /**
-   * High Axe Kick Peak (높은차기) - Leg nearly vertical
-   *
-   * Hip flexion clamped to MAX_FLEXION (1.92 rad ~110°) - the previous
-   * 2.5 rad exceeded human anatomical range.
-   */
-  HIGH_PEAK: {
-    hip: [1.92, 0, 0] as const, // MAX hip flexion (clamped from 2.5 to anatomical limit)
-    knee: [-0.1, 0, 0] as const, // Near-full extension for axe drop
-    ankle: [0.42, 0, 0] as const, // Heel-down dorsiflexion for axe kick (내려차기)
-    supportKnee: [-0.45, 0, 0] as const, // Deep support bend - critical for high kicks
-    pelvis: [-0.32, 0, 0] as const, // More back-lean to allow leg height (counter-balance)
-  },
-
-  /**
-   * Roundhouse Chamber (돌려차기준비) - Hip rotated out
-   *
-   * Strong support-foot pivot (pelvisY=-0.78) for authentic Korean
-   * dollyeochagi (돌려차기) hip-driven power generation.
-   */
-  ROUNDHOUSE_CHAMBER: {
-    hip: [1.2, 0, 0.8] as const, // Hip flexed + abducted for horizontal arc
-    knee: [-1.7, 0, 0] as const, // Tight chamber, heel near buttock
-    pelvisY: -0.78, // Deep pivot of support foot - core of roundhouse power (~45°)
-    spineY: 0.4, // Torso rotates with hips
-  },
-
-  /**
-   * Side Kick Lateral (옆차기) - Turned sideways
-   *
-   * Body fully bladed: pelvis 90°, spine counter-rotated for foot-edge strike.
-   */
-  SIDE_CHAMBER: {
-    hip: [1.3, 0, 0.3] as const, // Hip flexed with slight external rotation
-    knee: [-1.7, 0, 0] as const, // Tight chamber for explosive extension
-    pelvisY: -1.57, // 90° turn - body fully bladed to target
-    spineY: -1.0, // Counter-rotated for shoulder alignment (clamped from -1.2)
-    spineLean: 0.2, // Slight lean away from kicking leg
-  },
-} as const;
-
-/** Type for kick phases */
-export type KickPhaseType = (typeof KICK_PHASES)[keyof typeof KICK_PHASES];
-
-/** Available kick phase names */
-export type KickPhaseName = keyof typeof KICK_PHASES;
-
-// ═══════════════════════════════════════════════════════════════════════════
-// PUNCH PHASES (주먹 단계)
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * Punch phases for proper striking mechanics with Korean martial arts biomechanics
- * 주먹 단계별 자세 - 한국 무술 생체역학 기반
- *
- * Based on traditional Korean martial arts principles:
- * - 정권지르기 (Jeongkwon Jireugi) - Straight punch with fist rotation
- * - 역권지르기 (Yeokkwon Jireugi) - Reverse punch with full hip drive
- * - 당기기 (Dangigi) - Pulling hand (hikite) for power generation
- * - 엉덩이회전 (Eongdeongi Hoejeon) - Hip rotation for maximum power
- * - 어깨비틀기 (Eokkae Biteulgi) - Shoulder torque coordination
- *
- * @korean 주먹단계
- */
-export const PUNCH_PHASES = {
-  /**
-   * Chamber (준비) - Arm coiled back with fist vertical
-   *
-   * Korean martial arts chamber position:
-   * - Fist at hip level, palm facing up/in (세로주먹)
-   * - Elbow bent ~90 degrees
-   * - Opposite arm in guard position
-   * - Hip neutral or slightly turned away
-   * - Coiled for explosive extension
-   */
-  CHAMBER: {
-    // Punching arm chamber - elbow bent, fist at hip
-    shoulder: [-0.15, 0, -0.2] as const, // Shoulder slightly back and down
-    elbow: [0, 0, -1.65] as const, // Elbow bent ~95° (slightly tighter than 90° to seat fist on hip)
-    wrist: [0, 0, 0] as const, // Wrist neutral, fist vertical (세로주먹)
-
-    // Opposite arm guard position - high at chin (중단막기)
-    oppositeShoulder: [-0.5, 0, 0.3] as const, // Guard raised to chin level for proper protection
-    oppositeElbow: [0, 0, 1.6] as const, // Elbow tight ~92° to keep fist at chin/cheek
-
-    // Body position - counter-coiled for explosive uncoil
-    spineY: -0.2, // Counter-rotation to load shoulders (~11°)
-    pelvisY: -0.25, // Hip pre-loaded away from target for explosive drive (~14°)
-  },
-
-  /**
-   * Wind-up (준비강화) - Brief additional coil before strike
-   *
-   * Minimal wind-up for fast punches like jab.
-   * More pronounced for power punches like cross.
-   *
-   * Elbow z is NEGATIVE in LEFT-arm convention (= flexion). Previous value
-   * of +1.8 was a sign bug that would over-extend the elbow at windup.
-   */
-  WINDUP: {
-    shoulder: [-0.1, 0, -0.3] as const, // Shoulder slightly more pulled back
-    elbow: [0, 0, -1.75] as const, // Slightly tighter coil than CHAMBER (~100°)
-    spineY: -0.28, // Deeper counter-coil before release
-    pelvisY: -0.22, // Hips wound up for full release
-  },
-
-  /**
-   * Extension with Hip Drive (지르기) - Full extension with body rotation
-   *
-   * Korean martial arts extension mechanics:
-   * - Fist rotates from vertical to pronated (palm-down)
-   * - Hip drives forward and rotates (엉덩이회전) ~25-30°
-   * - Shoulder rotates with punch (어깨비틀기)
-   * - Opposite arm pulls back fully to hip (당기기/hikite)
-   * - Elbow nearly straight at impact (~170-175°)
-   */
-  EXTENSION: {
-    // Punching arm full extension
-    shoulder: [0.25, 0, 0.15] as const, // Shoulder forward and slightly up
-    elbow: [0, 0, -0.09] as const, // Elbow nearly straight (~175° = 180° - 5°)
-    wrist: [0, 0, 0.4] as const, // Fist fully pronated (palm-down corkscrew at impact)
-
-    // Opposite arm hikite - fully retracted to hip for power
-    // RIGHT-arm convention: positive Z = flexion for right elbow
-    oppositeShoulder: [-0.2, 0, -0.35] as const, // Pulled back hard to hip
-    oppositeElbow: [0, 0, 1.55] as const, // Deep hikite, fist firmly pinned to hip
-
-    // Body rotation - full hip and shoulder drive (~26° hip rotation, within test envelope)
-    spineY: 0.48, // Shoulder rotation into punch (~27°)
-    pelvisY: 0.45, // Strong hip rotation for Korean power generation (~26°)
-  },
-
-  /**
-   * Peak Impact (정점) - Maximum extension and rotation
-   *
-   * Brief hold at full extension for impact frame.
-   * All power delivered through aligned structure.
-   * Slight additional arm extension for maximum reach.
-   */
-  PEAK: {
-    // Maximum extension - slightly more extended than EXTENSION phase
-    shoulder: [0.25, 0, 0.15] as const,
-    elbow: [0, 0, -0.05] as const, // Even closer to straight (~177° = 180° - 3°)
-    wrist: [0, 0, 0.45] as const, // Fully pronated, knuckles aligned with forearm
-
-    // Opposite arm fully retracted (hikite)
-    // RIGHT-arm convention: positive Z = flexion for right elbow
-    oppositeShoulder: [-0.2, 0, -0.35] as const,
-    oppositeElbow: [0, 0, 1.55] as const, // Deep hikite, fist at hip
-
-    // Maximum body rotation - peak of hip drive (within test envelope < 0.5)
-    spineY: 0.52, // Strong shoulder torque (~30°)
-    pelvisY: 0.49, // Peak hip rotation (~28°)
-  },
-} as const;
-
-/** Type for punch phases */
-export type PunchPhaseType = (typeof PUNCH_PHASES)[keyof typeof PUNCH_PHASES];
-
-/** Available punch phase names */
-export type PunchPhaseName = keyof typeof PUNCH_PHASES;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // KOREAN STANCE BIOMECHANICS (한국 무술 자세 생체역학)
@@ -869,13 +640,6 @@ export const KOREAN_STANCE_BIOMECHANICS = {
     tacticalRationale: "grounding" as const, // Takedown and ground control
   },
 } as const;
-
-/** Type for Korean stance biomechanics */
-export type KoreanStanceBiomechanicsType =
-  (typeof KOREAN_STANCE_BIOMECHANICS)[keyof typeof KOREAN_STANCE_BIOMECHANICS];
-
-/** Available Korean stance biomechanics names */
-export type KoreanStanceName = keyof typeof KOREAN_STANCE_BIOMECHANICS;
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ANIMATION TYPE ENUM (애니메이션 타입)
@@ -1249,32 +1013,3 @@ export function calculateStanceWidth(
   return (shoulderWidth * stanceWidthMultiplier) / 100;
 }
 
-/**
- * Calculate foot X positions for left and right feet based on stance width
- *
- * Returns X-axis offsets for positioning FOOT_L and FOOT_R bones.
- * Assumes center point (pelvis) is at X=0.
- *
- * @param stanceWidthMultiplier - Multiplier from KOREAN_STANCE_BIOMECHANICS
- * @param shoulderWidth - Fighter's shoulder width in centimeters
- * @returns Object with leftFootX (negative) and rightFootX (positive) positions
- *
- * @example
- * // Jin Thunder stance (2.0x) for Musa (46cm shoulders)
- * const footPositions = calculateFootPositions(2.0, 46);
- * // Returns: { leftFootX: -0.46, rightFootX: 0.46 }
- *
- * @korean 발위치계산
- */
-export function calculateFootPositions(
-  stanceWidthMultiplier: number,
-  shoulderWidth: number,
-): { readonly leftFootX: number; readonly rightFootX: number } {
-  const totalWidth = calculateStanceWidth(stanceWidthMultiplier, shoulderWidth);
-  const halfWidth = totalWidth / 2;
-
-  return {
-    leftFootX: -halfWidth, // Left foot is negative X
-    rightFootX: halfWidth, // Right foot is positive X
-  };
-}

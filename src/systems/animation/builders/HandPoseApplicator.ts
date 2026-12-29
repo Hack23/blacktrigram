@@ -18,7 +18,7 @@ import { HAND_POSES } from "./MartialArtsConstants";
 export type HandPose = (typeof HAND_POSES)[keyof typeof HAND_POSES];
 
 /** Which hand(s) to apply a pose to */
-export type HandSelection = "left" | "right" | "both";
+type HandSelection = "left" | "right" | "both";
 
 /**
  * Finger bone mapping for a hand

@@ -7,10 +7,6 @@
 
 export {
   AnimationBuilder,
-  AnimationPatternHelpers,
-  AnimationPresets,
-  BoneRotationHelpers,
-  KeyframeFactories,
 } from "./AnimationBuilder";
 
 export * from "./MartialArtsAnimationBuilder";
@@ -19,16 +15,8 @@ export { KeyframeConfig } from "./KeyframeConfig";
 export type { HandHighlightMode } from "./KeyframeConfig";
 export {
   applyKeyframeToRig,
-  blendKeyframes,
-  easeIn,
-  easeInOut,
-  easeLinear,
-  easeOut,
-  findSurroundingKeyframes,
   getEasingFunction,
   getInterpolatedKeyframe,
-  interpolatePosition,
-  interpolateRotation,
   updateAnimation,
 } from "./KeyframeInterpolation";
 
@@ -36,57 +24,24 @@ export {
   applyHandPoseToConfig,
   applyHandPoseToKeyframe,
 } from "./HandPoseApplicator";
-export {
-  applyHighPeakPhaseToConfig,
-  applyKickPhaseToConfig,
-  applyRoundhousePhaseToConfig,
-  applySideKickPhaseToConfig,
-  getKickPhase,
-} from "./KickPhaseApplicator";
-export type { KickPhaseName, KickSide } from "./KickPhaseApplicator";
-export {
-  applyMartialPoseToConfig,
-  applyMartialPoseToKeyframe,
-  getMartialPose,
-} from "./MartialPoseApplicator";
-export { applyPunchPhaseToConfig, getPunchPhase } from "./PunchPhaseApplicator";
-export type { PunchPhaseName, PunchSide } from "./PunchPhaseApplicator";
+export type { HandPose } from "./HandPoseApplicator";
 
 export {
-  TECHNIQUE_HAND_POSES,
   createInitialHandAnimationState,
   getHandPose,
   getTechniqueHandPose,
   updateHandAnimationState,
 } from "./HandPoses";
 export {
-  getGuardHandPoses,
   selectHandPosePair,
 } from "./HandPoseSelection";
-export type {
-  HandPoseSelection,
-  HandPoseSelectionOptions,
-} from "./HandPoseSelection";
-export * from "./KoreanGuardPositions";
 export * from "./MartialArtsConstants";
 
 export {
-  BONE_CHAINS,
   DEFAULT_LEG_GEOMETRY,
-  JOINT_CONSTRAINTS,
-  TORSO_CONSTRAINTS,
-  applyJointConstraint,
-  calculateHipRotationPowerModifier,
-  createBone,
-  createHandBones,
   createHumanoidRig,
-  createHumanoidRigWithHands,
   createScaledHumanoidRig,
   getBoneWorldPosition,
-  getBoneWorldRotation,
   getLegGeometryForAttributes,
-  resetBoneToRestPose,
-  resetRigToRestPose,
 } from "./SkeletonRig";
 export type { LegGeometry } from "./SkeletonRig";
-

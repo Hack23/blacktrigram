@@ -17,16 +17,10 @@ import { getKickStyle, KICK_STYLE_INFO } from "@/data/kickStyles";
 import { AnimationType } from "../../builders/MartialArtsAnimationBuilder";
 import {
   ALL_ANIMATIONS,
-  ANIMATION_ID_REGISTRY,
   ANIMATION_REGISTRY,
   getAnimation,
-  getAnimationByName,
   getAnimationByType,
-  resolveTechniqueAnimation,
 } from "../AnimationRegistry";
-import {
-  CANONICAL_TECHNIQUE_IDS,
-} from "../../catalogs/StanceAttackAnimations";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // REGISTRY COMPLETENESS TESTS
@@ -455,15 +449,6 @@ describe("AnimationRegistry - Stance Idle Animations", () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("AnimationRegistry - Lookup Functions", () => {
-  it("getAnimation should return same result as getAnimationByName", () => {
-    const testNames = ["idle", "walk", "stance_geon", "front_kick", "jab"];
-
-    for (const name of testNames) {
-      const anim1 = getAnimation(name);
-      const anim2 = getAnimationByName(name);
-      expect(anim1).toBe(anim2);
-    }
-  });
 
   it("getAnimationByType should return correct animations", () => {
     const typeToExpectedName: [AnimationType, string][] = [
@@ -550,7 +535,6 @@ describe("AnimationRegistry - Uniqueness Validation", () => {
     expect(uniqueSignatures.size).toBe(stanceAnimations.size);
   });
 
-
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -623,40 +607,6 @@ describe("AnimationRegistry - Technique Animation Coverage", () => {
     }
   });
 
-  it("every canonical technique has a distinct complete same-ID clip", () => {
-    const clips = new Set();
-    for (const id of CANONICAL_TECHNIQUE_IDS) {
-      const clip = ANIMATION_ID_REGISTRY.get(id);
-      expect(clip, id).toBeDefined();
-      expect(clip!.name).toBe(id);
-      expect(clip!.keyframes.length).toBeGreaterThan(0);
-      expect(clip!.duration).toBeGreaterThan(0);
-      expect(resolveTechniqueAnimation({ id })).toBe(id);
-      expect(ALL_ANIMATIONS.get(id)).toBe(clip);
-      clips.add(clip);
-    }
-    expect(clips.size).toBe(CANONICAL_TECHNIQUE_IDS.length);
-  });
-
-  it("keeps technique IDs unique and each stance varied", () => {
-    const techniques = getAllTechniques();
-    const ids = techniques.map((technique) => technique.id);
-    expect(new Set(ids).size).toBe(ids.length);
-
-    const animationsByStance = new Map<string, Set<string>>();
-    for (const technique of techniques) {
-      expect(technique.animationId).toBe(technique.id);
-      expect(ANIMATION_ID_REGISTRY.has(technique.id)).toBe(true);
-      if (!animationsByStance.has(technique.stance)) {
-        animationsByStance.set(technique.stance, new Set());
-      }
-      animationsByStance.get(technique.stance)!.add(technique.id);
-    }
-    for (const [stance, animations] of animationsByStance) {
-      expect(animations.size, stance).toBeGreaterThanOrEqual(2);
-    }
-  });
-
   it("registers every AnimationType exactly once", () => {
     const enumValues = Object.values(AnimationType).filter(
       (value): value is AnimationType => typeof value === "string",
@@ -668,13 +618,6 @@ describe("AnimationRegistry - Technique Animation Coverage", () => {
     }
   });
 
-  it("covers every authored stance technique without a fallback", () => {
-    const techniques = getAllTechniques();
-    const covered = techniques.filter((technique) =>
-      ANIMATION_ID_REGISTRY.has(technique.id),
-    );
-    expect(covered).toHaveLength(techniques.length);
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

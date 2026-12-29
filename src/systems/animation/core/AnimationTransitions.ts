@@ -69,7 +69,7 @@ export type StanceTransitionType = "direct" | "indirect" | "self";
  * @category Animation
  * @korean 자세전환키프레임
  */
-export interface StanceTransitionKeyframe {
+interface StanceTransitionKeyframe {
   /** Frame number (0-36 for 600ms at 60fps) */
   readonly frame: number;
   /** Stance pose to blend towards */
@@ -422,7 +422,7 @@ function generateStanceGuardTransitions(): TransitionRule[] {
  *
  * @korean 기본전환규칙
  */
-export const DEFAULT_TRANSITIONS: readonly TransitionRule[] = [
+const DEFAULT_TRANSITIONS: readonly TransitionRule[] = [
   // Idle transitions
   { from: AnimationState.IDLE, to: AnimationState.WALK, allowed: true },
   { from: AnimationState.IDLE, to: AnimationState.RUN, allowed: true },
@@ -597,32 +597,6 @@ export function getValidTransitions(
 }
 
 /**
- * Build a transition map for fast lookups
- *
- * @param transitions - Transition rules to build map from
- * @returns Map of from->to->allowed
- *
- * @korean 전환맵생성
- */
-export function buildTransitionMap(
-  transitions: readonly TransitionRule[] = DEFAULT_TRANSITIONS,
-): Map<AnimationState, Set<AnimationState>> {
-  const map = new Map<AnimationState, Set<AnimationState>>();
-
-  for (const rule of transitions) {
-    if (!rule.allowed) continue;
-
-    if (!map.has(rule.from)) {
-      map.set(rule.from, new Set());
-    }
-
-    map.get(rule.from)?.add(rule.to);
-  }
-
-  return map;
-}
-
-/**
  * Calculate stance adjacency (distance around the stance wheel)
  *
  * **Korean**: 자세 인접도 계산
@@ -772,7 +746,7 @@ function generateIndirectTransitionKeyframes(
  *
  * @korean 자세전환생성
  */
-export function createStanceTransition(
+function createStanceTransition(
   from: TrigramStance,
   to: TrigramStance,
 ): StanceTransition {
@@ -882,48 +856,6 @@ export function getStanceTransition(
 ): StanceTransition | undefined {
   const key = `${from}_${to}`;
   return STANCE_TRANSITIONS.get(key);
-}
-
-/**
- * Get all valid transitions from a stance
- *
- * **Korean**: 유효한 전환 목록
- *
- * Returns all possible transitions from the given stance.
- *
- * @param from - Source stance
- * @returns Array of all transitions from this stance
- *
- * @korean 유효한전환목록
- */
-export function getTransitionsFromStance(
-  from: TrigramStance,
-): StanceTransition[] {
-  const transitions: StanceTransition[] = [];
-
-  for (const to of TRIGRAM_STANCES_ORDER) {
-    const transition = getStanceTransition(from, to);
-    if (transition) {
-      transitions.push(transition);
-    }
-  }
-
-  return transitions;
-}
-
-/**
- * Clear all cached stance transitions
- *
- * **Korean**: 자세 전환 캐시 초기화
- *
- * Clears the stance transition cache to free memory.
- * Useful for session cleanup or hot reloading.
- * Call initializeStanceTransitions() to repopulate after clearing.
- *
- * @korean 자세전환캐시초기화
- */
-export function clearStanceTransitions(): void {
-  STANCE_TRANSITIONS.clear();
 }
 
 // Note: For production use, consider calling initializeStanceTransitions()

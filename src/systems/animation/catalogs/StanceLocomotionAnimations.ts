@@ -246,7 +246,6 @@ function buildStanceRunClip(
  */
 export const GEON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_geon", "건보법", TrigramStance.GEON);
 
-
 export const GEON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_geon",
   "건질주",
@@ -270,7 +269,6 @@ export const GEON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
  * Tae Walk - 태보법 (IK-grounded half stride, loops via laterality stitch)
  */
 export const TAE_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_tae", "태보법", TrigramStance.TAE);
-
 
 export const TAE_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_tae",
@@ -296,7 +294,6 @@ export const TAE_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
  */
 export const LI_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_li", "리보법", TrigramStance.LI);
 
-
 export const LI_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_li",
   "리질주",
@@ -317,7 +314,6 @@ export const LI_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
  * Jin Walk - 진보법 (IK-grounded half stride, loops via laterality stitch)
  */
 export const JIN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_jin", "진보법", TrigramStance.JIN);
-
 
 export const JIN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_jin",
@@ -341,7 +337,6 @@ export const JIN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
  */
 export const SON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_son", "손보법", TrigramStance.SON);
 
-
 export const SON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_son",
   "손질주",
@@ -363,7 +358,6 @@ export const SON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
  * Gam Walk - 감보법 (IK-grounded half stride, loops via laterality stitch)
  */
 export const GAM_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_gam", "감보법", TrigramStance.GAM);
-
 
 export const GAM_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_gam",
@@ -387,7 +381,6 @@ export const GAM_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
  */
 export const GAN_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_gan", "간보법", TrigramStance.GAN);
 
-
 export const GAN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_gan",
   "간질주",
@@ -409,7 +402,6 @@ export const GAN_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
  * Gon Walk - 곤보법 (IK-grounded half stride, loops via laterality stitch)
  */
 export const GON_WALK_ANIMATION: SkeletalAnimation = buildStanceWalkClip("walk_gon", "곤보법", TrigramStance.GON);
-
 
 export const GON_RUN_ANIMATION: SkeletalAnimation = buildStanceRunClip(
   "run_gon",
@@ -461,28 +453,6 @@ export const STANCE_LOCOMOTION_ANIMATIONS: ReadonlyMap<
   string,
   SkeletalAnimation
 > = new Map([...STANCE_WALK_ANIMATIONS, ...STANCE_RUN_ANIMATIONS]);
-
-/**
- * Get stance-specific walk animation
- * @param stance - Trigram stance name (geon, tae, li, etc.)
- * @returns Walk animation for that stance
- */
-export function getStanceWalkAnimation(
-  stance: string,
-): SkeletalAnimation | undefined {
-  return STANCE_WALK_ANIMATIONS.get(`walk_${stance}`);
-}
-
-/**
- * Get stance-specific run animation
- * @param stance - Trigram stance name (geon, tae, li, etc.)
- * @returns Run animation for that stance
- */
-export function getStanceRunAnimation(
-  stance: string,
-): SkeletalAnimation | undefined {
-  return STANCE_RUN_ANIMATIONS.get(`run_${stance}`);
-}
 
 const directionalGaits = new Map<string, SkeletalAnimation>();
 

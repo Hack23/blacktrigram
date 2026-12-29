@@ -18,7 +18,7 @@ import { getTechniqueHandPose } from "./HandPoses";
 import { TRIGRAM_GUARD_POSES } from "./TrigramGuardApplicator";
 
 /** One hand shape per hand plus the blend time toward it. */
-export interface HandPoseSelection {
+interface HandPoseSelection {
   readonly left: HandPoseType;
   readonly right: HandPoseType;
   /** Seconds the fingers take to reach this shape. */
@@ -37,7 +37,7 @@ const IDLE_TRANSITION_SECONDS = 0.3;
 const WALK_TRANSITION_SECONDS = 0.2;
 
 /** Hand shapes of a stance's authored guard (defaults to fists). */
-export function getGuardHandPoses(
+function getGuardHandPoses(
   stance?: TrigramStance,
 ): Readonly<Pick<HandPoseSelection, "left" | "right">> {
   const pose = stance ? TRIGRAM_GUARD_POSES[stance] : undefined;
@@ -52,7 +52,7 @@ function holdsGuard(state: PlayerAnimation): boolean {
   return ["stance_", "step_", "footwork_"].some((prefix) => state.startsWith(prefix));
 }
 
-export interface HandPoseSelectionOptions {
+interface HandPoseSelectionOptions {
   readonly animation: PlayerAnimation;
   readonly attackAnimation?: string;
   readonly isBlocking?: boolean;

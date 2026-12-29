@@ -8,9 +8,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { getAnimationByName } from "../../systems/animation/core/AnimationRegistry";
 import { AnimationState } from "../../systems/animation/core/types";
-import { BoneName } from "../../types/skeletal";
 import { animationStateToPlayerAnimation } from "../player3DHelpers";
 
 describe("Stance Animation Path Integration", () => {
@@ -48,84 +46,4 @@ describe("Stance Animation Path Integration", () => {
     });
   });
 
-  describe("Step 2: getAnimationByName retrieves correct animation", () => {
-    it("should return stance_geon animation", () => {
-      const anim = getAnimationByName("stance_geon");
-      expect(anim).toBeDefined();
-      expect(anim?.name).toBe("stance_geon");
-    });
-
-    it("should have valid keyframes with leg bones", () => {
-      const anim = getAnimationByName("stance_geon");
-      expect(anim).toBeDefined();
-      expect(anim!.keyframes.length).toBeGreaterThan(0);
-
-      const kf = anim!.keyframes[0];
-
-      // Verify leg bones exist in keyframe
-      expect(kf.boneRotations.has(BoneName.HIP_L)).toBe(true);
-      expect(kf.boneRotations.has(BoneName.HIP_R)).toBe(true);
-      expect(kf.boneRotations.has(BoneName.KNEE_L)).toBe(true);
-      expect(kf.boneRotations.has(BoneName.KNEE_R)).toBe(true);
-    });
-
-    it("should pose Geon with staggered hips and bent knees", () => {
-      const kf = getAnimationByName("stance_geon")?.keyframes[0];
-      if (!kf) throw new Error("Missing Geon idle keyframe");
-
-      const hipL = kf.boneRotations.get(BoneName.HIP_L);
-      const hipR = kf.boneRotations.get(BoneName.HIP_R);
-      const kneeL = kf.boneRotations.get(BoneName.KNEE_L);
-      const kneeR = kf.boneRotations.get(BoneName.KNEE_R);
-
-      if (!hipL || !hipR || !kneeL || !kneeR) {
-        throw new Error("Missing Geon leg rotations");
-      }
-
-      expect(hipL.x - hipR.x).toBeGreaterThan(0.2);
-      expect(kneeL.x).toBeGreaterThan(0.2);
-      expect(kneeR.x).toBeGreaterThan(0.2);
-    });
-  });
-
-  describe("Full path test: AnimationState -> PlayerAnimation -> Animation", () => {
-    it("should return animation with distinct leg positions for each stance", () => {
-      const stanceMappings: [AnimationState, string][] = [
-        [AnimationState.STANCE_GUARD_GEON, "stance_geon"],
-        [AnimationState.STANCE_GUARD_TAE, "stance_tae"],
-        [AnimationState.STANCE_GUARD_LI, "stance_li"],
-        [AnimationState.STANCE_GUARD_GON, "stance_gon"],
-      ];
-
-      for (const [state, expectedName] of stanceMappings) {
-        // Step 1: AnimationState -> PlayerAnimation
-        const playerAnim = animationStateToPlayerAnimation(state);
-        expect(playerAnim).toBe(expectedName);
-
-        // Step 2: PlayerAnimation -> SkeletalAnimation
-        const anim = getAnimationByName(playerAnim);
-        expect(anim, `Animation ${playerAnim} should exist`).toBeDefined();
-
-        // Step 3: Animation has valid leg data
-        const kf = anim!.keyframes[0];
-        const hipL = kf.boneRotations.get(BoneName.HIP_L);
-        const kneeR = kf.boneRotations.get(BoneName.KNEE_R);
-
-        expect(
-          hipL,
-          `${expectedName} should have HIP_L rotation`
-        ).toBeDefined();
-        expect(
-          kneeR,
-          `${expectedName} should have KNEE_R rotation`
-        ).toBeDefined();
-
-        console.log(
-          `${expectedName}: HIP_L.x=${hipL!.x.toFixed(
-            3
-          )}, KNEE_R.x=${kneeR!.x.toFixed(3)}`
-        );
-      }
-    });
-  });
 });

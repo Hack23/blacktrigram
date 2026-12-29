@@ -8,16 +8,10 @@
 export * from "./types";
 
 export {
-  ANIMATION_PRIORITY_MAP,
   canInterrupt,
-  comparePriority,
-  getPriority,
-  PRIORITY_LEVEL_KOREAN_NAMES,
 } from "./AnimationPriority";
 
 export {
-  buildTransitionMap,
-  DEFAULT_TRANSITIONS,
   getStanceTransition,
   getValidTransitions,
   isTransitionAllowed,
@@ -28,44 +22,26 @@ export * from "./AnimationStateMachine";
 
 export {
   ALL_ANIMATIONS,
-  ANIMATION_ID_REGISTRY,
   ANIMATION_REGISTRY,
   getAnimation,
-  getAnimationById,
-  getAnimationByName,
   getAnimationByType,
   getAnimationDurationOrFallback,
-  getAnimationForTechniqueId,
-  hasAnimationId,
   resolveTechniqueAnimation,
 } from "./AnimationRegistry";
 
 export {
-  ANIMATION_HIT_TIMING,
   getAnimationHitTiming,
   getCurrentReachMultiplier,
   isWithinHitWindow,
 } from "./AnimationHitTiming";
-export type {
-  AnimationHitWindow,
-  TechniqueHitTiming,
-} from "./AnimationHitTiming";
 
 export {
-  animationCache,
-  batchTransformBones,
-  batchUpdateBones,
-  calculateDirtyBones,
-  interpolateKeyframeCached,
   performanceMonitor,
   precomputeAnimation,
 } from "./AnimationOptimizations";
-export type { AnimationPerformanceMetrics } from "./AnimationOptimizations";
 
 export {
   applyLaterality,
-  areLateralityVariants,
-  getAnimationLaterality,
   mirrorAnimationKeyframe,
   mirrorBoneName,
   mirrorEuler,
@@ -73,22 +49,15 @@ export {
 } from "./LateralityTransform";
 
 export {
-  calculateTransitionDuration,
-  ensureStanceTransitionsInitialized,
   getStanceTransition as getTrigramStanceTransition,
   initializeStanceTransitions,
   STANCE_TRANSITIONS,
-  transitionBetweenStances,
   TRIGRAM_STANCES_ORDER as TRIGRAM_STANCES_ORDER_TRANSITIONS,
 } from "./TrigramStanceTransitions";
 
 export {
-  addRecoveryPhase,
-  calculateMuscleTension,
-  createTechniqueWithRecovery,
   validateRecoveryPhase,
 } from "./RecoveryPhaseEnhancer";
 export type {
   RecoveryPhaseConfig,
-  RecoveryValidationResult,
 } from "./RecoveryPhaseEnhancer";

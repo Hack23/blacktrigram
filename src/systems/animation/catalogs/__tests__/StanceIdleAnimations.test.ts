@@ -11,7 +11,6 @@
 import { describe, expect, it } from "vitest";
 import { TrigramStance } from "../../../../types/common";
 import {
-  ALL_TRIGRAM_IDLE_ANIMATIONS,
   GAM_IDLE_ANIMATION,
   GAN_IDLE_ANIMATION,
   GEON_IDLE_ANIMATION,
@@ -21,9 +20,7 @@ import {
   SON_IDLE_ANIMATION,
   TAE_IDLE_ANIMATION,
   TRIGRAM_IDLE_ANIMATIONS,
-  TRIGRAM_IDLE_METADATA,
   getTrigramIdleAnimation,
-  getTrigramIdleByName,
 } from "../StanceIdleAnimations";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -138,11 +135,6 @@ describe("StanceIdleAnimations - Duration", () => {
     expect(GON_IDLE_ANIMATION.duration).toBe(2.6); // Grounded
   });
 
-  it("should have positive durations", () => {
-    for (const anim of ALL_TRIGRAM_IDLE_ANIMATIONS) {
-      expect(anim.duration).toBeGreaterThan(0);
-    }
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -175,113 +167,15 @@ describe("StanceIdleAnimations - Map Access", () => {
     expect(getTrigramIdleAnimation(TrigramStance.GON)).toBe(GON_IDLE_ANIMATION);
   });
 
-  it("should return correct animations via getTrigramIdleByName", () => {
-    expect(getTrigramIdleByName("geon")).toBe(GEON_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("tae")).toBe(TAE_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("li")).toBe(LI_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("jin")).toBe(JIN_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("son")).toBe(SON_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("gam")).toBe(GAM_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("gan")).toBe(GAN_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("gon")).toBe(GON_IDLE_ANIMATION);
-  });
-
-  it("should handle case-insensitive name lookup", () => {
-    expect(getTrigramIdleByName("GEON")).toBe(GEON_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("Geon")).toBe(GEON_IDLE_ANIMATION);
-    expect(getTrigramIdleByName("GEon")).toBe(GEON_IDLE_ANIMATION);
-  });
-
-  it("should return undefined for invalid stance names", () => {
-    expect(getTrigramIdleByName("invalid")).toBeUndefined();
-    expect(getTrigramIdleByName("")).toBeUndefined();
-  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
 // COLLECTION TESTS
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe("StanceIdleAnimations - Collections", () => {
-  it("should have 8 animations in ALL_TRIGRAM_IDLE_ANIMATIONS array", () => {
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS.length).toBe(8);
-  });
-
-  it("should include all individual animations in the array", () => {
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(GEON_IDLE_ANIMATION);
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(TAE_IDLE_ANIMATION);
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(LI_IDLE_ANIMATION);
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(JIN_IDLE_ANIMATION);
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(SON_IDLE_ANIMATION);
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(GAM_IDLE_ANIMATION);
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(GAN_IDLE_ANIMATION);
-    expect(ALL_TRIGRAM_IDLE_ANIMATIONS).toContain(GON_IDLE_ANIMATION);
-  });
-});
-
 // ═══════════════════════════════════════════════════════════════════════════
 // METADATA TESTS
 // ═══════════════════════════════════════════════════════════════════════════
-
-describe("StanceIdleAnimations - Metadata", () => {
-  it("should have metadata for all 8 stances", () => {
-    expect(TRIGRAM_IDLE_METADATA.GEON).toBeDefined();
-    expect(TRIGRAM_IDLE_METADATA.TAE).toBeDefined();
-    expect(TRIGRAM_IDLE_METADATA.LI).toBeDefined();
-    expect(TRIGRAM_IDLE_METADATA.JIN).toBeDefined();
-    expect(TRIGRAM_IDLE_METADATA.SON).toBeDefined();
-    expect(TRIGRAM_IDLE_METADATA.GAM).toBeDefined();
-    expect(TRIGRAM_IDLE_METADATA.GAN).toBeDefined();
-    expect(TRIGRAM_IDLE_METADATA.GON).toBeDefined();
-  });
-
-  it("should have correct weight shift types in metadata", () => {
-    expect(TRIGRAM_IDLE_METADATA.GEON.weightShiftType).toBe("forward");
-    expect(TRIGRAM_IDLE_METADATA.TAE.weightShiftType).toBe("circular");
-    expect(TRIGRAM_IDLE_METADATA.LI.weightShiftType).toBe("lateral");
-    expect(TRIGRAM_IDLE_METADATA.JIN.weightShiftType).toBe("forward");
-    expect(TRIGRAM_IDLE_METADATA.SON.weightShiftType).toBe("lateral");
-    expect(TRIGRAM_IDLE_METADATA.GAM.weightShiftType).toBe("circular");
-    expect(TRIGRAM_IDLE_METADATA.GAN.weightShiftType).toBe("lateral");
-    expect(TRIGRAM_IDLE_METADATA.GON.weightShiftType).toBe("forward");
-  });
-
-  it("should have matching breathing durations in metadata", () => {
-    expect(TRIGRAM_IDLE_METADATA.GEON.breathingDuration).toBe(
-      GEON_IDLE_ANIMATION.duration,
-    );
-    expect(TRIGRAM_IDLE_METADATA.TAE.breathingDuration).toBe(
-      TAE_IDLE_ANIMATION.duration,
-    );
-    expect(TRIGRAM_IDLE_METADATA.LI.breathingDuration).toBe(
-      LI_IDLE_ANIMATION.duration,
-    );
-    expect(TRIGRAM_IDLE_METADATA.JIN.breathingDuration).toBe(
-      JIN_IDLE_ANIMATION.duration,
-    );
-    expect(TRIGRAM_IDLE_METADATA.SON.breathingDuration).toBe(
-      SON_IDLE_ANIMATION.duration,
-    );
-    expect(TRIGRAM_IDLE_METADATA.GAM.breathingDuration).toBe(
-      GAM_IDLE_ANIMATION.duration,
-    );
-    expect(TRIGRAM_IDLE_METADATA.GAN.breathingDuration).toBe(
-      GAN_IDLE_ANIMATION.duration,
-    );
-    expect(TRIGRAM_IDLE_METADATA.GON.breathingDuration).toBe(
-      GON_IDLE_ANIMATION.duration,
-    );
-  });
-
-  it("should have philosophy descriptions for each stance", () => {
-    for (const key of Object.keys(TRIGRAM_IDLE_METADATA) as Array<
-      keyof typeof TRIGRAM_IDLE_METADATA
-    >) {
-      expect(TRIGRAM_IDLE_METADATA[key].philosophy).toBeDefined();
-      expect(TRIGRAM_IDLE_METADATA[key].philosophy.length).toBeGreaterThan(0);
-    }
-  });
-});
 
 // ═══════════════════════════════════════════════════════════════════════════
 // LEG CONSISTENCY TESTS - Breathing should not change the stance

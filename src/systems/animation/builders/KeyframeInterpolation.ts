@@ -34,7 +34,7 @@ type EasingFunction = (t: number) => number;
  * @category Animation
  * @korean 베지어제어점
  */
-export interface BezierControlPoints {
+interface BezierControlPoints {
   /** First control point x (0-1) */
   readonly p1x: number;
   /** First control point y (0-1) */
@@ -94,7 +94,7 @@ export interface BezierControlPoints {
  * 
  * @korean 3차베지어이징옵션
  */
-export function cubicBezierWithOptions(
+function cubicBezierWithOptions(
   t: number,
   options: BezierControlPoints
 ): number {
@@ -131,7 +131,7 @@ export function cubicBezierWithOptions(
  * @deprecated Use cubicBezierWithOptions for clearer API
  * @korean 3차베지어이징레거시
  */
-export function cubicBezier(
+function cubicBezier(
   t: number,
   p1x: number,
   p1y: number,
@@ -153,7 +153,7 @@ export function cubicBezier(
  * 
  * @korean 베지어이징함수생성
  */
-export function createBezierEasing(points: BezierControlPoints): EasingFunction {
+function createBezierEasing(points: BezierControlPoints): EasingFunction {
   return (t: number) => cubicBezier(t, points.p1x, points.p1y, points.p2x, points.p2y);
 }
 
@@ -165,7 +165,7 @@ export function createBezierEasing(points: BezierControlPoints): EasingFunction 
  * @category Animation
  * @korean 무도동작이징곡선
  */
-export const BEZIER_PRESETS = {
+const BEZIER_PRESETS = {
   /**
    * Natural motion with physics-based acceleration/deceleration
    * Ideal for: Stance transitions, body rotations, weight shifts
@@ -210,7 +210,7 @@ export const BEZIER_PRESETS = {
  * 
  * @korean 선형이징
  */
-export const easeLinear: EasingFunction = (t: number): number => t;
+const easeLinear: EasingFunction = (t: number): number => t;
 
 /**
  * Ease-in (slow start, fast end) - Simple quadratic
@@ -220,7 +220,7 @@ export const easeLinear: EasingFunction = (t: number): number => t;
  * 
  * @korean 이즈인
  */
-export const easeIn: EasingFunction = (t: number): number => t * t;
+const easeIn: EasingFunction = (t: number): number => t * t;
 
 /**
  * Ease-out (fast start, slow end) - Simple quadratic
@@ -230,7 +230,7 @@ export const easeIn: EasingFunction = (t: number): number => t * t;
  * 
  * @korean 이즈아웃
  */
-export const easeOut: EasingFunction = (t: number): number => t * (2 - t);
+const easeOut: EasingFunction = (t: number): number => t * (2 - t);
 
 /**
  * Ease-in-out (slow start, slow end) - Simple quadratic
@@ -240,7 +240,7 @@ export const easeOut: EasingFunction = (t: number): number => t * (2 - t);
  * 
  * @korean 이즈인아웃
  */
-export const easeInOut: EasingFunction = (t: number): number => {
+const easeInOut: EasingFunction = (t: number): number => {
   if (t < 0.5) {
     return 2 * t * t;
   }
@@ -259,7 +259,7 @@ export const easeInOut: EasingFunction = (t: number): number => {
  * 
  * @korean 자연동작이징
  */
-export const easeNaturalMotion: EasingFunction = createBezierEasing(BEZIER_PRESETS.naturalMotion);
+const easeNaturalMotion: EasingFunction = createBezierEasing(BEZIER_PRESETS.naturalMotion);
 
 /**
  * Smooth transition bezier easing (preset)
@@ -273,7 +273,7 @@ export const easeNaturalMotion: EasingFunction = createBezierEasing(BEZIER_PRESE
  * 
  * @korean 부드러운전환이징
  */
-export const easeSmoothTransition: EasingFunction = createBezierEasing(BEZIER_PRESETS.smoothTransition);
+const easeSmoothTransition: EasingFunction = createBezierEasing(BEZIER_PRESETS.smoothTransition);
 
 /**
  * Explosive power bezier easing (preset)
@@ -287,7 +287,7 @@ export const easeSmoothTransition: EasingFunction = createBezierEasing(BEZIER_PR
  * 
  * @korean 폭발적힘이징
  */
-export const easeExplosivePower: EasingFunction = createBezierEasing(BEZIER_PRESETS.explosivePower);
+const easeExplosivePower: EasingFunction = createBezierEasing(BEZIER_PRESETS.explosivePower);
 
 /**
  * Extended easing function names including bezier presets
@@ -364,7 +364,7 @@ export const getEasingFunction = (
  * 
  * @korean 주변키프레임찾기
  */
-export const findSurroundingKeyframes = (
+const findSurroundingKeyframes = (
   animation: SkeletalAnimation,
   currentTime: number
 ): [AnimationKeyframe, AnimationKeyframe, number] => {
@@ -414,7 +414,7 @@ export const findSurroundingKeyframes = (
  * 
  * @korean 회전보간
  */
-export const interpolateRotation = (
+const interpolateRotation = (
   from: THREE.Euler,
   to: THREE.Euler,
   t: number,
@@ -451,7 +451,7 @@ export const interpolateRotation = (
  * 
  * @korean 위치보간
  */
-export const interpolatePosition = (
+const interpolatePosition = (
   from: THREE.Vector3,
   to: THREE.Vector3,
   t: number,
@@ -567,62 +567,6 @@ export const applyKeyframeToRig = (
 };
 
 /**
- * Blend between two keyframes
- * 
- * Creates smooth transition between two animations for animation blending.
- * Useful for transitioning between stance change and attack, etc.
- * 
- * @param keyframe1 - First keyframe
- * @param keyframe2 - Second keyframe
- * @param blendFactor - Blend amount (0 = keyframe1, 1 = keyframe2)
- * @returns Blended keyframe
- * 
- * @korean 키프레임블렌드
- */
-export const blendKeyframes = (
-  keyframe1: AnimationKeyframe,
-  keyframe2: AnimationKeyframe,
-  blendFactor: number
-): AnimationKeyframe => {
-  const clampedBlend = Math.max(0, Math.min(1, blendFactor));
-
-  // Blend rotations
-  const boneRotations = new Map<string, THREE.Euler>();
-  const allBones = new Set([
-    ...keyframe1.boneRotations.keys(),
-    ...keyframe2.boneRotations.keys(),
-  ]);
-
-  allBones.forEach((boneName) => {
-    const rot1 = keyframe1.boneRotations.get(boneName) ?? new THREE.Euler();
-    const rot2 = keyframe2.boneRotations.get(boneName) ?? new THREE.Euler();
-    const blended = interpolateRotation(rot1, rot2, clampedBlend);
-    boneRotations.set(boneName, blended);
-  });
-
-  // Blend positions
-  const bonePositions = new Map<string, THREE.Vector3>();
-  const allPositionBones = new Set([
-    ...keyframe1.bonePositions.keys(),
-    ...keyframe2.bonePositions.keys(),
-  ]);
-
-  allPositionBones.forEach((boneName) => {
-    const pos1 = keyframe1.bonePositions.get(boneName) ?? new THREE.Vector3();
-    const pos2 = keyframe2.bonePositions.get(boneName) ?? new THREE.Vector3();
-    const blended = interpolatePosition(pos1, pos2, clampedBlend);
-    bonePositions.set(boneName, blended);
-  });
-
-  return {
-    time: 0,
-    boneRotations,
-    bonePositions,
-    easing: "linear",
-  };
-};
-
-/**
  * Update animation state
  * 
  * Advances animation time and returns current interpolated keyframe.
@@ -664,54 +608,6 @@ export const updateAnimation = (
     keyframe,
     completed,
   };
-};
-
-/**
- * Cross-fade blend between two animations
- * 
- * **Korean**: 크로스페이드 블렌드
- * 
- * Smoothly blends between two overlapping animations to prevent popping.
- * Uses cubic bezier easing for natural transitions.
- * 
- * @param animation1 - First animation
- * @param time1 - Current time in first animation
- * @param animation2 - Second animation
- * @param time2 - Current time in second animation
- * @param blendFactor - Blend weight (0 = animation1, 1 = animation2)
- * @param easingName - Easing curve for blend transition
- * @returns Blended keyframe
- * 
- * @example
- * ```typescript
- * // Cross-fade from idle to attack over 100ms
- * const blended = crossFadeAnimations(
- *   idleAnim, idleTime,
- *   attackAnim, attackTime,
- *   0.5, // 50% blend
- *   "smooth-transition"
- * );
- * applyKeyframeToRig(rig, blended);
- * ```
- * 
- * @korean 크로스페이드블렌드
- */
-export const crossFadeAnimations = (
-  animation1: SkeletalAnimation,
-  time1: number,
-  animation2: SkeletalAnimation,
-  time2: number,
-  blendFactor: number,
-  easingName: EasingName = "smooth-transition"
-): AnimationKeyframe => {
-  const keyframe1 = getInterpolatedKeyframe(animation1, time1);
-  const keyframe2 = getInterpolatedKeyframe(animation2, time2);
-  
-  // Apply easing to blend factor
-  const easingFn = getEasingFunction(easingName);
-  const easedBlend = easingFn(Math.max(0, Math.min(1, blendFactor)));
-  
-  return blendKeyframes(keyframe1, keyframe2, easedBlend);
 };
 
 /**

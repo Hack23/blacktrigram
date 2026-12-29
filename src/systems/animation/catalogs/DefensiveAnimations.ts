@@ -321,16 +321,6 @@ export const ALL_DEFENSIVE_ANIMATIONS = new Map<string, SkeletalAnimation>([
 ]);
 
 /**
- * Get defensive animations for a specific stance
- * @korean 자세방어애니메이션가져오기
- */
-export function getDefensiveAnimationsForStance(
-  stance: TrigramStance,
-): readonly SkeletalAnimation[] {
-  return DEFENSIVE_ANIMATIONS_BY_STANCE.get(stance) ?? [];
-}
-
-/**
  * Get a defensive animation by name
  * @korean 방어애니메이션가져오기
  */

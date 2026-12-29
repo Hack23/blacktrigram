@@ -125,13 +125,6 @@ export const ALL_ANIMATIONS: ReadonlyMap<string, SkeletalAnimation> = new Map([
 // Direct 1-1 mapping for technique animations using new architecture
 // ═══════════════════════════════════════════════════════════════════════════
 
-/**
- * The only technique-ID → clip registry. Both keys and clip objects are owned
- * by CANONICAL_TECHNIQUE_ID_ANIMATIONS; there are no aliases or fallback entries.
- */
-export const ANIMATION_ID_REGISTRY: ReadonlyMap<string, SkeletalAnimation> =
-  CANONICAL_TECHNIQUE_ID_ANIMATIONS;
-
 // ═══════════════════════════════════════════════════════════════════════════
 // ANIMATION LOOKUP FUNCTIONS
 // ═══════════════════════════════════════════════════════════════════════════
@@ -148,45 +141,6 @@ export function getAnimationByType(
   type: AnimationType,
 ): SkeletalAnimation | undefined {
   return ANIMATION_REGISTRY.get(type);
-}
-
-/** Resolve a technique ID only to its canonical, same-ID clip. */
-export function getAnimationForTechniqueId(
-  techniqueId: string,
-): SkeletalAnimation | undefined {
-  return CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(techniqueId);
-}
-
-/** Resolve an animation ID only to its canonical, same-ID clip. */
-export function getAnimationById(
-  animationId: string,
-): SkeletalAnimation | undefined {
-  return CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(animationId);
-}
-
-/** Whether an animation ID has a canonical technique clip. */
-export function hasAnimationId(animationId: string): boolean {
-  return CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(animationId);
-}
-
-/**
- * Get animation by name (legacy support)
- *
- * Legacy semantic alias for callers that specifically receive a skeletal
- * animation name from UI/rendering code.
- *
- * @param name - Animation name (e.g., "front_kick")
- * @returns Skeletal animation or undefined
- *
- * Checks the renderable animation name registry. Named technique IDs are
- * resolved by their canonical ID-keyed catalog instead.
- *
- * @korean 이름으로애니메이션조회
- */
-export function getAnimationByName(
-  name: string,
-): SkeletalAnimation | undefined {
-  return ALL_ANIMATIONS.get(name);
 }
 
 /**

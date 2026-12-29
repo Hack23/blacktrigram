@@ -121,72 +121,6 @@ describe('KeyframeConfig', () => {
     });
   });
 
-  describe('withGuard', () => {
-    it('should apply middle guard to both hands by default', () => {
-      config.withGuard('MIDDLE_GUARD');
-
-      // Verify both shoulders, elbows, and wrists are set
-      expect(config.rotations.has(BoneName.SHOULDER_L)).toBe(true);
-      expect(config.rotations.has(BoneName.SHOULDER_R)).toBe(true);
-      expect(config.rotations.has(BoneName.ELBOW_L)).toBe(true);
-      expect(config.rotations.has(BoneName.ELBOW_R)).toBe(true);
-      expect(config.rotations.has(BoneName.WRIST_L)).toBe(true);
-      expect(config.rotations.has(BoneName.WRIST_R)).toBe(true);
-    });
-
-    it('should apply guard to left hand only', () => {
-      config.withGuard('HIGH_GUARD', 'left');
-
-      // Verify only left arm bones are set
-      expect(config.rotations.has(BoneName.SHOULDER_L)).toBe(true);
-      expect(config.rotations.has(BoneName.ELBOW_L)).toBe(true);
-      expect(config.rotations.has(BoneName.WRIST_L)).toBe(true);
-
-      // Verify right arm bones are not set
-      expect(config.rotations.has(BoneName.SHOULDER_R)).toBe(false);
-      expect(config.rotations.has(BoneName.ELBOW_R)).toBe(false);
-    });
-
-    it('should apply guard to right hand only', () => {
-      config.withGuard('LOW_GUARD', 'right');
-
-      // Verify only right arm bones are set
-      expect(config.rotations.has(BoneName.SHOULDER_R)).toBe(true);
-      expect(config.rotations.has(BoneName.ELBOW_R)).toBe(true);
-      expect(config.rotations.has(BoneName.WRIST_R)).toBe(true);
-
-      // Verify left arm bones are not set
-      expect(config.rotations.has(BoneName.SHOULDER_L)).toBe(false);
-    });
-
-    it('should apply high guard correctly', () => {
-      config.withGuard('HIGH_GUARD', 'right');
-
-      expect(config.rotations.has(BoneName.SHOULDER_R)).toBe(true);
-      expect(config.rotations.has(BoneName.ELBOW_R)).toBe(true);
-      expect(config.rotations.has(BoneName.WRIST_R)).toBe(true);
-    });
-
-    it('should apply low guard correctly', () => {
-      config.withGuard('LOW_GUARD', 'left');
-
-      expect(config.rotations.has(BoneName.SHOULDER_L)).toBe(true);
-      expect(config.rotations.has(BoneName.ELBOW_L)).toBe(true);
-      expect(config.rotations.has(BoneName.WRIST_L)).toBe(true);
-    });
-
-    it('should chain with other methods', () => {
-      config
-        .withGuard('MIDDLE_GUARD', 'left')
-        .rotate(BoneName.PELVIS, 0, 0.5, 0)
-        .position(BoneName.HAND_R, 0.1, 0, 0);
-
-      expect(config.rotations.has(BoneName.SHOULDER_L)).toBe(true);
-      expect(config.rotations.has(BoneName.PELVIS)).toBe(true);
-      expect(config.positions.has(BoneName.HAND_R)).toBe(true);
-    });
-  });
-
   describe('Anatomy State - Hand Poses', () => {
     it('should set left hand pose', () => {
       const result = config.setLeftHandPose('fist');
@@ -395,73 +329,10 @@ describe('KeyframeConfig', () => {
     });
   });
 
-  describe('Integration - Complex keyframes', () => {
-    it('should build complete punch keyframe', () => {
-      config
-        .rotate(BoneName.SHOULDER_R, 0, 0, 0.5)
-        .rotate(BoneName.ELBOW_R, 0, 0, 0)
-        .rotate(BoneName.PELVIS, 0, 0.3, 0)
-        .position(BoneName.HAND_R, 0, 0, 0.8)
-        .withGuard('MIDDLE_GUARD', 'left')
-        .setRightHandPose('fist', 'knuckles')
-        .setLeftHandPose('open')
-        .setFacialExpression('focused')
-        .setMuscleActivation('BICEP_R', 0.8)
-        .setMuscleActivation('TRICEP_R', 0.9);
-
-      expect(config.rotations.size).toBeGreaterThan(5);
-      expect(config.positions.size).toBe(1);
-    });
-
-    it('should build complete kick keyframe', () => {
-      config
-        .rotate(BoneName.HIP_R, 1.2, 0, 0)
-        .rotate(BoneName.KNEE_R, 0, 0, 2.5)
-        .position(BoneName.FOOT_R, 0, 1.2, 0.5)
-        .withGuard('HIGH_GUARD', 'both')
-        .setBothHandPoses('fist')
-        .setFootHighlight('right', true)
-        .setFacialExpression('focused')
-        .setMuscleActivation('QUAD_R', 1.0);
-
-      expect(config.rotations.size).toBeGreaterThan(6);
-      expect(config.positions.size).toBe(1);
-    });
-
-    it('should build defensive keyframe', () => {
-      config
-        .withGuard('HIGH_GUARD', 'both')
-        .rotate(BoneName.PELVIS, 0, -0.5, 0)
-        .setBothHandPoses('open')
-        .setFacialExpression('defensive');
-
-      expect(config.rotations.size).toBeGreaterThan(5);
-    });
-  });
-
   describe('Edge cases', () => {
     it('should handle empty config', () => {
       expect(config.rotations.size).toBe(0);
       expect(config.positions.size).toBe(0);
-    });
-
-    it('should handle chaining many operations', () => {
-      const result = config
-        .rotate(BoneName.SHOULDER_R, 0, 0, 0)
-        .rotate(BoneName.SHOULDER_L, 0, 0, 0)
-        .rotate(BoneName.ELBOW_R, 0, 0, 0)
-        .rotate(BoneName.ELBOW_L, 0, 0, 0)
-        .position(BoneName.HAND_R, 0, 0, 0)
-        .position(BoneName.HAND_L, 0, 0, 0)
-        .withGuard('MIDDLE_GUARD')
-        .setRightHandPose('fist')
-        .setLeftHandPose('open')
-        .setFootHighlight('both', true)
-        .setFacialExpression('focused')
-        .setMuscleActivation('BICEP_R', 0.5);
-
-      expect(result).toBe(config);
-      expect(config.rotations.size).toBeGreaterThan(5);
     });
 
     it('should handle all hand highlight modes', () => {

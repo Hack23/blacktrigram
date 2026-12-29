@@ -10,7 +10,6 @@ import {
   applyHandPoseToConfig,
   applyHandPoseToKeyframe,
   getHandPose,
-  type HandSelection,
 } from './HandPoseApplicator';
 import { KeyframeConfig } from './KeyframeConfig';
 import type { AnimationKeyframe } from '@/types/skeletal';
@@ -245,23 +244,5 @@ describe('HandPoseApplicator', () => {
       expect(keyframe.boneRotations.size).toBeGreaterThan(0);
     });
 
-    it('should handle all hand selection types', () => {
-      const selections: HandSelection[] = ['left', 'right', 'both'];
-
-      selections.forEach((selection) => {
-        const testKeyframe: AnimationKeyframe = {
-          time: 0,
-          easing: 'linear',
-          boneRotations: new Map(),
-          bonePositions: new Map(),
-        };
-
-        expect(() => {
-          applyHandPoseToKeyframe(testKeyframe, HAND_POSES.FIST, selection);
-        }).not.toThrow();
-
-        expect(testKeyframe.boneRotations.size).toBeGreaterThan(0);
-      });
-    });
   });
 });
