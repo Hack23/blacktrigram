@@ -3523,7 +3523,10 @@ export const KICK_STYLE_MECHANICS: Readonly<
   roundhouse: {
     windup: {
       pelvisRot: [0.06, 0.34, 0],
-      rightFoot: [0.24, 0.58, 0.1],
+      // A reachable high chamber: the knee must rise above the hip before the
+      // whip, rather than folding the foot into the hip with a low forward knee.
+      rightFoot: [0.24, 0.7, 0.35],
+      rightLegPole: [0, 1, 0.3],
       rightFootYaw: -0.9,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 0.3,
@@ -3531,11 +3534,17 @@ export const KICK_STYLE_MECHANICS: Readonly<
       leftHand: [-0.18, 1.38, 0.42],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.02],
+      // Drive the pelvis back over the support foot while the instep whips
+      // forward. This extends the leg through hip drive instead of buying
+      // reach with an unreachable foot goal or leaving the knee folded.
+      pelvisOffset: [0, -0.03, -0.21],
       pelvisRot: [-0.1, -0.9, 0],
-      // Instep at floating-rib height (늑골 ~1.29 m) on the whip — the old
-      // 1.18 m goal landed on the navel line the technique does not declare.
-      rightFoot: [-0.05, 1.27, 0.82],
+      // Instep at floating-rib height (늑골 ~1.29 m) on the whip. The previous
+      // 0.82 m goal with the pelvis forward left the hip-to-foot span short;
+      // this reachable goal and backward weight drive give a straight strike
+      // without increasing the fighter's root reach.
+      rightFoot: [-0.05, 1.27, 0.87],
+      rightLegPole: [0.1, 0.45, 1],
       rightFootYaw: -0.65,
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.04],
       leftFootYaw: 1.15,

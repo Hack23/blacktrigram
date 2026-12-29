@@ -325,7 +325,8 @@ const GEON_ROUNDHOUSE_KICK_ANIMATION = clip(
       {
         ...GEON_GUARD,
         pelvisRot: [0.08, 0.55, 0],
-        rightFoot: [0.24, 0.7, 0.22],
+        rightFoot: [0.24, 0.7, 0.35],
+        rightLegPole: [0, 1, 0.3],
         rightFootYaw: 0.5,
         leftFootYaw: 0.3,
         bodyYaw: 0.45,
@@ -336,10 +337,13 @@ const GEON_ROUNDHOUSE_KICK_ANIMATION = clip(
       0.55,
       {
         ...GEON_GUARD,
-        pelvisOffset: [0, -0.04, 0.04],
+        // Keep the whip reachable through hip drive rather than stretching
+        // the foot goal beyond the fighter's root-reach contract.
+        pelvisOffset: [0, -0.04, -0.3],
         pelvisRot: [-0.02, -0.55, 0.05],
         bodyYaw: -0.55,
-        rightFoot: [-0.05, 1.27, 0.82],
+        rightFoot: [-0.05, 1.27, 0.87],
+        rightLegPole: [0.1, 0.45, 1],
         rightFootYaw: -0.7,
         leftFootYaw: 0.8,
       },

@@ -68,6 +68,13 @@ function boneAt(
   return { x: p.x, y: p.y, z: p.z };
 }
 
+function distance(
+  a: { x: number; y: number; z: number },
+  b: { x: number; y: number; z: number },
+): number {
+  return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 describe("GEON_IDLE_BREATHING", () => {
   it("should have correct duration for breathing cycle", () => {
     expect(GEON_IDLE_BREATHING.duration).toBe(2.5);
@@ -251,6 +258,29 @@ describe("GEON_ROUNDHOUSE_KICK", () => {
     expect(impact.y).toBeLessThan(1.45);
     expect(impact.z).toBeGreaterThan(0.55);
   });
+
+  it("should chamber above the hip and extend through impact", () => {
+    const chamberHip = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.HIP_R, 0.35);
+    const chamberKnee = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.KNEE_R, 0.35);
+    const chamberFoot = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.FOOT_R, 0.35);
+    expect(chamberKnee.y).toBeGreaterThan(chamberHip.y + 0.15);
+    expect(chamberKnee.y).toBeGreaterThan(chamberFoot.y + 0.2);
+
+    const hip = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.HIP_R, 0.55);
+    const knee = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.KNEE_R, 0.55);
+    const foot = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.FOOT_R, 0.55);
+    const straight = distance(hip, knee) + distance(knee, foot);
+    expect(distance(hip, foot) / straight).toBeGreaterThan(0.9);
+    expect(knee.y).toBeLessThan(foot.y);
+  });
+
+  it("should retract through a bent chamber", () => {
+    const impact = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.FOOT_R, 0.55);
+    const foot = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.FOOT_R, 0.8);
+    const knee = boneAt(GEON_ROUNDHOUSE_KICK, BoneName.KNEE_R, 0.8);
+    expect(foot.y).toBeLessThan(impact.y - 0.3);
+    expect(knee.y).toBeGreaterThan(foot.y + 0.2);
+  });
 });
 
 describe("GEON_AXE_KICK", () => {
@@ -270,6 +300,24 @@ describe("GEON_AXE_KICK", () => {
     expect(impact.z).toBeGreaterThan(0.5);
     const knee = boneAt(GEON_AXE_KICK, BoneName.KNEE_R, 0.7);
     expect(knee.y).toBeLessThan(impact.y);
+  });
+
+  it("should keep the raised and chopping legs straight", () => {
+    for (const time of [0.45, 0.7]) {
+      const hip = boneAt(GEON_AXE_KICK, BoneName.HIP_R, time);
+      const knee = boneAt(GEON_AXE_KICK, BoneName.KNEE_R, time);
+      const foot = boneAt(GEON_AXE_KICK, BoneName.FOOT_R, time);
+      const straight = distance(hip, knee) + distance(knee, foot);
+      expect(distance(hip, foot) / straight).toBeGreaterThan(0.9);
+    }
+  });
+
+  it("should retract below the chop before returning to guard", () => {
+    const impact = boneAt(GEON_AXE_KICK, BoneName.FOOT_R, 0.7);
+    const foot = boneAt(GEON_AXE_KICK, BoneName.FOOT_R, 0.95);
+    const knee = boneAt(GEON_AXE_KICK, BoneName.KNEE_R, 0.95);
+    expect(foot.y).toBeLessThan(impact.y - 0.3);
+    expect(knee.y).toBeGreaterThan(foot.y + 0.2);
   });
 });
 
