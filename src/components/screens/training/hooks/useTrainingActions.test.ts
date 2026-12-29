@@ -1,7 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getTechniquesForStanceAndArchetype } from "../../../../data/techniques";
-import { AnimationState } from "../../../../systems/animation";
+import {
+  getTechniqueById,
+  getTechniquesForStanceAndArchetype,
+} from "../../../../data/techniques";
+import { AnimationState, AnimationType } from "../../../../systems/animation";
 import { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import { getTrainingTechnique, useTrainingActions } from "./useTrainingActions";
 import { useTrainingState } from "./useTrainingState";
@@ -71,6 +74,18 @@ describe("training technique execution", () => {
     });
     expect(result.current.state.stats.hits).toBe(1);
     expect(sounds.playBoneImpactSound).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the combat animation type for archetype techniques", () => {
+    const technique = getTechniqueById("musa_thunder_strike")!;
+    const presentation = getTrainingTechnique(
+      technique,
+      PlayerArchetype.MUSA,
+      TrigramStance.GEON,
+    );
+    expect(presentation.animation).toBe("musa_thunder_strike");
+    expect(presentation.animationType).toBe(AnimationType.HEAVEN_STRIKE);
+    expect(presentation.technique.animationType).toBe(AnimationType.HEAVEN_STRIKE);
   });
 
   it("reports a whiffed vital-point attempt as a single miss instead of a body hit", () => {

@@ -27,6 +27,7 @@ import {
   getAnimationForTechniqueIdWithConfig,
   getCategoryDefaultAnimation,
   hasAnimationId,
+  resolveTechniqueAnimation,
 } from "./AnimationRegistry";
 import { DEFAULT_TECHNIQUE_DURATION_SECONDS } from "./types";
 import { getAnimationHitTiming, isWithinHitWindow } from "./AnimationHitTiming";
@@ -787,6 +788,35 @@ describe("Canonical IK combat & technique animations", () => {
       expect(CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id)).toBe(clip);
       expect(CANONICAL_COMBAT_ANIMATIONS.get(mappedType as string)).not.toBe(clip);
     }
+  });
+
+  it("uses the same canonical clip for technique, type, and explicit fallback resolution", () => {
+    for (const id of CANONICAL_TECHNIQUE_IDS) {
+      const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(id)!;
+      // Even a generic fallback type must not replace a technique's own clip.
+      expect(resolveTechniqueAnimation({ id, animationType: AnimationType.JAB })).toBe(id);
+      expect(getAnimationForTechniqueId(id)).toBe(clip);
+      expect(getAnimationForTechniqueIdWithConfig(id).animation).toBe(clip);
+      expect(getAnimationById(id)).toBe(clip);
+    }
+    expect(resolveTechniqueAnimation({ animationType: AnimationType.HOOK })).toBe(
+      AnimationType.HOOK,
+    );
+  });
+
+  it("retains legacy aliases and authored speed modifiers", () => {
+    expect(
+      resolveTechniqueAnimation({
+        id: "darkops_finger_break",
+        animationType: AnimationType.JAB,
+      }),
+    ).toBe("darkops_finger_break");
+    expect(getAnimationForTechniqueIdWithConfig("musa_thunder_strike").speed).toBe(
+      1.1,
+    );
+    expect(getAnimationForTechniqueIdWithConfig("darkops_sleeper_hold").speed).toBe(
+      0.75,
+    );
   });
 
   it("aligns canonical technique clip peaks with handleAttack and handleAIAttack hit peaks", () => {

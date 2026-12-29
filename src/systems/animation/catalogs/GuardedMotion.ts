@@ -318,9 +318,26 @@ function subdivideClip(clip: SkeletalAnimation, parts = 3): SkeletalAnimation {
         const to = b.boneRotations.get(name);
         if (!to) continue;
         qFrom.setFromEuler(from);
-        qTo.setFromEuler(to);
+        let targetY = to.y;
+        if (name === BoneName.PELVIS) {
+          // Euler yaw can carry an authored full revolution (0 → 2π). Choose
+          // the equivalent target yaw nearest the preceding key before making
+          // a quaternion, otherwise slerp takes the short way backwards and
+          // destroys the spin before the guard fit sees it.
+          targetY = to.y + Math.round((from.y - to.y) / (Math.PI * 2)) * Math.PI * 2;
+          qTo.setFromEuler(new Euler(to.x, targetY, to.z, to.order));
+        } else {
+          qTo.setFromEuler(to);
+        }
         qMid.slerpQuaternions(qFrom, qTo, alpha);
-        boneRotations.set(name, new Euler().setFromQuaternion(qMid, to.order));
+        const midpoint = new Euler().setFromQuaternion(qMid, to.order);
+        if (name === BoneName.PELVIS) {
+          // setFromQuaternion normalizes yaw to [-π, π]. Restore the authored
+          // revolution without changing the sampled orientation.
+          const expectedY = from.y + (targetY - from.y) * alpha;
+          midpoint.y += Math.round((expectedY - midpoint.y) / (Math.PI * 2)) * Math.PI * 2;
+        }
+        boneRotations.set(name, midpoint);
       }
       const bonePositions = new Map<string, Vector3>();
       for (const [name, from] of a.bonePositions) {
@@ -594,6 +611,39 @@ function pinSupportFoot(
   };
 }
 
+/**
+ * Choose the equivalent guard yaw closest to the preceding pose. A spinning
+ * technique must finish at guard yaw + 2π (or the mirrored equivalent), not
+ * snap backwards to the shortest Euler representation of the same orientation.
+ */
+function continuousGuardFrame(
+  clip: SkeletalAnimation,
+  guard: GuardContext,
+): AnimationKeyframe {
+  const frame = getGuardFrame(guard);
+  const previous = clip.keyframes[clip.keyframes.length - 2];
+  const from = previous?.boneRotations.get(BoneName.PELVIS);
+  const to = frame.boneRotations.get(BoneName.PELVIS);
+  if (!from || !to) return frame;
+  const turns = Math.round((from.y - to.y) / (Math.PI * 2));
+  if (turns === 0) return frame;
+  const rotation = new Euler(
+    to.x,
+    to.y + turns * Math.PI * 2,
+    to.z,
+    to.order,
+  );
+  return {
+    ...frame,
+    boneRotations: new Map(
+      [...frame.boneRotations].map(([name, value]) => [
+        name,
+        name === BoneName.PELVIS ? rotation : value,
+      ]),
+    ),
+  };
+}
+
 /** Start and/or end a one-shot clip in the fighter's guard. */
 function settleIntoGuard(
   clip: SkeletalAnimation,
@@ -602,15 +652,23 @@ function settleIntoGuard(
 ): SkeletalAnimation {
   if (clip.loop || clip.keyframes.length < 2) return clip;
   return fit(clip, startsInGuard ? "settle" : "recover", guard, () => {
-    const { boneRotations, bonePositions } = getGuardFrame(guard);
+    const startFrame = getGuardFrame(guard);
+    const endFrame = continuousGuardFrame(clip, guard);
     const last = clip.keyframes.length - 1;
     return {
       ...clip,
-      keyframes: clip.keyframes.map((key, index) =>
-        (startsInGuard && index === 0) || index === last
-          ? { ...key, boneRotations, bonePositions }
-          : key,
-      ),
+      keyframes: clip.keyframes.map((key, index) => {
+        const frame = index === last
+          ? endFrame
+          : startsInGuard && index === 0 ? startFrame : undefined;
+        return frame
+          ? {
+              ...key,
+              boneRotations: frame.boneRotations,
+              bonePositions: frame.bonePositions,
+            }
+          : key;
+      }),
     };
   });
 }

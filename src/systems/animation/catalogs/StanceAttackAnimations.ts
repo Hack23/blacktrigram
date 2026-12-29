@@ -6095,24 +6095,20 @@ function canonicalFamilyPose(
   };
 }
 
-/** Shared 19-bone rotation keys emitted by canonicalPoseToKeyframe. */
-const CANONICAL_KEYFRAME_BONES: readonly BoneName[] = Array.from(
-  canonicalPoseToKeyframe(0, canonicalGuardPose()).boneRotations.keys(),
-) as BoneName[];
-
-/** Neutral final keyframe (`복귀` recovery target, all rotations at 0). */
-function canonicalNeutralKeyframe(time: number, bodyYaw = 0) {
-  return {
-    time,
-    boneRotations: new Map(
-      CANONICAL_KEYFRAME_BONES.map((bone) => [
-        bone,
-        new THREE.Euler(0, bone === BoneName.PELVIS ? bodyYaw : 0, 0, "XYZ"),
-      ]),
-    ),
-    bonePositions: new Map([[BoneName.PELVIS, new THREE.Vector3(0, 0, 0)]]),
-    easing: "ease-out" as const,
-  };
+/**
+ * End a technique on its guard recovery pose rather than an unrelated rest
+ * skeleton. The guard fitter normally replaces this bookend, so its sample
+ * must describe the same guard it replaces: interpolating toward zero rotations
+ * moves every unplanted limb through its rest pose before the final guard snap.
+ * `bodyYaw` keeps a full-body kick's completed revolutions in the pelvis track
+ * and rotates the absolute foot/hand targets with the body.
+ */
+function canonicalNeutralKeyframe(
+  time: number,
+  bodyYaw: number,
+  guard: CanonicalPose,
+) {
+  return canonicalPoseToKeyframe(time, { ...guard, bodyYaw }, "ease-out");
 }
 
 const canonicalUsedDurMs = new Set<string>();
@@ -6499,7 +6495,11 @@ function buildCanonicalClipFromStyle(
     canonicalPoseToKeyframe(windup, phasePose("windup"), "ease-in-out"),
     canonicalPoseToKeyframe(peakTime, phasePose("peak"), "ease-in"),
     canonicalPoseToKeyframe(recoverMid, phasePose("retract"), "ease-out"),
-    canonicalNeutralKeyframe(duration, canonicalKickFinalYaw(clipKickStyle)),
+    canonicalNeutralKeyframe(
+      duration,
+      canonicalKickFinalYaw(clipKickStyle),
+      guardPose,
+    ),
   ];
   const clip: SkeletalAnimation = {
     name,

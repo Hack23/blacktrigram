@@ -30,8 +30,9 @@
  * @korean 애니메이션레지스트리
  */
 
-import type { SkeletalAnimation } from "@/types/skeletal";
+import type { AttackAnimationType, SkeletalAnimation } from "@/types/skeletal";
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
+import { resolveTechniqueCombatAnimationType } from "../../../data/techniqueMappings";
 import { DEFAULT_TECHNIQUE_DURATION_SECONDS } from "./types";
 import {
   BACKWARD_RETREAT_ANIMATION,
@@ -728,6 +729,8 @@ export function getAnimationByTypeOrDefault(
 export function getAnimationForTechniqueId(
   techniqueId: string,
 ): SkeletalAnimation | undefined {
+  const canonical = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(techniqueId);
+  if (canonical) return canonical;
   const config = getTechniqueAnimationConfig(techniqueId);
   if (!config) return undefined;
   return ANIMATION_REGISTRY.get(config.type);
@@ -748,7 +751,9 @@ export function getAnimationForTechniqueIdWithConfig(
 ): { animation: SkeletalAnimation; speed: number } {
   const config = getAnimationForTechniqueOrDefault(techniqueId, fallbackType);
   const animation =
-    ANIMATION_REGISTRY.get(config.type) ?? ANIMATION_REGISTRY.get(fallbackType);
+    CANONICAL_TECHNIQUE_ID_ANIMATIONS.get(techniqueId) ??
+    ANIMATION_REGISTRY.get(config.type) ??
+    ANIMATION_REGISTRY.get(fallbackType);
 
   if (!animation) {
     throw new Error(
@@ -1070,10 +1075,13 @@ export function getAnimationForTechnique(techniqueNameOrId: string): string {
  *
  * Resolution order (most specific → least):
  *  1. `technique.animationId` if present and registered (KoreanTechnique / TrigramStanceTechnique).
- *  2. `technique.id` if registered (Technique objects from {@link getTechniquesForStanceAndArchetype}
- *     already carry their stance-specific id, e.g. `"geon_heaven_strike"`).
- *  3. Regex-based fallback on `technique.name.english`, then `technique.name.korean`.
- *  4. `"jab"` as ultimate fallback.
+ *  2. A canonical technique clip for `technique.id`, followed by any registered
+ *     legacy ID/alias for that technique.
+ *  3. An explicit combat `technique.animationType`, or the shared combat-type
+ *     mapping when no clip was supplied.
+ *  4. Regex-based fallback on `technique.name.english`, `technique.id`, then
+ *     `technique.name.korean`.
+ *  5. `"jab"` as ultimate fallback.
  *
  * Passing the technique object (rather than a loose string) avoids the
  * long-standing bug where `technique.name.english` — e.g. `"Thunder Strike"` —
@@ -1090,6 +1098,8 @@ export function resolveTechniqueAnimation(
     | {
         readonly id?: string;
         readonly animationId?: string;
+        readonly animationType?: AnimationType | string;
+        readonly animation?: { readonly type?: AttackAnimationType } | null;
         readonly name?: {
           readonly english?: string;
           readonly korean?: string;
@@ -1100,7 +1110,8 @@ export function resolveTechniqueAnimation(
 ): string {
   if (!technique) return "jab";
 
-  // 1. Prefer animationId (authoritative 1-1 mapping on KoreanTechnique).
+  // Prefer an explicitly authored animationId. Canonical technique IDs are
+  // next: they own a distinct clip even when their combat type is shared.
   if (
     technique.animationId &&
     (ALL_ANIMATIONS.has(technique.animationId) ||
@@ -1108,8 +1119,15 @@ export function resolveTechniqueAnimation(
   ) {
     return technique.animationId;
   }
+  if (
+    technique.id &&
+    CANONICAL_TECHNIQUE_ID_ANIMATIONS.has(technique.id)
+  ) {
+    return technique.id;
+  }
 
-  // 2. technique.id (Technique objects preserve stance-prefixed ids here).
+  // Preserve direct authored IDs and legacy aliases before using a generic
+  // combat type as a fallback.
   if (
     technique.id &&
     (ALL_ANIMATIONS.has(technique.id) || ANIMATION_ID_REGISTRY.has(technique.id))
@@ -1117,7 +1135,31 @@ export function resolveTechniqueAnimation(
     return technique.id;
   }
 
-  // 3. Regex/normalized fallback on the most specific string we have.
+  // An accepted attack's explicit combat type is the fallback when it has
+  // no explicit technique clip. This is also the generic AI attack path.
+  if (
+    technique.animationType &&
+    (Object.values(AnimationType) as readonly string[]).includes(
+      technique.animationType,
+    ) &&
+    (CANONICAL_COMBAT_ANIMATIONS.has(technique.animationType) ||
+      ALL_ANIMATIONS.has(technique.animationType))
+  ) {
+    return technique.animationType;
+  }
+
+  // Resolve the same combat type used for hit timing when no explicit
+  // clip/type was supplied (including animation.type-derived fallbacks).
+  const combatType = resolveTechniqueCombatAnimationType(technique);
+  if (
+    combatType &&
+    (CANONICAL_COMBAT_ANIMATIONS.has(combatType) ||
+      ALL_ANIMATIONS.has(combatType))
+  ) {
+    return combatType;
+  }
+
+  // Regex/normalized fallback on the most specific string we have.
   const english = technique.name?.english;
   if (english) {
     const byEnglish = getAnimationForTechnique(english);
@@ -1128,12 +1170,12 @@ export function resolveTechniqueAnimation(
     }
   }
 
-  // 4. Try id as a string (may go through regex fallback if not registered).
+  // Try id as a string (may go through regex fallback if not registered).
   if (technique.id) {
     return getAnimationForTechnique(technique.id);
   }
 
-  // 5. Korean name as last resort.
+  // Korean name as last resort.
   const korean = technique.name?.korean;
   if (korean) {
     return getAnimationForTechnique(korean);

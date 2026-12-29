@@ -8,6 +8,7 @@
  * @korean 향상된애니메이션레지스트리통합테스트
  */
 
+import { Quaternion } from "three";
 import { describe, expect, it } from "vitest";
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
 import {
@@ -175,7 +176,7 @@ describe("Enhanced Animation Registry Integration", () => {
     });
   });
 
-  describe("Enhanced animations return to neutral position", () => {
+  describe("Canonical animations return to their authored guard", () => {
     const enhancedTypes = [
       AnimationType.JAB,
       AnimationType.CROSS,
@@ -187,18 +188,20 @@ describe("Enhanced Animation Registry Integration", () => {
     ];
 
     enhancedTypes.forEach((type) => {
-      it(`should return to neutral for ${type}`, () => {
+      it(`should return to the guard for ${type}`, () => {
         const animation = ANIMATION_REGISTRY.get(type);
         expect(animation).toBeDefined();
 
         if (animation) {
-          // Check final keyframe returns to neutral
-          const finalFrame =
-            animation.keyframes[animation.keyframes.length - 1];
-          finalFrame.boneRotations.forEach((rotation) => {
-            expect(Math.abs(rotation.x)).toBeLessThan(0.01);
-            expect(Math.abs(rotation.y)).toBeLessThan(0.01);
-            expect(Math.abs(rotation.z)).toBeLessThan(0.01);
+          const firstFrame = animation.keyframes[0];
+          const finalFrame = animation.keyframes.at(-1)!;
+          finalFrame.boneRotations.forEach((rotation, bone) => {
+            const initial = firstFrame.boneRotations.get(bone);
+            expect(initial, `${type} initial ${bone}`).toBeDefined();
+            const endQuaternion = new Quaternion().setFromEuler(rotation);
+            const initialQuaternion = new Quaternion().setFromEuler(initial!);
+            // A full-turn pelvis track has the same orientation as its guard.
+            expect(Math.abs(endQuaternion.dot(initialQuaternion))).toBeGreaterThan(0.999999);
           });
         }
       });

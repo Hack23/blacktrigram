@@ -12,6 +12,7 @@
  */
 
 import { AnimationType } from "../builders/MartialArtsAnimationBuilder";
+import { getAnimationTypeForTechnique } from "../../../data/techniqueMappings";
 
 /**
  * Speed modifier for animation playback
@@ -676,7 +677,7 @@ const DEFAULT_CONFIGS: Partial<Record<AnimationType, AnimationConfig>> = {
  *
  * @korean 기술애니메이션매핑
  */
-export const TECHNIQUE_ANIMATIONS: ReadonlyMap<string, AnimationConfig> =
+const LEGACY_TECHNIQUE_ANIMATIONS: ReadonlyMap<string, AnimationConfig> =
   new Map([
     // ═══════════════════════════════════════════════════════════════════════
     // ☰ GEON (건) - HEAVEN: Direct Force (태권도 타격)
@@ -1098,6 +1099,20 @@ export const TECHNIQUE_ANIMATIONS: ReadonlyMap<string, AnimationConfig> =
     ],
     ["jojik_street_brawl", { type: AnimationType.STREET_BRAWL, speed: 1.0 }],
   ]);
+
+/**
+ * Public technique configuration used by lookup APIs. Keep the authored speed
+ * modifiers above, but resolve every known technique through the same combat
+ * mapping used by combat hit timing. The legacy table remains the source for
+ * speed and for aliases that have no combat mapping.
+ */
+export const TECHNIQUE_ANIMATIONS: ReadonlyMap<string, AnimationConfig> =
+  new Map(
+    Array.from(LEGACY_TECHNIQUE_ANIMATIONS, ([id, config]) => {
+      const type = getAnimationTypeForTechnique(id);
+      return [id, type ? { ...config, type } : config] as const;
+    }),
+  );
 
 /**
  * Get animation configuration for a technique
