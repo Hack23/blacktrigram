@@ -15,7 +15,6 @@
  */
 
 import type { SkeletalAnimation } from "@/types/skeletal";
-import { TrigramStance } from "@/types/common";
 import { MartialArtsAnimationBuilder } from "../builders/MartialArtsAnimationBuilder";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -276,26 +275,6 @@ export const GON_TAKEDOWN_COUNTER: SkeletalAnimation =
 // ANIMATION COLLECTIONS
 // ═══════════════════════════════════════════════════════════════════════════
 
-/**
- * Map of all defensive animations by stance
- * @korean 자세별방어애니메이션
- */
-export const DEFENSIVE_ANIMATIONS_BY_STANCE: ReadonlyMap<
-  TrigramStance,
-  readonly SkeletalAnimation[]
-> = new Map([
-  [TrigramStance.GEON, [GEON_HIGH_BLOCK, GEON_COUNTER_STRIKE] as const],
-  [TrigramStance.TAE, [TAE_JOINT_LOCK_DEFENSE, TAE_SWEEP_DEFENSE] as const],
-  [TrigramStance.LI, [LI_PRECISION_PARRY, LI_NERVE_STRIKE_COUNTER] as const],
-  [TrigramStance.JIN, [JIN_EXPLOSIVE_BLOCK, JIN_SHOCKING_COUNTER] as const],
-  [
-    TrigramStance.SON,
-    [SON_CONTINUOUS_DEFLECTION, SON_PRESSURE_COUNTER] as const,
-  ],
-  [TrigramStance.GAM, [GAM_FLOW_DEFENSE, GAM_REDIRECTION_COUNTER] as const],
-  [TrigramStance.GAN, [GAN_IMMOVABLE_BLOCK, GAN_COUNTER_FORTRESS] as const],
-  [TrigramStance.GON, [GON_GROUNDING_DEFENSE, GON_TAKEDOWN_COUNTER] as const],
-]);
 
 /**
  * All defensive animations in a single map for easy lookup

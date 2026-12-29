@@ -21,13 +21,6 @@
 import { Position } from "@/types";
 import type { BodyFacing } from "../core/types";
 
-/**
- * Default rotation speed in degrees per second
- * 45°/sec provides smooth, realistic rotation
- *
- * @korean 기본회전속도
- */
-const DEFAULT_ROTATION_SPEED = 45;
 
 /**
  * Maximum head rotation offset in degrees
@@ -166,27 +159,6 @@ function lerp(start: number, end: number, t: number): number {
   return start + (end - start) * t;
 }
 
-/**
- * Creates default body facing state
- *
- * @param initialAngle - Initial facing angle in degrees (default: 0)
- * @returns Default BodyFacing state
- *
- * @korean 기본몸향하기생성
- */
-function createDefaultBodyFacing(initialAngle = 0): BodyFacing {
-  const initialRadians = (initialAngle * Math.PI) / 180;
-  return {
-    currentAngle: normalizeAngle(initialAngle),
-    targetAngle: normalizeAngle(initialAngle),
-    rotationSpeed: DEFAULT_ROTATION_SPEED,
-    headAngleOffset: 0,
-    isLocked: false,
-    isTurning: false,
-    torsoRotation: 0, // No initial torso twist
-    hipRotation: initialRadians, // Hips aligned with current angle
-  };
-}
 
 /**
  * Updates body facing direction with smooth rotation
@@ -206,7 +178,7 @@ function createDefaultBodyFacing(initialAngle = 0): BodyFacing {
  *
  * @example
  * ```typescript
- * const facing = createDefaultBodyFacing(0);
+ * const facing = { currentAngle: 0, targetAngle: 0, rotationSpeed: 45, headAngleOffset: 0, isLocked: false, isTurning: false, torsoRotation: 0, hipRotation: 0 };
  * const updated = updateBodyFacing(facing, 90, 0.016, Date.now());
  * // Rotates ~0.72° toward 90° (45°/sec * 0.016s)
  * ```
@@ -368,17 +340,6 @@ export function unlockFacing(facing: BodyFacing): BodyFacing {
   };
 }
 
-/**
- * Checks if character is currently turning (180° animation)
- *
- * @param facing - Current body facing state
- * @returns True if 180° turn animation is in progress
- *
- * @korean 회전중확인
- */
-export function isTurning(facing: BodyFacing): boolean {
-  return facing.isTurning;
-}
 
 /**
  * Gets head angle in radians including offset
@@ -393,85 +354,3 @@ export function getHeadAngleRadians(facing: BodyFacing): number {
   const totalAngle = facing.currentAngle + facing.headAngleOffset;
   return (totalAngle * Math.PI) / 180;
 }
-
-/**
- * Body Facing System singleton for managing character rotation
- *
- * Provides centralized system for body facing calculations and updates.
- *
- * @korean 몸향하기시스템
- */
-class BodyFacingSystem {
-  /**
-   * Creates default body facing state for a new player
-   *
-   * @param initialAngle - Initial facing angle in degrees
-   * @returns Default body facing state
-   *
-   * @korean 기본상태생성
-   */
-  createDefaultState(initialAngle = 0): BodyFacing {
-    return createDefaultBodyFacing(initialAngle);
-  }
-
-  /**
-   * Updates body facing with opponent tracking
-   *
-   * @param facing - Current body facing state
-   * @param playerPosition - Player position
-   * @param opponentPosition - Opponent position
-   * @param deltaTime - Delta time in seconds
-   * @param currentTime - Current timestamp
-   * @returns Updated body facing state
-   *
-   * @korean 업데이트
-   */
-  update(
-    facing: BodyFacing,
-    playerPosition: Position,
-    opponentPosition: Position,
-    deltaTime: number,
-    currentTime: number
-  ): BodyFacing {
-    return updateFacingTowardOpponent(
-      facing,
-      playerPosition,
-      opponentPosition,
-      deltaTime,
-      currentTime
-    );
-  }
-
-  /**
-   * Locks facing during attacks
-   *
-   * @param facing - Current body facing state
-   * @returns Updated state with lock
-   *
-   * @korean 잠금
-   */
-  lock(facing: BodyFacing): BodyFacing {
-    return lockFacing(facing);
-  }
-
-  /**
-   * Unlocks facing after attacks
-   *
-   * @param facing - Current body facing state
-   * @returns Updated state without lock
-   *
-   * @korean 잠금해제
-   */
-  unlock(facing: BodyFacing): BodyFacing {
-    return unlockFacing(facing);
-  }
-}
-
-/**
- * Default body facing system instance
- *
- * @korean 기본몸향하기시스템
- */
-const bodyFacingSystem = new BodyFacingSystem();
-
-export default bodyFacingSystem;

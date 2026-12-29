@@ -305,7 +305,7 @@ describe("MartialArtsConstants", () => {
       expect(pose).toBeDefined();
     });
 
-    it("should export MartialPoseName-keyed poses", () => {
+    it("should export MARTIAL_POSES-keyed poses", () => {
       const pose: (typeof MARTIAL_POSES)[keyof typeof MARTIAL_POSES] = MARTIAL_POSES.GUARD;
       expect(pose).toBeDefined();
       expect(pose).toHaveProperty("leftShoulder");

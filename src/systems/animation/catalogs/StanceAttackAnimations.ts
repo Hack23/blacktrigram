@@ -343,7 +343,7 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   // 정권지르기 — rear straight, full hip drive (the baseline punch).
   straight: {
     windup: {
-      pelvisRot: [0.08, -0.14, 0],
+      pelvisRot: [0.08, -0.22, 0],
       // Jab fires FROM the guard: the fist barely pulls back (telegraphing
       // a jab is a beginner tell) and the hips stay near square.
       rightHand: [0.17, 1.42, 0.34],
@@ -351,17 +351,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
       leftHand: [-0.18, 1.42, 0.32],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.04],
+      pelvisOffset: [0, -0.03, 0.05],
       pelvisRot: [0.06, -0.3, 0],
-      // Goal pushed along the shoulder line so the elbow reaches near-full
-      // extension at contact. FK audit on the reference build measured the
-      // 0.96 m goal at 133° interior (a bent push, not a snap jab); the
-      // goal now sits further along the shoulder line so the elbow lands
-      // ≥150° at contact while the forward reach stays inside the side
-      // kick's (the punch<kick hierarchy is FK-audited per archetype:
-      // the 1.0 m goal beat the side kick on tall Amsalja by 2.5mm, so
-      // the goal stops 1 cm short — elbow still snaps straight).
-      rightHand: [0.0, 1.42, 0.99],
+      // Black-belt jab: the pelvis drives 5 cm forward (weight transfer)
+      // while the hips turn, and the fist goal sits on the shoulder line so
+      // the elbow snaps straight (~140° interior) at contact. The goal is
+      // tuned to keep the forward reach just inside the side kick on the
+      // longest-limb archetype — the punch<kick hierarchy is FK-audited per
+      // archetype, so the jab stops millimetres short of the kick reach.
+      rightHand: [0.0, 1.42, 0.995],
       rightElbowPole: [0.3, -0.4, -0.45],
       leftHand: [-0.18, 1.42, 0.32],
     },
@@ -376,15 +374,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   cross: {
     windup: {
       pelvisOffset: [0, -0.03, -0.02],
-      pelvisRot: [0.08, -0.52, 0],
+      pelvisRot: [0.08, -0.7, 0],
       leftHand: [-0.18, 1.4, 0.28],
       leftElbowPole: [-0.32, -0.55, -0.2],
       rightHand: [0.2, 1.44, 0.28],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.06],
-      pelvisRot: [0.1, 0.36, 0],
-      leftHand: [-0.04, 1.44, 1.0],
+      pelvisOffset: [0, -0.03, 0.12],
+      pelvisRot: [0.1, 0.6, 0],
+      leftHand: [-0.04, 1.44, 1.13],
       leftElbowPole: [-0.3, -0.4, -0.45],
       rightHand: [0.2, 1.44, 0.28],
       leftFoot: [-0.2, PLANTED_FOOT_Y, -0.04],
@@ -400,15 +398,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   lead_straight: {
     windup: {
       pelvisOffset: [0, -0.03, -0.01],
-      pelvisRot: [0.07, 0.14, 0],
+      pelvisRot: [0.07, 0.22, 0],
       leftHand: [-0.18, 1.4, 0.28],
       leftElbowPole: [-0.4, -0.85, 0.1],
       rightHand: [0.14, 1.46, 0.4],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.05],
-      pelvisRot: [0.05, 0.24, 0],
-      leftHand: [-0.08, 1.44, 0.94],
+      pelvisOffset: [0, -0.03, 0.09],
+      pelvisRot: [0.05, 0.45, 0],
+      leftHand: [-0.08, 1.44, 1.04],
       leftElbowPole: [-0.3, -0.4, -0.45],
       rightHand: [0.14, 1.46, 0.38],
     },
@@ -424,15 +422,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   counter: {
     windup: {
       pelvisOffset: [0, -0.04, -0.03],
-      pelvisRot: [0.08, 0.3, 0],
+      pelvisRot: [0.08, 0.4, 0],
       rightHand: [0.22, 1.42, 0.26],
       rightElbowPole: [0.45, -0.7, 0.05],
       leftHand: [-0.12, 1.44, 0.34],
     },
     peak: {
-      pelvisOffset: [0, -0.04, 0],
-      pelvisRot: [0.06, -0.2, 0],
-      rightHand: [0.12, 1.45, 0.82],
+      pelvisOffset: [0, -0.04, 0.09],
+      pelvisRot: [0.06, -0.4, 0],
+      rightHand: [0.12, 1.45, 1.0],
       rightElbowPole: [0.42, -0.8, 0.15],
       leftHand: [-0.16, 1.44, 0.3],
     },
@@ -448,19 +446,19 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   hook: {
     windup: {
       pelvisOffset: [0, -0.04, -0.02],
-      pelvisRot: [0.06, -0.55, 0],
+      pelvisRot: [0.06, -0.7, 0],
       rightHand: [0.24, 1.42, 0.46],
       rightElbowPole: [0.85, -0.3, -0.1],
       leftHand: [-0.14, 1.42, 0.32],
     },
     peak: {
-      pelvisOffset: [0, -0.04, 0.05],
-      pelvisRot: [0.08, 0.24, 0],
+      pelvisOffset: [0, -0.04, 0.1],
+      pelvisRot: [0.08, 0.5, 0],
       // Fist lands beside the jaw, not pushing through the centre line:
       // the old frontal goal measured as a bent straight push (FK elbow
       // 118° with the fist on the midline). The goal now sits lateral at
       // temple height with the elbow flared, so the arc is a hook.
-      rightHand: [0.14, 1.46, 0.68],
+      rightHand: [0.14, 1.46, 0.8],
       rightElbowPole: [0.9, -0.2, 0.3],
       leftHand: [-0.14, 1.42, 0.32],
     },
@@ -481,7 +479,7 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
       // (FK previously measured only +2 cm of pelvis travel load→peak
       // with unchanged knee bend — an arm-only uppercut).
       pelvisOffset: [0, -0.11, 0],
-      pelvisRot: [0.1, 0.35, 0],
+      pelvisRot: [0.1, 0.45, 0],
       spineUpperRot: [-0.02, -0.02, 0],
       rightHand: [0.18, 1.16, 0.5],
       rightElbowPole: [0.3, -1, 0.25],
@@ -492,10 +490,10 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
     peak: {
       // Legs drive back up (−11 cm load → −2 cm peak = 9 cm rise with
       // knees extending); the fist climbs from hip to chin on that rise.
-      pelvisOffset: [0, -0.02, 0.05],
-      pelvisRot: [0.04, -0.24, 0],
+      pelvisOffset: [0, -0.02, 0.1],
+      pelvisRot: [0.04, -0.45, 0],
       spineUpperRot: [0.1, -0.04, 0],
-      rightHand: [0.06, 1.56, 0.72],
+      rightHand: [0.06, 1.56, 0.84],
       rightElbowPole: [0.35, -1, 0.25],
       leftHand: [-0.14, 1.42, 0.34],
       leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
@@ -515,17 +513,17 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   overhand: {
     windup: {
       pelvisOffset: [0, -0.04, 0],
-      pelvisRot: [0.04, 0.36, 0],
+      pelvisRot: [0.04, 0.45, 0],
       spineUpperRot: [-0.1, -0.05, 0],
       rightHand: [0.28, 1.72, 0.34],
       rightElbowPole: [0.55, -0.5, 0.75],
       leftHand: [-0.14, 1.42, 0.32],
     },
     peak: {
-      pelvisOffset: [0, -0.05, 0.06],
-      pelvisRot: [0.12, -0.26, 0],
+      pelvisOffset: [0, -0.05, 0.12],
+      pelvisRot: [0.12, -0.5, 0],
       spineUpperRot: [0.16, -0.1, 0],
-      rightHand: [0.16, 1.4, 0.86],
+      rightHand: [0.16, 1.4, 1.0],
       rightElbowPole: [0.55, -0.5, 0.75],
       leftHand: [-0.14, 1.42, 0.32],
       leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
@@ -544,15 +542,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   backfist: {
     windup: {
       pelvisOffset: [0, -0.03, -0.01],
-      pelvisRot: [0.05, 0.45, 0],
+      pelvisRot: [0.05, 0.55, 0],
       rightHand: [0.3, 1.5, 0.26],
       rightElbowPole: [0.75, 0.35, 0.3],
       leftHand: [-0.16, 1.42, 0.32],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.03],
-      pelvisRot: [0.07, -0.38, 0],
-      rightHand: [0.5, 1.52, 0.78],
+      pelvisOffset: [0, -0.03, 0.09],
+      pelvisRot: [0.07, -0.6, 0],
+      rightHand: [0.5, 1.52, 0.92],
       rightElbowPole: [0.75, 0.35, 0.3],
       leftHand: [-0.16, 1.42, 0.32],
       shoulderRRot: [-0.32, 0, 0.3],
@@ -570,17 +568,17 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   hammer: {
     windup: {
       pelvisOffset: [0, -0.04, 0],
-      pelvisRot: [0.04, 0.3, 0],
+      pelvisRot: [0.04, 0.4, 0],
       spineUpperRot: [-0.08, -0.04, 0],
       rightHand: [0.24, 1.62, 0.32],
       rightElbowPole: [0.4, -1, 0.4],
       leftHand: [-0.14, 1.4, 0.32],
     },
     peak: {
-      pelvisOffset: [0, -0.05, 0.05],
-      pelvisRot: [0.1, -0.22, 0],
+      pelvisOffset: [0, -0.05, 0.11],
+      pelvisRot: [0.1, -0.45, 0],
       spineUpperRot: [0.14, -0.08, 0],
-      rightHand: [0.1, 1.32, 0.8],
+      rightHand: [0.1, 1.32, 0.94],
       rightElbowPole: [0.4, -1, 0.4],
       leftHand: [-0.14, 1.4, 0.32],
       leftFoot: [-0.22, LOADED_FOOT_Y, -0.16],
@@ -599,17 +597,17 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   knuckle: {
     windup: {
       pelvisOffset: [0, -0.03, -0.02],
-      pelvisRot: [0.06, -0.14, 0],
+      pelvisRot: [0.06, -0.2, 0],
       spineUpperRot: [0.02, -0.02, 0],
       rightHand: [0.22, 1.48, 0.24],
       rightElbowPole: [0.5, -0.8, -0.05],
       leftHand: [-0.2, 1.4, 0.3],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.05],
-      pelvisRot: [0.05, -0.18, 0],
+      pelvisOffset: [0, -0.03, 0.1],
+      pelvisRot: [0.05, -0.35, 0],
       spineUpperRot: [0.03, -0.03, 0],
-      rightHand: [0.1, 1.5, 0.9],
+      rightHand: [0.1, 1.5, 1.02],
       rightElbowPole: [0.45, -0.9, 0.1],
       leftHand: [-0.18, 1.4, 0.3],
     },
@@ -625,15 +623,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   spear_hand: {
     windup: {
       pelvisOffset: [0, -0.03, -0.02],
-      pelvisRot: [0.06, 0.12, 0],
+      pelvisRot: [0.06, 0.18, 0],
       rightHand: [0.26, 1.44, 0.2],
       rightElbowPole: [0.5, -0.8, -0.2],
       leftHand: [-0.16, 1.36, 0.28],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.07],
-      pelvisRot: [0.05, -0.3, 0],
-      rightHand: [0.06, 1.48, 0.94],
+      pelvisOffset: [0, -0.03, 0.12],
+      pelvisRot: [0.05, -0.5, 0],
+      rightHand: [0.06, 1.48, 1.06],
       rightElbowPole: [0.35, -0.85, 0.2],
       leftHand: [-0.2, 1.34, 0.2],
       shoulderRRot: [-0.42, 0, 0.12],
@@ -650,15 +648,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   palm_heel: {
     windup: {
       pelvisOffset: [0, -0.04, -0.03],
-      pelvisRot: [0.06, 0.34, 0],
+      pelvisRot: [0.06, 0.42, 0],
       rightHand: [0.24, 1.4, 0.22],
       rightElbowPole: [0.5, -0.8, -0.3],
       leftHand: [-0.16, 1.42, 0.32],
     },
     peak: {
-      pelvisOffset: [0, -0.04, 0.07],
-      pelvisRot: [0.08, -0.3, 0],
-      rightHand: [0.06, 1.4, 0.86],
+      pelvisOffset: [0, -0.04, 0.12],
+      pelvisRot: [0.08, -0.5, 0],
+      rightHand: [0.06, 1.4, 1.0],
       rightElbowPole: [0.35, -0.85, 0.12],
       leftHand: [-0.16, 1.42, 0.32],
     },
@@ -674,15 +672,15 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   knife_hand: {
     windup: {
       pelvisOffset: [0, -0.03, -0.01],
-      pelvisRot: [0.06, 0.2, 0],
+      pelvisRot: [0.06, 0.28, 0],
       leftHand: [-0.24, 1.5, 0.24],
       leftElbowPole: [-0.6, -0.6, 0.1],
       rightHand: [0.14, 1.44, 0.4],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.05],
-      pelvisRot: [0.06, 0.3, 0],
-      leftHand: [-0.06, 1.48, 0.86],
+      pelvisOffset: [0, -0.03, 0.1],
+      pelvisRot: [0.06, 0.5, 0],
+      leftHand: [-0.06, 1.48, 1.0],
       leftElbowPole: [-0.45, -0.75, 0.2],
       rightHand: [0.16, 1.42, 0.34],
       shoulderLRot: [-0.36, 0, -0.18],
@@ -699,17 +697,17 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   finger_press: {
     windup: {
       pelvisOffset: [0, -0.03, -0.01],
-      pelvisRot: [0.05, 0.08, 0],
+      pelvisRot: [0.05, 0.1, 0],
       spineUpperRot: [0.04, 0, 0],
       rightHand: [0.18, 1.46, 0.34],
       rightElbowPole: [0.45, -0.9, 0],
       leftHand: [-0.18, 1.42, 0.34],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.06],
-      pelvisRot: [0.05, -0.1, 0],
+      pelvisOffset: [0, -0.03, 0.1],
+      pelvisRot: [0.05, -0.25, 0],
       spineUpperRot: [0.08, -0.02, 0],
-      rightHand: [0.08, 1.46, 0.74],
+      rightHand: [0.08, 1.46, 0.86],
       rightElbowPole: [0.4, -0.95, 0.05],
       leftHand: [-0.18, 1.42, 0.34],
     },
@@ -725,20 +723,20 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   two_palm_push: {
     windup: {
       pelvisOffset: [0, -0.05, -0.04],
-      pelvisRot: [0.08, 0.2, 0],
+      pelvisRot: [0.08, 0.25, 0],
       leftHand: [-0.16, 1.4, 0.24],
       rightHand: [0.16, 1.4, 0.28],
       leftElbowPole: [-0.55, -0.85, -0.1],
       rightElbowPole: [0.55, -0.85, -0.1],
     },
     peak: {
-      pelvisOffset: [0, -0.05, 0.08],
-      pelvisRot: [0.08, -0.02, 0],
+      pelvisOffset: [0, -0.05, 0.14],
+      pelvisRot: [0.08, 0.15, 0],
       // Palm goals raised for the grounded vital frame (sternum 1.58 m):
       // pelvis-frame goals land ~0.1 m lower in FK, so 1.38 goals put both
       // palms at chest height (1.27 m FK) under the sternum they target.
-      leftHand: [-0.12, 1.62, 0.88],
-      rightHand: [0.12, 1.62, 0.9],
+      leftHand: [-0.12, 1.62, 1.0],
+      rightHand: [0.12, 1.62, 1.02],
       leftElbowPole: [-0.5, -0.8, 0.2],
       rightElbowPole: [0.5, -0.8, 0.2],
     },
@@ -756,16 +754,16 @@ export const PUNCH_STYLE_MECHANICS: Readonly<
   flurry: {
     windup: {
       pelvisOffset: [0, -0.03, -0.02],
-      pelvisRot: [0.06, -0.28, 0],
+      pelvisRot: [0.06, -0.35, 0],
       rightHand: [0.24, 1.42, 0.26],
       rightElbowPole: [0.5, -0.8, 0],
       leftHand: [-0.16, 1.44, 0.4],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.05],
-      pelvisRot: [0.06, -0.12, 0],
+      pelvisOffset: [0, -0.03, 0.1],
+      pelvisRot: [0.06, -0.3, 0],
       spineUpperRot: [0.06, 0.25, 0],
-      rightHand: [0.04, 1.48, 0.8],
+      rightHand: [0.04, 1.48, 0.93],
       rightElbowPole: [0.4, -0.85, 0.15],
       leftHand: [-0.12, 1.44, 0.58],
     },
