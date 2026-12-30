@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { PlayerArchetype } from "../../../../types/common";
 import { KOREAN_COLORS as COLORS } from "../../../../types/constants";
 import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
-import { FighterMeshGeometry, type bindFighterRig } from "./fighterMeshGeometry";
+import { FighterMeshGeometry, getFighterGeometryTier, type bindFighterRig } from "./fighterMeshGeometry";
 
 type StandardSkinnedMesh = THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 export type FighterCostume = StandardSkinnedMesh;
@@ -150,7 +150,7 @@ export function createFighterHead(
   build: number,
   mobile: boolean,
 ): StandardSkinnedMesh {
-  const columns = mobile ? 21 : 33;
+  const columns = getFighterGeometryTier(mobile).headColumns;
   const surface = new FighterMeshGeometry(bind.indices, bind.positions, columns);
   const skin = getArchetypeSkinTone(archetype);
   const hair = HAIR[archetype];

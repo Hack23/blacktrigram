@@ -8,7 +8,7 @@ import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
 import { FIGHTER_COSTUME_BUILD } from "../../../../data/archetypePhysicalAttributes";
 import type { FighterWeave } from "./fighterAtlas";
 import { createFighterHead, getFighterHead, headScale, skullSurfacePoint, type FighterCostume } from "./fighterHead";
-import { bindFighterRig, FIGHTER_FINGERS, FINGER_SEGMENTS, FighterMeshGeometry, type ShellRow } from "./fighterMeshGeometry";
+import { bindFighterRig, FIGHTER_FINGERS, FINGER_SEGMENTS, FighterMeshGeometry, getFighterGeometryTier, type ShellRow } from "./fighterMeshGeometry";
 
 /** Shared primitives that `detail()` clones; `small` keeps tiny parts cheap. */
 interface DetailShapes {
@@ -660,14 +660,15 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
 
 /** Generates the roster costume in bind space and binds it to the existing pose rig. */
 export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetype, mobile: boolean): FighterCostume {
+  const tier = getFighterGeometryTier(mobile);
   const bind = bindFighterRig(rig);
-  const body = new FighterMeshGeometry(bind.indices, bind.positions, mobile ? 8 : 16);
-  const shape = new THREE.SphereGeometry(1, mobile ? 8 : 12, mobile ? 6 : 8);
+  const body = new FighterMeshGeometry(bind.indices, bind.positions, tier.tubeSides);
+  const shape = new THREE.SphereGeometry(1, ...tier.detailSphere);
   // Small parts (finger segments) drop a subdivision: a finger is ~1.5 cm
-  // across, so 8x6 still reads round and saves ~25 vertices per segment.
-  const small = new THREE.SphereGeometry(1, mobile ? 6 : 8, mobile ? 4 : 6);
-  // Knuckle bumps are ~2 cm nubs: 6x4 keeps them round at a third of the cost.
-  const nub = new THREE.SphereGeometry(1, mobile ? 5 : 6, mobile ? 3 : 4);
+  // across, so the small tier still reads round at a fraction of the cost.
+  const small = new THREE.SphereGeometry(1, ...tier.smallSphere);
+  // Knuckle bumps are ~2 cm nubs: the nub tier keeps them round cheaply.
+  const nub = new THREE.SphereGeometry(1, ...tier.nubSphere);
   const box = new THREE.BoxGeometry(1, 1, 1);
   const skin = getArchetypeSkinTone(archetype);
   try {
@@ -700,6 +701,22 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
     nub.dispose();
     box.dispose();
   }
+}
+
+/**
+ * Costume opacity for an anatomy-overlay strength in [0, 1].
+ *
+ * The training slider ("Anatomy opacity") previously drove only the
+ * overlay while the costume was hard-coded to 16% — at the default 60%
+ * overlay the dummy's silhouette nearly vanished and only the emissive
+ * overlay lines remained (the "ghost stick figure" in bug screenshots).
+ * Inverse coupling keeps a readable body at every slider position:
+ * a faint overlay leaves a mostly-present costume, a strong overlay
+ * fades it, but never below a 16% floor that preserves pose depth cues.
+ */
+export function getFighterCostumeXrayOpacity(anatomyOpacity: number): number {
+  const overlay = THREE.MathUtils.clamp(anatomyOpacity, 0, 1);
+  return THREE.MathUtils.clamp(0.42 - 0.26 * overlay, 0.16, 0.38);
 }
 
 /**

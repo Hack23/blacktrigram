@@ -5,6 +5,65 @@ import { fighterAtlasU, FIGHTER_TILE_METERS, type FighterWeave } from "./fighter
 
 type Pair = readonly [first: number, second: number];
 
+/**
+ * Resolution tiers for one fighter costume (body + sculpted head).
+ *
+ * The old single 8,000-vertex cap counted only the body mesh and forced
+ * 16-sided tubes / 12x8 spheres on desktop, where the faceting is visible
+ * on limbs at training-camera distance. A costume is one merged
+ * `SkinnedMesh` plus one head mesh — two draw calls — so the binding
+ * rendering cost is per-fighter triangles, not draw calls, and even two
+ * fighters at the desktop tier stay well under 50k triangles per scene.
+ * The budgets below therefore count body **and** head vertices and
+ * triangles, with the mobile tier roughly half the desktop tier. Tests
+ * import these constants instead of duplicating a magic cap.
+ */
+export interface FighterGeometryTier {
+  /** Radial sides of every costume tube (torso, limbs, boots, shells). */
+  readonly tubeSides: number;
+  /** Width/height segments of the main detail spheres (palms, jaw, ...). */
+  readonly detailSphere: Pair;
+  /** Width/height segments of finger-segment spheres. */
+  readonly smallSphere: Pair;
+  /** Width/height segments of sub-2 cm nubs (knuckles). */
+  readonly nubSphere: Pair;
+  /** Around-head columns of the sculpted head grid. */
+  readonly headColumns: number;
+  /** Cap on body + head vertices for one fighter at this tier. */
+  readonly vertexBudget: number;
+  /** Cap on body + head triangles for one fighter at this tier. */
+  readonly triangleBudget: number;
+}
+
+export const FIGHTER_GEOMETRY_TIERS = {
+  desktop: {
+    tubeSides: 24,
+    detailSphere: [16, 12],
+    smallSphere: [10, 7],
+    nubSphere: [8, 5],
+    headColumns: 41,
+    vertexBudget: 16_000,
+    triangleBudget: 24_000,
+  },
+  mobile: {
+    tubeSides: 12,
+    detailSphere: [10, 7],
+    smallSphere: [8, 5],
+    nubSphere: [6, 4],
+    headColumns: 25,
+    // Measured roster max (body + head): 5,976 verts / 8,516 tris.
+    vertexBudget: 6_500,
+    triangleBudget: 9_500,
+  },
+} as const satisfies Record<"desktop" | "mobile", FighterGeometryTier>;
+
+export type FighterGeometryTierName = keyof typeof FIGHTER_GEOMETRY_TIERS;
+
+/** Resolve the geometry tier for a fighter build. */
+export function getFighterGeometryTier(mobile: boolean): FighterGeometryTier {
+  return mobile ? FIGHTER_GEOMETRY_TIERS.mobile : FIGHTER_GEOMETRY_TIERS.desktop;
+}
+
 export const FIGHTER_FINGERS = ["index", "middle", "ring", "pinky"] as const;
 
 /**

@@ -12,10 +12,8 @@
 import { useFrame } from "@react-three/fiber";
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
-import {
-  BASE_BONE_RADIUS_RATIO,
-  calculateBoneThickness,
-} from "../../../../constants/bodyRenderingConstants";
+import { calculateBoneThickness } from "../../../../constants/bodyRenderingConstants";
+import { getAnatomyJointRadius, getBoneSegmentRadii } from "./anatomyRadii";
 import type { PlayerArchetype } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import type {
@@ -255,6 +253,15 @@ const SingleBone: React.FC<{
 
   const hasMuscles = muscleStates !== undefined && muscleStates.size > 0;
 
+  // Anatomical bone radius in metres (mean of the tapered segment ends),
+  // scaled by the muscle/fat thickness multiplier. The previous
+  // length-proportional radius made every segment a ~10%-of-length stick,
+  // so a forearm read as thick as a femur in debug/skeleton views.
+  const segmentRadii = getBoneSegmentRadii(bone.name);
+  const capsuleRadius =
+    ((segmentRadii.start + segmentRadii.end) / 2) * boneThicknessMultiplier;
+  const jointRadius = getAnatomyJointRadius(bone.name) * boneThicknessMultiplier;
+
   return (
     <group
       ref={groupRef}
@@ -275,9 +282,7 @@ const SingleBone: React.FC<{
         >
           <capsuleGeometry
             args={[
-              boneTransform.length *
-                BASE_BONE_RADIUS_RATIO *
-                boneThicknessMultiplier, // Radius scaled by thickness
+              capsuleRadius, // Anatomical radius scaled by thickness
               boneTransform.length, // Length unchanged
               4,
               8,
@@ -303,9 +308,7 @@ const SingleBone: React.FC<{
         >
           <capsuleGeometry
             args={[
-              boneTransform.length *
-                BASE_BONE_RADIUS_RATIO *
-                boneThicknessMultiplier, // Radius scaled by thickness
+              capsuleRadius, // Anatomical radius scaled by thickness
               boneTransform.length, // Length unchanged
               4,
               8,
@@ -325,10 +328,7 @@ const SingleBone: React.FC<{
         <mesh>
           <sphereGeometry
             args={[
-              boneTransform.length *
-                BASE_BONE_RADIUS_RATIO *
-                1.2 *
-                boneThicknessMultiplier,
+              jointRadius,
               8,
               8,
             ]}

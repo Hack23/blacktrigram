@@ -6,9 +6,9 @@ import { createInitialHandAnimationState } from "../../../../../systems/animatio
 import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { BoneName, type SkeletalAnimation } from "../../../../../types/skeletal";
-import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, FINGER_CURL_SPLIT, getBootSupportHeight, THUMB_CURL, updateFighterCostume } from "../fighterCostume";
+import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, FINGER_CURL_SPLIT, getBootSupportHeight, getFighterCostumeXrayOpacity, THUMB_CURL, updateFighterCostume } from "../fighterCostume";
 import { getFighterHead } from "../fighterHead";
-import { FighterMeshGeometry } from "../fighterMeshGeometry";
+import { FighterMeshGeometry, getFighterGeometryTier } from "../fighterMeshGeometry";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
@@ -79,6 +79,18 @@ describe("fighter costumes", () => {
     }
   });
 
+  it("maps anatomy overlay strength to a readable costume x-ray opacity", () => {
+    // Default training slider (60%): the costume stays a visible silhouette.
+    expect(getFighterCostumeXrayOpacity(0.6)).toBeGreaterThanOrEqual(0.24);
+    expect(getFighterCostumeXrayOpacity(0.6)).toBeLessThanOrEqual(0.3);
+    // Stronger overlay => fainter costume, but never below the depth-cue floor.
+    expect(getFighterCostumeXrayOpacity(1)).toBeLessThan(getFighterCostumeXrayOpacity(0.15));
+    expect(getFighterCostumeXrayOpacity(1)).toBeGreaterThanOrEqual(0.16);
+    // Out-of-range input is clamped instead of producing invisible/opaque cloth.
+    expect(getFighterCostumeXrayOpacity(-1)).toBe(getFighterCostumeXrayOpacity(0));
+    expect(getFighterCostumeXrayOpacity(2)).toBe(getFighterCostumeXrayOpacity(1));
+  });
+
   it.each([-1, 1])("keeps flat sleeve caps and smooth outward walls on side %i", (side) => {
     const body = new FighterMeshGeometry(new Map([["arm", 0], ["elbow", 1]]), new Map(), 8);
     body.tube({
@@ -123,7 +135,10 @@ describe("fighter costumes", () => {
         const vertices = desktop.mesh.geometry.getAttribute("position").count;
         const weights = desktop.mesh.geometry.getAttribute("skinWeight");
         const joints = desktop.mesh.geometry.getAttribute("skinIndex");
-        expect(vertices).toBeLessThan(8_000);
+        // Body+head must fit the desktop tier budget (see fighterMeshGeometry).
+        const head = getFighterHead(desktop.mesh);
+        const totalVertices = vertices + (head?.geometry.getAttribute("position").count ?? 0);
+        expect(totalVertices).toBeLessThan(getFighterGeometryTier(false).vertexBudget);
         expect(mobile.mesh.geometry.getAttribute("position").count).toBeLessThan(vertices);
         expect(Array.isArray(desktop.mesh.material)).toBe(false);
         for (let i = 0; i < vertices; i++) {

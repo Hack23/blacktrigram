@@ -8,6 +8,7 @@ import { InjuryType, type Injury } from "../../../../../types/injury";
 import { FIGHTER_WEAVES, fighterAtlasU } from "../fighterAtlas";
 import { createFighterCostume, disposeFighterCostume } from "../fighterCostume";
 import { getFighterHead, headAngle, type FighterCostume } from "../fighterHead";
+import { getFighterGeometryTier } from "../fighterMeshGeometry";
 import { paintFighterInjuries } from "../fighterInjuries";
 import {
   applyFighterTextures,
@@ -68,7 +69,7 @@ describe("fighter head", () => {
       const head = headOf(costume);
       expect(head.skeleton).toBe(costume.skeleton);
       const total = costume.geometry.getAttribute("position").count + head.geometry.getAttribute("position").count;
-      expect(total).toBeLessThan(8_000);
+      expect(total).toBeLessThan(getFighterGeometryTier(false).vertexBudget);
       const uv = head.geometry.getAttribute("uv");
       const position = head.geometry.getAttribute("position");
       const seams = new Map<string, number>();
