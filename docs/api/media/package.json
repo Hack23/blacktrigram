@@ -1,6 +1,6 @@
 {
   "name": "blacktrigram",
-  "version": "0.7.173",
+  "version": "0.7.174",
   "description": "Black Trigram (흑괘) - Korean Martial Arts Combat Simulator. Reusable game systems, combat mechanics, animation framework, and Korean martial arts data built with React, Three.js, and TypeScript.",
   "type": "module",
   "main": "./lib/index.js",
@@ -192,11 +192,11 @@
     "three": "0.188.0"
   },
   "devDependencies": {
-    "@aws-sdk/client-bedrock-runtime": "3.1198.0",
+    "@aws-sdk/client-bedrock-runtime": "3.1199.0",
     "@eslint/js": "10.0.1",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
-    "@react-three/postprocessing": "3.2.3",
+    "@react-three/postprocessing": "3.2.4",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
@@ -237,8 +237,8 @@
     "three": "0.188.0",
     "ts-morph": "29.1.1",
     "ts-node": "10.9.2",
-    "tsc-alias": "1.9.12",
-    "tsx": "4.23.17",
+    "tsc-alias": "1.9.13",
+    "tsx": "4.23.18",
     "typedoc": "0.28.20",
     "typedoc-plugin-markdown": "4.14.2",
     "typedoc-plugin-mermaid": "1.12.0",
