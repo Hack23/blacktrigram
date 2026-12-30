@@ -751,6 +751,8 @@ src/components/shared/three/anatomy/Foot3D.test.tsx
 src/components/shared/three/anatomy/Foot3D.tsx
 src/components/shared/three/anatomy/Hand3D.test.tsx
 src/components/shared/three/anatomy/Hand3D.tsx
+src/components/shared/three/anatomy/anatomyRadii.test.ts
+src/components/shared/three/anatomy/anatomyRadii.ts
 src/components/shared/three/effects/ActionFeedback.test.tsx
 src/components/shared/three/effects/ActionFeedback.tsx
 src/components/shared/three/effects/DamageNumbers.test.tsx

@@ -35,9 +35,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">86.48% </span>
+                <span class="strong">87.5% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>32/37</span>
+                <span class='fraction'>35/40</span>
             </div>
         
             
@@ -56,9 +56,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">88.88% </span>
+                <span class="strong">89.74% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>32/36</span>
+                <span class='fraction'>35/39</span>
             </div>
         
             
@@ -641,8 +641,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -868,14 +866,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">4424x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4424x</span>
 <span class="cline-any cline-yes">4424x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4424x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4424x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1161,10 +1161,8 @@
 import { useFrame } from "@react-three/fiber";
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
-import {
-  BASE_BONE_RADIUS_RATIO,
-  calculateBoneThickness,
-} from "../../../../constants/bodyRenderingConstants";
+import { calculateBoneThickness } from "../../../../constants/bodyRenderingConstants";
+import { getAnatomyJointRadius, getBoneSegmentRadii } from "./anatomyRadii";
 import type { PlayerArchetype } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import type {
@@ -1404,6 +1402,15 @@ const SingleBone: React.FC&lt;{
 &nbsp;
   const hasMuscles = muscleStates !== undefined &amp;&amp; muscleStates.size &gt; 0;
 &nbsp;
+  // Anatomical bone radius in metres (mean of the tapered segment ends),
+  // scaled by the muscle/fat thickness multiplier. The previous
+  // length-proportional radius made every segment a ~10%-of-length stick,
+  // so a forearm read as thick as a femur in debug/skeleton views.
+  const segmentRadii = getBoneSegmentRadii(bone.name);
+  const capsuleRadius =
+    ((segmentRadii.start + segmentRadii.end) / 2) * boneThicknessMultiplier;
+  const jointRadius = getAnatomyJointRadius(bone.name) * boneThicknessMultiplier;
+&nbsp;
   return (
     &lt;group
       ref={groupRef}
@@ -1424,9 +1431,7 @@ const SingleBone: React.FC&lt;{
         &gt;
           &lt;capsuleGeometry
             args={[
-              boneTransform.length *
-                BASE_BONE_RADIUS_RATIO *
-                boneThicknessMultiplier, // Radius scaled by thickness
+              capsuleRadius, // Anatomical radius scaled by thickness
               boneTransform.length, // Length unchanged
               4,
               8,
@@ -1452,9 +1457,7 @@ const SingleBone: React.FC&lt;{
         &gt;
           &lt;capsuleGeometry
             args={[
-              boneTransform.length *
-                BASE_BONE_RADIUS_RATIO *
-                boneThicknessMultiplier, // Radius scaled by thickness
+              capsuleRadius, // Anatomical radius scaled by thickness
               boneTransform.length, // Length unchanged
               4,
               8,
@@ -1474,10 +1477,7 @@ const SingleBone: React.FC&lt;{
 <span class="branch-1 cbranch-no" title="branch not covered" >        &lt;mesh&gt;</span>
           &lt;sphereGeometry
             args={[
-              boneTransform.length *
-                BASE_BONE_RADIUS_RATIO *
-                1.2 *
-                boneThicknessMultiplier,
+              jointRadius,
               8,
               8,
             ]}
@@ -1690,7 +1690,7 @@ export default BoneRenderer;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-30T12:46:53.391Z
+                at 2026-12-30T16:09:01.039Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
