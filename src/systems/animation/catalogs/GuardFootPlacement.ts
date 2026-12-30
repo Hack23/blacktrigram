@@ -63,6 +63,15 @@ const RAISED_KNEE_FLEXION = 1.8;
  */
 const RAISED_FOOT_Y = 0.38;
 const RAISED_FOOT_Z = 0.24;
+/**
+ * Lateral weight shift over the standing leg in a crane stance.
+ *
+ * Floored at 8 cm so the pelvis visibly commits over the support foot even
+ * on the narrowest hips; the proportional term alone shrank the shift to
+ * 4.5 cm once the hip joints moved to their anatomical spacing.
+ */
+const craneShift = (sign: -1 | 1): number =>
+  sign * Math.max(0.08, HIP_HALF_WIDTH * 0.75);
 
 type Vec3 = LegTargets["leftFoot"];
 
@@ -181,7 +190,7 @@ export function getGuardFootPlacement(
   if (leftRaised !== rightRaised) {
     const standingSign = leftRaised ? 1 : -1;
     const standing = standingSign < 0 ? leftFoot : rightFoot;
-    pelvisX = standingSign * HIP_HALF_WIDTH * 0.45;
+    pelvisX = craneShift(standingSign);
     pelvisZ = standing[2] * 0.6;
   }
 

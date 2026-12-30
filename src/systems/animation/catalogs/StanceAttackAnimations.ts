@@ -3377,7 +3377,9 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   // back-kick goal lands ~0.35 m under it from Jin's guard height.
   jin_back_kick: { f: [0, 0.22, -0.04] },
   jin_tornado_kick: { f: [0, 0.6, -0.08] },
-  geon_axe_kick: { f: [0.04, 0.38, 0.02] },
+  // Axe kick (내려차기) peaks at temple height; the narrower anatomical hip
+  // spacing lowered the pelvis line ~1 cm, so the goal lifts to match.
+  geon_axe_kick: { f: [0.04, 0.46, 0.02] },
   // Scaled-probe retunes: with foot probing on the measurement rig, these
   // kicks' authored goals land ~0.2 m under their grounded vital targets.
   geon_frontal_kick: { f: [0, 0.18, 0] },

@@ -14,6 +14,8 @@ import { bindFighterRig, FIGHTER_FINGERS, FINGER_SEGMENTS, FighterMeshGeometry, 
 interface DetailShapes {
   readonly sphere: THREE.BufferGeometry;
   readonly small: THREE.BufferGeometry;
+  /** Low-poly nub for knuckles and other sub-2 cm bumps. */
+  readonly nub: THREE.BufferGeometry;
   readonly box: THREE.BufferGeometry;
 }
 
@@ -88,7 +90,7 @@ const HAND_TINT = new THREE.Color(0.6, 0.46, 0.41);
 
 type Offset = readonly [number, number, number];
 
-const FOOT_OFFSET = { sole: -FIGHTER_FOOT_SOLE_OFFSET_Y, heel: -0.068, toe: 0.158 } as const;
+const FOOT_OFFSET = { sole: -FIGHTER_FOOT_SOLE_OFFSET_Y, heel: -0.08, toe: 0.185 } as const;
 const SOLE_CENTER = (FOOT_OFFSET.heel + FOOT_OFFSET.toe) / 2;
 
 /**
@@ -96,7 +98,7 @@ const SOLE_CENTER = (FOOT_OFFSET.heel + FOOT_OFFSET.toe) / 2;
  * (radians). The distal joint keeps bending after the knuckle so the tips
  * tuck against the palm instead of stopping at a right angle.
  */
-export const FINGER_CURL_SPLIT = { proximal: 1.55, distal: 1.9 } as const;
+export const FINGER_CURL_SPLIT = { proximal: 1.55, distal: 2.5 } as const;
 
 /** Thumb motion at full curl (radians): sweep across, tip fold, palmar press. */
 export const THUMB_CURL = { wrap: 1.15, tip: 0.75, palmarTilt: 0.45 } as const;
@@ -229,10 +231,15 @@ const LACE_ROWS: readonly Offset[] = [
 
 function addTorso(body: FighterMeshGeometry, costume: Costume): void {
   const { build, jacket, hem, pants } = costume;
-  const chestWidth = Math.abs(body.at("upper_arm_R").x) - 0.026;
+  // Torso half-width under the arm: the sleeve/pauldron covers the gap to the
+  // shoulder joint, so the jacket sits 3 cm inside it (37 cm chest on a
+  // 180 cm build) instead of matching the joint breadth.
+  const chestWidth = Math.abs(body.at("upper_arm_R").x) - 0.03;
   const waist = chestWidth * 0.76;
-  const depth = 0.12 * build;
-  const hips = body.at("hip_R").x + 0.064 * build;
+  // Front-to-back thickness: a 180 cm athletic torso is ~25 cm deep at the
+  // chest and ~22 cm at the waist, not the 29/26 the old 0.12 m radius gave.
+  const depth = 0.105 * build;
+  const hips = body.at("hip_R").x + 0.052 * build;
   body.tube({ joints: ["pelvis", "spine_lower"], axis: "y", ...pants, capped: true, rings: [
     { center: body.at("pelvis", 0, -0.185), radius: [waist * 0.55, depth * 0.48], blend: 0, shade: 0.45 },
     { center: body.at("pelvis", 0, -0.14, -0.012), radius: [hips * 0.9, depth], blend: 0, shade: 0.72 },
@@ -246,12 +253,14 @@ function addTorso(body: FighterMeshGeometry, costume: Costume): void {
     { center: body.at("pelvis"), radius: [waist + 0.016, depth * 1.08], blend: 0, shade: 0.65 },
     { center: body.at("pelvis", 0, 0.042), radius: [waist + 0.024, depth * 1.13], blend: 0.1 },
     { center: body.at("spine_lower"), radius: [waist, depth], blend: 0.3 },
-    { center: body.at("spine_middle", 0, -0.045), radius: [chestWidth * 0.89, depth * 1.14], blend: 1 },
-    { center: body.at("spine_upper", 0, -0.075), radius: [chestWidth, depth * 1.21], joints: upper, blend: 0.58, shade: 1.14 },
+    { center: body.at("spine_middle", 0, -0.045), radius: [chestWidth * 0.89, depth * 1.07], blend: 1 },
+    { center: body.at("spine_upper", 0, -0.075), radius: [chestWidth, depth * 1.1], joints: upper, blend: 0.58, shade: 1.14 },
     { center: body.at("spine_upper", 0, 0.02), radius: [chestWidth * 1.04, depth], joints: upper, blend: 1 },
-    { center: body.at("neck", 0, -0.004), radius: [0.1 * build, 0.092 * build], joints: upper, blend: 1, shade: 0.82 },
-    { center: body.at("neck", 0, 0.02), radius: [0.082 * build, 0.08 * build], joints: upper, blend: 1, color: costume.panels.color },
-    { center: body.at("neck", 0, 0.021), radius: [0.054 * build, 0.052 * build], joints: upper, blend: 1, shade: 0.35 },
+    // Trapezius slopes into the jacket's standing collar; a 10 cm radius ring
+    // here read as a 21 cm wide neck.
+    { center: body.at("neck", 0, -0.004), radius: [0.076 * build, 0.07 * build], joints: upper, blend: 1, shade: 0.82 },
+    { center: body.at("neck", 0, 0.02), radius: [0.062 * build, 0.06 * build], joints: upper, blend: 1, color: costume.panels.color },
+    { center: body.at("neck", 0, 0.021), radius: [0.052 * build, 0.05 * build], joints: upper, blend: 1, shade: 0.35 },
   ] });
 }
 
@@ -273,23 +282,39 @@ function addHand(
   const hand = `hand_${suffix}`;
   const thumb = `thumb_${suffix}`;
   const thumbTip = `thumb2_${suffix}`;
-  // Palm slab; the pads below give the silhouette the two muscle bulges.
-  // `size` is a radius: the palm spans 2x0.052 along the hand axis.
-  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.01, -0.002), size: [0.052, 0.026 * build, 0.047], ...style.palm });
-  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.012, -0.012, -0.023), size: [0.033, 0.016, 0.021], ...style.palm });
+  // Palm slab. `size` is a radius: a rounded wedge from the wrist to the
+  // knuckle line (MCP_OFFSET 5.5 cm, middle MCP at 9 cm from the wrist),
+  // 8.4 cm across at the knuckles and 3 cm through — the 10.4 cm ellipse it
+  // replaces swelled a full cm behind the wrist and looked like a paddle.
+  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.04, -0.002), size: [0.054, 0.0125 * build, 0.039], ...style.palm });
+  // Heel of the palm overlaps the wrist so the sleeve cuff meets a wrist.
+  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.004, -0.001), size: [0.022, 0.011 * build, 0.03], ...style.palm });
+  // Thenar pad on the thumb (+Z) side of the palm, slightly palmar.
+  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.022, -0.009, 0.024), size: [0.03, 0.012, 0.016], ...style.palm });
+  // Back plate of the glove covers the hand bone from the wrist to the MCP
+  // line (palm + upper side); without it the hand-bone half of the hand is
+  // only a thin slab and a closed fist leaves the fist outline.
+  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.022, 0.006 * build, 0), size: [0.046, 0.0085 * build, 0.036], ...style.back });
   // Knuckle ridge rides the hand just proud of the back; it must not travel
-  // with the fingers, so it stays a hand-bone detail at the MCP line.
-  body.detail({ joint: hand, geometry: shapes.sphere, at: body.at(hand, sign * 0.047, 0.026 * build - 0.01, 0), size: [0.016, 0.014, 0.055], ...style.back });
+  // with the fingers, so it stays a hand-bone detail at the MCP line. Four
+  // knuckle bumps, one per finger, instead of one 7 cm slab.
+  FIGHTER_FINGERS.forEach((_, index) => {
+    body.detail({
+      joint: hand, geometry: shapes.nub,
+      at: body.at(hand, sign * 0.052, 0.0105 * build, (1.5 - index) * 0.0185),
+      size: [0.01, 0.006, 0.0072], ...style.back,
+    });
+  });
   // Thumb metacarpal and tip ride their own bones for the wrap over a fist.
-  body.detail({ joint: thumb, geometry: shapes.sphere, at: body.at(thumb, sign * 0.011, -0.001, 0), size: [0.015, 0.016, 0.015], ...style.thumb });
-  body.detail({ joint: thumbTip, geometry: shapes.sphere, at: body.at(thumbTip, sign * 0.008, 0, 0), size: [0.017, 0.013, 0.012], ...style.thumb });
+  body.detail({ joint: thumb, geometry: shapes.sphere, at: body.at(thumb, sign * 0.011, -0.001, 0), size: [0.013, 0.012, 0.012], ...style.thumb });
+  body.detail({ joint: thumbTip, geometry: shapes.sphere, at: body.at(thumbTip, sign * 0.008, 0, 0), size: [0.014, 0.011, 0.011], ...style.thumb });
   FIGHTER_FINGERS.forEach((finger, index) => {
     const { total, proximal } = FINGER_SEGMENTS[index];
     const knuckle = `${finger}_${suffix}`;
     const joint = `${finger}2_${suffix}`;
-    body.detail({ joint: knuckle, geometry: shapes.small, at: body.at(knuckle, sign * (proximal * 0.5 + 0.003)), size: [proximal * 0.5 + 0.004, 0.011, 0.01], ...style.back });
+    body.detail({ joint: knuckle, geometry: shapes.small, at: body.at(knuckle, sign * (proximal * 0.5 + 0.003)), size: [proximal * 0.5 + 0.004, 0.0085, 0.0078], ...style.back });
     const distal = total - proximal;
-    body.detail({ joint, geometry: shapes.small, at: body.at(joint, sign * (distal * 0.5 + 0.002)), size: [distal * 0.5 + 0.004, 0.01, 0.009], ...style.tip });
+    body.detail({ joint, geometry: shapes.small, at: body.at(joint, sign * (distal * 0.5 + 0.002)), size: [distal * 0.5 + 0.004, 0.008, 0.0074], ...style.tip });
   });
 }
 
@@ -310,19 +335,21 @@ function addFoot(
   const { outsole, midsole, upper, collar, shaft } = footwear;
   const mid = SOLE_CENTER;
   const length = FOOT_OFFSET.toe - mid;
+  // Boot lasts are ~27 cm long and ~10 cm wide for a 180 cm fighter; the old
+  // sole was as wide as it was short, which read as a flipper.
   body.tube({ joints: [foot, shin], axis: "y", color: upper.color, weave: upper.weave, capped: true, profile: 0.66, rings: [
     // Contact ring: keep center, radii and plane exactly as authored.
-    { center: body.at(foot, 0, FOOT_OFFSET.sole, mid), radius: [0.064 * build, length], blend: 0, color: outsole },
-    { center: body.at(foot, 0, -0.016, mid), radius: [0.067 * build, length + 0.003], blend: 0, color: outsole },
-    { center: body.at(foot, 0, -0.01, mid), radius: [0.065 * build, length], blend: 0, color: midsole, shade: 1.25 },
-    { center: body.at(foot, 0, 0.024, mid), radius: [0.062 * build, length - 0.007], blend: 0 },
-    { center: body.at(foot, 0, 0.042, 0.029), radius: [0.057 * build, 0.091], blend: 0 },
-    { center: body.at(foot, 0, 0.087, -0.012), radius: [0.059 * build, 0.068], blend: 0.52 },
-    { center: body.at(foot, 0, shaft - 0.015, -0.023), radius: [0.069 * build, 0.072 * build], blend: 1, shade: 0.82 },
-    { center: body.at(foot, 0, shaft, -0.023), radius: [0.07 * build, 0.073 * build], blend: 1, color: collar, shade: 1.1 },
+    { center: body.at(foot, 0, FOOT_OFFSET.sole, mid), radius: [0.05 * build, length], blend: 0, color: outsole },
+    { center: body.at(foot, 0, -0.016, mid), radius: [0.052 * build, length + 0.003], blend: 0, color: outsole },
+    { center: body.at(foot, 0, -0.01, mid), radius: [0.051 * build, length], blend: 0, color: midsole, shade: 1.25 },
+    { center: body.at(foot, 0, 0.024, mid), radius: [0.049 * build, length - 0.008], blend: 0 },
+    { center: body.at(foot, 0, 0.044, 0.03), radius: [0.046 * build, 0.081], blend: 0 },
+    { center: body.at(foot, 0, 0.089, -0.012), radius: [0.049 * build, 0.058], blend: 0.52 },
+    { center: body.at(foot, 0, shaft - 0.015, -0.023), radius: [0.054 * build, 0.058 * build], blend: 1, shade: 0.82 },
+    { center: body.at(foot, 0, shaft, -0.023), radius: [0.056 * build, 0.06 * build], blend: 1, color: collar, shade: 1.1 },
   ] });
   if (footwear.toeCap) {
-    body.detail({ joint: foot, geometry: shapes.sphere, at: body.at(foot, 0, 0.028, 0.11), size: [0.056 * build, 0.024, 0.05], ...footwear.toeCap });
+    body.detail({ joint: foot, geometry: shapes.sphere, at: body.at(foot, 0.0, 0.03, 0.133), size: [0.044 * build, 0.022, 0.05], ...footwear.toeCap });
   }
   LACE_ROWS.slice(0, footwear.laceRows).forEach((offset) => {
     body.detail({
@@ -351,29 +378,32 @@ function addLimbs(
     const forearm = `forearm_${suffix}`, wrist = `wrist_${suffix}`;
     const hip = `hip_${suffix}`, thigh = `thigh_${suffix}`, knee = `knee_${suffix}`;
     const shin = `shin_${suffix}`, foot = `foot_${suffix}`;
+    // Sleeve rings follow an adult arm rather than a padded tube: the deltoid
+    // ring is widest, the bicep tapers to the elbow, and the forearm guard
+    // narrows again toward the wrist. Radii are (vertical, front-back).
     body.tube({ joints: [upper, elbow], axis: "x", ...jacket, rings: [
-      { center: body.at(upper, -sign * 0.109, -0.035), radius: [0.054 * build, 0.074 * build], joints: ["spine_upper", upper], blend: 0 },
-      { center: body.at(upper, -sign * 0.05, -0.024), radius: [0.072 * build, 0.084 * build], joints: ["spine_upper", upper], blend: 0.55 },
-      { center: body.at(upper, sign * 0.01), radius: [0.099 * build, 0.094 * build], blend: 0, shade: 1.15 },
-      { center: body.at(upper, sign * 0.066), radius: [0.093 * build, 0.091 * build], blend: 0 },
-      { center: body.at(upper, sign * 0.115), radius: [0.072 * build, 0.076 * build], blend: 0 },
-      { center: body.at(upper).lerp(body.at(elbow), 0.51), radius: [0.081 * build, 0.074 * build], blend: 0 },
-      { center: body.at(elbow, -sign * 0.091), radius: [0.063 * build, 0.062 * build], blend: 0, shade: 0.72 },
-      { center: body.at(elbow, -sign * 0.072), radius: [0.069 * build, 0.068 * build], blend: 0.06 },
-      { center: body.at(elbow, -sign * 0.048), radius: [0.058 * build, 0.059 * build], blend: 0.2 },
-      { center: body.at(elbow), radius: [0.056 * build, 0.056 * build], blend: 0.68, shade: 0.81 },
-      { center: body.at(forearm), radius: [0.065 * build, 0.067 * build], blend: 1 },
+      { center: body.at(upper, -sign * 0.109, -0.035), radius: [0.05 * build, 0.058 * build], joints: ["spine_upper", upper], blend: 0 },
+      { center: body.at(upper, -sign * 0.05, -0.024), radius: [0.059 * build, 0.064 * build], joints: ["spine_upper", upper], blend: 0.55 },
+      { center: body.at(upper, sign * 0.01), radius: [0.068 * build, 0.064 * build], blend: 0, shade: 1.15 },
+      { center: body.at(upper, sign * 0.066), radius: [0.062 * build, 0.059 * build], blend: 0 },
+      { center: body.at(upper, sign * 0.115), radius: [0.052 * build, 0.051 * build], blend: 0 },
+      { center: body.at(upper).lerp(body.at(elbow), 0.51), radius: [0.054 * build, 0.052 * build], blend: 0 },
+      { center: body.at(elbow, -sign * 0.091), radius: [0.048 * build, 0.047 * build], blend: 0, shade: 0.72 },
+      { center: body.at(elbow, -sign * 0.072), radius: [0.051 * build, 0.05 * build], blend: 0.06 },
+      { center: body.at(elbow, -sign * 0.048), radius: [0.045 * build, 0.045 * build], blend: 0.2 },
+      { center: body.at(elbow), radius: [0.043 * build, 0.043 * build], blend: 0.68, shade: 0.81 },
+      { center: body.at(forearm), radius: [0.047 * build, 0.048 * build], blend: 1 },
     ] });
     body.tube({ joints: [elbow, forearm], axis: "x", ...panels, rings: [
-      { center: body.at(forearm), radius: [0.065 * build, 0.067 * build], blend: 0 },
-      { center: body.at(forearm, sign * 0.07), radius: [0.072 * build, 0.07 * build], blend: 1 },
-      { center: body.at(wrist, -sign * 0.145), radius: [0.056 * build, 0.055 * build], blend: 1 },
-      { center: body.at(wrist, -sign * 0.085), radius: [0.045 * build, 0.047 * build], blend: 1, shade: 0.72 },
-      { center: body.at(wrist, -sign * 0.08), radius: [0.051 * build, 0.052 * build], blend: 1, color: CLOTH.gloveCharcoal },
-      { center: body.at(wrist, -sign * 0.022), radius: [0.046 * build, 0.048 * build], blend: 1, color: CLOTH.gloveCharcoal },
-      { center: body.at(wrist, -sign * 0.016), radius: [0.046 * build, 0.048 * build], blend: 1, color: accent },
-      { center: body.at(wrist, -sign * 0.01), radius: [0.046 * build, 0.048 * build], blend: 1, color: accent },
-      { center: body.at(wrist, sign * 0.012), radius: [0.035 * build, 0.039 * build], blend: 1, color: CLOTH.gloveCharcoal },
+      { center: body.at(forearm), radius: [0.047 * build, 0.048 * build], blend: 0 },
+      { center: body.at(forearm, sign * 0.07), radius: [0.051 * build, 0.05 * build], blend: 1 },
+      { center: body.at(wrist, -sign * 0.145), radius: [0.043 * build, 0.042 * build], blend: 1 },
+      { center: body.at(wrist, -sign * 0.085), radius: [0.036 * build, 0.037 * build], blend: 1, shade: 0.72 },
+      { center: body.at(wrist, -sign * 0.08), radius: [0.039 * build, 0.041 * build], blend: 1, color: CLOTH.gloveCharcoal },
+      { center: body.at(wrist, -sign * 0.022), radius: [0.035 * build, 0.037 * build], blend: 1, color: CLOTH.gloveCharcoal },
+      { center: body.at(wrist, -sign * 0.016), radius: [0.035 * build, 0.037 * build], blend: 1, color: accent },
+      { center: body.at(wrist, -sign * 0.01), radius: [0.035 * build, 0.037 * build], blend: 1, color: accent },
+      { center: body.at(wrist, sign * 0.012), radius: [0.028 * build, 0.031 * build], blend: 1, color: CLOTH.gloveCharcoal },
     ] });
     addHand(body, shapes, suffix, sign, handStyle, build);
 
@@ -532,8 +562,10 @@ function addCollar(body: FighterMeshGeometry, box: THREE.BufferGeometry, archety
     [PlayerArchetype.JEONGBO_YOWON]: [0.07, 0.75, 0.006],
     [PlayerArchetype.JOJIK_POKRYEOKBAE]: [0.095, 0.7, 0.026],
   }[archetype];
+  // A standing collar hugs the neck: an 8.2 cm ring radius gave a 17 cm
+  // outer diameter that read as a barrel around the head.
   const ring = (y: number, spread: number, gap: number, shade = 1): ShellRow => ({
-    center: body.at("neck", 0, y, -0.012), radius: [0.082 * build + spread, 0.084 * build + spread], opening: gap, blend: 1, shade,
+    center: body.at("neck", 0, y, -0.012), radius: [0.063 * build + spread, 0.065 * build + spread], opening: gap, blend: 1, shade,
   });
   body.shell({ joints: ["spine_upper", "spine_upper"], ...(archetype === PlayerArchetype.HACKER ? jacket : panels), rows: [
     ring(height, flare, opening + 0.16, 1.25),
@@ -543,7 +575,7 @@ function addCollar(body: FighterMeshGeometry, box: THREE.BufferGeometry, archety
     ring(-0.02, 0.04, opening * 0.4, 0.6),
   ] });
   if (archetype !== PlayerArchetype.JEONGBO_YOWON) return;
-  const chest = 0.135 * build;
+  const chest = 0.108 * build;
   body.tube({ joints: ["spine_middle", "spine_upper"], axis: "y", profile: 0.6, color: accent, weave: "cloth", capped: true, rings: [
     { center: body.at("spine_upper", 0, -0.15, chest + 0.004), radius: [0.006, 0.008], blend: 0.35 },
     { center: body.at("spine_upper", 0, -0.06, chest + 0.004), radius: [0.034, 0.01], blend: 0.6 },
@@ -560,7 +592,9 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
   const { accent, panels, build } = COSTUMES[archetype];
   const isMusa = archetype === PlayerArchetype.MUSA;
   const isBrawler = archetype === PlayerArchetype.JOJIK_POKRYEOKBAE;
-  const chest = 0.135 * build;
+  // Tailoring rides the jacket front, which is 0.105*build deep at the chest
+  // (ring scale 1.1), not the old 0.135 m still used by the straps.
+  const chest = 0.108 * build;
   for (const { suffix, sign } of SIDES) {
     const x = sign * build;
     if (isMusa) {
@@ -582,12 +616,17 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
     const arm = `upper_arm_${suffix}`;
     // Armor stands proud of the sleeve; fabric yokes lie on it.
     const cap = isMusa ? build : build * 0.94;
-    body.tube({ joints: [arm, arm], axis: "x", ...panels, profile: 0.81, capped: true, rings: [
-      { center: body.at(arm, -sign * 0.054), radius: [0.069 * cap, 0.076 * cap], blend: 0 },
-      { center: body.at(arm, sign * 0.006), radius: [0.11 * cap, 0.109 * cap], blend: 0 },
-      { center: body.at(arm, sign * 0.079), radius: [0.1 * cap, 0.099 * cap], blend: 0 },
-      { center: body.at(arm, sign * 0.112), radius: [0.09 * cap, 0.088 * cap], blend: 0, shade: 0.72 },
-      { center: body.at(arm, sign * 0.117), radius: [0.068 * cap, 0.07 * cap], blend: 0, shade: 0.44 },
+    // Pauldron shell: the widest ring sits over the deltoid, then the shell
+    // falls back toward the sleeve instead of bulging out again at its rim
+    // (the old non-monotonic profile read as a ridge).
+    // Pauldron: rounded dome over the deltoid (15 cm across, 13 cm deep),
+  // tapering under the sleeve cuff. The 0.079 radius read as a 17x17 cm box.
+  body.tube({ joints: [arm, arm], axis: "x", ...panels, profile: 0.81, capped: true, rings: [
+      { center: body.at(arm, -sign * 0.054), radius: [0.06 * cap, 0.062 * cap], blend: 0 },
+      { center: body.at(arm, sign * 0.006), radius: [0.073 * cap, 0.064 * cap], blend: 0 },
+      { center: body.at(arm, sign * 0.079), radius: [0.069 * cap, 0.061 * cap], blend: 0 },
+      { center: body.at(arm, sign * 0.112), radius: [0.061 * cap, 0.056 * cap], blend: 0, shade: 0.72 },
+      { center: body.at(arm, sign * 0.117), radius: [0.052 * cap, 0.05 * cap], blend: 0, shade: 0.44 },
     ] });
     if (isMusa || isBrawler) {
       const knee = `knee_${suffix}`;
@@ -599,14 +638,16 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
       ] });
     }
   }
-  const belt = body.at("hip_R").x + 0.078 * build;
+  // Sash sits on the jacket, not 4 cm proud of it: the old 0.155 m depth
+  // radius made the hips read 34 cm deep front-to-back.
+  const belt = body.at("hip_R").x + 0.066 * build;
   body.tube({ joints: ["pelvis", "pelvis"], axis: "y", profile: 0.8, color: CLOTH.gloveCharcoal, weave: "leather", rings: [
-    { center: body.at("pelvis", 0, -0.062), radius: [belt, 0.151 * build], blend: 0 },
-    { center: body.at("pelvis", 0, -0.056), radius: [belt + 0.004, 0.155 * build], blend: 0, shade: 1.8 },
-    { center: body.at("pelvis", 0, -0.004), radius: [belt - 0.014, 0.14 * build], blend: 0 },
-    { center: body.at("pelvis", 0, 0.002), radius: [belt - 0.03, 0.127 * build], blend: 0 },
+    { center: body.at("pelvis", 0, -0.062), radius: [belt, 0.118 * build], blend: 0 },
+    { center: body.at("pelvis", 0, -0.056), radius: [belt + 0.004, 0.122 * build], blend: 0, shade: 1.8 },
+    { center: body.at("pelvis", 0, -0.004), radius: [belt - 0.014, 0.111 * build], blend: 0 },
+    { center: body.at("pelvis", 0, 0.002), radius: [belt - 0.03, 0.1 * build], blend: 0 },
   ] });
-  body.detail({ joint: "pelvis", geometry: box, at: body.at("pelvis", 0, -0.03, 0.151 * build),
+  body.detail({ joint: "pelvis", geometry: box, at: body.at("pelvis", 0, -0.03, 0.12 * build),
     size: [0.083, 0.053, 0.022], color: panels.color, weave: "armor" });
   for (let row = 0; row < 3; row++) {
     body.detail({ joint: "spine_upper", geometry: box, at: body.at("spine_upper", -0.105 * build, -0.059 - 0.013 * row, chest + (isMusa ? 0.042 : 0.006)),
@@ -622,8 +663,11 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
   const bind = bindFighterRig(rig);
   const body = new FighterMeshGeometry(bind.indices, bind.positions, mobile ? 8 : 16);
   const shape = new THREE.SphereGeometry(1, mobile ? 8 : 12, mobile ? 6 : 8);
-  // Small parts (fingers, laces) drop a subdivision: same silhouette, less fill.
-  const small = new THREE.SphereGeometry(1, mobile ? 6 : 10, mobile ? 4 : 7);
+  // Small parts (finger segments) drop a subdivision: a finger is ~1.5 cm
+  // across, so 8x6 still reads round and saves ~25 vertices per segment.
+  const small = new THREE.SphereGeometry(1, mobile ? 6 : 8, mobile ? 4 : 6);
+  // Knuckle bumps are ~2 cm nubs: 6x4 keeps them round at a third of the cost.
+  const nub = new THREE.SphereGeometry(1, mobile ? 5 : 6, mobile ? 3 : 4);
   const box = new THREE.BoxGeometry(1, 1, 1);
   const skin = getArchetypeSkinTone(archetype);
   try {
@@ -633,7 +677,7 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
       COSTUMES[archetype],
       getHandStyle(archetype, skin),
       FOOTWEAR[archetype],
-      { sphere: shape, small, box },
+      { sphere: shape, small, nub, box },
     );
     addHeadgear(body, shape, archetype);
     addCollar(body, box, archetype);
@@ -653,6 +697,7 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
   } finally {
     shape.dispose();
     small.dispose();
+    nub.dispose();
     box.dispose();
   }
 }
@@ -743,10 +788,12 @@ export function updateFighterCostume(
       const spread = index < 2 ? currentFingerSpread.indexMiddle : currentFingerSpread.ringPinky;
       const knuckle = mesh.skeleton.getBoneByName(`${finger}_${suffix}`);
       if (knuckle) {
-        // Knuckle flexes first; spread only abducts at the MCP joint.
+        // Knuckle flexes first; spread only abducts at the MCP joint. The
+        // index sits on the thumb (+Z) side for both hands, so a positive
+        // spread swings the index outward and the pinky the other way.
         knuckle.rotation.set(
           0,
-          -sign * (index - 1.5) * 0.23 * spread,
+          sign * (index - 1.5) * 0.23 * spread,
           -sign * curl * FINGER_CURL_SPLIT.proximal,
         );
       }
@@ -758,15 +805,18 @@ export function updateFighterCostume(
     const thumb = mesh.skeleton.getBoneByName(`thumb_${suffix}`);
     if (thumb) {
       // Sweep toward the ulnar side, then press onto the curled fingers.
+      // Wrap crosses the palm toward the little-finger side (−Z): a positive
+      // Y rotation swings the +X thumb axis toward −Z on the right hand and
+      // the −X thumb axis toward −Z on the left, so the sign follows `sign`.
       thumb.rotation.set(
         currentFingerCurl.thumb * THUMB_CURL.palmarTilt,
-        -sign * currentFingerCurl.thumb * THUMB_CURL.wrap,
+        sign * currentFingerCurl.thumb * THUMB_CURL.wrap,
         0,
       );
     }
     const thumbTip = mesh.skeleton.getBoneByName(`thumb2_${suffix}`);
     if (thumbTip) {
-      thumbTip.rotation.set(0, -sign * currentFingerCurl.thumb * THUMB_CURL.tip, 0);
+      thumbTip.rotation.set(0, sign * currentFingerCurl.thumb * THUMB_CURL.tip, 0);
     }
   }
 }

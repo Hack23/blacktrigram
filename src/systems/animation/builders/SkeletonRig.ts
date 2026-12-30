@@ -167,7 +167,11 @@ export const createScaledHumanoidRig = (
 
   // Calculate shoulder offset (half of shoulder width) in meters
   const shoulderOffsetMeters = cmToMeters(attributes.shoulderWidth) / 2;
-  const hipOffsetMeters = cmToMeters(attributes.shoulderWidth) * 0.35; // Hips are ~70% of shoulder width
+  // Hip joint centres, not hip breadth: the greater trochanters are ~0.7 of
+  // the shoulder breadth apart, but the femoral heads sit inside them, about
+  // 0.44 of the shoulder width (18-20 cm for a 180 cm fighter). Using the
+  // breadth here put the leg roots at ±16 cm and the hips rendered 50 cm wide.
+  const hipOffsetMeters = cmToMeters(attributes.shoulderWidth) * HIP_HALF_WIDTH_RATIO;
 
   // Root (pelvis) - position at pelvis height (ground + leg length + foot)
   // This ensures feet are at Y=0
@@ -598,6 +602,15 @@ function toEuler(v: Vec3Tuple): THREE.Euler {
 }
 
 /**
+ * Hip joint offset as a fraction of shoulder width (per side).
+ *
+ * Shared by the scaled rig builder, the default leg geometry and
+ * `getLegGeometryForAttributes` so a solver can never plan against hips the
+ * fighter does not have.
+ */
+const HIP_HALF_WIDTH_RATIO = 0.22;
+
+/**
  * Reference (무사 Musa) rig measurements the authored catalogs were solved
  * with. Derived from the same `calculateSkeletonDimensions` formulas the rig
  * builder uses, so a proportion change can never leave the arm/leg IK
@@ -675,7 +688,7 @@ const bindShinTuple = (v: V3): Vec3Tuple => {
 export const DEFAULT_LEG_GEOMETRY: LegGeometry = {
   id: "default",
   pelvisRestY: REFERENCE_DIMS.pelvisHeight,
-  hipHalfWidth: REFERENCE_HALF_SHOULDER * 0.7,
+  hipHalfWidth: REFERENCE_HALF_SHOULDER * HIP_HALF_WIDTH_RATIO * 2,
   hipDrop: REFERENCE_DIMS.hip * 0.5,
   l1: L1_LEG,
   l2Vec: [0, -(REFERENCE_DIMS.knee + REFERENCE_DIMS.shin), REFERENCE_DIMS.foot * 0.5],
@@ -700,7 +713,7 @@ export function getLegGeometryForAttributes(
   return {
     id: `leg-${attributes.legLength}-${attributes.shoulderWidth}-${attributes.totalHeight}`,
     pelvisRestY: dims.pelvisHeight,
-    hipHalfWidth: cmToMeters(attributes.shoulderWidth) * 0.35,
+    hipHalfWidth: cmToMeters(attributes.shoulderWidth) * HIP_HALF_WIDTH_RATIO,
     hipDrop: dims.hip * 0.5,
     l1: dims.hip + dims.thigh,
     l2Vec,
