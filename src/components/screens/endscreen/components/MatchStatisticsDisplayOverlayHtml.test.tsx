@@ -288,4 +288,90 @@ describe("MatchStatisticsDisplay", () => {
     const player1Stats = screen.getByTestId("player1-stats");
     expect(player1Stats).toHaveTextContent("...");
   });
+
+  it("should display rounds won, misses, critical hits, perfect blocks and max combo", () => {
+    const detailed: MatchStatistics = {
+      ...mockMatchStats,
+      player1: {
+        ...mockPlayerStats,
+        roundsWon: 2,
+        misses: 7,
+        criticalHits: 4,
+        perfectBlocks: 3,
+        maxCombo: 5,
+      },
+      player2: {
+        ...mockMatchStats.player2,
+        roundsWon: 0,
+        misses: 9,
+        criticalHits: 1,
+        perfectBlocks: 0,
+        maxCombo: 2,
+      },
+    };
+    render(
+      <MatchStatisticsDisplay
+        matchStats={detailed}
+        isMobile={false}
+        isTablet={false}
+      />
+    );
+    const p1 = screen.getByTestId("player1-stats");
+    const p2 = screen.getByTestId("player2-stats");
+
+    // New rows are labelled in Korean and English.
+    expect(p1).toHaveTextContent("라운드 승리");
+    expect(p1).toHaveTextContent("빗나감");
+    expect(p1).toHaveTextContent("치명타");
+    expect(p1).toHaveTextContent("완벽 방어");
+    expect(p1).toHaveTextContent("최고 연타");
+
+    // Real values (no hardcoded placeholders).
+    expect(p1).toHaveTextContent("7");
+    expect(p1).toHaveTextContent("5");
+    expect(p2).toHaveTextContent("9");
+    expect(p2).toHaveTextContent("2");
+  });
+
+  it("should default optional per-player counters to zero", () => {
+    const sparse: MatchStatistics = {
+      ...mockMatchStats,
+      player1: {
+        ...mockPlayerStats,
+        misses: undefined,
+        criticalHits: undefined,
+        perfectBlocks: undefined,
+        maxCombo: undefined,
+        roundsWon: undefined,
+      },
+    };
+    render(
+      <MatchStatisticsDisplay
+        matchStats={sparse}
+        isMobile={false}
+        isTablet={false}
+      />
+    );
+    const p1 = screen.getByTestId("player1-stats");
+    expect(p1).toHaveTextContent("빗나감");
+  });
+
+  it("should resolve raw technique IDs to display names", () => {
+    const withTechniqueIds: MatchStatistics = {
+      ...mockMatchStats,
+      player1: {
+        ...mockPlayerStats,
+        techniques: ["천둥벽력"],
+      },
+    };
+    render(
+      <MatchStatisticsDisplay
+        matchStats={withTechniqueIds}
+        isMobile={false}
+        isTablet={false}
+      />
+    );
+    // Should never fall back to an unformatted/undefined label.
+    expect(screen.getByTestId("player1-stats")).not.toHaveTextContent("undefined");
+  });
 });

@@ -9,6 +9,8 @@ export { IntroScreen3D } from "./screens/intro/IntroScreen3D";
 export type { IntroScreen3DProps } from "./screens/intro/IntroScreen3D";
 export { PhilosophyScreen3D } from "./screens/philosophy/PhilosophyScreen3D";
 export type { PhilosophyScreen3DProps } from "./screens/philosophy/PhilosophyScreen3D";
+export { CareerScreen3D } from "./screens/career/CareerScreen3D";
+export type { CareerScreen3DProps } from "./screens/career/CareerScreen3D";
 
 export {
   ArchetypeCard,

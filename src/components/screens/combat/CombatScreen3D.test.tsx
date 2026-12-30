@@ -286,7 +286,11 @@ describe("CombatScreen3D", () => {
     updates: Partial<PlayerState>,
   ) => void;
   let mockOnReturnToMenu: () => void;
-  let mockOnGameEnd: (winner: number) => void;
+  let mockOnGameEnd: (payload: {
+    winner: number;
+    matchStats: import("./CombatScreen3D").MatchEndPayload["matchStats"];
+    difficulty: number;
+  }) => void;
 
   beforeEach(() => {
     // Create two test players
@@ -299,7 +303,7 @@ describe("CombatScreen3D", () => {
     mockOnPlayerUpdate =
       vi.fn<(playerIndex: number, updates: Partial<PlayerState>) => void>();
     mockOnReturnToMenu = vi.fn<() => void>();
-    mockOnGameEnd = vi.fn<(winner: number) => void>();
+    mockOnGameEnd = vi.fn<typeof mockOnGameEnd>();
   });
 
   it("should render without crashing", () => {
@@ -722,7 +726,7 @@ describe("CombatScreen3D canonical technique playback", () => {
   let mockPlayers: PlayerState[];
   let onPlayerUpdate: (i: number, u: Partial<PlayerState>) => void;
   let onReturnToMenu: () => void;
-  let onGameEnd: (winner: number) => void;
+  let onGameEnd: (payload: import("./CombatScreen3D").MatchEndPayload) => void;
 
   const mountScreen = () =>
     render(

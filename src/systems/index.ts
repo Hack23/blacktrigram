@@ -90,6 +90,7 @@ export * from "./game";
 export * from "./LayoutSystem";
 export * from "./movement";
 export * from "./player";
+export * from "./progression";
 export * from "./trigram";
 export * from "./TrigramSystem";
 export * from "./types";

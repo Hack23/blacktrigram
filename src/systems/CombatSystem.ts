@@ -56,6 +56,27 @@ import { DamageCalculator } from "./vitalpoint/DamageCalculator";
 import { calculateVitalQuality } from "./vitalpoint/VitalTargeting";
 import { resolveTechniqueCombatAnimationType } from "../data/techniqueMappings";
 import { GrappleSystem } from "./combat/GrappleSystem";
+import { PERFECT_STRIKE_QUALITY_THRESHOLD } from "./combat/matchStats";
+
+/**
+ * Classify a resolved strike as a **Perfect Strike**.
+ *
+ * A landed vital point counts as perfect only when its geometric quality
+ * reaches {@link PERFECT_STRIKE_QUALITY_THRESHOLD}; a critical hit that did
+ * not strike a vital point counts as perfect as well. Everything else is an
+ * ordinary hit. This is the single definition shared by combat resolution
+ * and the match statistics that grade it.
+ */
+function isPerfectStrikeResult(
+  vitalPointHit: boolean,
+  vitalQuality: number | undefined,
+  isCritical: boolean,
+): boolean {
+  if (vitalPointHit) {
+    return (vitalQuality ?? 0) >= PERFECT_STRIKE_QUALITY_THRESHOLD;
+  }
+  return isCritical;
+}
 
 /**
  * Enhanced Combat System with Pain Response and Consciousness integration.
@@ -420,12 +441,13 @@ export class CombatSystem implements CombatSystemInterface {
       const grappleCritical =
         grappleResult.grappleSuccess &&
         Math.random() <= (technique.critChance ?? 0.1);
+      const grappleVitalHit = grappleVital?.hit ?? false;
 
       return {
         hit: grappleResult.grappleSuccess,
         damage: grappleDamage,
         criticalHit: grappleCritical,
-        vitalPointHit: grappleVital?.hit ?? false,
+        vitalPointHit: grappleVitalHit,
         effects: grappleVital?.effects ?? [],
         timestamp,
         technique,
@@ -435,6 +457,13 @@ export class CombatSystem implements CombatSystemInterface {
         isCritical: grappleCritical,
         isBlocked: false,
         defensiveOutcome: null,
+        isPerfectStrike:
+          grappleResult.grappleSuccess &&
+          isPerfectStrikeResult(
+            grappleVitalHit,
+            grappleVital?.quality,
+            grappleCritical,
+          ),
         targetedVitalPointId: effectiveVitalPointId,
       };
     }
@@ -482,11 +511,18 @@ export class CombatSystem implements CombatSystemInterface {
       damageResult.totalDamage,
     );
 
+    const vitalHitLanded = vitalPointResult?.hit ?? false;
+    const isPerfectStrike = isPerfectStrikeResult(
+      vitalHitLanded,
+      vitalPointResult?.quality,
+      isCritical,
+    );
+
     return {
       hit: true,
       damage: damageResult.totalDamage,
       criticalHit: isCritical,
-      vitalPointHit: vitalPointResult?.hit ?? false,
+      vitalPointHit: vitalHitLanded,
       effects: damageResult.effectsApplied,
       timestamp,
       technique,
@@ -494,6 +530,7 @@ export class CombatSystem implements CombatSystemInterface {
       defender,
       success: true,
       isCritical,
+      isPerfectStrike,
       isBlocked: effectivelyBlocked,
       // Report the defender's actual outcome (including guard_break, which
       // isBlocked reports as unblocked) so callers can drive the matching
@@ -1194,12 +1231,35 @@ export class CombatSystem implements CombatSystemInterface {
         };
       }
 
+      // Critical hits and perfect strikes are distinct achievements:
+      //  - critical hit: the technique's crit roll landed;
+      //  - perfect strike: dead-on vital precision, or an unblocked critical
+      //    that did not land on a vital point. (Previously perfectStrikes
+      //    simply counted every critical hit.)
       if (result.isCritical) {
+        updatedAttacker = {
+          ...updatedAttacker,
+          criticalHits: (attacker.criticalHits ?? 0) + 1,
+        };
+      }
+
+      if (result.isPerfectStrike ?? false) {
         updatedAttacker = {
           ...updatedAttacker,
           perfectStrikes: attacker.perfectStrikes + 1,
         };
       }
+    }
+
+    // Record technique execution order (repeats preserved) for variety and
+    // technique-analysis displays in the end screen and career history.
+    const techniqueId =
+      result.technique?.id ?? result.technique?.name?.english;
+    if (techniqueId) {
+      updatedAttacker = {
+        ...updatedAttacker,
+        techniquesUsed: [...(attacker.techniquesUsed ?? []), techniqueId],
+      };
     }
 
     // Combo tracking lives on PlayerState (previously comboCount was only
@@ -1669,6 +1729,13 @@ export function createCombatResult(
     technique: partialResult.technique,
     // Always set criticalHit to match critical for consistency
     criticalHit: partialResult.isCritical ?? partialResult.criticalHit ?? false,
+    // Default a missing perfect-strike flag to the shared definition
+    // (non-vital criticals are perfect strikes) so externally-built results
+    // grade the same as engine-resolved ones.
+    isPerfectStrike:
+      partialResult.isPerfectStrike ??
+      ((partialResult.isCritical ?? partialResult.criticalHit ?? false) &&
+        !(partialResult.vitalPointHit ?? false)),
     timestamp: partialResult.timestamp ?? Date.now(),
     targetedVitalPointId: partialResult.targetedVitalPointId,
     knockback: partialResult.knockback,

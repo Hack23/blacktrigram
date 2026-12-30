@@ -1,6 +1,10 @@
 import React, { useMemo } from "react";
 import { MatchStatistics } from "../../../../systems/combat";
 import {
+  calculatePerformanceScore,
+  getPerformanceRating,
+} from "../../../../systems/combat/matchStats";
+import {
   FONT_FAMILY,
   KOREAN_COLORS,
   PERFORMANCE_RATING_THRESHOLDS,
@@ -20,49 +24,13 @@ export interface PerformanceRatingProps {
 const toCssColor = (hex: number): string => hexToRgbaString(hex, 1);
 
 /**
- * Calculate performance score based on match statistics
- * Score ranges from 0-100 based on combat effectiveness
- */
-function calculatePerformanceScore(stats: MatchStatistics): number {
-  const winnerStats = stats.winner === 0 ? stats.player1 : stats.player2;
-
-  const accuracy = Math.min((winnerStats.hitsLanded / 10) * 100, 100);
-
-  const damageRatio =
-    winnerStats.totalDamageReceived > 0
-      ? winnerStats.totalDamageDealt / winnerStats.totalDamageReceived
-      : winnerStats.totalDamageDealt > 0
-      ? 2
-      : 0;
-  const damageScore = Math.min(damageRatio * 30, 30); // Max 30 points
-
-  const precisionBonus =
-    winnerStats.perfectStrikes * 5 + winnerStats.vitalPointHits * 3;
-  const precisionScore = Math.min(precisionBonus, 25); // Max 25 points
-
-  const speedScore =
-    stats.matchDuration < 60 ? 15 : stats.matchDuration < 120 ? 10 : 5;
-
-  const totalScore = accuracy * 0.3 + damageScore + precisionScore + speedScore;
-
-  return Math.min(Math.round(totalScore), 100);
-}
-
-/**
- * Get performance rating based on score
- */
-function getPerformanceRating(
-  score: number
-): keyof typeof PERFORMANCE_RATING_THRESHOLDS {
-  if (score >= PERFORMANCE_RATING_THRESHOLDS.S.minScore) return "S";
-  if (score >= PERFORMANCE_RATING_THRESHOLDS.A.minScore) return "A";
-  if (score >= PERFORMANCE_RATING_THRESHOLDS.B.minScore) return "B";
-  return "C";
-}
-
-/**
  * Performance Rating Component
- * Displays S/A/B/C ranking based on combat performance
+ * Displays S/A/B/C ranking based on combat performance.
+ *
+ * Grading is delegated to the shared `matchStats` module so the rating
+ * card, the detailed breakdown, and career progression all agree on one
+ * formula and one score. The human fighter (player 1) is always graded,
+ * whether they won or lost the match.
  */
 export const PerformanceRating: React.FC<PerformanceRatingProps> = ({
   matchStats,
@@ -74,22 +42,19 @@ export const PerformanceRating: React.FC<PerformanceRatingProps> = ({
   const scoreFontSize = isMobile ? 18 : isTablet ? 20 : 24;
   const padding = isMobile ? 10 : isTablet ? 12 : 15;
 
+  const playerStats = matchStats.player1;
+
   const performanceScore = useMemo(
-    () => calculatePerformanceScore(matchStats),
-    [matchStats]
+    () => calculatePerformanceScore(playerStats, matchStats.matchDuration),
+    [playerStats, matchStats.matchDuration],
   );
 
   const rating = useMemo(
     () => getPerformanceRating(performanceScore),
-    [performanceScore]
+    [performanceScore],
   );
 
   const ratingInfo = PERFORMANCE_RATING_THRESHOLDS[rating];
-
-  const winnerStats = useMemo(
-    () => (matchStats.winner === 0 ? matchStats.player1 : matchStats.player2),
-    [matchStats]
-  );
 
   return (
     <div
@@ -207,7 +172,7 @@ export const PerformanceRating: React.FC<PerformanceRatingProps> = ({
                 fontWeight: "bold",
               }}
             >
-              {winnerStats.perfectStrikes ?? 0}
+              {playerStats.perfectStrikes ?? 0}
             </div>
             <div>완벽 | Perfect</div>
           </div>
@@ -218,7 +183,7 @@ export const PerformanceRating: React.FC<PerformanceRatingProps> = ({
                 fontWeight: "bold",
               }}
             >
-              {winnerStats.vitalPointHits ?? 0}
+              {playerStats.vitalPointHits ?? 0}
             </div>
             <div>급소 | Vital Hits</div>
           </div>
@@ -229,7 +194,7 @@ export const PerformanceRating: React.FC<PerformanceRatingProps> = ({
                 fontWeight: "bold",
               }}
             >
-              {winnerStats.techniques?.length ?? 0}
+              {playerStats.techniques?.length ?? 0}
             </div>
             <div>기술 | Techniques</div>
           </div>
@@ -240,7 +205,7 @@ export const PerformanceRating: React.FC<PerformanceRatingProps> = ({
                 fontWeight: "bold",
               }}
             >
-              {matchStats.criticalHits}
+              {playerStats.criticalHits ?? matchStats.criticalHits}
             </div>
             <div>치명타 | Criticals</div>
           </div>

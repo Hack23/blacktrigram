@@ -217,6 +217,71 @@ describe("useCombatActions", () => {
       expect(resolveAttackSpy.mock.calls[0]?.[3]).toBe("torso_heart");
     });
 
+    it("records a missed strike attempt (misses + technique id) on the attacker", () => {
+      // Force resolveAttack to report a miss, then confirm the miss path
+      // still records the attempt for accuracy/technique analysis.
+      const mockTechnique = {
+        id: "miss_probe",
+        name: {
+          korean: "빗나감 기술",
+          english: "Miss Probe",
+          romanized: "bitnagam gisul",
+        },
+        description: { korean: "테스트", english: "test" },
+        staminaCost: 10,
+        kiCost: 5,
+        damage: { min: 10, max: 15 },
+        damageType: DamageType.BLUNT,
+        animationType: AnimationType.JAB,
+        criticalChance: 0,
+        executionTime: 0.3,
+        cooldown: 0.5,
+        range: 1.5,
+        accuracy: 0.5,
+        effects: [],
+      } as unknown as Technique & KoreanTechnique;
+
+      const resolve = vi
+        .spyOn(mockCombatSystem, "resolveAttack")
+        .mockReturnValue({
+          success: false,
+          hit: false,
+          damage: 0,
+          isCritical: false,
+          criticalHit: false,
+          isBlocked: false,
+          vitalPointHit: false,
+          effects: [],
+          timestamp: Date.now(),
+          attacker: mockConfig.validPlayers[0],
+          defender: mockConfig.validPlayers[1],
+          technique: mockTechnique,
+        } as any);
+
+      const { result } = renderHook(() => useCombatActions(mockConfig));
+
+      act(() => {
+        result.current.handleAttack(mockTechnique);
+      });
+      act(() => {
+        vi.advanceTimersByTime(defaultPlayerAttackPeakMs(mockConfig));
+      });
+
+      expect(resolve).toHaveBeenCalled();
+
+      const updates: Array<Partial<PlayerState>> =
+        mockConfig.onPlayerUpdate.mock.calls.map(
+          (call: unknown[]) => call[1] as Partial<PlayerState>,
+        );
+      expect(
+        updates.some(
+          (u) =>
+            typeof u.misses === "number" &&
+            (u.techniquesUsed ?? []).includes("miss_probe"),
+        ),
+      ).toBe(true);
+    });
+
     it("should execute with custom technique", () => {
       const mockTechnique = {
         id: "test_technique",

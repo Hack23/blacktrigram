@@ -370,7 +370,7 @@ export class VitalPointSystem {
     const quality = Math.min(1, Math.max(0, quality01));
     // quality 1 -> distance 0 (dead-on); quality 0 -> 50 units (max falloff)
     const distance = (1 - quality) * 50;
-    return this.calculateVitalPointHit(
+    const result = this.calculateVitalPointHit(
       vitalPoint,
       vitalPoint.position,
       this.currentHour,
@@ -379,6 +379,9 @@ export class VitalPointSystem {
       defenderStance,
       distance,
     );
+    // Preserve the geometric quality that produced the hit so callers can
+    // grade it (perfect strikes vs. glancing vital hits).
+    return { ...result, quality };
   }
 
   /**

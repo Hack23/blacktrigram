@@ -265,7 +265,13 @@ export interface PlayerState {
   readonly hitsTaken: number;
   /** Number of hits successfully landed */
   readonly hitsLanded: number;
-  /** Number of perfect accuracy strikes */
+  /**
+   * Number of **Perfect Strikes**: hits in which the targeted vital point
+   * landed with precision quality ≥ {@link PERFECT_STRIKE_QUALITY_THRESHOLD}
+   * (a clean, dead-on vital strike) or any critical hit that was not a vital
+   * strike. Before this definition every critical hit was counted here, so
+   * "Perfect" and "Critical" were the same number in the end-screen stats.
+   */
   readonly perfectStrikes: number;
   /** Number of successful vital point strikes */
   readonly vitalPointHits: number;
@@ -273,6 +279,8 @@ export interface PlayerState {
   // Optional extended statistics
   /** Number of missed attacks */
   readonly misses?: number;
+  /** Technique IDs executed this match, in execution order (may repeat) */
+  readonly techniquesUsed?: readonly string[];
   /** Overall accuracy percentage */
   readonly accuracy?: number;
   /** Current combo chain length */
@@ -283,6 +291,8 @@ export interface PlayerState {
   readonly combosExecuted?: number;
   /** Number of clean parries (perfect blocks) this match */
   readonly perfectBlocks?: number;
+  /** Number of critical hits landed this match */
+  readonly criticalHits?: number;
   /** Rounds won this match */
   readonly roundsWon?: number;
   /** Total matches won (career) */
@@ -359,16 +369,32 @@ export interface PlayerMatchStats {
   readonly totalDamageDealt: number;
   /** Total damage received */
   readonly totalDamageReceived: number;
-  /** Techniques used this match */
+  /** Techniques used this match, in execution order (may repeat) */
   readonly techniques: readonly string[];
-  /** Number of perfect accuracy strikes */
+  /**
+   * Number of perfect accuracy strikes: landed vital points with dead-on
+   * precision quality (≥ {@link PERFECT_STRIKE_QUALITY_THRESHOLD}) or
+   * non-vital critical hits.
+   */
   readonly perfectStrikes: number;
   /** Number of vital point hits */
   readonly vitalPointHits: number;
   /** Current consecutive win streak */
   readonly consecutiveWins: number;
-  /** Match duration in milliseconds */
+  /** Match duration in seconds */
   readonly matchDuration: number;
+  /** Number of attacks thrown that did not land */
+  readonly misses?: number;
+  /** Number of critical hits landed (crit roll succeeded) */
+  readonly criticalHits?: number;
+  /** Number of clean parries (perfect blocks) */
+  readonly perfectBlocks?: number;
+  /** Longest consecutive hit chain */
+  readonly maxCombo?: number;
+  /** Number of completed 3+ hit combo chains */
+  readonly combosExecuted?: number;
+  /** Rounds won in this match */
+  readonly roundsWon?: number;
 }
 
 /**

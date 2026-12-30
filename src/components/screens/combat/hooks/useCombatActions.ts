@@ -116,6 +116,25 @@ function calculateHitPosition(defenderPos: Position): { x: number; y: number } {
  * @param technique - Technique that was executed
  * @returns InjuryType to create
  */
+/**
+ * Stat deltas for a thrown strike that missed.
+ *
+ * Miss paths deduct resources directly instead of routing the result
+ * through `CombatSystem.applyCombatResult`, so they must record the
+ * attempt themselves: the miss count (accuracy denominator) and the
+ * executed technique (technique-analysis / variety). Shared by the human
+ * and AI handlers so all three strike paths track identically.
+ */
+function missAttemptUpdates(
+  attacker: PlayerState,
+  technique: KoreanTechnique,
+): Partial<PlayerState> {
+  return {
+    misses: (attacker.misses ?? 0) + 1,
+    techniquesUsed: [...(attacker.techniquesUsed ?? []), technique.id],
+  };
+}
+
 function determineInjuryType(
   result: CombatResult,
   technique: KoreanTechnique,
@@ -692,6 +711,7 @@ export function useCombatActions(
           }
         } else {
           combatActions.resetCombo();
+          onPlayerUpdate(0, missAttemptUpdates(latestPlayers[0], attackTechnique));
           if (
             latestPlayers[0].ki >= (attackTechnique.kiCost ?? 0) &&
             latestPlayers[0].stamina >= (attackTechnique.staminaCost ?? 0)
@@ -1149,6 +1169,7 @@ export function useCombatActions(
           }
         } else {
           onPlayerUpdate(1, {
+            ...missAttemptUpdates(latestAiPlayer, attackTechnique),
             ki: Math.max(0, latestAiPlayer.ki - attackTechnique.kiCost),
             stamina: Math.max(0, latestAiPlayer.stamina - attackTechnique.staminaCost),
           });
@@ -1379,6 +1400,7 @@ export function useCombatActions(
           }
         } else {
           onPlayerUpdate(1, {
+            ...missAttemptUpdates(latestAiPlayer, specialTechnique),
             ki: Math.max(0, latestAiPlayer.ki - specialTechnique.kiCost),
             stamina: Math.max(0, latestAiPlayer.stamina - specialTechnique.staminaCost),
           });

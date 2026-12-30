@@ -378,6 +378,14 @@ export interface VitalPointHitResult {
   /** Accuracy of the hit (0-1) */
   readonly accuracy?: number;
 
+  /**
+   * Geometric targeting quality (0-1) that produced this hit — the same
+   * value rolled by `VitalPointSystem.processTargetedHit`. Lets callers
+   * distinguish a clean, dead-on vital strike ("perfect strike") from a
+   * glancing one.
+   */
+  readonly quality?: number;
+
   /** Additional multiplier applied to damage */
   readonly multiplier?: number;
 
