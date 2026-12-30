@@ -806,15 +806,18 @@ function reactFromGuard(clip: SkeletalAnimation, guard: GuardContext): SkeletalA
 }
 
 /**
- * Walk or run cycle in the current guard. The legs start on the lead foot; the
- * upper body never swaps sides mid-stride.
+ * Walk or run cycle in the current guard. The cycle is authored leading with
+ * the right foot (the canonical right-lead frame used by the kick and guard
+ * catalogs); a left-lead fighter plays its mirror. The first stride therefore
+ * always starts on the guard's own front foot, the same lead the H-key shift
+ * sets, and the two strides alternate which foot leads. The upper body never
+ * swaps sides mid-stride.
  */
 function getGait(kind: "walk" | "run", guard: GuardContext): SkeletalAnimation {
   const { stance, laterality, moveDirection = "forward" } = guard;
   const gait = getDirectionalGait(kind, stance, moveDirection, guard.legGeometry);
   return fit(gait, "gait", guard, () => {
-    const leftLead = gait.loop === true || laterality === "left";
-    const cycle = loopWalk(leftLead ? gait : mirrorClip(gait));
+    const cycle = loopWalk(laterality === "right" ? gait : mirrorClip(gait));
     return { ...wearGuard(cycle, guard), name: orient(gait, laterality).name };
   });
 }

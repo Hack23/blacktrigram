@@ -41,7 +41,15 @@ import {
  */
 export type KickFamily = "kick" | "low_kick" | "knee";
 
-/** Kicking leg for a kick style. */
+/**
+ * Kicking leg for a kick style, in the canonical right-lead frame.
+ *
+ * `left` is the rear leg (뒷다리): most kicks are driven by the back leg, which
+ * is the source of power in Korean kicking. `right` is the lead leg, used by
+ * footwork and knee strikes. The animation catalog mirrors the authored
+ * mechanics onto the rear leg for `left` styles, and a left-lead guard mirrors
+ * the whole frame at resolve time.
+ */
 export type KickLeg = "left" | "right" | "both";
 
 /**
@@ -125,10 +133,12 @@ export interface KickStyleInfo {
   /** Whether the clip leaves the floor (도약). */
   readonly aerial: boolean;
   /**
-   * Total whole-body rotation the clip must show, in radians.
+   * Total whole-body rotation the clip must show, in radians (unsigned).
    *
    * `0` for grounded non-rotational kicks, `Math.PI * 2` for a full turn
-   * (회오리차기·뒤후려차기·뒤돌려차기·뒤차기). The rotation is authored on the
+   * (회오리차기·뒤후려차기·뒤돌려차기), and `Math.PI` for the half-turn back
+   * kick (뒤차기). The turn direction is set by the animation catalog, which
+   * turns the fighter toward the back shoulder. The rotation is authored on the
    * keyframe root (`bodyYaw`) so the fighter — including the planted support
    * foot — actually turns, instead of merely twisting the hips.
    */
@@ -151,7 +161,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "앞차기",
     romanized: "ap-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "ball",
     height: "mid",
     arc: "linear",
@@ -170,7 +180,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "밀차기",
     romanized: "mil-chagi",
     sourceArt: "Taekkyon",
-    leg: "right",
+    leg: "left",
     foot: "sole",
     height: "mid",
     arc: "linear",
@@ -189,7 +199,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "돌려차기",
     romanized: "dollyo-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "instep",
     height: "high",
     arc: "lateral",
@@ -208,7 +218,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "하단돌려차기",
     romanized: "hadan-dollyo-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "instep",
     height: "low",
     arc: "lateral",
@@ -227,7 +237,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "아킬레스차기",
     romanized: "akilleseu-chagi",
     sourceArt: "Gongkwon Yusul",
-    leg: "right",
+    leg: "left",
     foot: "heel",
     height: "low",
     arc: "lateral",
@@ -246,7 +256,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "무릎뼈차기",
     romanized: "mureuppyeo-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "ball",
     height: "low",
     arc: "linear",
@@ -265,7 +275,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "허벅지차기",
     romanized: "heobeokji-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "instep",
     height: "mid", // thigh-height target (허벅지), despite the low_kick family
     arc: "lateral",
@@ -284,7 +294,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "좌골차기",
     romanized: "jwago-chagi",
     sourceArt: "Gongkwon Yusul",
-    leg: "right",
+    leg: "left",
     foot: "shin",
     height: "low",
     arc: "lateral",
@@ -303,7 +313,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "옆차기",
     romanized: "yeop-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "blade",
     height: "mid",
     arc: "lateral",
@@ -322,13 +332,13 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "뒤차기",
     romanized: "dwi-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "heel",
     height: "mid",
     arc: "rotational",
     family: "kick",
     aerial: false,
-    spin: Math.PI * 2,
+    spin: Math.PI,
     principle: {
       korean:
         "몸을 180도 돌려 상대에게 등을 보인 채 뒤꿈치로 밀어차고 다시 돌아오는 뒤차기.",
@@ -341,7 +351,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "내려차기",
     romanized: "naeryeo-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "heel",
     height: "high",
     arc: "descending",
@@ -360,7 +370,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "반달차기",
     romanized: "bandal-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "blade",
     height: "high",
     arc: "lateral",
@@ -379,12 +389,12 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "뒤후려차기",
     romanized: "dwi-huryeo-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "heel",
     height: "high",
     arc: "rotational",
     family: "kick",
-    aerial: false,
+    aerial: true,
     spin: Math.PI * 2,
     principle: {
       korean:
@@ -398,12 +408,12 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "뒤돌려차기",
     romanized: "dwi-dollyo-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "heel",
     height: "mid",
     arc: "rotational",
     family: "kick",
-    aerial: false,
+    aerial: true,
     spin: Math.PI * 2,
     principle: {
       korean:
@@ -417,7 +427,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "회오리차기",
     romanized: "hoeori-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "instep",
     height: "high",
     arc: "rotational",
@@ -436,7 +446,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "뛰어앞차기",
     romanized: "ttwieo-ap-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "ball",
     height: "mid",
     arc: "linear",
@@ -455,7 +465,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "날아옆차기",
     romanized: "nara-yeop-chagi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "blade",
     height: "mid",
     arc: "lateral",
@@ -474,7 +484,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "다리걸기",
     romanized: "dari-geolgi",
     sourceArt: "Ssireum",
-    leg: "right",
+    leg: "left",
     foot: "shin",
     height: "low",
     arc: "rotational",
@@ -493,7 +503,7 @@ export const KICK_STYLE_INFO: Readonly<Record<KickStyle, KickStyleInfo>> = {
     korean: "짓밟기",
     romanized: "jitbalgi",
     sourceArt: "Taekwondo",
-    leg: "right",
+    leg: "left",
     foot: "sole",
     height: "low",
     arc: "descending",

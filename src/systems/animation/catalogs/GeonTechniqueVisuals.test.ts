@@ -22,6 +22,11 @@
  *    front kicks the knee lies on the hip→foot line at peak (a straight
  *    leg), never folded above the foot.
  *
+ * Leg kicks are driven by the rear leg (뒷발), so the striker is the left foot
+ * and the support is the right. The striking leg is read from the kick
+ * taxonomy (KICK_STYLE_INFO.leg) so this suite follows the same contract the
+ * animation catalog uses.
+ *
  * @module systems/animation/catalogs/GeonTechniqueVisuals
  * @korean 건기술자세검증
  */
@@ -31,6 +36,7 @@ import { BoneName } from "@/types/skeletal";
 import { TrigramStance } from "@/types/common";
 import { GEON_TECHNIQUES } from "@/systems/trigram/techniques/GeonTechniques";
 import { resolveTechniqueCombatAnimationType } from "@/data/techniqueMappings";
+import { KICK_STYLE_BY_TECHNIQUE_ID, KICK_STYLE_INFO } from "../../../data/kickStyles";
 import { getAnimationHitTiming } from "../core/AnimationHitTiming";
 import {
   createScaledHumanoidRig,
@@ -61,10 +67,26 @@ function pointHeight(pointId: string): number {
   })[1];
 }
 
+/** Kicking leg a technique strikes with, from the kick taxonomy. */
+function kickLegOf(technique: KoreanTechnique): "left" | "right" | null {
+  const style = KICK_STYLE_BY_TECHNIQUE_ID[technique.id];
+  if (!style) return null;
+  return KICK_STYLE_INFO[style].leg === "left" ? "left" : "right";
+}
+
 function strikerBone(technique: KoreanTechnique): BoneName {
   if (technique.reachConfig.techniqueType === "elbow") return BoneName.ELBOW_R;
-  if (technique.reachConfig.bodyPart === "leg") return BoneName.FOOT_R;
+  if (technique.reachConfig.bodyPart === "leg") {
+    return kickLegOf(technique) === "left" ? BoneName.FOOT_L : BoneName.FOOT_R;
+  }
   return BoneName.HAND_R;
+}
+
+/** Foot, knee and hip bones of one leg. */
+function legBones(side: "left" | "right") {
+  return side === "left"
+    ? { foot: BoneName.FOOT_L, knee: BoneName.KNEE_L, hip: BoneName.HIP_L }
+    : { foot: BoneName.FOOT_R, knee: BoneName.KNEE_R, hip: BoneName.HIP_R };
 }
 
 function guardedClip(techniqueId: string): SkeletalAnimation {
@@ -178,12 +200,19 @@ describe.each(GEON_TECHNIQUES)("Geon technique $id (FK contracts)", (technique) 
   });
 
   it("keeps the support foot planted at every keyframe", () => {
+    // The foot that is not striking stays on the floor: the front foot for a
+    // rear-leg kick. Hand techniques keep both feet planted.
+    const leg = kickLegOf(technique);
+    const supportBones =
+      leg === null ? [BoneName.FOOT_L, BoneName.FOOT_R] : [legBones(leg === "left" ? "right" : "left").foot];
     for (const kf of clip.keyframes) {
-      const support = boneAt(clip, BoneName.FOOT_L, kf.time);
-      expect(
-        support.y,
-        `${technique.id} kf@${kf.time.toFixed(2)} support foot y=${support.y.toFixed(2)}`,
-      ).toBeLessThan(0.15);
+      for (const bone of supportBones) {
+        const support = boneAt(clip, bone, kf.time);
+        expect(
+          support.y,
+          `${technique.id} kf@${kf.time.toFixed(2)} support foot y=${support.y.toFixed(2)}`,
+        ).toBeLessThan(0.15);
+      }
     }
   });
 
@@ -198,9 +227,10 @@ describe.each(GEON_TECHNIQUES)("Geon technique $id (FK contracts)", (technique) 
     });
   } else {
     it("chops at temple height along a straight diagonal leg (reach metric peaks during the raise)", () => {
-      const foot = boneAt(clip, BoneName.FOOT_R, peakKeyframe.time);
-      const knee = boneAt(clip, BoneName.KNEE_R, peakKeyframe.time);
-      const hip = boneAt(clip, BoneName.HIP_R, peakKeyframe.time);
+      const { foot: footBone, knee: kneeBone, hip: hipBone } = legBones("left");
+      const foot = boneAt(clip, footBone, peakKeyframe.time);
+      const knee = boneAt(clip, kneeBone, peakKeyframe.time);
+      const hip = boneAt(clip, hipBone, peakKeyframe.time);
       const straight = dist(hip, knee) + dist(knee, foot);
       const span = dist(hip, foot);
       // Knee on the hip→foot line: leg extended, not a folded knee raise.
@@ -217,9 +247,9 @@ describe("Geon front kick leg line", () => {
   const declaredPeak = declaredPeakTime(technique);
 
   it("keeps the knee below the foot line at peak (extended shin, no fold-over)", () => {
-    const foot = boneAt(clip, BoneName.FOOT_R, declaredPeak);
-    const knee = boneAt(clip, BoneName.KNEE_R, declaredPeak);
-    const hip = boneAt(clip, BoneName.HIP_R, declaredPeak);
+    const foot = boneAt(clip, BoneName.FOOT_L, declaredPeak);
+    const knee = boneAt(clip, BoneName.KNEE_L, declaredPeak);
+    const hip = boneAt(clip, BoneName.HIP_L, declaredPeak);
     const straight = dist(hip, knee) + dist(knee, foot);
     expect(dist(hip, foot) / straight).toBeGreaterThan(0.8);
     expect(knee.y).toBeLessThanOrEqual(foot.y + 0.15);
@@ -246,19 +276,19 @@ describe("Geon roundhouse kick leg phases", () => {
   const retractTime = keyNear(peakTime + (raw.duration - peakTime) * 0.35);
 
   it("raises a high knee chamber above the hip before extending", () => {
-    const hip = boneAt(clip, BoneName.HIP_R, chamberTime);
-    const knee = boneAt(clip, BoneName.KNEE_R, chamberTime);
-    const foot = boneAt(clip, BoneName.FOOT_R, chamberTime);
-    const support = boneAt(clip, BoneName.FOOT_L, chamberTime);
+    const hip = boneAt(clip, BoneName.HIP_L, chamberTime);
+    const knee = boneAt(clip, BoneName.KNEE_L, chamberTime);
+    const foot = boneAt(clip, BoneName.FOOT_L, chamberTime);
+    const support = boneAt(clip, BoneName.FOOT_R, chamberTime);
     expect(knee.y).toBeGreaterThan(hip.y + 0.15);
     expect(knee.y).toBeGreaterThan(foot.y + 0.2);
     expect(support.y).toBeLessThan(0.15);
   });
 
   it("extends the striking leg through the rib-height impact", () => {
-    const hip = boneAt(clip, BoneName.HIP_R, peakTime);
-    const knee = boneAt(clip, BoneName.KNEE_R, peakTime);
-    const foot = boneAt(clip, BoneName.FOOT_R, peakTime);
+    const hip = boneAt(clip, BoneName.HIP_L, peakTime);
+    const knee = boneAt(clip, BoneName.KNEE_L, peakTime);
+    const foot = boneAt(clip, BoneName.FOOT_L, peakTime);
     const straight = dist(hip, knee) + dist(knee, foot);
     expect(dist(hip, foot) / straight).toBeGreaterThan(0.9);
     expect(knee.y).toBeLessThan(foot.y);
@@ -266,10 +296,10 @@ describe("Geon roundhouse kick leg phases", () => {
   });
 
   it("retracts through a bent chamber while keeping the support foot planted", () => {
-    const peakFoot = boneAt(clip, BoneName.FOOT_R, peakTime);
-    const foot = boneAt(clip, BoneName.FOOT_R, retractTime);
-    const knee = boneAt(clip, BoneName.KNEE_R, retractTime);
-    const support = boneAt(clip, BoneName.FOOT_L, retractTime);
+    const peakFoot = boneAt(clip, BoneName.FOOT_L, peakTime);
+    const foot = boneAt(clip, BoneName.FOOT_L, retractTime);
+    const knee = boneAt(clip, BoneName.KNEE_L, retractTime);
+    const support = boneAt(clip, BoneName.FOOT_R, retractTime);
     expect(foot.y).toBeLessThan(peakFoot.y - 0.3);
     expect(knee.y).toBeGreaterThan(foot.y + 0.2);
     expect(support.y).toBeLessThan(0.15);

@@ -251,11 +251,14 @@ describe("canonical technique gaze spotting (시선 고정)", () => {
       const guard = headYawAt(name, "guard");
       const windup = headYawAt(name, "chamber");
       const peak = headYawAt(name, "peak");
-      // Peak must lead the windup and the guard by a clear margin: the head
-      // compensates the hip turn with a positive local yaw.
-      expect(peak, `${name} peak leads windup`).toBeGreaterThan(windup);
-      expect(peak - windup, `${name} spotting span`).toBeGreaterThan(0.15);
-      expect(peak - guard, `${name} peak vs guard`).toBeGreaterThan(0.1);
+      // The head counter-rotates the hip turn: its peak yaw runs against the
+      // hips' turn direction, whichever leg the kick is driven by (a rear-leg
+      // kick mirrors both the hips and the head). Peak must lead the windup and
+      // the guard by a clear margin in that direction.
+      const turn = Math.sign(pelvisYawAt(name, "peak"));
+      expect(turn, `${name} hips turn`).not.toBe(0);
+      expect(-turn * (peak - windup), `${name} spotting span`).toBeGreaterThan(0.15);
+      expect(-turn * (peak - guard), `${name} peak vs guard`).toBeGreaterThan(0.1);
     }
   });
 
@@ -361,19 +364,25 @@ describe("canonical aerial kicks (도약)", () => {
 
   it("spins the tornado a real full turn instead of a wide roundhouse", () => {
     for (const name of ["tornado_kick", "jin_tornado_kick"]) {
-      const windup = pelvisYawAt(name, "chamber");
-      const peak = pelvisYawAt(name, "peak");
-      const retract = pelvisYawAt(name, "settle");
-      const neutral = pelvisYawAt(name, "neutral");
+      // The turn runs toward the back shoulder (the rear leg's side), which is
+      // a negative yaw. Read the direction from the clip and check the turn
+      // advances monotonically in that one direction.
+      const dir = Math.sign(pelvisYawAt(name, "neutral") - pelvisYawAt(name, "guard"));
+      expect(dir, `${name} turn direction`).toBe(-1);
+      const windup = dir * pelvisYawAt(name, "chamber");
+      const peak = dir * pelvisYawAt(name, "peak");
+      const retract = dir * pelvisYawAt(name, "settle");
+      const neutral = dir * pelvisYawAt(name, "neutral");
       // Continuous, monotonically increasing body yaw: the turn never unwinds
       // backwards, and the neutral frame finishes the revolution (2π ≡ 0).
       expect(windup, `${name} pre-coil`).toBeGreaterThan(0);
       expect(peak, `${name} peak turn`).toBeGreaterThan(windup + 1);
       expect(retract, `${name} retract keeps turning`).toBeGreaterThan(peak + 1);
       expect(
-        neutral - pelvisYawAt(name, "guard"),
+        dir * (pelvisYawAt(name, "neutral") - pelvisYawAt(name, "guard")),
         `${name} recovery completes the turn from guard`,
       ).toBeCloseTo(Math.PI * 2, 2);
+      void neutral;
     }
   });
 
@@ -383,8 +392,9 @@ describe("canonical aerial kicks (도약)", () => {
     // on the opposite side of the body at the peak, not nailed to its start.
     for (const name of ["tornado_kick", "spinning_hook"]) {
       const clip = getClip(name);
+      // The support is the front foot for a rear-leg kick.
       const bootAt = (role: KeyRole) =>
-        clip.keyframes[roleIndex(name, role)].boneRotations.get(BoneName.FOOT_L)!;
+        clip.keyframes[roleIndex(name, role)].boneRotations.get(BoneName.FOOT_R)!;
       expect(bootAt("chamber"), `${name} support boot windup`).toBeDefined();
       const peak = bootAt("peak");
       expect(
