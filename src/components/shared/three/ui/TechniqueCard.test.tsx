@@ -39,8 +39,10 @@ vi.mock("../../../../systems/physics", () => ({
   },
 }));
 
-// Mock archetype physical attributes
-vi.mock("../../../../data/archetypePhysicalAttributes", () => ({
+// Mock archetype physical attributes, keeping the module's real named
+// exports (e.g. MUSA_PHYSICAL) that SkeletonRig imports at load time.
+vi.mock("../../../../data/archetypePhysicalAttributes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../data/archetypePhysicalAttributes")>()),
   getArchetypePhysicalAttributes: vi.fn(() => ({
     heightCm: 175,
     armSpanCm: 180,
