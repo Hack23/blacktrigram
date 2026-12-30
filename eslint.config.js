@@ -32,7 +32,7 @@ export default tseslint.config(
       globals: globals.browser,
       parserOptions: {
         project: [
-          "./tsconfig.app.json",
+          "./tsconfig.json",
           "./tsconfig.node.json",
           "./cypress/tsconfig.json",
         ],

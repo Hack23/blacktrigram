@@ -86,6 +86,30 @@ const DISRUPTION_INCREMENT_PER_HIT = 0.15;
  */
 const DISRUPTION_DECAY_PER_SECOND = 0.025;
 
+/**
+ * Minimal technique shape required for vital-point hit calculation.
+ *
+ * The full `Technique` type does not carry an `accuracy` field —
+ * accuracy is a combat-roll property supplied by the caller — so this
+ * structural interface describes exactly what `calculateHit` reads.
+ * Any object with a numeric `accuracy` (including a full `Technique`
+ * augmented by the combat system) satisfies it.
+ */
+export interface VitalPointTargetTechnique {
+  /** Optional technique identifier (not used by the hit roll). */
+  readonly id?: string;
+  /** Base hit accuracy in the range 0.0-1.0. */
+  readonly accuracy: number;
+}
+
+/**
+ * Normalization scale for the distance-based hit-chance falloff in
+ * `calculateHit`. Vital-point positions live in the 2D body-map
+ * coordinate space used by {@link VITAL_POINTS_DATA} (roughly a 100-unit
+ * body extent); the falloff reaches zero at this distance.
+ */
+const HIT_CHANCE_DISTANCE_SCALE = 100;
+
 export class VitalPointSystem {
   private vitalPoints: VitalPoint[] = [];
   private meridianStates: Map<string, number> = new Map(); // Tracks disruption level per meridian
@@ -429,8 +453,14 @@ export class VitalPointSystem {
    * closest vital point ON THE DEFENDER. Used for AI and player technique
    * execution.
    *
-   * @param technique - Technique being executed with accuracy property
-   * @param attackerPosition - Attacker position (kept for API compatibility)
+   * All positions are interpreted in the 2D body-map coordinate space used
+   * by the vital-point data (a ~100-unit body extent), NOT world meters —
+   * callers must map strike coordinates into that space before calling.
+   *
+   * @param technique - Technique being executed; only `accuracy` is read
+   * @param _attackerPosition - Deprecated and unused. Retained for API
+   *   compatibility only — hit geometry is measured from the defender's
+   *   position. Will be removed in a future major version.
    * @param defenderPosition - Defender body position (strike landing frame)
    * @param defenderStance - Defender stance for vulnerability calculation
    * @returns Hit result with damage and effects
@@ -453,12 +483,10 @@ export class VitalPointSystem {
    * @korean 기술타격계산
    */
   calculateHit(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- technique type is dynamically determined by combat system
-    technique: any,
-    attackerPosition: Position,
+    technique: VitalPointTargetTechnique,
+    _attackerPosition: Position,
     defenderPosition: Position,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- stance type is dynamically determined by combat system
-    defenderStance: any,
+    defenderStance: TrigramStance | null | undefined,
   ): VitalPointHitResult {
     // The strike lands ON THE DEFENDER: proximity is measured from the
     // defender's body position. (This previously measured from the
@@ -478,10 +506,18 @@ export class VitalPointSystem {
       defenderPosition,
       closestVitalPoint.position,
     );
-    const hitChance = technique.accuracy * (1 - distance / 100);
+    // Clamp the falloff so distances beyond the body-map extent can never
+    // produce a negative hit chance.
+    const hitChance = Math.min(
+      1,
+      Math.max(
+        0,
+        technique.accuracy *
+          (1 - distance / HIT_CHANCE_DISTANCE_SCALE),
+      ),
+    );
 
     if (Math.random() < hitChance) {
-      void attackerPosition;
       return this.calculateVitalPointHit(
         closestVitalPoint,
         defenderPosition,

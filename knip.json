@@ -105,7 +105,6 @@
   "typescript": {
     "config": [
       "tsconfig.json",
-      "tsconfig.app.json",
       "tsconfig.lib.json",
       "tsconfig.node.json",
       "tsconfig.test.json"

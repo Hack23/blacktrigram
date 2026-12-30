@@ -26,6 +26,7 @@ import { DifficultyParameters } from "./AdaptiveDifficulty";
 import { AIPersonality, getArchetypeBehavior } from "./AIPersonality";
 import { enforceArchetypeBehavior } from "./ArchetypeEnforcer";
 import { AIComboSystem } from "./ComboSystem";
+import { createSeededRandom } from "./seededRandom";
 import {
   AIActionType,
   AIDecision,
@@ -196,6 +197,27 @@ function assessVulnerability(context: CombatContext): VulnerabilityContext {
 }
 
 /**
+ * Constructor options for {@link AIDecisionTree}.
+ *
+ * By default the decision tree rolls `Math.random()`, which is not seeded
+ * and therefore non-deterministic. Pass a `seed` (or a custom `rng`) to
+ * make AI decisions fully reproducible — required for replayable AI,
+ * balancing work, and deterministic tests.
+ */
+export interface AIDecisionTreeOptions {
+  /**
+   * Seed for the internal PRNG (mulberry32). When provided, the tree uses
+   * a deterministic sequence instead of `Math.random()`.
+   */
+  readonly seed?: number;
+  /**
+   * Custom random source returning floats in [0, 1). Takes precedence over
+   * `seed` when both are provided.
+   */
+  readonly rng?: () => number;
+}
+
+/**
  * AI Decision Tree System
  *
  * **Korean Combat Philosophy (한국 무술 철학)**:
@@ -214,6 +236,12 @@ export class AIDecisionTree {
   private consecutiveAttacks = 0;
   private lastStanceChange = 0;
   private readonly stanceChangeCooldown = 3000; // 3 seconds
+
+  /**
+   * Random source for all decision rolls. Defaults to `Math.random()`;
+   * replaceable via the constructor `seed`/`rng` options for determinism.
+   */
+  private rng: () => number = Math.random;
 
   // Psychological warfare tracking (Issue #enhance-intelligence-operative-ai)
   // Tracks cumulative psychological pressure for Intelligence Operative archetype
@@ -235,8 +263,13 @@ export class AIDecisionTree {
    */
   private static readonly FATIGUE_OVERRIDE_SCALING_FACTOR = 0.5;
 
-  constructor() {
+  constructor(options: AIDecisionTreeOptions = {}) {
     this.trigramSystem = new TrigramSystem();
+    if (options.rng) {
+      this.rng = options.rng;
+    } else if (options.seed !== undefined) {
+      this.rng = createSeededRandom(options.seed);
+    }
   }
 
   /**
@@ -362,7 +395,7 @@ export class AIDecisionTree {
     if (params) {
       this.currentReactionDelay =
         params.reactionTimeMs.min +
-        Math.random() * (params.reactionTimeMs.max - params.reactionTimeMs.min);
+        this.rng() * (params.reactionTimeMs.max - params.reactionTimeMs.min);
     }
   }
 
@@ -804,7 +837,7 @@ export class AIDecisionTree {
       // No attacks or techniques until data collection is complete
       const randomObservationAction =
         HACKER_OBSERVATION_ACTIONS[
-          Math.floor(Math.random() * HACKER_OBSERVATION_ACTIONS.length)
+          Math.floor(this.rng() * HACKER_OBSERVATION_ACTIONS.length)
         ];
 
       return {
@@ -1225,7 +1258,7 @@ export class AIDecisionTree {
     // Use archetype-based max reach for counter distance check
     const maxReach = this.getArchetypeMaxReach(personality.archetype);
     const shouldCounter =
-      Math.random() < counterChance && context.distanceToOpponent < maxReach;
+      this.rng() < counterChance && context.distanceToOpponent < maxReach;
 
     if (shouldCounter) {
       let killModeReason = "";
@@ -1414,7 +1447,7 @@ export class AIDecisionTree {
     // Use archetype-based medium range (leg length) for combo distance check
     const mediumRange = this.getArchetypeMediumRange(personality.archetype);
     const goodDistance = context.distanceToOpponent < mediumRange;
-    const comboChance = Math.random() < personality.comboTendency;
+    const comboChance = this.rng() < personality.comboTendency;
 
     if (hasResources && goodDistance && comboChance) {
       return {
@@ -1490,7 +1523,7 @@ export class AIDecisionTree {
       return undefined;
     }
 
-    return filtered[Math.floor(Math.random() * filtered.length)];
+    return filtered[Math.floor(this.rng() * filtered.length)];
   }
 
   /**
@@ -1534,7 +1567,7 @@ export class AIDecisionTree {
     );
 
     // Single random check using fatigue-adjusted frequency to avoid compounding probability
-    const shouldChange = Math.random() < adjustedSwitchFrequency;
+    const shouldChange = this.rng() < adjustedSwitchFrequency;
     if (!shouldChange) {
       return {
         action: AIActionType.WAIT,
@@ -1554,7 +1587,7 @@ export class AIDecisionTree {
     if (
       inPreferredStance &&
       !context.isOpponentAttacking &&
-      Math.random() < 0.6
+      this.rng() < 0.6
     ) {
       // 60% chance to stay in preferred stance when not under immediate pressure
       // However, fatigue can override this (higher fatigue = more likely to switch anyway)
@@ -1571,7 +1604,7 @@ export class AIDecisionTree {
             )
           : 0;
       const fatigueOverride =
-        fatigueModifier > 1.2 && Math.random() < fatigueOverrideProbability;
+        fatigueModifier > 1.2 && this.rng() < fatigueOverrideProbability;
       if (!fatigueOverride) {
         return {
           action: AIActionType.WAIT,
@@ -1695,7 +1728,7 @@ export class AIDecisionTree {
     // Use archetype-based max reach for feint distance check
     const maxReach = this.getArchetypeMaxReach(personality.archetype);
     const shouldFeint =
-      Math.random() < personality.feintChance &&
+      this.rng() < personality.feintChance &&
       context.distanceToOpponent < maxReach;
 
     if (shouldFeint) {
@@ -1774,7 +1807,7 @@ export class AIDecisionTree {
     // Normal close range behavior - expert fighters attack aggressively
     // Higher base attack chance for aggressive AI (aggression * 0.95 instead of 0.8)
     // Use single random value to determine action type fairly
-    const actionRoll = Math.random();
+    const actionRoll = this.rng();
     const attackThreshold = aggression * 0.95;
     const techniqueThreshold = hasResources ? aggression * 0.5 : 0; // Additional threshold for techniques
 
@@ -1828,7 +1861,7 @@ export class AIDecisionTree {
 
     // Check if AI attempts vital point targeting based on difficulty
     const targetChance = this.difficultyLevel * personality.aggressionLevel;
-    if (Math.random() > targetChance) {
+    if (this.rng() > targetChance) {
       return undefined; // No specific vital point target
     }
 
@@ -1840,7 +1873,7 @@ export class AIDecisionTree {
     if (effectivePoints.length === 0) {
       // Fallback to any vital point
       const randomIndex = Math.floor(
-        Math.random() * KOREAN_VITAL_POINTS.length,
+        this.rng() * KOREAN_VITAL_POINTS.length,
       );
       return KOREAN_VITAL_POINTS[randomIndex].id;
     }
@@ -1848,11 +1881,13 @@ export class AIDecisionTree {
     // Select based on difficulty level
     if (this.difficultyLevel < 0.3) {
       // Beginner: Random selection from effective points.
-      // NOTE: This uses Math.random(), which is not seeded and thus not deterministic.
-      // For reproducible AI behavior (e.g., in testing or balancing), consider using a seeded RNG.
+      // NOTE: Randomness flows through this.rng(), which defaults to
+      // Math.random() (non-deterministic). Pass a `seed` (or custom `rng`)
+      // to the constructor for reproducible AI behavior in testing or
+      // balancing.
       // Also, this "beginner" AI still filters by effective points (stance-appropriate), which may be more sophisticated than a true novice.
       // If true beginner behavior is desired, select from all KOREAN_VITAL_POINTS instead.
-      const randomIndex = Math.floor(Math.random() * effectivePoints.length);
+      const randomIndex = Math.floor(this.rng() * effectivePoints.length);
       return effectivePoints[randomIndex].id;
     } else if (this.difficultyLevel < 0.6) {
       // Intermediate: Prefer easier targets (lower difficulty)
@@ -2009,12 +2044,12 @@ export class AIDecisionTree {
     let approachPos: Position;
 
     // Archetype-specific approach patterns
-    if (personality.archetype === PlayerArchetype.MUSA && Math.random() < 0.7) {
+    if (personality.archetype === PlayerArchetype.MUSA && this.rng() < 0.7) {
       // Musa: Direct charge 70% of the time (enhanced in kill mode)
       approachPos = this.calculateDirectApproach(context, killModeActive);
     } else if (
       personality.archetype === PlayerArchetype.AMSALJA &&
-      Math.random() < 0.4
+      this.rng() < 0.4
     ) {
       // Amsalja: Flanking approach 40% of the time (enhanced in kill mode)
       approachPos = this.calculateFlankingApproach(context, killModeActive);
@@ -2199,7 +2234,7 @@ export class AIDecisionTree {
     // Flank offset in meters
     const baseFlankOffset =
       AI_MOVEMENT_METERS.FLANK_OFFSET_BASE +
-      Math.random() * AI_MOVEMENT_METERS.FLANK_OFFSET_RANDOM;
+      this.rng() * AI_MOVEMENT_METERS.FLANK_OFFSET_RANDOM;
 
     // Kill mode: Tighter flanking for more aggressive positioning
     const flankOffset = killModeActive
@@ -2208,7 +2243,7 @@ export class AIDecisionTree {
 
     const perpX = -dy / distance; // Perpendicular vector
     const perpY = dx / distance;
-    const flankSide = Math.random() < 0.5 ? 1 : -1; // Random side
+    const flankSide = this.rng() < 0.5 ? 1 : -1; // Random side
 
     return this.clampToArenaBoundsMeters(
       {
@@ -2269,7 +2304,7 @@ export class AIDecisionTree {
     const hasResources = context.playerKi > context.playerMaxKi * 0.3;
     const optimalRange = this.getOptimalRange(personality, context);
     const distance = context.distanceToOpponent;
-    const tacticRoll = Math.random();
+    const tacticRoll = this.rng();
     const behavior = getArchetypeBehavior(personality.archetype);
 
     // Threshold for being "at optimal range" - 0.5 meters tolerance
@@ -2376,7 +2411,7 @@ export class AIDecisionTree {
     personality: AIPersonality,
   ): AIDecision {
     const shouldDefend =
-      Math.random() < personality.defensePreference &&
+      this.rng() < personality.defensePreference &&
       context.recentDamageTaken > 20;
 
     if (shouldDefend) {
@@ -2461,7 +2496,7 @@ export class AIDecisionTree {
     const ux = len > 1e-4 ? dx / len : 1;
     const uy = len > 1e-4 ? dy / len : 0;
 
-    const angle = (Math.random() - 0.5) * 0.5; // small lateral angle variation
+    const angle = (this.rng() - 0.5) * 0.5; // small lateral angle variation
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
     const dirX = ux * cosA - uy * sinA;
@@ -2492,9 +2527,9 @@ export class AIDecisionTree {
       context.playerPosition.y - context.opponentPosition.y,
       context.playerPosition.x - context.opponentPosition.x,
     );
-    const step = (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.25);
+    const step = (this.rng() < 0.5 ? -1 : 1) * (0.3 + this.rng() * 0.25);
     const angle = baseAngle + step;
-    const circleRadius = 1.05 + Math.random() * 0.2;
+    const circleRadius = 1.05 + this.rng() * 0.2;
 
     return this.clampToArenaBoundsMeters(
       {

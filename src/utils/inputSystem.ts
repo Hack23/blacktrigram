@@ -276,6 +276,33 @@ export function usePlayerMovement(
     bounds: MovementArenaBounds | undefined;
     error?: Error;
   }>(() => {
+    // Shared fallback: default arena bounds, used when bounds are missing
+    // OR invalid (a failed custom-bounds validation must not leave the
+    // physics engine unbounded — see the "falls back to default arena
+    // bounds if invalid or missing" contract above).
+    const defaultBounds = (): {
+      bounds: MovementArenaBounds | undefined;
+      error?: Error;
+    } => {
+      try {
+        return {
+          bounds: calculateArenaBounds(
+            {
+              worldWidthMeters: DEFAULT_PHYSICS_ARENA_BOUNDS.worldWidthMeters,
+              worldDepthMeters: DEFAULT_PHYSICS_ARENA_BOUNDS.worldDepthMeters,
+            },
+            0.3, // 0.3m character radius
+          ),
+        };
+      } catch (error) {
+        // Should never happen with default bounds, but handle gracefully
+        return {
+          bounds: undefined,
+          error: error instanceof Error ? error : new Error(String(error)),
+        };
+      }
+    };
+
     if (bounds?.worldWidthMeters != null && bounds?.worldDepthMeters != null) {
       try {
         return {
@@ -284,38 +311,21 @@ export function usePlayerMovement(
               worldWidthMeters: bounds.worldWidthMeters,
               worldDepthMeters: bounds.worldDepthMeters,
             },
-            0.3 // 0.3m character radius
+            0.3, // 0.3m character radius
           ),
         };
       } catch (error) {
         // If validation fails, fall back to default bounds
         // Error will be logged in useEffect to keep render pure
         return {
-          bounds: undefined,
+          ...defaultBounds(),
           error: error instanceof Error ? error : new Error(String(error)),
         };
       }
     }
 
     // Fallback: use default arena bounds to ensure movement stays bounded
-    try {
-      return {
-        bounds: calculateArenaBounds(
-          {
-            worldWidthMeters: DEFAULT_PHYSICS_ARENA_BOUNDS.worldWidthMeters,
-            worldDepthMeters: DEFAULT_PHYSICS_ARENA_BOUNDS.worldDepthMeters,
-          },
-          0.3 // 0.3m character radius
-        ),
-      };
-    } catch (error) {
-      // Should never happen with default bounds, but handle gracefully
-      // Error will be logged in useEffect to keep render pure
-      return {
-        bounds: undefined,
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
-    }
+    return defaultBounds();
   }, [bounds]);
 
   const arenaBounds = arenaBoundsResult.bounds;
