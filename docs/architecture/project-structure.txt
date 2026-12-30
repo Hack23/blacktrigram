@@ -441,6 +441,11 @@ src/components/effects/WindParticles3D.tsx
 src/components/effects/index.ts
 src/components/game/GameAudio.test.tsx
 src/components/index.ts
+src/components/screens/career/CareerScreen3D.test.tsx
+src/components/screens/career/CareerScreen3D.tsx
+src/components/screens/career/components/CareerComponents.test.tsx
+src/components/screens/career/components/CareerSummaryOverlayHtml.tsx
+src/components/screens/career/components/MatchHistoryOverlayHtml.tsx
 src/components/screens/combat/CombatScreen3D.ai.test.tsx
 src/components/screens/combat/CombatScreen3D.test.tsx
 src/components/screens/combat/CombatScreen3D.tsx
@@ -597,6 +602,8 @@ src/components/screens/endscreen/components/PerformanceBreakdownOverlayHtml.test
 src/components/screens/endscreen/components/PerformanceBreakdownOverlayHtml.tsx
 src/components/screens/endscreen/components/PerformanceRatingOverlayHtml.test.tsx
 src/components/screens/endscreen/components/PerformanceRatingOverlayHtml.tsx
+src/components/screens/endscreen/components/ProgressionSummary.test.tsx
+src/components/screens/endscreen/components/ProgressionSummaryOverlayHtml.tsx
 src/components/screens/endscreen/components/VictoryAnimation3D.test.tsx
 src/components/screens/endscreen/components/VictoryAnimation3D.tsx
 src/components/screens/endscreen/components/WinnerDisplayOverlayHtml.test.tsx
@@ -604,6 +611,7 @@ src/components/screens/endscreen/components/WinnerDisplayOverlayHtml.tsx
 src/components/screens/endscreen/components/animations.ts
 src/components/screens/endscreen/components/index.ts
 src/components/screens/endscreen/index.ts
+src/components/screens/endscreen/techniqueLabels.ts
 src/components/screens/intro/IntroScreen3D.test.tsx
 src/components/screens/intro/IntroScreen3D.tsx
 src/components/screens/intro/README.md
@@ -985,6 +993,7 @@ src/hooks/usePlayerMovement.hook.test.ts
 src/hooks/usePlayerMovement.test.ts
 src/hooks/usePrefersReducedMotion.test.ts
 src/hooks/usePrefersReducedMotion.ts
+src/hooks/useProgression.ts
 src/hooks/useResponsiveLayout.test.ts
 src/hooks/useResponsiveLayout.ts
 src/hooks/useRoundTransition.test.ts
@@ -1199,6 +1208,8 @@ src/systems/combat/TechniqueReach.ts
 src/systems/combat/__tests__/BalanceSystem.comprehensive.test.ts
 src/systems/combat/__tests__/PainConsciousnessIntegration.test.ts
 src/systems/combat/index.ts
+src/systems/combat/matchStats.test.ts
+src/systems/combat/matchStats.ts
 src/systems/combat/painConsciousnessUtils.test.ts
 src/systems/combat/painConsciousnessUtils.ts
 src/systems/combat/typeGuards.test.ts
@@ -1239,6 +1250,11 @@ src/systems/physics/__tests__/CombatPhysicsIntegration.test.ts
 src/systems/physics/__tests__/PhysicsPerformance.bench.ts
 src/systems/physics/index.ts
 src/systems/player.ts
+src/systems/progression/index.ts
+src/systems/progression/progression.test.ts
+src/systems/progression/store.ts
+src/systems/progression/types.ts
+src/systems/progression/xp.ts
 src/systems/trigram/DarkOpsTechniques.test.ts
 src/systems/trigram/IMPLEMENTATION_GUIDE.md
 src/systems/trigram/INTEGRATION_PLAN.md
