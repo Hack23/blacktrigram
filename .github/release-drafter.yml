@@ -180,10 +180,10 @@ template: |
   [![Scorecard supply-chain security](https://github.com/Hack23/blacktrigram/actions/workflows/scorecards.yml/badge.svg?branch=main)](https://github.com/Hack23/blacktrigram/actions/workflows/scorecards.yml)
 
   **📈 Test Reports & Coverage (Transparency):**
-  - **Unit Test Coverage**: [View HTML Report](https://blacktrigram.com/docs/test-results/coverage/index.html) | [JSON Report](https://blacktrigram.com/docs/test-results/coverage/coverage-summary.json)
-  - **E2E Test Report**: [Mochawesome Report](https://blacktrigram.com/docs/cypress/mochawesome/index.html)
-  - **API Documentation**: [TypeDoc Reference](https://blacktrigram.com/api/) | [Module Dependencies](https://blacktrigram.com/docs/dependencies/module-dependencies.svg)
-  - **Performance**: [Lighthouse Report](https://blacktrigram.com/docs/lighthouse/index.html) | [Budget Status](https://github.com/Hack23/blacktrigram/blob/main/budget.json)
+  - **Unit Test Coverage**: [View HTML Report](https://blacktrigram.com/docs/test-results/coverage/index.html) | [JSON Report](https://blacktrigram.com//test-results/coverage/coverage-summary.json)
+  - **E2E Test Report**: [Mochawesome Report](https://blacktrigram.com/cypress/mochawesome/index.html)
+  - **API Documentation**: [TypeDoc Reference](https://blacktrigram.com/api/) | [Module Dependencies](https://blacktrigram.com/dependencies/module-dependencies.svg)
+  - **Performance**: [Lighthouse Report](https://blacktrigram.com/lighthouse/index.html) | [Budget Status](https://github.com/Hack23/blacktrigram/blob/main/budget.json)
 
   All test reports are generated automatically and published for full transparency.
 
