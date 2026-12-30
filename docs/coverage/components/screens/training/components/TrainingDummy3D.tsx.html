@@ -35,30 +35,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">84.12% </span>
+                <span class="strong">71.42% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>53/63</span>
+                <span class='fraction'>45/63</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">73.52% </span>
+                <span class="strong">61.76% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>25/34</span>
+                <span class='fraction'>21/34</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">84.21% </span>
+                <span class="strong">73.68% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>16/19</span>
+                <span class='fraction'>14/19</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">85.96% </span>
+                <span class="strong">77.19% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>49/57</span>
+                <span class='fraction'>44/57</span>
             </div>
         
             
@@ -73,7 +73,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line medium'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -562,14 +562,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2446x</span>
-<span class="cline-any cline-yes">66x</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2446x</span>
-<span class="cline-any cline-yes">66x</span>
+<span class="cline-any cline-yes">65x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -690,17 +690,17 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2511x</span>
-<span class="cline-any cline-yes">66x</span>
-<span class="cline-any cline-yes">66x</span>
-<span class="cline-any cline-yes">66x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-yes">65x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">66x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">65x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">65x</span>
@@ -912,8 +912,8 @@ const DummyHealthBar: React.FC&lt;{
   );
 &nbsp;
   const healthColor = useMemo(() =&gt; {
-    if (healthPercent &gt; 70) return KOREAN_COLORS.HEALTH_FULL;
-    <span class="missing-if-branch" title="else path not taken" >E</span>if (healthPercent &gt; 40) return KOREAN_COLORS.HEALTH_MEDIUM;
+    <span class="missing-if-branch" title="else path not taken" >E</span>if (healthPercent &gt; 70) return KOREAN_COLORS.HEALTH_FULL;
+<span class="cstat-no" title="statement not covered" >    if (healthPercent &gt; 40) <span class="cstat-no" title="statement not covered" >return KOREAN_COLORS.HEALTH_MEDIUM;</span></span>
 <span class="cstat-no" title="statement not covered" >    if (healthPercent &gt; 20) <span class="cstat-no" title="statement not covered" >return KOREAN_COLORS.HEALTH_LOW;</span></span>
 <span class="cstat-no" title="statement not covered" >    return KOREAN_COLORS.HEALTH_CRITICAL;</span>
   }, [healthPercent]);
@@ -1046,11 +1046,11 @@ export const TrainingDummy3D: React.FC&lt;TrainingDummy3DProps&gt; = ({
 <span class="cstat-no" title="statement not covered" >      onDefeatedRef.current?.();</span>
     }
 &nbsp;
-    if (health &lt; previousHealth) {
-      setImpactKey((key) =&gt; key + 1);
-      setIsStunned(true);
-      const timer = <span class="fstat-no" title="function not covered" >setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setIsStunned(false),</span> 500);
-      return () =&gt; clearTimeout(timer);
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (health &lt; previousHealth) {
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      setImpactKey((k</span>ey) =&gt; <span class="cstat-no" title="statement not covered" >key + 1)</span>;</span>
+<span class="cstat-no" title="statement not covered" >      setIsStunned(true);</span>
+      const timer = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setIsStunned(false),</span> 500);</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >      return ()</span> =&gt; <span class="cstat-no" title="statement not covered" >clearTimeout(timer);</span></span>
     }
 &nbsp;
     setIsStunned(false);
@@ -1083,7 +1083,7 @@ export const TrainingDummy3D: React.FC&lt;TrainingDummy3DProps&gt; = ({
         pain={0}
         consciousness={100}
         isMobile={isMobile}
-        currentAnimation={health &lt;= 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >"ground_supine" </span>: isStunned ? "hit" : "idle"}
+        currentAnimation={health &lt;= 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >"ground_supine" </span>: isStunned ? <span class="branch-0 cbranch-no" title="branch not covered" >"hit" </span>: "idle"}
         playbackKey={impactKey}
         isBlocking={false}
         isStunned={isStunned}
@@ -1132,7 +1132,7 @@ export default TrainingDummy3D;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-30T16:09:01.039Z
+                at 2026-12-30T18:48:33.391Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>
