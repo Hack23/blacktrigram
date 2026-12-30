@@ -63,6 +63,8 @@ export interface TrainingDummy3DProps {
   readonly archetype?: PlayerArchetype;
   /** Show a translucent costume while an anatomy layer is active. */
   readonly anatomyActive?: boolean;
+  /** Anatomy overlay strength in [0, 1]; also fades the costume x-ray. */
+  readonly anatomyOpacity?: number;
   /** Current stance for the dummy */
   readonly stance?: TrigramStance;
   readonly opponentPosition?: readonly [number, number, number];
@@ -223,6 +225,7 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
   isMobile = false,
   archetype = PlayerArchetype.MUSA,
   anatomyActive = false,
+  anatomyOpacity = 0.6,
   stance = TrigramStance.GEON,
   opponentPosition,
   children,
@@ -291,6 +294,7 @@ export const TrainingDummy3D: React.FC<TrainingDummy3DProps> = ({
         playerId="training-dummy"
         archetype={archetype}
         anatomyActive={anatomyActive}
+        anatomyOpacity={anatomyOpacity}
         stance={stance}
         position={[0, 0, 0]}
         rotation={opponentPosition ? Math.atan2(opponentPosition[0] - position[0], opponentPosition[2] - position[2]) : -Math.PI / 2}

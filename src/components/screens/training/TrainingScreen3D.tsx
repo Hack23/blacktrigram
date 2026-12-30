@@ -802,6 +802,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
           isMobile={isMobile}
           archetype={selectedArchetype}
           anatomyActive={trainingState.visibleAnatomyLayers.length > 0}
+          anatomyOpacity={trainingState.anatomyOpacity}
           opponentPosition={player3DPosition}
         >
           {overlayVisible && (

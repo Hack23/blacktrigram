@@ -25,15 +25,31 @@ import {
   getVitalPointAttachment,
   VITAL_POINT_ANATOMY,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import {
+  getAnatomyJointRadius,
+  getBoneSegmentRadii,
+  getLimbSurfaceRadius,
+} from "../../../shared/three/anatomy/anatomyRadii";
 import BoneRenderer from "../../../shared/three/anatomy/BoneRenderer";
 import { BonePortalGroup } from "../../../shared/three/models/BoneAttachedGroup";
 import { useSkeletalRigContext } from "../../../shared/three/models/SkeletalRigContext";
 import type { AnatomyLayer } from "./anatomyLayers";
 export type { AnatomyLayer };
 
-const SKELETON_EMISSIVE_INTENSITY = 1.0;
-const NERVE_EMISSIVE_INTENSITY = 1.5;
-const VASCULAR_EMISSIVE_INTENSITY = 2.0;
+// Emissive levels are deliberately below the previous 1.0/1.5/2.0 stack:
+// with all four layers on, three full-strength emissive systems drawn over
+// a near-invisible costume blew out into a single glowing stick figure.
+const SKELETON_EMISSIVE_INTENSITY = 0.85;
+const NERVE_EMISSIVE_INTENSITY = 1.15;
+const VASCULAR_EMISSIVE_INTENSITY = 1.35;
+
+/**
+ * Overlay materials depth-test against the opaque scene (floor, walls, the
+ * other fighter). They do not depth-write, and the x-ray costume writes no
+ * depth either, so anatomy stays readable through the dummy's own body
+ * while no longer glowing through opaque geometry behind it.
+ */
+const ANATOMY_DEPTH_TEST = true;
 
 
 const ANATOMY_RENDER_ORDER: Readonly<Record<AnatomyLayer, number>> = {
@@ -62,7 +78,10 @@ interface SegmentProps {
   readonly bone: THREE.Bone;
   readonly start: Vec3;
   readonly end: Vec3;
+  /** Radius at the start (parent) end. */
   readonly radius: number;
+  /** Radius at the end (child) end; defaults to `radius` (untapered). */
+  readonly endRadius?: number;
   readonly color: number;
   readonly opacity: number;
   readonly emissiveIntensity?: number;
@@ -71,12 +90,28 @@ interface SegmentProps {
   readonly renderOrder?: number;
 }
 
+/** Which physiological system a limb path belongs to (never filtered by color/radius). */
+export type LimbPathKind = "nerve" | "vessel";
+
+export interface LimbPathSegment extends SegmentProps {
+  readonly kind: LimbPathKind;
+}
+
+/** Ellipsoidal skeleton volume (skull, ribcage, pelvis) in bone-local space. */
+export interface AnatomyVolumeSpec {
+  readonly bone: THREE.Bone;
+  readonly name: string;
+  readonly position: Vec3;
+  readonly size: Vec3;
+}
+
 /** A cylinder between two points in one bone's local coordinate system. */
 const AnatomySegment: React.FC<SegmentProps> = ({
   bone,
   start,
   end,
   radius,
+  endRadius,
   color,
   opacity,
   emissiveIntensity = 0.8,
@@ -107,14 +142,15 @@ const AnatomySegment: React.FC<SegmentProps> = ({
         quaternion={[quaternion.x, quaternion.y, quaternion.z, quaternion.w]}
         renderOrder={renderOrder}
       >
-        <cylinderGeometry args={[radius, radius, length, radialSegments]} />
+        {/* Cylinder +Y (top) is mapped onto start→end, so the top radius is the end radius. */}
+        <cylinderGeometry args={[endRadius ?? radius, radius, length, radialSegments]} />
         <meshStandardMaterial
           color={color}
           emissive={color}
           emissiveIntensity={emissiveIntensity}
           transparent
           opacity={opacity}
-          depthTest={false}
+          depthTest={ANATOMY_DEPTH_TEST}
           depthWrite={false}
           roughness={0.45}
         />
@@ -152,7 +188,7 @@ const AnatomyVolume: React.FC<VolumeProps> = ({
         emissiveIntensity={0.25}
         transparent
         opacity={opacity}
-        depthTest={false}
+        depthTest={ANATOMY_DEPTH_TEST}
         depthWrite={false}
         roughness={0.7}
       />
@@ -171,110 +207,150 @@ interface LiveAnatomyProps {
   readonly isMobile: boolean;
 }
 
-/** Build bone segments from parent/child joint offsets, never world heights. */
-function useLiveAnatomyGeometry(skeleton: THREE.Skeleton) {
-  return useMemo(() => {
-    const bones = new Map(skeleton.bones.map((bone) => [bone.name, bone]));
-    const skeletalSegments: SegmentProps[] = [];
-    const joints: { bone: THREE.Bone; name: string }[] = [];
+export interface LiveAnatomyGeometry {
+  readonly bones: ReadonlyMap<string, THREE.Bone>;
+  readonly skeletalSegments: SegmentProps[];
+  readonly joints: { bone: THREE.Bone; name: string; radius: number }[];
+  readonly skeletonVolumes: AnatomyVolumeSpec[];
+  readonly nerveSegments: SegmentProps[];
+  readonly vesselSegments: SegmentProps[];
+  readonly limbPaths: LimbPathSegment[];
+}
 
-    for (const bone of skeleton.bones) {
-      if (!skeletalNames.has(bone.name)) continue;
-      joints.push({ bone, name: `anatomy-joint-${bone.name}` });
-      for (const child of bone.children) {
-        if (!skeletalNames.has(child.name)) continue;
-        skeletalSegments.push({
-          bone,
-          start: [0, 0, 0],
-          end: vec(child.position),
-          radius: 0.018,
-          color: KOREAN_COLORS.WHITE_SOLID,
-          opacity: 0.9,
-          emissiveIntensity: SKELETON_EMISSIVE_INTENSITY,
-          name: `anatomy-bone-${bone.name}-${child.name}`,
-        });
-      }
-    }
+/**
+ * Build bone segments from parent/child joint offsets, never world heights.
+ *
+ * Pure function of the skeleton's bind hierarchy (all offsets are local to
+ * the parent bone, so nothing here depends on the animated pose). Exported
+ * so the geometry policy — tapered radii, joint sizes, skeleton volumes,
+ * limb-path kinds — is unit-testable without rendering WebGL.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- pure geometry builder shared with unit tests
+export function buildLiveAnatomyGeometry(skeleton: THREE.Skeleton): LiveAnatomyGeometry {
+  const bones = new Map(skeleton.bones.map((bone) => [bone.name, bone]));
+  const skeletalSegments: SegmentProps[] = [];
+  const joints: { bone: THREE.Bone; name: string; radius: number }[] = [];
 
-    const chain = (names: readonly string[]): SegmentProps[] =>
-      names.flatMap((name, index) => {
-        const bone = bones.get(name);
-        const next = bones.get(names[index + 1]);
-        if (!bone || !next) return [];
-        return [{
-          bone,
-          start: [0, 0, -0.075],
-          end: add(vec(next.position), [0, 0, -0.075]),
-          radius: 0.012,
-          color: KOREAN_COLORS.SECONDARY_YELLOW,
-          opacity: 0.85,
-          emissiveIntensity: NERVE_EMISSIVE_INTENSITY,
-          name: `anatomy-nerve-${name}`,
-        }];
-      });
-
-    const nerveSegments = chain([
-      BoneName.SPINE_LOWER,
-      BoneName.SPINE_MIDDLE,
-      BoneName.SPINE_UPPER,
-      BoneName.NECK,
-      BoneName.HEAD,
-    ]);
-    const vesselSegments = chain([
-      BoneName.PELVIS,
-      BoneName.SPINE_LOWER,
-      BoneName.SPINE_MIDDLE,
-      BoneName.SPINE_UPPER,
-      BoneName.NECK,
-    ]).map((segment) => ({
-      ...segment,
-      start: add(segment.start, [0, 0, 0.055]),
-      end: add(segment.end, [0, 0, 0.055]),
-      radius: 0.009,
-      color: KOREAN_COLORS.ACCENT_RED,
-      emissiveIntensity: VASCULAR_EMISSIVE_INTENSITY,
-      name: `anatomy-vessel-${segment.bone.name}`,
-    }));
-
-    // Limb nerve/vessel paths run along the actual bone axes. Each segment
-    // ends at the child joint, which is fixed in the parent bone's local space.
-    const limbPaths: SegmentProps[] = [];
-    for (const bone of skeleton.bones) {
-      const match = /^(upper_arm|forearm|thigh|shin)_([LR])$/.exec(bone.name);
-      if (!match) continue;
-      const child = bone.children.find((item) => skeletalNames.has(item.name));
-      if (!child) continue;
-      const sign = match[2] === "L" ? -1 : 1;
-      const along: Vec3 = match[1].startsWith("upper") || match[1] === "forearm"
-        ? [sign * 0.02, 0, 0]
-        : [0, -0.02, 0];
-      const end = add(vec(child.position), along);
-      const start = along;
-      const isLeg = match[1] === "thigh" || match[1] === "shin";
-      limbPaths.push({
+  for (const bone of skeleton.bones) {
+    if (!skeletalNames.has(bone.name)) continue;
+    joints.push({
+      bone,
+      name: `anatomy-joint-${bone.name}`,
+      radius: getAnatomyJointRadius(bone.name),
+    });
+    for (const child of bone.children) {
+      if (!skeletalNames.has(child.name)) continue;
+      const radii = getBoneSegmentRadii(child.name);
+      skeletalSegments.push({
         bone,
-        start: add(start, [0, 0, isLeg ? 0.04 : 0.035]),
-        end: add(end, [0, 0, isLeg ? 0.04 : 0.035]),
-        radius: 0.006,
-        color: KOREAN_COLORS.ACCENT_GOLD,
-        opacity: 0.75,
+        start: [0, 0, 0],
+        end: vec(child.position),
+        radius: radii.start,
+        endRadius: radii.end,
+        color: KOREAN_COLORS.WHITE_SOLID,
+        opacity: 0.9,
+        emissiveIntensity: SKELETON_EMISSIVE_INTENSITY,
+        name: `anatomy-bone-${bone.name}-${child.name}`,
+      });
+    }
+  }
+
+  // Skull / ribcage / pelvis volumes: what makes the overlay read as a
+  // skeleton instead of a stick figure once every layer is enabled.
+  const volumeSpecs = [
+    { boneName: BoneName.HEAD, name: "anatomy-skull", position: [0, 0.015, -0.005] as Vec3, size: [0.07, 0.1, 0.082] as Vec3 },
+    { boneName: BoneName.SPINE_UPPER, name: "anatomy-ribcage", position: [0, -0.03, 0] as Vec3, size: [0.155, 0.115, 0.1] as Vec3 },
+    { boneName: BoneName.PELVIS, name: "anatomy-pelvis-volume", position: [0, -0.03, 0] as Vec3, size: [0.13, 0.085, 0.095] as Vec3 },
+  ] as const;
+  const skeletonVolumes: AnatomyVolumeSpec[] = volumeSpecs.flatMap((spec) => {
+    const bone = bones.get(spec.boneName);
+    return bone ? [{ bone, name: spec.name, position: spec.position, size: spec.size }] : [];
+  });
+
+  const chain = (names: readonly string[]): SegmentProps[] =>
+    names.flatMap((name, index) => {
+      const bone = bones.get(name);
+      const next = bones.get(names[index + 1]);
+      if (!bone || !next) return [];
+      return [{
+        bone,
+        start: [0, 0, -0.075],
+        end: add(vec(next.position), [0, 0, -0.075]),
+        radius: 0.012,
+        color: KOREAN_COLORS.SECONDARY_YELLOW,
+        opacity: 0.85,
         emissiveIntensity: NERVE_EMISSIVE_INTENSITY,
-        name: `anatomy-limb-nerve-${bone.name}`,
-      });
-      limbPaths.push({
-        bone,
-        start: add(start, [0, 0, isLeg ? -0.04 : -0.035]),
-        end: add(end, [0, 0, isLeg ? -0.04 : -0.035]),
-        radius: 0.005,
-        color: KOREAN_COLORS.ACCENT_RED,
-        opacity: 0.7,
-        emissiveIntensity: VASCULAR_EMISSIVE_INTENSITY,
-        name: `anatomy-limb-vessel-${bone.name}`,
-      });
-    }
+        name: `anatomy-nerve-${name}`,
+      }];
+    });
 
-    return { bones, skeletalSegments, joints, nerveSegments, vesselSegments, limbPaths };
-  }, [skeleton]);
+  const nerveSegments = chain([
+    BoneName.SPINE_LOWER,
+    BoneName.SPINE_MIDDLE,
+    BoneName.SPINE_UPPER,
+    BoneName.NECK,
+    BoneName.HEAD,
+  ]);
+  const vesselSegments = chain([
+    BoneName.PELVIS,
+    BoneName.SPINE_LOWER,
+    BoneName.SPINE_MIDDLE,
+    BoneName.SPINE_UPPER,
+    BoneName.NECK,
+  ]).map((segment) => ({
+    ...segment,
+    start: add(segment.start, [0, 0, 0.055]),
+    end: add(segment.end, [0, 0, 0.055]),
+    radius: 0.009,
+    color: KOREAN_COLORS.ACCENT_RED,
+    emissiveIntensity: VASCULAR_EMISSIVE_INTENSITY,
+    name: `anatomy-vessel-${segment.bone.name}`,
+  }));
+
+  // Limb nerve/vessel paths run along the actual bone axes. Each segment
+  // ends at the child joint, which is fixed in the parent bone's local space.
+  const limbPaths: LimbPathSegment[] = [];
+  for (const bone of skeleton.bones) {
+    const match = /^(upper_arm|forearm|thigh|shin)_([LR])$/.exec(bone.name);
+    if (!match) continue;
+    const child = bone.children.find((item) => skeletalNames.has(item.name));
+    if (!child) continue;
+    const sign = match[2] === "L" ? -1 : 1;
+    const along: Vec3 = match[1].startsWith("upper") || match[1] === "forearm"
+      ? [sign * 0.02, 0, 0]
+      : [0, -0.02, 0];
+    const end = add(vec(child.position), along);
+    const start = along;
+    const isLeg = match[1] === "thigh" || match[1] === "shin";
+    limbPaths.push({
+      kind: "nerve",
+      bone,
+      start: add(start, [0, 0, isLeg ? 0.04 : 0.035]),
+      end: add(end, [0, 0, isLeg ? 0.04 : 0.035]),
+      radius: 0.006,
+      color: KOREAN_COLORS.ACCENT_GOLD,
+      opacity: 0.75,
+      emissiveIntensity: NERVE_EMISSIVE_INTENSITY,
+      name: `anatomy-limb-nerve-${bone.name}`,
+    });
+    limbPaths.push({
+      kind: "vessel",
+      bone,
+      start: add(start, [0, 0, isLeg ? -0.04 : -0.035]),
+      end: add(end, [0, 0, isLeg ? -0.04 : -0.035]),
+      radius: 0.005,
+      color: KOREAN_COLORS.ACCENT_RED,
+      opacity: 0.7,
+      emissiveIntensity: VASCULAR_EMISSIVE_INTENSITY,
+      name: `anatomy-limb-vessel-${bone.name}`,
+    });
+  }
+
+  return { bones, skeletalSegments, joints, skeletonVolumes, nerveSegments, vesselSegments, limbPaths };
+}
+
+function useLiveAnatomyGeometry(skeleton: THREE.Skeleton): LiveAnatomyGeometry {
+  return useMemo(() => buildLiveAnatomyGeometry(skeleton), [skeleton]);
 }
 
 const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
@@ -314,28 +390,40 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
               renderOrder={ANATOMY_RENDER_ORDER.skeleton}
             />
           ))}
-          {geometry.joints.map(({ bone, name }) => (
+          {geometry.joints.map(({ bone, name, radius }) => (
             <BonePortalGroup key={name} bone={bone} name={name}>
               <mesh renderOrder={ANATOMY_RENDER_ORDER.skeleton}>
-                <sphereGeometry args={[0.025, radialSegments, radialSegments]} />
+                <sphereGeometry args={[radius, radialSegments, radialSegments]} />
                 <meshStandardMaterial
                   color={KOREAN_COLORS.WHITE_SOLID}
                   emissive={KOREAN_COLORS.PRIMARY_CYAN}
                   emissiveIntensity={SKELETON_EMISSIVE_INTENSITY}
                   transparent
                   opacity={opacity}
-                  depthTest={false}
+                  depthTest={ANATOMY_DEPTH_TEST}
                   depthWrite={false}
                 />
               </mesh>
             </BonePortalGroup>
+          ))}
+          {geometry.skeletonVolumes.map((volume) => (
+            <AnatomyVolume
+              key={volume.name}
+              bone={volume.bone}
+              position={volume.position}
+              size={volume.size}
+              color={KOREAN_COLORS.WHITE_SOLID}
+              opacity={opacity * 0.3}
+              name={volume.name}
+              renderOrder={ANATOMY_RENDER_ORDER.skeleton}
+            />
           ))}
         </group>
       )}
 
       {show("nerves") && (
         <group name="anatomy-nerves-layer">
-          {[...geometry.nerveSegments, ...geometry.limbPaths.filter((segment) => segment.color === KOREAN_COLORS.ACCENT_GOLD)].map((segment) => (
+          {[...geometry.nerveSegments, ...geometry.limbPaths.filter((segment) => segment.kind === "nerve")].map((segment) => (
             <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} renderOrder={ANATOMY_RENDER_ORDER.nerves} />
           ))}
           {nervePoints.map((point) => {
@@ -352,7 +440,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
                     emissiveIntensity={NERVE_EMISSIVE_INTENSITY}
                     transparent
                     opacity={opacity}
-                    depthTest={false}
+                    depthTest={ANATOMY_DEPTH_TEST}
                     depthWrite={false}
                   />
                 </mesh>
@@ -364,7 +452,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
 
       {show("vascular") && (
         <group name="anatomy-vascular-layer">
-          {[...geometry.vesselSegments, ...geometry.limbPaths.filter((segment) => segment.color === KOREAN_COLORS.ACCENT_RED)].map((segment) => (
+          {[...geometry.vesselSegments, ...geometry.limbPaths.filter((segment) => segment.kind === "vessel")].map((segment) => (
             <AnatomySegment key={segment.name} {...segment} opacity={opacity} radialSegments={radialSegments} renderOrder={ANATOMY_RENDER_ORDER.vascular} />
           ))}
           {organIds.map((id) => {
@@ -383,7 +471,7 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
                     emissiveIntensity={VASCULAR_EMISSIVE_INTENSITY}
                     transparent
                     opacity={opacity}
-                    depthTest={false}
+                    depthTest={ANATOMY_DEPTH_TEST}
                     depthWrite={false}
                   />
                 </mesh>
@@ -418,12 +506,12 @@ const LiveAnatomyOverlay: React.FC<LiveAnatomyProps> = ({
               />
             );
           })}
-          {geometry.limbPaths.filter((segment) => segment.radius === 0.006).map((segment) => (
+          {geometry.limbPaths.filter((segment) => segment.kind === "nerve").map((segment) => (
             <AnatomySegment
               key={`surface-${segment.name}`}
               {...segment}
               renderOrder={ANATOMY_RENDER_ORDER.surface}
-              radius={segment.bone.name.startsWith("thigh") ? 0.085 : segment.bone.name.startsWith("shin") ? 0.065 : segment.bone.name.startsWith("upper_arm") ? 0.07 : 0.055}
+              radius={getLimbSurfaceRadius(segment.bone.name)}
               color={KOREAN_COLORS.ACCENT_CYAN}
               opacity={opacity * 0.2}
               emissiveIntensity={0.1}

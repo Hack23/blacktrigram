@@ -3,9 +3,11 @@
  *
  * Every costume part is built from shared primitives, so detail added to
  * hands and footwear shows up directly in the vertex count. These caps
- * pin the per-fighter budget: the desktop meshes must stay under the
- * 8000-vertex ceiling the mobile LOD halves, and the skeleton keeps its
- * two-jointed finger bones.
+ * pin the per-fighter budget **including the sculpted head mesh** (the
+ * previous version counted only the body and silently hid ~760-940
+ * vertices per fighter). Budgets come from the tier constants in
+ * `fighterMeshGeometry` — the single source of truth — so raising a
+ * tier's resolution without revisiting its budget fails here.
  *
  * @module components/shared/three/models/fighterGeometryBudget.test
  * @korean 전사지오메트리예산테스트
@@ -16,24 +18,41 @@ import { getArchetypePhysicalAttributes } from "../../../../../data/archetypePhy
 import { createScaledHumanoidRig } from "../../../../../systems/animation";
 import { PlayerArchetype } from "../../../../../types/common";
 import { createFighterCostume, disposeFighterCostume } from "../fighterCostume";
-
-/** Shared-primitive budget for one fighter (desktop LOD). */
-const VERTEX_BUDGET = 8000;
+import { getFighterHead } from "../fighterHead";
+import { getFighterGeometryTier } from "../fighterMeshGeometry";
 
 /** Root, limbs, head and the two-jointed fingers per hand. */
 const EXPECTED_BONES = 48;
 
+function triangleCount(geometry: {
+  getIndex(): { count: number } | null;
+  getAttribute(name: string): { count: number };
+}): number {
+  const index = geometry.getIndex();
+  if (index) return index.count / 3;
+  return geometry.getAttribute("position").count / 3;
+}
+
 describe("fighter geometry budget", () => {
   for (const archetype of Object.values(PlayerArchetype)) {
     for (const mobile of [false, true]) {
-      it(`${archetype} (mobile=${mobile}) stays within the vertex budget`, () => {
+      it(`${archetype} (mobile=${mobile}) stays within its tier budget, head included`, () => {
+        const tier = getFighterGeometryTier(mobile);
         const rig = createScaledHumanoidRig(
           getArchetypePhysicalAttributes(archetype),
         );
         const mesh = createFighterCostume(rig, archetype, mobile);
         try {
-          const vertices = mesh.geometry.getAttribute("position").count;
-          expect(vertices).toBeLessThan(VERTEX_BUDGET);
+          const head = getFighterHead(mesh);
+          expect(head, "costume must carry its sculpted head mesh").toBeDefined();
+          const vertices =
+            mesh.geometry.getAttribute("position").count +
+            (head?.geometry.getAttribute("position").count ?? 0);
+          const triangles =
+            triangleCount(mesh.geometry) +
+            (head ? triangleCount(head.geometry) : 0);
+          expect(vertices).toBeLessThan(tier.vertexBudget);
+          expect(triangles).toBeLessThan(tier.triangleBudget);
           expect(mesh.skeleton.bones.length).toBe(EXPECTED_BONES);
         } finally {
           disposeFighterCostume(mesh);
@@ -41,4 +60,12 @@ describe("fighter geometry budget", () => {
       });
     }
   }
+
+  it("keeps the mobile tier meaningfully cheaper than desktop", () => {
+    const desktop = getFighterGeometryTier(false);
+    const mobile = getFighterGeometryTier(true);
+    expect(mobile.vertexBudget).toBeLessThan(desktop.vertexBudget);
+    expect(mobile.tubeSides).toBeLessThan(desktop.tubeSides);
+    expect(mobile.headColumns).toBeLessThan(desktop.headColumns);
+  });
 });

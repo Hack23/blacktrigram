@@ -40,7 +40,7 @@ import BoneRenderer from "../anatomy/BoneRenderer";
 import PlayerStateIndicators from "../effects/PlayerStateIndicators";
 import { FighterContactShadow } from "./FighterContactShadow";
 import { SkeletalRigContext } from "./SkeletalRigContext";
-import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, getBootSupportHeight, updateFighterCostume } from "./fighterCostume";
+import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, getBootSupportHeight, getFighterCostumeXrayOpacity, updateFighterCostume } from "./fighterCostume";
 import { useFighterAppearance } from "./useFighterAppearance";
 
 const TURN_DAMPING = 12;
@@ -121,6 +121,12 @@ export const SkeletalPlayer3D: React.FC<
     /** Make the costume translucent for an anatomical x-ray overlay. */
     readonly anatomyActive?: boolean;
     /**
+     * Overlay strength in [0, 1] while `anatomyActive`. The costume fades
+     * inversely (see `getFighterCostumeXrayOpacity`) so the slider keeps a
+     * readable silhouette instead of a hard-coded ghost.
+     */
+    readonly anatomyOpacity?: number;
+    /**
      * Overlays rendered inside the fighter's transformed root group (same
      * position/rotation/scale/sway as the costume). They receive the live
      * rig via {@link SkeletalRigContext} so bone-attached markers can track
@@ -159,6 +165,7 @@ export const SkeletalPlayer3D: React.FC<
   attackAnimation,
   showSkeleton = false,
   anatomyActive = false,
+  anatomyOpacity = 0.6,
   facialExpression,
   facialDamage,
   enableFacialExpressions = false,
@@ -208,8 +215,8 @@ export const SkeletalPlayer3D: React.FC<
   useFighterAppearance(costume, archetype, isMobile, injuries);
   useLayoutEffect(() => {
     if (!costume || !anatomyActive) return undefined;
-    return applyFighterCostumeXray(costume);
-  }, [costume, anatomyActive]);
+    return applyFighterCostumeXray(costume, getFighterCostumeXrayOpacity(anatomyOpacity));
+  }, [costume, anatomyActive, anatomyOpacity]);
 
   const legGeometry = useMemo(
     () => getLegGeometryForAttributes(physicalAttributes),
