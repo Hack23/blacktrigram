@@ -12,3 +12,4 @@ export * from "./painConsciousnessUtils";
 export * from "./GrappleSystem";
 export * from "./LimbExposureSystem";
 export * from "./BreakingStatusEffects";
+export * from "./matchStats";

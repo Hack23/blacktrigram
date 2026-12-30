@@ -1,8 +1,14 @@
 import React, { useMemo } from "react";
 import { MatchStatistics } from "../../../../systems/combat";
-import { PlayerMatchStats } from "../../../../systems/player";
+import {
+  calculateCategoryScores,
+  calculateCombatEffectiveness,
+  calculatePerformanceScore,
+  getPerformanceRating,
+} from "../../../../systems/combat/matchStats";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { resolveTechniqueLabel } from "../techniqueLabels";
 
 export interface PerformanceBreakdownProps {
   readonly matchStats: MatchStatistics;
@@ -35,8 +41,11 @@ const CategoryRating: React.FC<CategoryRatingProps> = ({
   color,
   fontSize,
 }) => {
-  const percentage = Math.round((value / maxValue) * 100);
-  const grade = percentage >= 90 ? "S" : percentage >= 75 ? "A" : percentage >= 60 ? "B" : "C";
+  const percentage = Math.max(
+    0,
+    Math.min(100, Math.round((value / maxValue) * 100)),
+  );
+  const grade = getPerformanceRating(percentage);
 
   return (
     <div
@@ -91,36 +100,12 @@ const CategoryRating: React.FC<CategoryRatingProps> = ({
 };
 
 /**
- * Calculate category scores from match statistics
- */
-function calculateCategoryScores(stats: PlayerMatchStats) {
-  const offense = Math.min(
-    (stats.totalDamageDealt / 100) * 50 + (stats.hitsLanded / 10) * 50,
-    100
-  );
-
-  const defenseRaw = Math.max(0, 100 - stats.totalDamageReceived / 2);
-  const defense = Math.min(defenseRaw, 100);
-
-  const technique = Math.min(
-    stats.perfectStrikes * 15 + stats.vitalPointHits * 10,
-    100
-  );
-
-  const damageRatio =
-    stats.totalDamageReceived > 0
-      ? stats.totalDamageDealt / stats.totalDamageReceived
-      : stats.totalDamageDealt > 0
-      ? 2
-      : 0;
-  const efficiency = Math.min(damageRatio * 40, 100);
-
-  return { offense, defense, technique, efficiency };
-}
-
-/**
  * Performance Breakdown Component
- * Provides detailed analysis of combat performance by category
+ * Provides detailed analysis of combat performance by category.
+ *
+ * Category scores, grades, and the effectiveness summary all come from the
+ * shared `matchStats` module (single source of truth with the rating card
+ * and career progression). The human fighter (player 1) is analysed.
  */
 export const PerformanceBreakdown: React.FC<PerformanceBreakdownProps> = ({
   matchStats,
@@ -131,23 +116,33 @@ export const PerformanceBreakdown: React.FC<PerformanceBreakdownProps> = ({
   const labelFontSize = isMobile ? 14 : isTablet ? 16 : 18;
   const padding = isMobile ? 12 : isTablet ? 15 : 18;
 
-  const winnerStats = useMemo(
-    () => (matchStats.winner === 0 ? matchStats.player1 : matchStats.player2),
-    [matchStats]
+  const playerStats = matchStats.player1;
+
+  const scores = useMemo(() => {
+    const score = calculatePerformanceScore(playerStats, matchStats.matchDuration);
+    return calculateCategoryScores(playerStats, score, matchStats.matchDuration);
+  }, [playerStats, matchStats.matchDuration]);
+
+  const effectiveness = useMemo(
+    () => calculateCombatEffectiveness(scores),
+    [scores],
   );
 
-  const scores = useMemo(
-    () => calculateCategoryScores(winnerStats),
-    [winnerStats]
-  );
-
-  const techniqueCount = winnerStats.techniques?.length ?? 0;
+  const techniqueCount = playerStats.techniques?.length ?? 0;
   const uniqueTechniques = useMemo(() => {
-    if (!winnerStats.techniques || winnerStats.techniques.length === 0) {
+    if (!playerStats.techniques || playerStats.techniques.length === 0) {
       return 0;
     }
-    return new Set(winnerStats.techniques).size;
-  }, [winnerStats.techniques]);
+    return new Set(playerStats.techniques).size;
+  }, [playerStats.techniques]);
+
+  const primaryTechniques = useMemo(
+    () =>
+      (playerStats.techniques ?? [])
+        .slice(0, 5)
+        .map((technique) => resolveTechniqueLabel(technique)),
+    [playerStats.techniques],
+  );
 
   return (
     <div
@@ -298,7 +293,7 @@ export const PerformanceBreakdown: React.FC<PerformanceBreakdownProps> = ({
                 color: toCssColor(KOREAN_COLORS.VITAL_POINT_HIT),
               }}
             >
-              {winnerStats.vitalPointHits ?? 0}
+              {playerStats.vitalPointHits ?? 0}
             </div>
             <div
               style={{
@@ -312,7 +307,7 @@ export const PerformanceBreakdown: React.FC<PerformanceBreakdownProps> = ({
         </div>
 
         {/* Most Used Techniques */}
-        {winnerStats.techniques && winnerStats.techniques.length > 0 && (
+        {playerStats.techniques && playerStats.techniques.length > 0 && (
           <div
             style={{
               marginTop: padding,
@@ -339,8 +334,8 @@ export const PerformanceBreakdown: React.FC<PerformanceBreakdownProps> = ({
                 lineHeight: 1.6,
               }}
             >
-              {winnerStats.techniques.slice(0, 5).join(", ")}
-              {winnerStats.techniques.length > 5 && "..."}
+              {primaryTechniques.join(", ")}
+              {playerStats.techniques.length > 5 && "..."}
             </div>
           </div>
         )}
@@ -373,7 +368,7 @@ export const PerformanceBreakdown: React.FC<PerformanceBreakdownProps> = ({
             color: toCssColor(KOREAN_COLORS.ACCENT_GOLD),
           }}
         >
-          {Math.round((scores.offense + scores.defense + scores.technique + scores.efficiency) / 4)}%
+          {effectiveness}%
         </div>
       </div>
     </div>

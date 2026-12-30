@@ -506,6 +506,8 @@ export enum GameMode {
   CONTROLS = "controls",
   /** Philosophy screen: Learn about Korean martial arts philosophy */
   PHILOSOPHY = "philosophy",
+  /** Career screen: view career record, progression, and match history */
+  HISTORY = "history",
 }
 
 /**

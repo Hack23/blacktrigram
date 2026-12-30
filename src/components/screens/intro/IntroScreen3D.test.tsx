@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React, { useEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AudioProvider } from "../../../audio/AudioProvider";
@@ -139,5 +139,49 @@ describe("IntroScreen3D", () => {
     );
 
     expect(container).toBeTruthy();
+  });
+
+  it("exposes a Career menu item and routes it through onMenuSelect", () => {
+    const mockOnMenuSelect = vi.fn();
+
+    render(
+      <AudioProvider>
+        <IntroScreen3D
+          onMenuSelect={mockOnMenuSelect}
+          selectedArchetype={PlayerArchetype.MUSA}
+        />
+      </AudioProvider>,
+    );
+
+    const careerButton = screen.getByTestId("menu-item-history");
+    expect(careerButton).toBeTruthy();
+
+    fireEvent.click(careerButton);
+
+    expect(mockOnMenuSelect).toHaveBeenCalledWith(
+      "history",
+      PlayerArchetype.MUSA,
+    );
+  });
+
+  it("renders all five main menu modes", () => {
+    render(
+      <AudioProvider>
+        <IntroScreen3D
+          onMenuSelect={vi.fn()}
+          selectedArchetype={PlayerArchetype.MUSA}
+        />
+      </AudioProvider>,
+    );
+
+    for (const mode of [
+      "versus",
+      "training",
+      "history",
+      "controls",
+      "philosophy",
+    ]) {
+      expect(screen.getByTestId(`menu-item-${mode}`)).toBeTruthy();
+    }
   });
 });

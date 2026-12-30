@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import * as THREE from "three";
 import { useAudio } from "../../../audio/AudioProvider";
+import { useProgression } from "../../../hooks/useProgression";
 import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHandler";
 import { useWindowSize } from "../../../hooks/useWindowSize";
 import { PlayerState } from "../../../systems";
@@ -27,6 +28,7 @@ import { MatchStatisticsDisplay } from "./components/MatchStatisticsDisplayOverl
 import { NavigationButtons } from "./components/NavigationButtonsOverlayHtml";
 import { PerformanceBreakdown } from "./components/PerformanceBreakdownOverlayHtml";
 import { PerformanceRating } from "./components/PerformanceRatingOverlayHtml";
+import { ProgressionSummary } from "./components/ProgressionSummaryOverlayHtml";
 import { VictoryAnimation3D } from "./components/VictoryAnimation3D";
 import { WinnerDisplay } from "./components/WinnerDisplayOverlayHtml";
 
@@ -38,6 +40,15 @@ export interface EndScreen3DProps {
   readonly onViewReplay?: () => void;
   readonly width?: number;
   readonly height?: number;
+  /**
+   * Optional progression outcome for the match just played (XP gained and
+   * whether a level-up occurred). When omitted, the end screen falls back
+   * to the most recent entry in the career history.
+   */
+  readonly progressionResult?: {
+    readonly xpEarned: number;
+    readonly leveledUp: boolean;
+  };
 }
 
 /**
@@ -197,6 +208,7 @@ export const EndScreen3D: React.FC<EndScreen3DProps> = ({
   onViewReplay,
   width: propWidth,
   height: propHeight,
+  progressionResult,
 }) => {
   useWebGLContextLossHandler({
     onContextLost: () => {
@@ -206,15 +218,29 @@ export const EndScreen3D: React.FC<EndScreen3DProps> = ({
   });
 
   const audio = useAudio();
+  const { profile } = useProgression();
   const [showStats, setShowStats] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
+
+  // Prefer the explicit result passed by the app; otherwise surface the
+  // newest career entry (which is the match just finished).
+  const xpEarned =
+    progressionResult?.xpEarned ?? profile.history[0]?.xpEarned ?? 0;
+  const leveledUp = progressionResult?.leveledUp ?? false;
 
   const { width: windowWidth, height: windowHeight } = useWindowSize();
   const screenWidth = propWidth ?? windowWidth;
   void (propHeight ?? windowHeight); // Consumed but not stored
 
-  const winnerId = winner.id;
-  const isVictory = winnerId === "player-0" || winnerId.endsWith("-0");
+  // The human fighter is player 1 (id "player_1", index 0). Victory means the
+  // human side won the match. The previous id check looked for "-0" suffixes
+  // that never exist, so the screen always showed Defeat regardless of result.
+  const isVictory =
+    winner.id === "player_1"
+      ? true
+      : winner.id === "player_2"
+        ? false
+        : matchStats.winner === 0;
 
   const isMobile = useMemo(() => shouldUseMobileControls(), []);
   const platform = useMemo(() => detectPlatform(), []);
@@ -376,6 +402,15 @@ export const EndScreen3D: React.FC<EndScreen3DProps> = ({
           {/* Performance Rating Component */}
           <PerformanceRating
             matchStats={matchStats}
+            isMobile={isMobile}
+            isTablet={isTablet}
+          />
+
+          {/* Career Progression Summary */}
+          <ProgressionSummary
+            profile={profile}
+            xpEarned={xpEarned}
+            leveledUp={leveledUp}
             isMobile={isMobile}
             isTablet={isTablet}
           />

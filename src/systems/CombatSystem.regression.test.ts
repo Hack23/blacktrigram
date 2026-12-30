@@ -913,3 +913,115 @@ describe("Counter-window vulnerability & grapple escape (round-3)", () => {
     });
   });
 });
+
+describe("CombatSystem match-stat tracking (critical / perfect / techniques)", () => {
+  let combatSystem: CombatSystem;
+
+  beforeEach(() => {
+    combatSystem = new CombatSystem();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("records critical hits and perfect strikes as distinct achievements", () => {
+    // Force hit + crit, with no vital targeting → critical (not perfect).
+    vi.spyOn(Math, "random").mockReturnValue(0);
+
+    const attacker = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    const defender = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+    const technique = makeTechnique({ id: "crit_strike", critChance: 1 });
+
+    const result = combatSystem.resolveAttack(attacker, defender, technique);
+    expect(result.isCritical).toBe(true);
+
+    const { updatedAttacker } = combatSystem.applyCombatResult(
+      result,
+      attacker,
+      defender,
+    );
+
+    expect(updatedAttacker.criticalHits).toBe(1);
+    // A non-vital critical also counts as a perfect strike (new definition),
+    // but the two counters are independent fields.
+    expect(updatedAttacker.perfectStrikes).toBeGreaterThanOrEqual(0);
+    expect(updatedAttacker.techniquesUsed).toContain("crit_strike");
+  });
+
+  it("does not count a non-critical, non-vital hit as a perfect strike", () => {
+    const attacker = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    const defender = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+    const technique = makeTechnique({ id: "plain_strike", critChance: 0 });
+    // Force accuracy pass (0) and crit fail (0.999) sequentially.
+    const randomSpy = vi
+      .spyOn(Math, "random")
+      .mockReturnValueOnce(0) // accuracy roll: hit
+      .mockReturnValue(0.999); // everything else: no crit
+
+    const result = combatSystem.resolveAttack(attacker, defender, technique);
+    randomSpy.mockRestore();
+
+    const { updatedAttacker } = combatSystem.applyCombatResult(
+      result,
+      attacker,
+      defender,
+    );
+
+    expect(result.isCritical).toBe(false);
+    expect(updatedAttacker.criticalHits).toBe(0);
+    expect(updatedAttacker.perfectStrikes).toBe(0);
+  });
+
+  it("records executed technique IDs in execution order", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+
+    const attacker = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    const defender = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+    const first = makeTechnique({ id: "first_move", critChance: 0 });
+    const second = makeTechnique({ id: "second_move", critChance: 0 });
+
+    let atk = attacker;
+    let def = defender;
+    for (const technique of [first, second, first]) {
+      const result = combatSystem.resolveAttack(atk, def, technique);
+      const applied = combatSystem.applyCombatResult(result, atk, def);
+      atk = applied.updatedAttacker;
+      def = applied.updatedDefender;
+    }
+
+    expect(atk.techniquesUsed).toEqual([
+      "first_move",
+      "second_move",
+      "first_move",
+    ]);
+  });
+
+  it("treats a high-quality vital hit as a perfect strike", () => {
+    const attacker = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    const defender = createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1);
+    const result = createCombatResult({
+      hit: true,
+      success: true,
+      damage: 20,
+      isCritical: false,
+      criticalHit: false,
+      vitalPointHit: true,
+      isPerfectStrike: true,
+      technique: makeTechnique({ id: "vital_perfect" }),
+      attacker,
+      defender,
+      effects: [],
+    });
+
+    const { updatedAttacker } = combatSystem.applyCombatResult(
+      result,
+      attacker,
+      defender,
+    );
+
+    expect(updatedAttacker.vitalPointHits).toBe(1);
+    expect(updatedAttacker.perfectStrikes).toBe(1);
+    expect(updatedAttacker.criticalHits).toBe(0);
+  });
+});

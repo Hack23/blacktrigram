@@ -175,6 +175,14 @@ export const PERFORMANCE_RATING_THRESHOLDS = {
 } as const;
 
 /**
+ * Letter keys for the performance rating scale (strongest to weakest).
+ *
+ * @category Combat Performance
+ * @korean 전투 성능 등급 키
+ */
+export type PerformanceRatingKey = keyof typeof PERFORMANCE_RATING_THRESHOLDS;
+
+/**
  * Archetype asset mapping for visual and audio integration
  * Maps each player archetype to its visual assets, theme music, and metadata
  * 

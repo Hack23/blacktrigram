@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { MatchStatistics } from "../../../../systems/combat";
 import { PlayerMatchStats } from "../../../../systems/player";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { resolveTechniqueLabel } from "../techniqueLabels";
 
 export interface MatchStatisticsDisplayProps {
   readonly matchStats: MatchStatistics;
@@ -85,6 +86,11 @@ const PlayerStats: React.FC<PlayerStatsProps> = ({
   padding,
   spacing,
 }) => {
+  const techniqueLabels = useMemo(
+    () => (stats.techniques ?? []).slice(0, 5).map(resolveTechniqueLabel),
+    [stats.techniques],
+  );
+
   return (
     <div
       style={{
@@ -128,6 +134,12 @@ const PlayerStats: React.FC<PlayerStatsProps> = ({
         spacing={spacing}
       />
       <StatRow
+        label="라운드 승리 | Rounds Won"
+        value={stats.roundsWon ?? 0}
+        fontSize={fontSize}
+        spacing={spacing}
+      />
+      <StatRow
         label="가한 피해 | Damage Dealt"
         value={stats.totalDamageDealt}
         fontSize={fontSize}
@@ -142,6 +154,12 @@ const PlayerStats: React.FC<PlayerStatsProps> = ({
       <StatRow
         label="명중 | Hits Landed"
         value={stats.hitsLanded}
+        fontSize={fontSize}
+        spacing={spacing}
+      />
+      <StatRow
+        label="빗나감 | Misses"
+        value={stats.misses ?? 0}
         fontSize={fontSize}
         spacing={spacing}
       />
@@ -166,13 +184,31 @@ const PlayerStats: React.FC<PlayerStatsProps> = ({
         spacing={spacing}
       />
       <StatRow
+        label="치명타 | Critical Hits"
+        value={stats.criticalHits ?? 0}
+        fontSize={fontSize}
+        spacing={spacing}
+      />
+      <StatRow
+        label="완벽 방어 | Perfect Blocks"
+        value={stats.perfectBlocks ?? 0}
+        fontSize={fontSize}
+        spacing={spacing}
+      />
+      <StatRow
+        label="최고 연타 | Max Combo"
+        value={stats.maxCombo ?? 0}
+        fontSize={fontSize}
+        spacing={spacing}
+      />
+      <StatRow
         label="연승 | Consecutive Wins"
         value={stats.consecutiveWins}
         fontSize={fontSize}
         spacing={spacing}
       />
 
-      {stats.techniques && stats.techniques.length > 0 && (
+      {techniqueLabels.length > 0 && (
         <div style={{ marginTop: spacing }}>
           <div
             style={{
@@ -190,8 +226,8 @@ const PlayerStats: React.FC<PlayerStatsProps> = ({
               paddingLeft: spacing,
             }}
           >
-            {stats.techniques.slice(0, 5).join(", ")}
-            {stats.techniques.length > 5 && "..."}
+            {techniqueLabels.join(", ")}
+            {(stats.techniques?.length ?? 0) > 5 && "..."}
           </div>
         </div>
       )}

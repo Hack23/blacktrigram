@@ -46,6 +46,7 @@ export interface IntroScreen3DProps {
 const MENU_ITEMS: { mode: GameMode; korean: string; english: string }[] = [
   { mode: GameMode.VERSUS, korean: "대전", english: "Combat" },
   { mode: GameMode.TRAINING, korean: "훈련", english: "Training" },
+  { mode: GameMode.HISTORY, korean: "경력", english: "Career" },
   { mode: GameMode.CONTROLS, korean: "조작", english: "Controls" },
   { mode: GameMode.PHILOSOPHY, korean: "철학", english: "Philosophy" },
 ];
@@ -199,6 +200,9 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
             break;
           case "v":
             handleMenuItemSelect(GameMode.VERSUS);
+            break;
+          case "h":
+            handleMenuItemSelect(GameMode.HISTORY);
             break;
         }
       }

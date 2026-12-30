@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AudioProvider } from "../../../audio/AudioProvider";
 import { MatchStatistics } from "../../../systems/combat";
@@ -341,5 +341,56 @@ describe("EndScreen3D", () => {
 
     expect(getByTestId("end-screen-3d")).toBeInTheDocument();
     // DefeatAnimation3D is rendered in the 3D scene when player 0 loses
+  });
+
+  it("should render the career progression summary panel", () => {
+    const mockWinner = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    render(
+      <AudioProvider>
+        <EndScreen3D
+          winner={mockWinner}
+          matchStats={mockMatchStats}
+          onReturnToMenu={vi.fn()}
+        />
+      </AudioProvider>,
+    );
+
+    expect(screen.getByTestId("progression-summary")).toBeTruthy();
+    expect(screen.getByTestId("progression-xp-bar")).toBeTruthy();
+  });
+
+  it("should show the XP earned from the explicit progression result", () => {
+    const mockWinner = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    render(
+      <AudioProvider>
+        <EndScreen3D
+          winner={mockWinner}
+          matchStats={mockMatchStats}
+          onReturnToMenu={vi.fn()}
+          progressionResult={{ xpEarned: 185, leveledUp: true }}
+        />
+      </AudioProvider>,
+    );
+
+    expect(screen.getByTestId("progression-xp-earned").textContent).toBe(
+      "+185 XP",
+    );
+    expect(screen.getByTestId("progression-level-up")).toBeTruthy();
+  });
+
+  it("should not announce a level-up when none occurred", () => {
+    const mockWinner = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    render(
+      <AudioProvider>
+        <EndScreen3D
+          winner={mockWinner}
+          matchStats={mockMatchStats}
+          onReturnToMenu={vi.fn()}
+          progressionResult={{ xpEarned: 60, leveledUp: false }}
+        />
+      </AudioProvider>,
+    );
+
+    expect(screen.queryByTestId("progression-level-up")).toBeNull();
   });
 });

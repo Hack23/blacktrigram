@@ -29,6 +29,14 @@ export interface CombatResult {
   readonly technique?: KoreanTechnique;
   readonly criticalHit: boolean;
   readonly timestamp: number;
+  /**
+   * Whether this strike qualifies as a **Perfect Strike** (완벽한 타격):
+   * a landed vital point with dead-on precision quality (≥
+   * `PERFECT_STRIKE_QUALITY_THRESHOLD`) or a clean critical hit that was not
+   * a vital strike. Undefined when the producer did not compute it; legacy
+   * consumers fall back to `isCritical`.
+   */
+  readonly isPerfectStrike?: boolean;
   /** Optional vital point ID that was targeted in this attack */
   readonly targetedVitalPointId?: string;
   /** Knockback physics information (밀침 물리) */

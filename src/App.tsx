@@ -9,6 +9,7 @@ import {
 import "./App.css";
 // Main application component - manages game state and screen navigation
 import { useAudio } from "./audio/AudioProvider";
+import { CareerScreen3D as CareerScreen } from "./components/screens/career/CareerScreen3D";
 import { CombatScreen3D as CombatScreen } from "./components/screens/combat/CombatScreen3D";
 import { ControlsScreen3D as ControlsScreen } from "./components/screens/controls/ControlsScreen3D";
 import { EndScreen3D } from "./components/screens/endscreen";
@@ -18,9 +19,14 @@ import { PerformanceDebugOverlayHtml } from "./components/shared/debug/Performan
 import { ErrorModal } from "./components/shared/ui/ErrorModal";
 import { LoadingState } from "./components/shared/ui/LoadingState";
 import { SplashScreen } from "./components/shared/ui/SplashScreen";
+import { useProgression } from "./hooks/useProgression";
 import { PlayerState } from "./systems";
 import { DifficultyTier } from "./systems/ai/AdaptiveDifficulty";
 import { MatchStatistics } from "./systems/combat";
+import {
+  calculatePerformanceScore,
+  getPerformanceRating,
+} from "./systems/combat/matchStats";
 import { GameMode, PlayerArchetype } from "./types/common";
 import { clearPlatformCache, detectPlatform } from "./utils/deviceDetection";
 import { createPlayerFromArchetype } from "./utils/playerUtils";
@@ -56,6 +62,10 @@ function App() {
   const [isGameActive, setIsGameActive] = useState(false);
   const [gameWinner, setGameWinner] = useState<PlayerState | null>(null);
   const [matchStats, setMatchStats] = useState<MatchStatistics | null>(null);
+  const [lastProgressionResult, setLastProgressionResult] = useState<{
+    xpEarned: number;
+    leveledUp: boolean;
+  } | null>(null);
   const [appReady, setAppReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [showAudioError, setShowAudioError] = useState(false);
@@ -70,6 +80,14 @@ function App() {
 
   // Combat players state - managed here so updates persist
   const [combatPlayers, setCombatPlayers] = useState<PlayerState[]>([]);
+  // Latest fighters, read at match end to identify the real winner and the
+  // archetypes that actually fought (avoids stale-closure copies).
+  const combatPlayersRef = useRef<PlayerState[]>([]);
+  useEffect(() => {
+    combatPlayersRef.current = combatPlayers;
+  }, [combatPlayers]);
+
+  const { recordMatch } = useProgression();
 
   const audio = useAudio();
 
@@ -240,10 +258,11 @@ function App() {
         const pending = pendingModeRef.current;
         if (!pending) return;
 
-        // ✅ NEW: Handle controls and philosophy as separate modes
+        // ✅ NEW: Handle controls, philosophy, and career as separate modes
         if (
           pending.mode === GameMode.CONTROLS ||
-          pending.mode === GameMode.PHILOSOPHY
+          pending.mode === GameMode.PHILOSOPHY ||
+          pending.mode === GameMode.HISTORY
         ) {
           setGameMode(pending.mode);
           setIsGameActive(false); // These are not game modes, just screens
@@ -254,6 +273,7 @@ function App() {
 
         setGameWinner(null);
         setMatchStats(null);
+        setLastProgressionResult(null);
         if (pending.archetype) {
           setSelectedArchetype(pending.archetype);
         }
@@ -266,65 +286,51 @@ function App() {
   );
 
   const handleGameEnd = useCallback(
-    (winner: number) => {
+    (payload: {
+      winner: number;
+      matchStats: MatchStatistics;
+      difficulty: DifficultyTier;
+    }) => {
+      const { matchStats: finalStats, winner } = payload;
+      // Snapshot the fighters that actually fought before clearing state.
+      const foughtPlayers = combatPlayersRef.current;
+
       setIsGameActive(false);
-      setGameWinner(createPlayerFromArchetype(selectedArchetype, winner));
+      // The winner object must be the real winning fighter, so the end
+      // screen plays the matching side's animation and shows the actual
+      // archetype stats (the previous id-based victory check always failed).
+      const winnerState = foughtPlayers[winner];
+      setGameWinner(
+        winnerState ?? createPlayerFromArchetype(selectedArchetype, winner),
+      );
       // Reset combat players for next match
       setCombatPlayers([]);
+      setMatchStats(finalStats);
 
-      setMatchStats({
-        totalDamageDealt: 150,
-        totalDamageTaken: 100,
-        criticalHits: 3,
-        vitalPointHits: 2,
-        techniquesUsed: 8,
-        perfectStrikes: 1,
-        consecutiveWins: 1,
-        matchDuration: 120,
-        totalMatches: 1,
-        maxRounds: 3,
-        winner: winner,
-        totalRounds: 2,
-        currentRound: 2,
-        timeRemaining: 0,
-        combatEvents: [],
-        finalScore: {
-          player1: winner === 0 ? 2 : 0,
-          player2: winner === 1 ? 2 : 0,
-        },
-        roundsWon: {
-          player1: winner === 0 ? 2 : 0,
-          player2: winner === 1 ? 2 : 0,
-        },
-        player1: {
-          wins: winner === 0 ? 1 : 0,
-          losses: winner === 0 ? 0 : 1,
-          hitsTaken: 5,
-          hitsLanded: 8,
-          totalDamageDealt: winner === 0 ? 150 : 100,
-          totalDamageReceived: winner === 0 ? 100 : 150,
-          techniques: ["천둥벽력", "유수연타"],
-          perfectStrikes: winner === 0 ? 1 : 0,
-          vitalPointHits: winner === 0 ? 2 : 1,
-          consecutiveWins: winner === 0 ? 1 : 0,
-          matchDuration: 120,
-        },
-        player2: {
-          wins: winner === 1 ? 1 : 0,
-          losses: winner === 1 ? 0 : 1,
-          hitsTaken: 8,
-          hitsLanded: 5,
-          totalDamageDealt: winner === 1 ? 150 : 100,
-          totalDamageReceived: winner === 1 ? 100 : 150,
-          techniques: ["화염지창", "벽력일섬"],
-          perfectStrikes: winner === 1 ? 1 : 0,
-          vitalPointHits: winner === 1 ? 2 : 1,
-          consecutiveWins: winner === 1 ? 1 : 0,
-          matchDuration: 120,
-        },
+      // Record the finished match into the persistent career profile.
+      const human = finalStats.player1;
+      const score = calculatePerformanceScore(human, finalStats.matchDuration);
+      const progression = recordMatch({
+        playerWon: winner === 0,
+        playerRounds: finalStats.roundsWon.player1,
+        opponentRounds: finalStats.roundsWon.player2,
+        durationSeconds: finalStats.matchDuration,
+        score,
+        rating: getPerformanceRating(score),
+        damageDealt: human.totalDamageDealt,
+        damageTaken: human.totalDamageReceived,
+        playerArchetype:
+          foughtPlayers[0]?.archetype ?? selectedArchetype,
+        opponentArchetype:
+          foughtPlayers[1]?.archetype ?? PlayerArchetype.AMSALJA,
+        difficulty: payload.difficulty,
+      });
+      setLastProgressionResult({
+        xpEarned: progression.xpEarned,
+        leveledUp: progression.leveledUp,
       });
     },
-    [selectedArchetype],
+    [recordMatch, selectedArchetype],
   );
 
   const handleReturnToMenu = useCallback(() => {
@@ -334,6 +340,7 @@ function App() {
     setIsGameActive(false);
     setGameWinner(null);
     setMatchStats(null);
+    setLastProgressionResult(null);
     // Reset combat players so they reinitialize next combat
     setCombatPlayers([]);
     setTimeout(() => setIsTransitioning(false), MENU_TRANSITION_DELAY_MS);
@@ -352,6 +359,7 @@ function App() {
     setIsTransitioning(true);
     setGameWinner(null);
     setMatchStats(null);
+    setLastProgressionResult(null);
     // Reset combat players so they reinitialize for rematch
     setCombatPlayers([]);
     
@@ -367,6 +375,7 @@ function App() {
     setIsTransitioning(true);
     setGameWinner(null);
     setMatchStats(null);
+    setLastProgressionResult(null);
     setCombatPlayers([]);
     
     setTimeout(() => {
@@ -394,6 +403,7 @@ function App() {
         <EndScreen3D
           winner={gameWinner}
           matchStats={matchStats}
+          progressionResult={lastProgressionResult ?? undefined}
           onReturnToMenu={handleReturnToMenu}
           onRematch={handleRematch}
           onViewReplay={handleViewTraining}
@@ -417,6 +427,16 @@ function App() {
     if (gameMode === GameMode.PHILOSOPHY) {
       return (
         <PhilosophyScreen
+          onReturnToMenu={handleReturnToMenu}
+          width={screenSize.width}
+          height={screenSize.height}
+        />
+      );
+    }
+
+    if (gameMode === GameMode.HISTORY) {
+      return (
+        <CareerScreen
           onReturnToMenu={handleReturnToMenu}
           width={screenSize.width}
           height={screenSize.height}
