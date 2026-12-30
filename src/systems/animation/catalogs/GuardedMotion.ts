@@ -495,11 +495,19 @@ function plantInStance(
     // the guard bookend and the authored middle keys.
     const authoredFrames = probeFootPositions(subdivideClip(clip), probe);
     const planted = keepsFeetGrounded(authoredFrames);
+    // Both feet leave the floor (a jump: the aerial spin kicks). Such a clip
+    // takes off from the guard, not from its authored first-frame height, so
+    // its bookends keep the guard pelvis (see alignSettledPelvis).
+    const airborne = !planted && detectSupportSide(authoredFrames) < 0;
     // Settle first so densification samples toward the guard bookends the
     // clip will actually play between, then densify so the pin/anchor
     // below re-solves legs at sub-segment samples too — see subdivideClip
     // (support-foot and swing-foot floor sag in sparse segments).
-    const dense = subdivideClip(alignSettledPelvis(settleIntoGuard(clip, ctx), clip), 4);
+    const settled = settleIntoGuard(clip, ctx);
+    const dense = subdivideClip(
+      airborne ? settled : alignSettledPelvis(settled, clip),
+      4,
+    );
     // Grounded placement: a stance whose ready posture raises a leg (Son's
     // crane stance) still strikes from two planted feet — idle/steps keep
     // the verbatim crane, attack clips ground the cocked leg.
@@ -507,8 +515,7 @@ function plantInStance(
       STANCE_GUARD_CONFIGS[stance].guardPose,
     );
     if (!planted) {
-      const support = detectSupportSide(authoredFrames);
-      return pinSupportFoot(dense, guard, legGeometry, probe, support);
+      return pinSupportFoot(dense, guard, legGeometry, probe, detectSupportSide(authoredFrames));
     }
     const first = dense.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
     const base: Vec3 = first ? [first.x, first.y, first.z] : guard.pelvisOffset;

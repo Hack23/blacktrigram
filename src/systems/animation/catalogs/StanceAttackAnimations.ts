@@ -3678,9 +3678,16 @@ function buildCanonicalClipFromStyle(
     ? KICK_STYLE_INFO[clipKickStyle].aerial
     : isAerialKickKey(family, name);
   const backLeg = isBackLegStrike(family, styleKey);
+  // Turn → jump → kick (뒤 회전발차기): an aerial spin finishes its turn on the
+  // floor. The takeoff (the pelvis rise) waits for the launch key, so the rise
+  // overlaps the kick rather than the turn.
+  const turnsBeforeJump = aerial && clipKickStyle !== null && kickBodyTurn(clipKickStyle) !== 0;
   const rawPose = (phase: "windup" | "peak" | "retract"): CanonicalPose => {
     let pose = canonicalFamilyPose(family, styleKey, phase);
-    if (aerial) pose = applyJumpAirtime(pose, phase, backLeg ? "right" : "left");
+    // The windup (chamber) stays grounded for turning spins: airtime there
+    // lifted both feet during the load blend, before the turn had finished.
+    const airborneHere = !turnsBeforeJump || phase !== "windup";
+    if (aerial && airborneHere) pose = applyJumpAirtime(pose, phase, backLeg ? "right" : "left");
     pose = applyStrikeSignature(pose, family, name, phase, backLeg);
     return pose;
   };
@@ -3712,10 +3719,6 @@ function buildCanonicalClipFromStyle(
     blendStagedPose(chamber, peak, peak, limbs, 1.0, 0.43, 1.0),
     "peak",
   );
-  // Turn → jump → kick (뒤 회전발차기): an aerial spin finishes its turn on the
-  // floor. The takeoff (the pelvis rise) waits for the launch key, so the rise
-  // overlaps the kick rather than the turn.
-  const turnsBeforeJump = aerial && clipKickStyle !== null && kickBodyTurn(clipKickStyle) !== 0;
   const launch: CanonicalPose = turnsBeforeJump
     ? {
         ...launchBlend,

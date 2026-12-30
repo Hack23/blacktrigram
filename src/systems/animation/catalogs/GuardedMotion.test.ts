@@ -342,6 +342,29 @@ describe("resolveGuardedClip", () => {
     expect(Math.max(...heights)).toBeGreaterThan(0.3);
   });
 
+  it("pins the support foot of a back kick (뒤차기) through the half-turn", () => {
+    // Regression: planted-foot travel during the pivot (0.33 m) read as a
+    // step, which disabled the pin and let the front foot slide ~0.27 m and
+    // lift ~0.25 m. The support is the front (right) foot; the rear (left)
+    // foot delivers the kick after a half turn on the ball of that foot.
+    for (const stance of [TrigramStance.JIN, TrigramStance.GEON]) {
+      const guard = GUARDS.find((g) => g.stance === stance && g.laterality === "right");
+      if (!guard) throw new Error(`missing ${stance} right guard fixture`);
+      const clip = resolve("attack", guard, clipNamed("jin_back_kick"));
+      const footAt = (time: number): Vector3 => {
+        const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
+        new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), time);
+        return boneWorld(rig, BoneName.FOOT_R);
+      };
+      const planted = footAt(0);
+      for (const t of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) {
+        const foot = footAt(clip.duration * t);
+        expect(foot.distanceTo(planted), `${stance} support skid at t=${t}`).toBeLessThan(0.13);
+        expect(foot.y - planted.y, `${stance} support lift at t=${t}`).toBeLessThan(0.06);
+      }
+    }
+  });
+
   it("anchors hand techniques in the stance's own pelvis height", () => {
     // 같은 잽 (jab)라도 진 Jin 주춤서기 (deep horse)에서는 낮게, 간 Gan
     // 모아서기 (closed ready)에서는 훨씬 높게 발사되어야 한다.
