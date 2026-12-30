@@ -157,12 +157,20 @@ export function createFighterHead(
   const hairColor = new THREE.Color(hair.color);
   const scale = headScale(build);
   const origin = surface.at("head");
+  // Interpolate one midpoint row between every pair of sculpted profile
+  // rows. The profile stays the authored piecewise-linear sculpt (sampled
+  // through `skullRow`), but the denser rows shrink the vertical facets on
+  // forehead/jaw/neck and give computeVertexNormals a smoother gradient.
+  const rowYs = SKULL.flatMap((row, index) =>
+    index === 0 ? [row[0]] : [(SKULL[index - 1][0] + row[0]) / 2, row[0]],
+  );
   surface.grid({
     joints: ["neck", "head"],
-    rows: SKULL.length,
+    rows: rowYs.length,
     columns,
     point: (row, column, target) => {
-      const [y, width, front, back] = SKULL[row];
+      const y = rowYs[row];
+      const [width, front, back] = skullRow(y);
       const angle = headAngle(column / (columns - 1));
       const sin = Math.sin(angle);
       const cos = Math.cos(angle);
@@ -179,12 +187,12 @@ export function createFighterHead(
     },
     uv: (row, column) => [
       column / (columns - 1),
-      (SKULL[row][0] - HEAD_SKIN_BOTTOM) / (HEAD_SKIN_TOP - HEAD_SKIN_BOTTOM),
+      (rowYs[row] - HEAD_SKIN_BOTTOM) / (HEAD_SKIN_TOP - HEAD_SKIN_BOTTOM),
     ],
-    blend: (row) => 1 - 0.7 * smoothstep(-SKULL[row][0], 0.1, 0.15),
+    blend: (row) => 1 - 0.7 * smoothstep(-rowYs[row], 0.1, 0.15),
     // Shown until the skin image arrives, or for good when it is missing.
     color: (row, column, target) => {
-      target.setHex(skin).lerp(hairColor, hairCoverage(headAngle(column / (columns - 1)), SKULL[row][0]));
+      target.setHex(skin).lerp(hairColor, hairCoverage(headAngle(column / (columns - 1)), rowYs[row]));
     },
   });
   const head = new THREE.SkinnedMesh(surface.finish(), new THREE.MeshStandardMaterial({

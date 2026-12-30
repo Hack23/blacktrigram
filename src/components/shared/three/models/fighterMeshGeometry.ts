@@ -29,6 +29,17 @@ export interface FighterGeometryTier {
   readonly nubSphere: Pair;
   /** Around-head columns of the sculpted head grid. */
   readonly headColumns: number;
+  /**
+   * Max bind-space distance (m) between emitted tube rings. Authored
+   * segments longer than this are subdivided with interpolated rings.
+   */
+  readonly tubeRingSpacing: number;
+  /**
+   * Max skinning-blend step between adjacent emitted tube rings. This is
+   * what actually smooths joint bends: a 0→1 blend over one authored
+   * segment collapses volume at the elbow/knee, graduated steps don't.
+   */
+  readonly tubeRingBlendStep: number;
   /** Cap on body + head vertices for one fighter at this tier. */
   readonly vertexBudget: number;
   /** Cap on body + head triangles for one fighter at this tier. */
@@ -42,8 +53,11 @@ export const FIGHTER_GEOMETRY_TIERS = {
     smallSphere: [10, 7],
     nubSphere: [8, 5],
     headColumns: 41,
-    vertexBudget: 16_000,
-    triangleBudget: 24_000,
+    tubeRingSpacing: 0.04,
+    tubeRingBlendStep: 0.15,
+    // Measured roster max (body + head, subdivided rings): 16,007 verts / 26,708 tris.
+    vertexBudget: 17_500,
+    triangleBudget: 29_000,
   },
   mobile: {
     tubeSides: 12,
@@ -51,9 +65,11 @@ export const FIGHTER_GEOMETRY_TIERS = {
     smallSphere: [8, 5],
     nubSphere: [6, 4],
     headColumns: 25,
-    // Measured roster max (body + head): 5,976 verts / 8,516 tris.
-    vertexBudget: 6_500,
-    triangleBudget: 9_500,
+    tubeRingSpacing: 0.06,
+    tubeRingBlendStep: 0.22,
+    // Measured roster max (body + head, subdivided rings): 7,402 verts / 11,324 tris.
+    vertexBudget: 8_100,
+    triangleBudget: 12_400,
   },
 } as const satisfies Record<"desktop" | "mobile", FighterGeometryTier>;
 
@@ -150,6 +166,8 @@ export class FighterMeshGeometry {
     private readonly bones: ReadonlyMap<string, number>,
     private readonly bindPositions: ReadonlyMap<string, THREE.Vector3>,
     private readonly sides: number,
+    private readonly ringSpacing = 0.04,
+    private readonly ringBlendStep = 0.15,
   ) {}
 
   /** Position a costume detail relative to a named joint in bind space. */
@@ -200,12 +218,74 @@ export class FighterMeshGeometry {
     let along = this.fabricOffset();
     const profile = options.profile ?? 1;
     const contour = (value: number) => Math.sign(value) * Math.abs(value) ** profile;
-    rings.forEach(({ center, radius, blend, shade = 1, color: tint = color, joints: pair = joints }, row) => {
+    // Subdivide authored segments with interpolated rings. Skinning blends
+    // positions linearly between the two bones of a ring pair, so a long
+    // segment whose blend jumps 0.2→0.68 (the authored rings approaching an
+    // elbow or knee) bends as two straight stretches with a crease between
+    // them. Interpolated rings graduate the blend (and the radius profile)
+    // so the bend distributes like a limb instead of kinking. Only segments
+    // sharing one bone pair can interpolate with two influences; pair
+    // changes keep their authored adjacency, which is already clustered
+    // around the joint.
+    const MAX_RING_SUBDIVISIONS = 6;
+    interface ExpandedRing {
+      readonly center: THREE.Vector3;
+      readonly radius: Pair;
+      readonly blend: number;
+      readonly pair: readonly [string, string];
+      readonly tint: THREE.Color;
+    }
+    const authored = rings.map((ring) => ({
+      center: ring.center,
+      radius: ring.radius,
+      blend: ring.blend,
+      pair: ring.joints ?? joints,
+      tint: new THREE.Color(ring.color ?? color).multiplyScalar(ring.shade ?? 1),
+    }));
+    const expandedRings: ExpandedRing[] = [];
+    authored.forEach((ring, index) => {
+      if (index === 0) {
+        expandedRings.push(ring);
+        return;
+      }
+      const previous = authored[index - 1];
+      const samePair =
+        previous.pair[0] === ring.pair[0] && previous.pair[1] === ring.pair[1];
+      const distance = previous.center.distanceTo(ring.center);
+      const subdivisions = samePair
+        ? Math.min(
+            MAX_RING_SUBDIVISIONS,
+            Math.max(
+              1,
+              Math.ceil(distance / this.ringSpacing),
+              Math.ceil(Math.abs(ring.blend - previous.blend) / this.ringBlendStep),
+            ),
+          )
+        : 1;
+      for (let step = 1; step <= subdivisions; step++) {
+        if (step === subdivisions) {
+          expandedRings.push(ring);
+          continue;
+        }
+        const t = step / subdivisions;
+        expandedRings.push({
+          center: previous.center.clone().lerp(ring.center, t),
+          radius: [
+            previous.radius[0] + (ring.radius[0] - previous.radius[0]) * t,
+            previous.radius[1] + (ring.radius[1] - previous.radius[1]) * t,
+          ],
+          blend: previous.blend + (ring.blend - previous.blend) * t,
+          pair: ring.pair,
+          tint: previous.tint.clone().lerp(ring.tint, t),
+        });
+      }
+    });
+    expandedRings.forEach(({ center, radius, blend, pair, tint }, row) => {
       const firstIndex = this.index(pair[0]);
       const secondIndex = this.index(pair[1]);
-      this.color.setHex(tint).multiplyScalar(shade);
+      this.color.copy(tint);
       if (row > 0) {
-        const previous = rings[row - 1];
+        const previous = expandedRings[row - 1];
         along += Math.hypot(center.distanceTo(previous.center), radius[0] - previous.radius[0]) / FIGHTER_TILE_METERS;
       }
       for (let column = 0; column < this.sides; column++) {

@@ -662,7 +662,13 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
 export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetype, mobile: boolean): FighterCostume {
   const tier = getFighterGeometryTier(mobile);
   const bind = bindFighterRig(rig);
-  const body = new FighterMeshGeometry(bind.indices, bind.positions, tier.tubeSides);
+  const body = new FighterMeshGeometry(
+    bind.indices,
+    bind.positions,
+    tier.tubeSides,
+    tier.tubeRingSpacing,
+    tier.tubeRingBlendStep,
+  );
   const shape = new THREE.SphereGeometry(1, ...tier.detailSphere);
   // Small parts (finger segments) drop a subdivision: a finger is ~1.5 cm
   // across, so the small tier still reads round at a fraction of the cost.

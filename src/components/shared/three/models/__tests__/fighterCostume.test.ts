@@ -116,7 +116,42 @@ describe("fighter costumes", () => {
           expect(normals.getY(i) * positions.getY(i) + normals.getZ(i) * positions.getZ(i)).toBeGreaterThan(0.95);
         }
       }
-      expect(flat).toBe(normals.count / 2);
+      // Flat-shaded vertices are exactly the two duplicated cap rings
+      // (8 sides each); the sidewall is subdivided into interpolated rings,
+      // so it no longer makes up half the vertex count.
+      expect(flat).toBe(16);
+      expect(normals.count).toBeGreaterThan(2 * 8 + 16);
+    } finally {
+      mesh.dispose();
+    }
+  });
+
+  it("graduates skinning blend across a long authored segment instead of creasing at its ends", () => {
+    const body = new FighterMeshGeometry(new Map([["arm", 0], ["elbow", 1]]), new Map(), 4);
+    body.tube({
+      joints: ["arm", "elbow"], axis: "x", color: 0xffffff,
+      rings: [
+        { center: new Vector3(), radius: [0.05, 0.05], blend: 0 },
+        { center: new Vector3(0.3, 0, 0), radius: [0.04, 0.04], blend: 1 },
+      ],
+    });
+    const mesh = body.finish();
+    try {
+      const positions = mesh.getAttribute("position");
+      const weights = mesh.getAttribute("skinWeight");
+      // Two authored rings at 4 sides would be 8 vertices; subdivision
+      // inserts interpolated rings between them.
+      expect(positions.count).toBeGreaterThan(8);
+      const blends = new Set<number>();
+      for (let i = 0; i < positions.count; i++) {
+        blends.add(Number(weights.getY(i).toFixed(3)));
+        // Blend tracks axial position, so a bent pose bends along the whole
+        // segment instead of kinking at the authored rings.
+        expect(weights.getY(i)).toBeCloseTo(positions.getX(i) / 0.3, 5);
+      }
+      expect(blends.has(0)).toBe(true);
+      expect(blends.has(1)).toBe(true);
+      expect([...blends].some((value) => value > 0 && value < 1)).toBe(true);
     } finally {
       mesh.dispose();
     }
