@@ -20,6 +20,7 @@ import {
   getLegGeometryForAttributes,
 } from "../builders/SkeletonRig";
 import { getAnimation } from "../core/AnimationRegistry";
+import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "./StanceAttackAnimations";
 import { TRIGRAM_STANCES_ORDER } from "../core/AnimationTransitions";
 import { prepareSkeletalPose, SkeletalPosePlayback } from "../core/SkeletalPosePlayback";
 import { PLAYER_PLAYBACK_CLIPS } from "./PlayerPlaybackClips";
@@ -263,6 +264,44 @@ describe("resolveGuardedClip", () => {
     expect(drift(poseAt(rising, rising.duration), home)).toBeLessThan(0.001);
     const turn = resolve("turn_left", guard, clip);
     expect(drift(poseAt(turn, turn.duration), home)).toBeLessThan(0.001);
+  });
+
+  it("drives the body forward into a forward kick", () => {
+    // A rear-leg roundhouse carries the hips toward the target so the kick
+    // lands in front, not just a leg swing from the spot.
+    const guard = GUARDS.find((g) => g.stance === TrigramStance.GEON && g.laterality === "right");
+    if (!guard) throw new Error("missing Geon right guard fixture");
+    const clip = resolve("attack", guard, clipNamed("roundhouse_kick"));
+    const hipZ = (time: number): number => {
+      const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
+      new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), time);
+      return boneWorld(rig, BoneName.HIP_L).z;
+    };
+    const start = hipZ(0);
+    const forwardest = Math.max(...clip.keyframes.map((kf) => hipZ(kf.time)));
+    expect(forwardest - start, "hip travel into the strike").toBeGreaterThan(0.15);
+  });
+
+  it("pivots a back kick on its planted foot without sliding or lifting it", () => {
+    // 뒤차기 turns the fighter 180° over the front (planted) foot. The foot
+    // must keep its heel on the floor and its place: a sliding or lifting
+    // support is the bug the guard-fit pin exists to prevent.
+    const guard = GUARDS.find((g) => g.stance === TrigramStance.JIN && g.laterality === "right");
+    if (!guard) throw new Error("missing Jin right guard fixture");
+    const clip = resolve("attack", guard, CANONICAL_TECHNIQUE_ID_ANIMATIONS.get("jin_back_kick")!);
+    const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
+    const pose = prepareSkeletalPose(clip);
+    const playback = new SkeletalPosePlayback(rig);
+    const planted: Vector3[] = [];
+    for (let i = 0; i <= 30; i++) {
+      playback.apply(pose, (clip.duration * i) / 30);
+      planted.push(boneWorld(rig, BoneName.FOOT_R));
+    }
+    const rest = planted[0];
+    for (const [i, foot] of planted.entries()) {
+      expect(foot.y, `support foot lift at sample ${i}`).toBeLessThan(rest.y + 0.05);
+      expect(foot.distanceTo(rest), `support foot slide at sample ${i}`).toBeLessThan(0.1);
+    }
   });
 
   it("pins the support foot of a grounded kick to the guard (앞발 고정)", () => {

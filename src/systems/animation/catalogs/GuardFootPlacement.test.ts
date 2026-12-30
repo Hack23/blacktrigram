@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { TrigramStance } from "@/types/common";
 import { GROUND_FOOT_Y } from "../builders/SkeletonRig";
-import { getGuardFootPlacement } from "./GuardFootPlacement";
+import { getGaitFootPlacement, getGuardFootPlacement } from "./GuardFootPlacement";
 import { STANCE_GUARD_CONFIGS } from "./StanceGuardPoses";
 import { mirrorGuardPose } from "@/types/skeletal";
 
@@ -84,5 +84,36 @@ describe("getGuardFootPlacement", () => {
     // Left foot now front, pelvis still committed 70% onto it.
     expect(mirrored.leftFoot[2]).toBeGreaterThan(mirrored.rightFoot[2]);
     expect(mirrored.pelvisOffset[2]).toBeCloseTo(-0.325 + 0.7 * 0.65, 2);
+  });
+});
+
+describe("getGaitFootPlacement", () => {
+  // Walking and running start from the guard they left, so the gait
+  // placement keeps the guard's footprint and weight commitment instead of
+  // narrowing the deep and wide stances to a schematic envelope.
+  it("keeps the authored width and depth of deep and wide stances", () => {
+    const gon = STANCE_GUARD_CONFIGS[TrigramStance.GON].guardPose;
+    const geon = STANCE_GUARD_CONFIGS[TrigramStance.GEON].guardPose;
+    const gonGait = getGaitFootPlacement(gon);
+    expect(gonGait.rightFoot[0] - gonGait.leftFoot[0]).toBeCloseTo(1.35, 3);
+    const geonGait = getGaitFootPlacement(geon);
+    expect(geonGait.rightFoot[2] - geonGait.leftFoot[2]).toBeCloseTo(0.65, 3);
+  });
+
+  it("matches the guard placement for every stance except the feet-together base", () => {
+    for (const stance of Object.values(TrigramStance)) {
+      const pose = STANCE_GUARD_CONFIGS[stance].guardPose;
+      const guard = getGuardFootPlacement(pose);
+      const gait = getGaitFootPlacement(pose);
+      expect(gait.pelvisOffset, `${stance} pelvis`).toEqual(guard.pelvisOffset);
+      expect(gait.rightFoot[2], `${stance} right depth`).toBeCloseTo(guard.rightFoot[2], 6);
+      expect(gait.leftFoot[2], `${stance} left depth`).toBeCloseTo(guard.leftFoot[2], 6);
+    }
+  });
+
+  it("only floors the width of a feet-together base so the feet cannot cross", () => {
+    const gan = getGaitFootPlacement(STANCE_GUARD_CONFIGS[TrigramStance.GAN].guardPose);
+    expect(gan.rightFoot[0]).toBeCloseTo(0.13, 3);
+    expect(gan.leftFoot[0]).toBeCloseTo(-0.13, 3);
   });
 });

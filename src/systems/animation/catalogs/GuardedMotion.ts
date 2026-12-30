@@ -567,15 +567,19 @@ const SUPPORT_MAX_TRAVEL = 0.3;
  * Comparative planted-vs-swing detection: absolute rise thresholds are
  * rig-sensitive (a pivoting support ankle rises 0.12 m on the unscaled
  * rig but 0.17 m on scaled rigs, which silently disengaged the pin and
- * restored the pelvis pop). Exactly one side must read as planted
- * (low rise, low travel); the other side leaves the ground or travels
- * (kicks rise ~1 m+, sweeps slide ~0.6 m, jumps lift both feet and
- * stepping throws travel on both — all correctly untouched).
+ * restored the pelvis pop). Exactly one side must stay on the ground; the
+ * other leaves the ground (kicks rise ~1 m+, jumps lift both feet).
+ *
+ * Travel is deliberately not part of the test. A support foot that pivots
+ * under a turning body (뒤차기 back kick) travels across the floor while its
+ * heel stays down; that is the slide the pin exists to hold, so it must still
+ * count as the support. Stepping throws are untouched: their support foot is
+ * not the only grounded side (see the sacrifice throw in the gate probe).
  */
 function detectSupportSide(frames: Vector3[][]): 0 | 1 | -1 {
   const spans = footSpans(frames);
   const plantedish = (span: { rise: number; travel: number }): boolean =>
-    span.rise <= SUPPORT_GROUND_TOLERANCE && span.travel <= SUPPORT_MAX_TRAVEL;
+    span.rise <= SUPPORT_GROUND_TOLERANCE;
   const leftPlanted = plantedish(spans[0]);
   const rightPlanted = plantedish(spans[1]);
   return leftPlanted && !rightPlanted ? 0 : rightPlanted && !leftPlanted ? 1 : -1;

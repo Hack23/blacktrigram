@@ -325,6 +325,16 @@ export interface PunchStyleMechanics {
 
 /** Support-foot target height during one-legged kicks (slight heel/pivot shift). */
 const KICK_SUPPORT_FOOT_Y = 0.04;
+/**
+ * Forward body travel (+Z) a grounded rear-leg kick carries into its strike,
+ * in meters. The pelvis and the striker's target move together, so the strike
+ * keeps its reach from the hips while the whole body drives toward the target
+ * instead of only swinging the leg. The planted support foot is pinned to the
+ * guard by `pinSupportFoot`, so the hips simply travel over it.
+ */
+const KICK_FORWARD_TRAVEL = 0.18;
+/** Share of the travel the body keeps while recovering back to the guard. */
+const KICK_RECOVERY_TRAVEL_SHARE = 0.5;
 
 /**
  * Authored windup/impact/retract mechanics for every Korean punch style.
@@ -2760,6 +2770,38 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
 };
 
 /**
+ * Whether a kick drives its body forward into the strike. Rear-leg kicks
+ * that do not turn the body travel forward; back and spinning kicks turn the
+ * fighter, and knee and footwork strikes keep the lead leg.
+ */
+function travelsForward(style: KickStyle): boolean {
+  return isBackLegKickStyle(style) && kickBodyTurn(style) === 0;
+}
+
+/**
+ * Carry a forward kick's body travel: nothing in the chamber, the full travel
+ * at the strike, and half of it on the way back to the guard. The striker's
+ * target travels with the pelvis so its reach from the hips is unchanged.
+ */
+function withForwardTravel(
+  pose: CanonicalPose,
+  style: KickStyle,
+  phase: "windup" | "peak" | "retract",
+): CanonicalPose {
+  if (!travelsForward(style)) return pose;
+  const share = phase === "peak" ? 1 : phase === "retract" ? KICK_RECOVERY_TRAVEL_SHARE : 0;
+  if (share === 0) return pose;
+  const travel = KICK_FORWARD_TRAVEL * share;
+  const pelvis = pose.pelvisOffset ?? [0, -0.03, 0];
+  const striker = pose.leftFoot ?? canonicalGuardPose().leftFoot;
+  return {
+    ...pose,
+    pelvisOffset: [pelvis[0], pelvis[1], pelvis[2] + travel],
+    leftFoot: [striker[0], striker[1], striker[2] + travel],
+  };
+}
+
+/**
  * Build the canonical pose for a kick style at one phase.
  *
  * The style mechanics are merged over the shared canonical guard and, for
@@ -2782,23 +2824,26 @@ export function canonicalKickStylePose(
     ...base,
     ...KICK_STYLE_MECHANICS[style][phase],
   };
-  const pose = isBackLegKickStyle(style) ? swapKickingLeg(authored) : authored;
+  const mirrored = isBackLegKickStyle(style) ? swapKickingLeg(authored) : authored;
+  const pose = withForwardTravel(mirrored, style, phase);
   const turn = kickBodyTurn(style);
   if (!turn) return pose;
   const fractions = KICK_SPIN_FRACTIONS_BY_STYLE[style] ?? KICK_SPIN_PHASE_FRACTIONS;
   const bodyYaw = turn * fractions[phase];
-  // The arms and torso turn with the body (authored body-local), but both
-  // feet are authored *where they land in fighter space*, so their targets
-  // are de-rotated into the spinning body frame here. The support foot in
-  // particular must stay planted and pivot under the turning hips — spun
-  // with the body it orbited ~0.35 m across the floor and its travel
-  // defeated the guard-fit support pin, leaving the pelvis unanchored.
+  // The arms and torso turn with the body (authored body-local), and the
+  // striker's target is authored in the turned frame, so it is de-rotated
+  // into the spinning body frame here. The support foot is NOT de-rotated:
+  // a spinning kick pivots on the planted ball of the support foot, so it
+  // stays where the guard put it in fighter space while the hips turn over
+  // it. De-rotating it orbited the foot across the centre line (x +0.19 →
+  // −0.08 on a back kick), a slide the guard-fit pin then refused to hold.
   // Leg poles are PELVIS-frame directions (the solver's native frame):
   // spin styles author them directly in pelvis frame, unlike the feet.
+  const strikerIsLeft = isBackLegKickStyle(style);
   return {
     ...pose,
-    rightFoot: rotateAboutY(pose.rightFoot, -bodyYaw),
-    leftFoot: rotateAboutY(pose.leftFoot, -bodyYaw),
+    rightFoot: strikerIsLeft ? pose.rightFoot : rotateAboutY(pose.rightFoot, -bodyYaw),
+    leftFoot: strikerIsLeft ? rotateAboutY(pose.leftFoot, -bodyYaw) : pose.leftFoot,
     bodyYaw,
   };
 }
