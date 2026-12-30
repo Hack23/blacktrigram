@@ -231,7 +231,10 @@ describe("PhysicalReachCalculator", () => {
         5,
       );
       expect(result.effectiveReach).toBeGreaterThan(0.6);
-      expect(result.effectiveReach).toBeLessThan(1.15);
+      // Upper bound includes the 0.18 m forward drive a rear-leg kick carries
+      // into its strike (KICK_FORWARD_TRAVEL): the root-measured reach grows
+      // with the body that travels, so the old 1.15 m ceiling no longer holds.
+      expect(result.effectiveReach).toBeLessThan(1.25);
     });
 
     it("Amsalja jab: FK fist reach, not limb+guessed-offset", () => {
@@ -385,7 +388,8 @@ describe("PhysicalReachCalculator", () => {
           5,
         );
         expect(result.effectiveReach).toBeGreaterThan(0.55);
-        expect(result.effectiveReach).toBeLessThan(1.15);
+        // Same forward-travel allowance as above (see KICK_FORWARD_TRAVEL).
+        expect(result.effectiveReach).toBeLessThan(1.25);
       }
     });
 

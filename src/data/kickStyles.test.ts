@@ -73,15 +73,25 @@ describe("kick style taxonomy (발차기 유형)", () => {
       ["back", "spinning_heel", "spinning_hook", "tornado"].sort(),
     );
     for (const style of spinning) {
-      expect(getKickSpin(style)).toBeCloseTo(Math.PI * 2, 8);
+      // 뒤차기 is a half turn: the back has to face the target, not a full revolution.
+      const expected = style === "back" ? Math.PI : Math.PI * 2;
+      expect(getKickSpin(style)).toBeCloseTo(expected, 8);
       expect(KICK_STYLE_INFO[style].arc).toBe("rotational");
     }
     const aerial = KICK_STYLES.filter(isAerialKickStyle);
     expect(aerial.sort()).toEqual(
-      ["flying_side", "jumping_front", "tornado", "knee_flying"].sort(),
+      ["flying_side", "jumping_front", "tornado", "knee_flying", "spinning_hook", "spinning_heel"].sort(),
     );
     for (const style of KICK_STYLES) {
       if (!spinning.includes(style)) expect(getKickSpin(style)).toBe(0);
+    }
+  });
+
+  it("kicks with the rear leg, except footwork and knee strikes", () => {
+    for (const style of KICK_STYLES) {
+      const info = KICK_STYLE_INFO[style];
+      const leadLeg = style === "footwork" || info.family === "knee";
+      expect(info.leg, style).toBe(leadLeg ? "right" : "left");
     }
   });
 

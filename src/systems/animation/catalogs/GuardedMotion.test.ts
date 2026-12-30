@@ -20,6 +20,7 @@ import {
   getLegGeometryForAttributes,
 } from "../builders/SkeletonRig";
 import { getAnimation } from "../core/AnimationRegistry";
+import { CANONICAL_TECHNIQUE_ID_ANIMATIONS } from "./StanceAttackAnimations";
 import { TRIGRAM_STANCES_ORDER } from "../core/AnimationTransitions";
 import { prepareSkeletalPose, SkeletalPosePlayback } from "../core/SkeletalPosePlayback";
 import { PLAYER_PLAYBACK_CLIPS } from "./PlayerPlaybackClips";
@@ -117,9 +118,12 @@ describe("resolveGuardedClip", () => {
     const endQuaternion = new Quaternion().setFromEuler(end);
     const homeQuaternion = new Quaternion().setFromEuler(homeYaw);
     // 2π is the same rendered orientation, but not the same animation path.
+    // The turn runs toward the back shoulder (the rear leg's side): negative yaw.
     expect(Math.abs(endQuaternion.dot(homeQuaternion))).toBeCloseTo(1, 6);
-    expect(end.y - previous.y).toBeGreaterThan(0);
-    expect(end.y).toBeGreaterThan(Math.PI * 1.5);
+    const turn = Math.sign(end.y);
+    expect(turn).toBe(-1);
+    expect((end.y - previous.y) * turn).toBeGreaterThan(0);
+    expect(Math.abs(end.y)).toBeGreaterThan(Math.PI * 1.5);
   });
 
   it("keeps the feet planted in the stance during hand techniques", () => {
@@ -173,6 +177,18 @@ describe("resolveGuardedClip", () => {
         for (const key of clip.keyframes) {
           expect(key.boneRotations.get(ARM)).toEqual(guardArm);
         }
+      }
+    });
+
+    it.each(["walk", "run"] as const)("%s starts its stride on the guard's own front foot", (state) => {
+      // Right-lead guard: the right foot is the front foot and swings first;
+      // left-lead guard: the left foot. This is the same lead the H-key shift
+      // sets, so walking and running match the stance switch.
+      for (const laterality of ["right", "left"] as const) {
+        const clip = resolve(state, { stance: TrigramStance.GEON, laterality });
+        const [left, right] = poseAt(clip, clip.duration * 0.25, FEET);
+        const frontLead = laterality === "right" ? right.z - left.z : left.z - right.z;
+        expect(frontLead, `${state} ${laterality}-lead first stride`).toBeGreaterThan(0.2);
       }
     });
 
@@ -250,8 +266,47 @@ describe("resolveGuardedClip", () => {
     expect(drift(poseAt(turn, turn.duration), home)).toBeLessThan(0.001);
   });
 
-  it("pins the support foot of a grounded kick to the guard (뒷발 고정)", () => {
-    // Geon right-lead: a right roundhouse kicks with the left foot planted.
+  it("drives the body forward into a forward kick", () => {
+    // A rear-leg roundhouse carries the hips toward the target so the kick
+    // lands in front, not just a leg swing from the spot.
+    const guard = GUARDS.find((g) => g.stance === TrigramStance.GEON && g.laterality === "right");
+    if (!guard) throw new Error("missing Geon right guard fixture");
+    const clip = resolve("attack", guard, clipNamed("roundhouse_kick"));
+    const hipZ = (time: number): number => {
+      const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
+      new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), time);
+      return boneWorld(rig, BoneName.HIP_L).z;
+    };
+    const start = hipZ(0);
+    const forwardest = Math.max(...clip.keyframes.map((kf) => hipZ(kf.time)));
+    expect(forwardest - start, "hip travel into the strike").toBeGreaterThan(0.15);
+  });
+
+  it("pivots a back kick on its planted foot without sliding or lifting it", () => {
+    // 뒤차기 turns the fighter 180° over the front (planted) foot. The foot
+    // must keep its heel on the floor and its place: a sliding or lifting
+    // support is the bug the guard-fit pin exists to prevent.
+    const guard = GUARDS.find((g) => g.stance === TrigramStance.JIN && g.laterality === "right");
+    if (!guard) throw new Error("missing Jin right guard fixture");
+    const clip = resolve("attack", guard, CANONICAL_TECHNIQUE_ID_ANIMATIONS.get("jin_back_kick")!);
+    const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
+    const pose = prepareSkeletalPose(clip);
+    const playback = new SkeletalPosePlayback(rig);
+    const planted: Vector3[] = [];
+    for (let i = 0; i <= 30; i++) {
+      playback.apply(pose, (clip.duration * i) / 30);
+      planted.push(boneWorld(rig, BoneName.FOOT_R));
+    }
+    const rest = planted[0]!;
+    planted.forEach((foot, i) => {
+      expect(foot.y, `support foot lift at sample ${i}`).toBeLessThan(rest.y + 0.05);
+      expect(foot.distanceTo(rest), `support foot slide at sample ${i}`).toBeLessThan(0.1);
+    });
+  });
+
+  it("pins the support foot of a grounded kick to the guard (앞발 고정)", () => {
+    // Geon right-lead: a roundhouse kicks with the rear (left) foot while the
+    // front (right) foot is planted.
     // Measured on a Musa-scaled rig — the proportions the IK solver is
     // calibrated for in production (the unscaled test rig inflates drift).
     const guard = GUARDS.find((g) => g.stance === TrigramStance.GEON && g.laterality === "right");
@@ -262,29 +317,52 @@ describe("resolveGuardedClip", () => {
       new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(c), time);
       return bones.map((name) => boneWorld(rig, name));
     };
-    const support = scaledPoseAt(clip, 0, [BoneName.FOOT_L]);
+    const support = scaledPoseAt(clip, 0, [BoneName.FOOT_R]);
     // At the authored keyframes the IK pin is exact: every middle keyframe
     // solves the support foot onto the same guard target.
     const pinnedKeys = clip.keyframes.slice(1, -1).map((kf) => kf.time);
     const pinnedFeet = pinnedKeys.map(
-      (time) => scaledPoseAt(clip, time, [BoneName.FOOT_L])[0],
+      (time) => scaledPoseAt(clip, time, [BoneName.FOOT_R])[0],
     );
     for (const foot of pinnedFeet) {
       expect(foot.distanceTo(pinnedFeet[0]), "support foot at pinned keys").toBeLessThan(0.02);
     }
     for (const t of [0.2, 0.4, 0.5, 0.6, 0.8]) {
-      const [foot] = scaledPoseAt(clip, clip.duration * t, [BoneName.FOOT_L]);
+      const [foot] = scaledPoseAt(clip, clip.duration * t, [BoneName.FOOT_R]);
       // Between keys the slerped rotations arc off the planted spot
       // (unpinned, this foot wandered ~0.36 m). Pelvis anchoring to the
       // guard's own height deepened the arc slightly; 0.13 m is within the
       // ankle-origin travel of a pivoting support foot (축발회전 ~0.12 m).
       expect(foot.distanceTo(support[0]), `support foot at t=${t}`).toBeLessThan(0.13);
     }
-    // The swinging foot still leaves the ground.
+    // The swinging (rear) foot still leaves the ground.
     const heights = [0.3, 0.4, 0.5, 0.6].flatMap((t) =>
-      poseAt(clip, clip.duration * t, [BoneName.FOOT_R]).map((f) => f.y),
+      poseAt(clip, clip.duration * t, [BoneName.FOOT_L]).map((f) => f.y),
     );
     expect(Math.max(...heights)).toBeGreaterThan(0.3);
+  });
+
+  it("pins the support foot of a back kick (뒤차기) through the half-turn", () => {
+    // Regression: planted-foot travel during the pivot (0.33 m) read as a
+    // step, which disabled the pin and let the front foot slide ~0.27 m and
+    // lift ~0.25 m. The support is the front (right) foot; the rear (left)
+    // foot delivers the kick after a half turn on the ball of that foot.
+    for (const stance of [TrigramStance.JIN, TrigramStance.GEON]) {
+      const guard = GUARDS.find((g) => g.stance === stance && g.laterality === "right");
+      if (!guard) throw new Error(`missing ${stance} right guard fixture`);
+      const clip = resolve("attack", guard, clipNamed("jin_back_kick"));
+      const footAt = (time: number): Vector3 => {
+        const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
+        new SkeletalPosePlayback(rig).apply(prepareSkeletalPose(clip), time);
+        return boneWorld(rig, BoneName.FOOT_R);
+      };
+      const planted = footAt(0);
+      for (const t of [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) {
+        const foot = footAt(clip.duration * t);
+        expect(foot.distanceTo(planted), `${stance} support skid at t=${t}`).toBeLessThan(0.13);
+        expect(foot.y - planted.y, `${stance} support lift at t=${t}`).toBeLessThan(0.06);
+      }
+    }
   });
 
   it("anchors hand techniques in the stance's own pelvis height", () => {

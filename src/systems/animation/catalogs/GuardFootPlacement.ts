@@ -76,40 +76,36 @@ const craneShift = (sign: -1 | 1): number =>
 type Vec3 = LegTargets["leftFoot"];
 
 /**
- * Locomotion envelope for gaits: a fighter cannot walk or run while holding
- * the deepest/widest guard geometry verbatim — 곤 Gon's 1.35 m horse stance
- * would split-step at every stride and its pelvis drop (-0.51 m) overreaches
- * the leg solver mid-swing. Gaits therefore clamp the guard placement to a
- * traveling envelope: deep guards rise to a walking crouch, extreme widths
- * narrow, and the narrowest guard (간 Gan) widens to a stable traveling base.
- * Steps and idles still use the verbatim guard placement.
+ * Locomotion floor for gaits.
+ *
+ * A gait starts from the guard's own footprint and weight commitment, so a
+ * walk or run keeps the stance it left: the same front/back split the H-key
+ * shift preserves, and the same width and depth for a deep horse (Gon) or a
+ * wide split (Geon, Jin). Leg reach is not handled here. `buildGaitClip`
+ * sinks the pelvis by exactly the amount that keeps every planted foot in
+ * reach (`gaitReachSink`), which is the same "sink until the leg bends" rule
+ * the guard uses.
+ *
+ * Only the minimum half-width is enforced: a feet-together guard (간 Gan)
+ * would cross its feet on a sideways step, so it widens to a stable base.
  */
-const GAIT_MAX_HALF_WIDTH = 0.36;
 const GAIT_MIN_HALF_WIDTH = 0.13;
-const GAIT_MAX_HALF_DEPTH = 0.3;
-const GAIT_MIN_PELVIS_Y = -0.28;
 
-/** Guard placement clamped to the locomotion envelope (see above). */
+/** Guard placement adjusted for locomotion (see above). */
 export function getGaitFootPlacement(
   pose: StanceGuardPose,
   sink = 0,
 ): LegTargets {
   const full = getGuardFootPlacement(pose, sink);
-  const clampFoot = (foot: Vec3): Vec3 => [
-    Math.sign(foot[0]) *
-      clamp(Math.abs(foot[0]), GAIT_MIN_HALF_WIDTH, GAIT_MAX_HALF_WIDTH),
+  const floorWidth = (foot: Vec3): Vec3 => [
+    Math.sign(foot[0]) * Math.max(Math.abs(foot[0]), GAIT_MIN_HALF_WIDTH),
     foot[1],
-    clamp(foot[2], -GAIT_MAX_HALF_DEPTH, GAIT_MAX_HALF_DEPTH),
+    foot[2],
   ];
   return {
     ...full,
-    pelvisOffset: [
-      full.pelvisOffset[0],
-      Math.max(full.pelvisOffset[1], GAIT_MIN_PELVIS_Y),
-      clamp(full.pelvisOffset[2], -GAIT_MAX_HALF_DEPTH, GAIT_MAX_HALF_DEPTH),
-    ],
-    leftFoot: clampFoot(full.leftFoot),
-    rightFoot: clampFoot(full.rightFoot),
+    leftFoot: floorWidth(full.leftFoot),
+    rightFoot: floorWidth(full.rightFoot),
   };
 }
 

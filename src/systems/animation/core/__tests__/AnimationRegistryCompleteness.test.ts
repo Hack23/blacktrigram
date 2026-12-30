@@ -12,8 +12,11 @@ import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { TrigramStance } from "../../../../types/common";
 import { BoneName } from "../../../../types/skeletal";
+import { DEFAULT_BODY_ATTRIBUTES } from "../../../vitalpoint/VitalPointBodyMapping";
+import { createScaledHumanoidRig, getBoneWorldPosition } from "../../builders/SkeletonRig";
+import { prepareSkeletalPose, SkeletalPosePlayback } from "../SkeletalPosePlayback";
 import { getAllTechniques } from "../../../trigram/techniques";
-import { getKickStyle, KICK_STYLE_INFO } from "@/data/kickStyles";
+import { getKickStyle, KICK_STYLE_INFO } from "../../../../data/kickStyles";
 import { AnimationType } from "../../builders/MartialArtsAnimationBuilder";
 import {
   ALL_ANIMATIONS,
@@ -292,44 +295,49 @@ describe("AnimationRegistry - Stance Idle Animations", () => {
     BoneName.WRIST_R,
   ];
 
-  it("all stance idles should have consistent leg positions across keyframes", () => {
+  it("all stance idles bounce the knees within a bounded range with planted feet", () => {
+    // The idle is a ready bounce, not a frozen pose: knees may flex on each
+    // load/release, but the feet must not leave their guard placement. Feet are
+    // measured by FK so the check follows the rendered pose, not bone angles.
+    const KNEE_BOUNCE_MAX_RAD = 0.3;
+    const FOOT_PLANT_MAX_M = 0.03;
     const stances = Object.values(TrigramStance);
 
     for (const stance of stances) {
       const anim = getAnimation(`stance_${stance}`);
       expect(anim).toBeDefined();
-
       if (!anim) continue;
       const firstKf = anim.keyframes[0];
 
-      // Store first keyframe leg rotations
-      const expectedLegRotations = new Map<
-        string,
-        { x: number; y: number; z: number }
-      >();
-      for (const bone of CRITICAL_LEG_BONES) {
-        const rot = firstKf.boneRotations.get(bone);
-        if (rot) {
-          expectedLegRotations.set(bone, { x: rot.x, y: rot.y, z: rot.z });
+      for (const bone of [BoneName.KNEE_L, BoneName.KNEE_R]) {
+        const first = firstKf.boneRotations.get(bone);
+        expect(first, `${stance} ${bone} at guard`).toBeDefined();
+        if (!first) continue;
+        for (const kf of anim.keyframes) {
+          const actual = kf.boneRotations.get(bone);
+          expect(actual, `${stance} ${bone} keyed`).toBeDefined();
+          if (!actual) continue;
+          expect(Math.abs(actual.x - first.x), `${stance} ${bone} knee flex`).toBeLessThan(
+            KNEE_BOUNCE_MAX_RAD,
+          );
         }
       }
 
-      // Verify all subsequent keyframes have same leg rotations
-      for (let i = 1; i < anim.keyframes.length; i++) {
-        const kf = anim.keyframes[i];
-
-        for (const bone of CRITICAL_LEG_BONES) {
-          const expected = expectedLegRotations.get(bone);
-          const actual = kf.boneRotations.get(bone);
-
-          if (expected && actual) {
-            // Use precision 1 (0.05 tolerance) for builder-generated animations
-            // Knee bones have intentional bounce animation (up to ±0.03 rad)
-            // for natural idle breathing feel
-            expect(actual.x).toBeCloseTo(expected.x, 1);
-            expect(actual.y).toBeCloseTo(expected.y, 1);
-            expect(actual.z).toBeCloseTo(expected.z, 1);
-          }
+      const rig = createScaledHumanoidRig(DEFAULT_BODY_ATTRIBUTES);
+      const playback = new SkeletalPosePlayback(rig);
+      const pose = prepareSkeletalPose(anim);
+      const footAt = (bone: BoneName, t: number): Vector3 => {
+        playback.apply(pose, t);
+        const obj = rig.bones.get(bone);
+        if (!obj) throw new Error(`rig missing ${bone}`);
+        const p = getBoneWorldPosition(obj);
+        return new Vector3(p.x, p.y, p.z);
+      };
+      for (const bone of [BoneName.FOOT_L, BoneName.FOOT_R]) {
+        const guard = footAt(bone, 0);
+        for (let i = 1; i <= 20; i++) {
+          const drift = footAt(bone, (anim.duration * i) / 20).distanceTo(guard);
+          expect(drift, `${stance} ${bone} planted`).toBeLessThan(FOOT_PLANT_MAX_M);
         }
       }
     }
@@ -371,8 +379,8 @@ describe("AnimationRegistry - Stance Idle Animations", () => {
 
     for (let i = 0; i < stanceList.length; i++) {
       for (let j = i + 1; j < stanceList.length; j++) {
-        const stance1 = stanceList[i];
-        const stance2 = stanceList[j];
+        const stance1 = stanceList[i]!;
+        const stance2 = stanceList[j]!;
         const rot1 = stanceLegRotations.get(stance1);
         const rot2 = stanceLegRotations.get(stance2);
 

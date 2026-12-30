@@ -10,6 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import { TrigramStance } from "../../../../types/common";
+import type { SkeletalAnimation } from "../../../../types/skeletal";
 import {
   GAM_IDLE_ANIMATION,
   GAN_IDLE_ANIMATION,
@@ -182,58 +183,34 @@ describe("StanceIdleAnimations - Map Access", () => {
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe("StanceIdleAnimations - Leg Consistency", () => {
-  it("should have consistent leg rotations across all keyframes (not walking)", () => {
-    // Breathing bends the knees and counter-rotates the hips without changing
-    // stance depth or width.
+  it("bounces the knees within a bounded range (ready, not walking)", () => {
+    // The idle loads and releases the knees: each keyframe may bend the knees,
+    // but only within a bounded range around the guard. A walk would swing
+    // them far beyond it, and a frozen idle would never bend at all.
+    const KNEE_BOUNCE_MAX_RAD = 0.3;
+    const KNEE_BOUNCE_MIN_RAD = 0.02;
     const animations = [
-      { name: "geon", anim: GEON_IDLE_ANIMATION },
-      { name: "tae", anim: TAE_IDLE_ANIMATION },
-      { name: "li", anim: LI_IDLE_ANIMATION },
-      { name: "jin", anim: JIN_IDLE_ANIMATION },
-      { name: "son", anim: SON_IDLE_ANIMATION },
-      { name: "gam", anim: GAM_IDLE_ANIMATION },
-      { name: "gan", anim: GAN_IDLE_ANIMATION },
-      { name: "gon", anim: GON_IDLE_ANIMATION },
+      GEON_IDLE_ANIMATION,
+      TAE_IDLE_ANIMATION,
+      LI_IDLE_ANIMATION,
+      JIN_IDLE_ANIMATION,
+      SON_IDLE_ANIMATION,
+      GAM_IDLE_ANIMATION,
+      GAN_IDLE_ANIMATION,
+      GON_IDLE_ANIMATION,
     ];
 
-    for (const { anim } of animations) {
+    for (const [index, anim] of animations.map((a, i) => [i, a] as const)) {
       const firstKf = anim.keyframes[0];
-      const firstHipL = firstKf.boneRotations.get("hip_L");
-      const firstHipR = firstKf.boneRotations.get("hip_R");
-      const firstKneeL = firstKf.boneRotations.get("knee_L");
-      const firstKneeR = firstKf.boneRotations.get("knee_R");
-
-      // Check all keyframes have SAME leg values
-      for (let i = 1; i < anim.keyframes.length; i++) {
-        const kf = anim.keyframes[i];
-        const hipL = kf.boneRotations.get("hip_L");
-        const hipR = kf.boneRotations.get("hip_R");
-        const kneeL = kf.boneRotations.get("knee_L");
-        const kneeR = kf.boneRotations.get("knee_R");
-
-        expect([firstHipL, firstHipR, firstKneeL, firstKneeR, hipL, hipR, kneeL, kneeR])
-          .not.toContain(undefined);
-
-        if (firstHipL && hipL && firstKneeL && kneeL) {
-          expect(hipL.x + kneeL.x / 2).toBeCloseTo(firstHipL.x + firstKneeL.x / 2);
-          expect(hipL.y).toBeCloseTo(firstHipL.y, 2);
-          expect(hipL.z).toBeCloseTo(firstHipL.z, 2);
+      for (const bone of ["knee_L", "knee_R"] as const) {
+        const first = firstKf.boneRotations.get(bone);
+        expect(first, `idle ${index} ${bone} at guard`).toBeDefined();
+        const values = anim.keyframes.map((kf: SkeletalAnimation["keyframes"][number]) => kf.boneRotations.get(bone)?.x ?? NaN);
+        for (const v of values) {
+          expect(Number.isFinite(v)).toBe(true);
+          expect(Math.abs(v - (first?.x ?? 0))).toBeLessThan(KNEE_BOUNCE_MAX_RAD);
         }
-        if (firstHipR && hipR && firstKneeR && kneeR) {
-          expect(hipR.x + kneeR.x / 2).toBeCloseTo(firstHipR.x + firstKneeR.x / 2);
-          expect(hipR.y).toBeCloseTo(firstHipR.y, 2);
-          expect(hipR.z).toBeCloseTo(firstHipR.z, 2);
-        }
-
-        // KNEE rotations should be close but allow visible knee bounce
-        // Precision 1 (±0.05) allows the intentional knee bounce animation
-        // that makes stance idles look alive
-        if (firstKneeL && kneeL) {
-          expect(kneeL.x).toBeCloseTo(firstKneeL.x, 1);
-        }
-        if (firstKneeR && kneeR) {
-          expect(kneeR.x).toBeCloseTo(firstKneeR.x, 1);
-        }
+        expect(Math.max(...values) - Math.min(...values)).toBeGreaterThan(KNEE_BOUNCE_MIN_RAD);
       }
     }
   });

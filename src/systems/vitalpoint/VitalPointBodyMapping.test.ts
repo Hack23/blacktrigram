@@ -329,7 +329,9 @@ describe("VitalPointBodyMapping", () => {
       const clip = CANONICAL_TECHNIQUE_ID_ANIMATIONS.get("geon_roundhouse_kick")!;
       const playback = new SkeletalPosePlayback(rig);
       const pose = prepareSkeletalPose(clip);
-      const shin = getVitalPointAttachment(pointById("leg_right_shin"), optionsFor());
+      // The roundhouse is driven by the rear (left) leg, so its shin is the
+      // one that travels through the kick.
+      const shin = getVitalPointAttachment(pointById("leg_left_shin"), optionsFor());
       const bind = new THREE.Vector3(...shin.desired);
       let travel = 0;
       const out = new THREE.Vector3();

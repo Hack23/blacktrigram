@@ -495,11 +495,19 @@ function plantInStance(
     // the guard bookend and the authored middle keys.
     const authoredFrames = probeFootPositions(subdivideClip(clip), probe);
     const planted = keepsFeetGrounded(authoredFrames);
+    // Both feet leave the floor (a jump: the aerial spin kicks). Such a clip
+    // takes off from the guard, not from its authored first-frame height, so
+    // its bookends keep the guard pelvis (see alignSettledPelvis).
+    const airborne = !planted && detectSupportSide(authoredFrames) < 0;
     // Settle first so densification samples toward the guard bookends the
     // clip will actually play between, then densify so the pin/anchor
     // below re-solves legs at sub-segment samples too — see subdivideClip
     // (support-foot and swing-foot floor sag in sparse segments).
-    const dense = subdivideClip(alignSettledPelvis(settleIntoGuard(clip, ctx), clip), 4);
+    const settled = settleIntoGuard(clip, ctx);
+    const dense = subdivideClip(
+      airborne ? settled : alignSettledPelvis(settled, clip),
+      4,
+    );
     // Grounded placement: a stance whose ready posture raises a leg (Son's
     // crane stance) still strikes from two planted feet — idle/steps keep
     // the verbatim crane, attack clips ground the cocked leg.
@@ -507,8 +515,7 @@ function plantInStance(
       STANCE_GUARD_CONFIGS[stance].guardPose,
     );
     if (!planted) {
-      const support = detectSupportSide(authoredFrames);
-      return pinSupportFoot(dense, guard, legGeometry, probe, support);
+      return pinSupportFoot(dense, guard, legGeometry, probe, detectSupportSide(authoredFrames));
     }
     const first = dense.keyframes[0]?.bonePositions.get(BoneName.PELVIS);
     const base: Vec3 = first ? [first.x, first.y, first.z] : guard.pelvisOffset;
@@ -567,15 +574,19 @@ const SUPPORT_MAX_TRAVEL = 0.3;
  * Comparative planted-vs-swing detection: absolute rise thresholds are
  * rig-sensitive (a pivoting support ankle rises 0.12 m on the unscaled
  * rig but 0.17 m on scaled rigs, which silently disengaged the pin and
- * restored the pelvis pop). Exactly one side must read as planted
- * (low rise, low travel); the other side leaves the ground or travels
- * (kicks rise ~1 m+, sweeps slide ~0.6 m, jumps lift both feet and
- * stepping throws travel on both — all correctly untouched).
+ * restored the pelvis pop). Exactly one side must stay on the ground; the
+ * other leaves the ground (kicks rise ~1 m+, jumps lift both feet).
+ *
+ * Travel is deliberately not part of the test. A support foot that pivots
+ * under a turning body (뒤차기 back kick) travels across the floor while its
+ * heel stays down; that is the slide the pin exists to hold, so it must still
+ * count as the support. Stepping throws are untouched: their support foot is
+ * not the only grounded side (see the sacrifice throw in the gate probe).
  */
 function detectSupportSide(frames: Vector3[][]): 0 | 1 | -1 {
   const spans = footSpans(frames);
   const plantedish = (span: { rise: number; travel: number }): boolean =>
-    span.rise <= SUPPORT_GROUND_TOLERANCE && span.travel <= SUPPORT_MAX_TRAVEL;
+    span.rise <= SUPPORT_GROUND_TOLERANCE;
   const leftPlanted = plantedish(spans[0]);
   const rightPlanted = plantedish(spans[1]);
   return leftPlanted && !rightPlanted ? 0 : rightPlanted && !leftPlanted ? 1 : -1;
@@ -806,15 +817,18 @@ function reactFromGuard(clip: SkeletalAnimation, guard: GuardContext): SkeletalA
 }
 
 /**
- * Walk or run cycle in the current guard. The legs start on the lead foot; the
- * upper body never swaps sides mid-stride.
+ * Walk or run cycle in the current guard. The cycle is authored leading with
+ * the right foot (the canonical right-lead frame used by the kick and guard
+ * catalogs); a left-lead fighter plays its mirror. The first stride therefore
+ * always starts on the guard's own front foot, the same lead the H-key shift
+ * sets, and the two strides alternate which foot leads. The upper body never
+ * swaps sides mid-stride.
  */
 function getGait(kind: "walk" | "run", guard: GuardContext): SkeletalAnimation {
   const { stance, laterality, moveDirection = "forward" } = guard;
   const gait = getDirectionalGait(kind, stance, moveDirection, guard.legGeometry);
   return fit(gait, "gait", guard, () => {
-    const leftLead = gait.loop === true || laterality === "left";
-    const cycle = loopWalk(leftLead ? gait : mirrorClip(gait));
+    const cycle = loopWalk(laterality === "right" ? gait : mirrorClip(gait));
     return { ...wearGuard(cycle, guard), name: orient(gait, laterality).name };
   });
 }

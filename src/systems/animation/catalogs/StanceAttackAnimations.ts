@@ -325,6 +325,16 @@ export interface PunchStyleMechanics {
 
 /** Support-foot target height during one-legged kicks (slight heel/pivot shift). */
 const KICK_SUPPORT_FOOT_Y = 0.04;
+/**
+ * Forward body travel (+Z) a grounded rear-leg kick carries into its strike,
+ * in meters. The pelvis and the striker's target move together, so the strike
+ * keeps its reach from the hips while the whole body drives toward the target
+ * instead of only swinging the leg. The planted support foot is pinned to the
+ * guard by `pinSupportFoot`, so the hips simply travel over it.
+ */
+const KICK_FORWARD_TRAVEL = 0.18;
+/** Share of the travel the body keeps while recovering back to the guard. */
+const KICK_RECOVERY_TRAVEL_SHARE = 0.5;
 
 /**
  * Authored windup/impact/retract mechanics for every Korean punch style.
@@ -894,10 +904,12 @@ export const KICK_STYLE_MECHANICS: Readonly<
       leftHand: [-0.18, 1.38, 0.42],
     },
     peak: {
-      // Drive the pelvis back over the support foot while the instep whips
-      // forward. This extends the leg through hip drive instead of buying
-      // reach with an unreachable foot goal or leaving the knee folded.
-      pelvisOffset: [0, -0.03, -0.21],
+      // Drive the pelvis forward over the support foot (the front foot, since
+      // the rear leg whips) while the instep comes through. This extends the
+      // leg through hip drive instead of buying reach with an unreachable foot
+      // goal or leaving the knee folded. A backward drive would lift the pinned
+      // front support off the guard.
+      pelvisOffset: [0, -0.03, 0.03],
       pelvisRot: [-0.1, -0.9, 0],
       // Instep at floating-rib height (늑골 ~1.29 m) on the whip. The previous
       // 0.82 m goal with the pelvis forward left the hip-to-foot span short;
@@ -1141,7 +1153,11 @@ export const KICK_STYLE_MECHANICS: Readonly<
       leftHand: [-0.2, 1.4, 0.36],
     },
   },
-  // 뒤차기 — pivot a half turn (body yaw), then drive the heel backwards.
+  // 뒤차기 — a half turn toward the back shoulder (body yaw), then the rear heel
+  // is driven straight back through the target. Opponents stand on +z. After the
+  // half turn the fighter faces away (-z) and the back faces the opponent, so the
+  // heel goal sits at +z: that is the back kick. A full turn would bring the same
+  // +z goal in front of the fighter, which reads as a front kick.
   back: {
     windup: {
       pelvisRot: [0.05, 0.3, 0],
@@ -1713,6 +1729,97 @@ const KICK_SPIN_PHASE_FRACTIONS: Readonly<
   peak: 0.44,
   retract: 0.88,
 };
+
+/**
+ * Spin timing for styles whose turn is a different shape from a full revolution.
+ *
+ * A back kick (뒤차기) is a half turn: the back has to face the target at the
+ * strike, so the turn is front-loaded and completes on the retract. The
+ * recovery then turns the body back to the guard.
+ *
+ * @korean 발차기유형회전비율
+ */
+const KICK_SPIN_FRACTIONS_BY_STYLE: Partial<
+  Readonly<Record<KickStyle, Readonly<Record<"windup" | "peak" | "retract", number>>>>
+> = {
+  back: { windup: 0.15, peak: 0.9, retract: 1 },
+};
+
+/**
+ * Sign of a rotational back-leg kick's turn. The fighter turns toward the back
+ * shoulder (the rear leg's side) so the rear leg sweeps round with the hips.
+ * For a right-lead guard that is a negative yaw.
+ *
+ * @korean 뒤어깨방향회전
+ */
+const BACK_SHOULDER_TURN = -1;
+
+/**
+ * Whether a kick style strikes with the rear (back) leg (뒷다리).
+ *
+ * Mechanics are authored for the right (lead) leg and mirrored here for every
+ * style whose taxonomy leg is `left`. Footwork and knee strikes stay on the
+ * lead leg by principle.
+ *
+ * @korean 뒷다리차기여부
+ */
+function isBackLegKickStyle(style: KickStyle): boolean {
+  return KICK_STYLE_INFO[style].leg === "left";
+}
+
+/**
+ * Signed whole-body turn of a kick style (radians, 0 for non-rotational).
+ *
+ * @korean 발차기몸통회전
+ */
+function kickBodyTurn(style: KickStyle): number {
+  const spin = KICK_STYLE_INFO[style].spin;
+  if (!spin) return 0;
+  return isBackLegKickStyle(style) ? BACK_SHOULDER_TURN * spin : spin;
+}
+
+/** Negate a fighter-space point's x (mirror across the sagittal plane). */
+function mirrorTupleX(v: Vec3Tuple): Vec3Tuple {
+  return [-v[0], v[1], v[2]];
+}
+
+/** Mirror a Euler-style rotation: keep the forward bend, negate yaw and roll. */
+function mirrorRotationTuple(v: Vec3Tuple): Vec3Tuple {
+  return [v[0], -v[1], -v[2]];
+}
+
+/**
+ * Move a kick's authored right-leg mechanics onto the rear (left) leg.
+ *
+ * Targets are absolute in fighter space, so the rear leg's kick is the mirror
+ * image of the authored one: x flips, z (forward reach) is unchanged, the
+ * former striking foot becomes the left (rear) foot and the former support
+ * becomes the right (front) support. The rear foot therefore starts behind the
+ * body and drives forward past the support leg to land in front, which is how a
+ * back-leg front kick, roundhouse or axe kick is delivered.
+ *
+ * @korean 뒷다리발차기전환
+ */
+function swapKickingLeg(pose: CanonicalPose): CanonicalPose {
+  const base = canonicalGuardPose();
+  const rightFoot = pose.rightFoot ?? base.rightFoot;
+  const leftFoot = pose.leftFoot ?? base.leftFoot;
+  const swapped: CanonicalPose = {
+    ...pose,
+    leftFoot: mirrorTupleX(rightFoot),
+    rightFoot: mirrorTupleX(leftFoot),
+    leftFootYaw: -(pose.rightFootYaw ?? base.rightFootYaw ?? 0),
+    rightFootYaw: -(pose.leftFootYaw ?? base.leftFootYaw ?? 0),
+    leftLegPole: pose.rightLegPole ? mirrorTupleX(pose.rightLegPole) : undefined,
+    rightLegPole: pose.leftLegPole ? mirrorTupleX(pose.leftLegPole) : undefined,
+    pelvisRot: mirrorRotationTuple(pose.pelvisRot ?? base.pelvisRot ?? [0, 0, 0]),
+  };
+  return {
+    ...swapped,
+    ...(pose.spineUpperRot ? { spineUpperRot: mirrorRotationTuple(pose.spineUpperRot) } : {}),
+    ...(pose.headRot ? { headRot: mirrorRotationTuple(pose.headRot) } : {}),
+  };
+}
 
 /**
  * Rotate a fighter-space point about the body's vertical axis.
@@ -2663,6 +2770,38 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
 };
 
 /**
+ * Whether a kick drives its body forward into the strike. Rear-leg kicks
+ * that do not turn the body travel forward; back and spinning kicks turn the
+ * fighter, and knee and footwork strikes keep the lead leg.
+ */
+function travelsForward(style: KickStyle): boolean {
+  return isBackLegKickStyle(style) && kickBodyTurn(style) === 0;
+}
+
+/**
+ * Carry a forward kick's body travel: nothing in the chamber, the full travel
+ * at the strike, and half of it on the way back to the guard. The striker's
+ * target travels with the pelvis so its reach from the hips is unchanged.
+ */
+function withForwardTravel(
+  pose: CanonicalPose,
+  style: KickStyle,
+  phase: "windup" | "peak" | "retract",
+): CanonicalPose {
+  if (!travelsForward(style)) return pose;
+  const share = phase === "peak" ? 1 : phase === "retract" ? KICK_RECOVERY_TRAVEL_SHARE : 0;
+  if (share === 0) return pose;
+  const travel = KICK_FORWARD_TRAVEL * share;
+  const pelvis = pose.pelvisOffset ?? [0, -0.03, 0];
+  const striker = pose.leftFoot ?? canonicalGuardPose().leftFoot;
+  return {
+    ...pose,
+    pelvisOffset: [pelvis[0], pelvis[1], pelvis[2] + travel],
+    leftFoot: [striker[0], striker[1], striker[2] + travel],
+  };
+}
+
+/**
  * Build the canonical pose for a kick style at one phase.
  *
  * The style mechanics are merged over the shared canonical guard and, for
@@ -2681,23 +2820,30 @@ export function canonicalKickStylePose(
   phase: "windup" | "peak" | "retract",
 ): CanonicalPose {
   const base = canonicalGuardPose();
-  const mechanics = KICK_STYLE_MECHANICS[style][phase];
-  const pose: CanonicalPose = { ...base, ...mechanics };
-  const spin = KICK_STYLE_INFO[style].spin;
-  if (!spin) return pose;
-  const bodyYaw = spin * KICK_SPIN_PHASE_FRACTIONS[phase];
-  // The arms and torso turn with the body (authored body-local), but both
-  // feet are authored *where they land in fighter space*, so their targets
-  // are de-rotated into the spinning body frame here. The support foot in
-  // particular must stay planted and pivot under the turning hips — spun
-  // with the body it orbited ~0.35 m across the floor and its travel
-  // defeated the guard-fit support pin, leaving the pelvis unanchored.
+  const authored: CanonicalPose = {
+    ...base,
+    ...KICK_STYLE_MECHANICS[style][phase],
+  };
+  const mirrored = isBackLegKickStyle(style) ? swapKickingLeg(authored) : authored;
+  const pose = withForwardTravel(mirrored, style, phase);
+  const turn = kickBodyTurn(style);
+  if (!turn) return pose;
+  const fractions = KICK_SPIN_FRACTIONS_BY_STYLE[style] ?? KICK_SPIN_PHASE_FRACTIONS;
+  const bodyYaw = turn * fractions[phase];
+  // The arms and torso turn with the body (authored body-local), and the
+  // striker's target is authored in the turned frame, so it is de-rotated
+  // into the spinning body frame here. The support foot is NOT de-rotated:
+  // a spinning kick pivots on the planted ball of the support foot, so it
+  // stays where the guard put it in fighter space while the hips turn over
+  // it. De-rotating it orbited the foot across the centre line (x +0.19 →
+  // −0.08 on a back kick), a slide the guard-fit pin then refused to hold.
   // Leg poles are PELVIS-frame directions (the solver's native frame):
   // spin styles author them directly in pelvis frame, unlike the feet.
+  const strikerIsLeft = isBackLegKickStyle(style);
   return {
     ...pose,
-    rightFoot: rotateAboutY(pose.rightFoot, -bodyYaw),
-    leftFoot: rotateAboutY(pose.leftFoot, -bodyYaw),
+    rightFoot: strikerIsLeft ? pose.rightFoot : rotateAboutY(pose.rightFoot, -bodyYaw),
+    leftFoot: strikerIsLeft ? rotateAboutY(pose.leftFoot, -bodyYaw) : pose.leftFoot,
     bodyYaw,
   };
 }
@@ -2706,12 +2852,18 @@ export function canonicalKickStylePose(
  * Final body yaw a kick clip must carry on its neutral keyframe.
  *
  * @param style - Kick style, or `null` for a non-styled kick
- * @returns The style's total spin (`2π` for rotational kicks) or `0`
+ * @returns The style's signed total turn (`±2π` full revolutions, `±π` for a back kick) or `0`
  *
  * @korean 발차기최종회전
  */
 export function canonicalKickFinalYaw(style: KickStyle | null): number {
-  return style ? KICK_STYLE_INFO[style].spin : 0;
+  if (!style) return 0;
+  const turn = kickBodyTurn(style);
+  // A half-turn strike (뒤차기) faces away from the opponent at the kick, so
+  // the recovery turns the body back to the guard. The neutral key therefore
+  // carries the full revolution (the same guard orientation), and the clip
+  // still hands back the stance it started from.
+  return Math.abs(turn) === Math.PI ? 2 * turn : turn;
 }
 
 /**
@@ -2842,17 +2994,26 @@ const AERIAL_PELVIS_Y: Readonly<Record<"windup" | "peak" | "retract", number>> =
 function applyJumpAirtime(
   pose: CanonicalPose,
   phase: "windup" | "peak" | "retract",
+  supportSide: "left" | "right",
 ): CanonicalPose {
   const [x, y, z] = pose.pelvisOffset ?? [0, -0.03, 0];
-  const lf = pose.leftFoot ?? [-0.2, KICK_SUPPORT_FOOT_Y, 0.04];
+  const fallback: Vec3Tuple =
+    supportSide === "left" ? [-0.2, KICK_SUPPORT_FOOT_Y, 0.04] : [0.2, KICK_SUPPORT_FOOT_Y, 0.04];
+  const sf = (supportSide === "left" ? pose.leftFoot : pose.rightFoot) ?? fallback;
   const supportY =
-    phase === "peak" ? 0.2 : phase === "retract" ? 0.07 : lf[1];
-  const leftFoot: Vec3Tuple = [lf[0], supportY, lf[2]];
+    phase === "peak" ? 0.2 : phase === "retract" ? 0.07 : sf[1];
+  const support: Vec3Tuple = [sf[0], supportY, sf[2]];
   return {
     ...pose,
     pelvisOffset: [x, y + AERIAL_PELVIS_Y[phase], z],
-    leftFoot,
+    ...(supportSide === "left" ? { leftFoot: support } : { rightFoot: support }),
   };
+}
+
+/** Whether a family/key strikes with the rear leg (kick family only). */
+function isBackLegStrike(family: CanonicalCombatFamily, styleKey: string): boolean {
+  if (family !== "kick" && family !== "low_kick") return false;
+  return isBackLegKickStyle(getKickStyle(styleKey) ?? "front");
 }
 
 /** Whether a technique key runs the aerial (jump/fly/tornado) kick treatment. */
@@ -3411,6 +3572,7 @@ function applyStrikeSignature(
   family: CanonicalCombatFamily,
   name: string,
   phase: "windup" | "peak" | "retract",
+  backLeg = false,
 ): CanonicalPose {
   if (phase !== "peak") return pose;
   const isKick = family === "kick" || family === "low_kick";
@@ -3454,8 +3616,20 @@ function applyStrikeSignature(
     // Kick families: retune the striking foot's height/reach to the declared
     // target (e.g. a sweep that must skim the shin, a flying side kick that
     // must reach the solar plexus) without disturbing the shared mechanics.
-    rightFoot: left ? pose.rightFoot : (addDelta(pose.rightFoot, sig.f) as Vec3Tuple),
-    leftFoot: left ? (addDelta(pose.leftFoot, sig.f) as Vec3Tuple) : pose.leftFoot,
+    // A back-leg kick's foot retune lands on the rear (left) foot, mirrored in
+    // x like the mechanics it adjusts.
+    rightFoot:
+      isKick && backLeg
+        ? pose.rightFoot
+        : left
+          ? pose.rightFoot
+          : (addDelta(pose.rightFoot, sig.f) as Vec3Tuple),
+    leftFoot:
+      isKick && backLeg
+        ? (addDelta(pose.leftFoot, sig.f ? mirrorTupleX(sig.f) : undefined) as Vec3Tuple)
+        : left
+          ? (addDelta(pose.leftFoot, sig.f) as Vec3Tuple)
+          : pose.leftFoot,
     pelvisOffset: addDelta(pose.pelvisOffset, sig.p) as Vec3Tuple,
     pelvisRot: sig.ry
       ? [pelvisRot[0], pelvisRot[1] + sig.ry, pelvisRot[2]]
@@ -3503,10 +3677,18 @@ function buildCanonicalClipFromStyle(
   const aerial = clipKickStyle
     ? KICK_STYLE_INFO[clipKickStyle].aerial
     : isAerialKickKey(family, name);
+  const backLeg = isBackLegStrike(family, styleKey);
+  // Turn → jump → kick (뒤 회전발차기): an aerial spin finishes its turn on the
+  // floor. The takeoff (the pelvis rise) waits for the launch key, so the rise
+  // overlaps the kick rather than the turn.
+  const turnsBeforeJump = aerial && clipKickStyle !== null && kickBodyTurn(clipKickStyle) !== 0;
   const rawPose = (phase: "windup" | "peak" | "retract"): CanonicalPose => {
     let pose = canonicalFamilyPose(family, styleKey, phase);
-    if (aerial) pose = applyJumpAirtime(pose, phase);
-    pose = applyStrikeSignature(pose, family, name, phase);
+    // The windup (chamber) stays grounded for turning spins: airtime there
+    // lifted both feet during the load blend, before the turn had finished.
+    const airborneHere = !turnsBeforeJump || phase !== "windup";
+    if (aerial && airborneHere) pose = applyJumpAirtime(pose, phase, backLeg ? "right" : "left");
+    pose = applyStrikeSignature(pose, family, name, phase, backLeg);
     return pose;
   };
   const chamber = rawPose("windup");
@@ -3533,10 +3715,20 @@ function buildCanonicalClipFromStyle(
     blendStagedPose(guardRaw, chamber, chamber, limbs, 0.8, 0.15, 0.4),
     "windup",
   );
-  const launch = spot(
+  const launchBlend = spot(
     blendStagedPose(chamber, peak, peak, limbs, 1.0, 0.43, 1.0),
     "peak",
   );
+  const launch: CanonicalPose = turnsBeforeJump
+    ? {
+        ...launchBlend,
+        pelvisOffset: [
+          launchBlend.pelvisOffset?.[0] ?? 0,
+          chamber.pelvisOffset?.[1] ?? -0.03,
+          launchBlend.pelvisOffset?.[2] ?? 0,
+        ],
+      }
+    : launchBlend;
   // Knee strikes recover by lowering the leg back under the hip before
   // planting; pulling 85% to the planted retract foot in the first
   // recovery beat snapped the knee forward past its impact point from

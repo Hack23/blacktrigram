@@ -119,21 +119,61 @@ function calculateTorsoBreathingOffset(breathingScale: number): number {
 }
 
 /**
- * Calculates subtle knee bounce offset at a given phase
+ * Ready-position motion of one idle keyframe.
  *
- * DESIGN: Idle animations should have visible knee bounce for natural movement feel
- * - no pelvis position movement which creates a "walking in place" appearance.
+ * - `sink`: pelvis drop in meters (positive = lower, 0 at the guard). The
+ *   planted feet keep their guard placement, so every sink bends both knees
+ *   through the leg IK.
+ * - `sway`: fore/aft and lateral weight shift of the pelvis in meters.
+ * - `yaw`: slight hip/torso turn in radians (the guard arms ride with it).
  *
- * @param phase - Breathing/bounce phase (0-1)
- * @param amplitude - Maximum bounce amount (knee bend adjustment)
- * @returns Knee rotation adjustment for natural bounce
+ * @korean 대기준비동작
  */
-function calculateKneeBounce(phase: number, amplitude: number): number {
-  // Visible knee flex synchronized with breathing for natural alive feel
-  // Two bounces per breath cycle (one per inhale/exhale)
-  // 호흡과 동기화된 무릎 굽힘으로 자연스러운 움직임
-  const bouncePhase = Math.sin(phase * Math.PI * 4);
-  return bouncePhase * amplitude * 0.5;
+interface IdleMotion {
+  readonly sink: number;
+  readonly sway: readonly [number, number];
+  readonly yaw: number;
+}
+
+/**
+ * Base load-bounce depth in meters (pelvis drop at the bottom of a bounce),
+ * plus a share of the stance's weight-shift amplitude.
+ */
+const KNEE_BOUNCE_BASE_METERS = 0.02;
+const KNEE_BOUNCE_SHARE = 0.6;
+/**
+ * Floor on the guard sway amplitude: the mountain guard (Gan, 0.015) still
+ * moves visibly, just less than Geon (0.04) or Jin (0.06).
+ */
+const MIN_SWAY_AMPLITUDE = 0.03;
+
+/**
+ * Compute a stance's ready motion at a phase of its idle cycle.
+ *
+ * Phase 0 is exactly the guard (no sink, no sway, no yaw), so the idle cycle
+ * starts from the same pose the steps and walks leave from. Knee bounce runs
+ * twice per cycle (load and release): each bottom dips the pelvis, and the
+ * leg solver bends both knees to take the load. The weight shift swings
+ * laterally, fore/aft and in hip yaw once per breath, so the guard itself moves
+ * slightly while the feet stay planted.
+ *
+ * @param phase - Idle cycle phase (0-1)
+ * @param amplitude - Stance weight-shift amplitude (WEIGHT_SHIFT_AMPLITUDES)
+ * @returns Ready motion for the keyframe
+ *
+ * @korean 대기준비동작계산
+ */
+function calculateKneeBounce(phase: number, amplitude: number): IdleMotion {
+  // 0 at the guard, 1 at the bottom of each bounce.
+  const load = 0.5 - 0.5 * Math.cos(phase * Math.PI * 4);
+  const bounceDepth = KNEE_BOUNCE_BASE_METERS + amplitude * KNEE_BOUNCE_SHARE;
+  const swingAmplitude = Math.max(amplitude, MIN_SWAY_AMPLITUDE);
+  const swing = Math.sin(phase * Math.PI * 2);
+  return {
+    sink: bounceDepth * load,
+    sway: [swingAmplitude * 0.2 * swing, swingAmplitude * 0.3 * swing],
+    yaw: swingAmplitude * 0.6 * swing,
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -151,13 +191,13 @@ function calculateKneeBounce(phase: number, amplitude: number): number {
  * @param kf - KeyframeConfig to apply pose to
  * @param pose - Guard pose to apply
  * @param breathingOffset - Torso breathing offset
- * @param kneeBounce - Subtle knee flex adjustment for bounce effect
+ * @param motion - Ready motion: knee-bending sink, weight sway and hip yaw
  */
 function applyGuardPoseToKeyframe(
   kf: KeyframeConfig,
   pose: StanceGuardPose,
   breathingOffset: number,
-  kneeBounce: number = 0,
+  motion: IdleMotion = { sink: 0, sway: [0, 0], yaw: 0 },
 ): void {
   applyGuardArm(kf, pose.leftArm, -1);
   applyGuardArm(kf, pose.rightArm, 1);
@@ -185,7 +225,7 @@ function applyGuardPoseToKeyframe(
     pose.torso.z * 0.4,
   );
 
-  applyGuardLegs(kf, pose, kneeBounce);
+  applyGuardLegs(kf, pose, motion);
 }
 
 function applyGuardArm(kf: KeyframeConfig, arm: StanceGuardPose["leftArm"], side: -1 | 1): void {
@@ -212,14 +252,25 @@ function armAim(side: -1 | 1, x: number, y: number, z: number): readonly [number
   return [Math.atan2(-side * z, side * x), Math.atan2(side * y, Math.hypot(x, z))];
 }
 
-function applyGuardLegs(kf: KeyframeConfig, pose: StanceGuardPose, kneeBounce: number): void {
-  // Breathing sinks the pelvis over planted feet; the solver bends the knees.
-  const placement = getGuardFootPlacement(pose, kneeBounce * 0.12);
-  for (const [bone, rotation] of solveLegRotations(placement)) {
+function applyGuardLegs(kf: KeyframeConfig, pose: StanceGuardPose, motion: IdleMotion): void {
+  // The planted feet hold their guard placement; the pelvis drops (knees bend)
+  // and shifts over them, and the solver bends the legs to match.
+  const placement = getGuardFootPlacement(pose, motion.sink);
+  const pelvisOffset: [number, number, number] = [
+    placement.pelvisOffset[0] + motion.sway[0],
+    placement.pelvisOffset[1],
+    placement.pelvisOffset[2] + motion.sway[1],
+  ];
+  const pelvisRot: [number, number, number] = [
+    placement.pelvisRot[0],
+    placement.pelvisRot[1] + motion.yaw,
+    placement.pelvisRot[2],
+  ];
+  for (const [bone, rotation] of solveLegRotations({ ...placement, pelvisOffset })) {
     kf.rotate(bone, rotation.x, rotation.y, rotation.z);
   }
-  kf.rotate(BoneName.PELVIS, ...placement.pelvisRot)
-    .position(BoneName.PELVIS, ...placement.pelvisOffset);
+  kf.rotate(BoneName.PELVIS, ...pelvisRot)
+    .position(BoneName.PELVIS, ...pelvisOffset);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -248,10 +299,10 @@ function createGeonIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 
@@ -297,10 +348,10 @@ function createTaeIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 
@@ -346,10 +397,10 @@ function createLiIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 
@@ -395,11 +446,11 @@ function createJinIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    // Jin uses slightly larger bounce (coiled spring ready)
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    // Jin: larger weight sway and deeper bounce (coiled spring ready)
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 
@@ -445,10 +496,10 @@ function createSonIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 
@@ -494,10 +545,10 @@ function createGamIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 
@@ -543,11 +594,11 @@ function createGanIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    // Gan uses minimal bounce (mountain stability)
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    // Gan: smallest weight share, same load bounce
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 
@@ -593,11 +644,11 @@ function createGonIdleAnimation(): SkeletalAnimation {
     const frameTime = phase * duration;
     const breathingScale = calculateBreathingScale(phase, min, max);
     const breathingOffset = calculateTorsoBreathingOffset(breathingScale);
-    // Gon uses grounded knee bounce (wrestling ready)
-    const kneeBounce = calculateKneeBounce(phase, amplitude);
+    // Gon: grounded knee bounce (wrestling ready)
+    const motion = calculateKneeBounce(phase, amplitude);
 
     const kf = builder.at(frameTime);
-    applyGuardPoseToKeyframe(kf, pose, breathingOffset, kneeBounce);
+    applyGuardPoseToKeyframe(kf, pose, breathingOffset, motion);
     kf.done<MartialArtsAnimationBuilder>();
   }
 

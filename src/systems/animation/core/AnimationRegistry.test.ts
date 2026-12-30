@@ -315,10 +315,14 @@ describe("Canonical IK combat & technique animations", () => {
     });
     expect(roundhouseClips.length).toBeGreaterThan(0);
     for (const [name, clip] of roundhouseClips) {
+      // The planted support foot pivots with the turn: the front foot for a
+      // rear-leg kick (the kick taxonomy's leg is the striking side).
+      const style = getKickStyle(clip.name);
+      const support = style && KICK_STYLE_INFO[style].leg === "left" ? BoneName.FOOT_R : BoneName.FOOT_L;
       const maxPivot = Math.max(
-        ...clip.keyframes.map((kf) => Math.abs(kf.boneRotations.get(BoneName.FOOT_L)?.y ?? 0)),
+        ...clip.keyframes.map((kf) => Math.abs(kf.boneRotations.get(support)?.y ?? 0)),
       );
-      expect(maxPivot, `FOOT_L pivot ${name}`).toBeGreaterThanOrEqual(1.0);
+      expect(maxPivot, `support pivot ${name}`).toBeGreaterThanOrEqual(1.0);
     }
 
     const canonicalKicks = [...ALL_ANIMATIONS].filter(([, clip]) => getKickStyle(clip.name) !== null);
