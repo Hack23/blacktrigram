@@ -6,7 +6,6 @@
  * @korean 보행주기클립
  */
 
-import * as THREE from "three";
 import type { SkeletalAnimation, StanceGuardPose } from "@/types/skeletal";
 import {
   MOVE_DIRECTION_VECTORS,
@@ -58,24 +57,39 @@ function gaitReachSink(
   rightFoot: readonly [number, number, number],
 ): number {
   const maxReach = (geometry.l1 + geometry.l2) * 0.97;
-  const q = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(pelvisRot[0], pelvisRot[1], pelvisRot[2], "XYZ"),
-  );
-  const pelvisPos = new THREE.Vector3(
+  const [rx, ry, rz] = pelvisRot;
+  const cosX = Math.cos(rx), sinX = Math.sin(rx);
+  const cosY = Math.cos(ry), sinY = Math.sin(ry);
+  const cosZ = Math.cos(rz), sinZ = Math.sin(rz);
+  // Rotate a local hip offset (bind frame) by the pelvis XYZ Euler — the same
+  // Rx·Ry·Rz composition three.js builds — using plain trigonometry so a
+  // jSDOM test mock of `three` (no Quaternion/applyQuaternion) can still
+  // build gait clips.
+  const rotate = (v: readonly [number, number, number]): [number, number, number] => {
+    const x1 = v[0] * cosZ - v[1] * sinZ;
+    const y1 = v[0] * sinZ + v[1] * cosZ;
+    const x2 = x1 * cosY + v[2] * sinY;
+    const z1 = -x1 * sinY + v[2] * cosY;
+    const y3 = y1 * cosX - z1 * sinX;
+    const z3 = y1 * sinX + z1 * cosX;
+    return [x2, y3, z3];
+  };
+  const pelvisPos: [number, number, number] = [
     pelvis[0],
     geometry.pelvisRestY + pelvis[1],
     pelvis[2],
-  );
+  ];
   let sink = 0;
   for (const [side, foot] of [
     [-1, leftFoot],
     [1, rightFoot],
   ] as const) {
-    const hip = new THREE.Vector3(side * geometry.hipHalfWidth, -geometry.hipDrop, 0)
-      .applyQuaternion(q)
-      .add(pelvisPos);
-    const horizontal = Math.hypot(foot[0] - hip.x, foot[2] - hip.z);
-    const vertical = hip.y - foot[1];
+    const local = rotate([side * geometry.hipHalfWidth, -geometry.hipDrop, 0]);
+    const hipX = pelvisPos[0] + local[0];
+    const hipY = pelvisPos[1] + local[1];
+    const hipZ = pelvisPos[2] + local[2];
+    const horizontal = Math.hypot(foot[0] - hipX, foot[2] - hipZ);
+    const vertical = hipY - foot[1];
     const allowed = Math.sqrt(Math.max(0, maxReach * maxReach - horizontal * horizontal));
     if (vertical > allowed) sink = Math.max(sink, vertical - allowed);
   }
