@@ -101,7 +101,7 @@ describe("getGaitFootPlacement", () => {
   });
 
   it("matches the guard placement for every stance except the feet-together base", () => {
-    for (const stance of Object.values(TrigramStance)) {
+    for (const stance of Object.values(TrigramStance) as TrigramStance[]) {
       const pose = STANCE_GUARD_CONFIGS[stance].guardPose;
       const guard = getGuardFootPlacement(pose);
       const gait = getGaitFootPlacement(pose);

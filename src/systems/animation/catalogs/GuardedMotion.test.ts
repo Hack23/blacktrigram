@@ -297,11 +297,11 @@ describe("resolveGuardedClip", () => {
       playback.apply(pose, (clip.duration * i) / 30);
       planted.push(boneWorld(rig, BoneName.FOOT_R));
     }
-    const rest = planted[0];
-    for (const [i, foot] of planted.entries()) {
+    const rest = planted[0]!;
+    planted.forEach((foot, i) => {
       expect(foot.y, `support foot lift at sample ${i}`).toBeLessThan(rest.y + 0.05);
       expect(foot.distanceTo(rest), `support foot slide at sample ${i}`).toBeLessThan(0.1);
-    }
+    });
   });
 
   it("pins the support foot of a grounded kick to the guard (앞발 고정)", () => {
