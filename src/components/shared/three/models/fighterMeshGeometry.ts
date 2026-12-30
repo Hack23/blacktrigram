@@ -13,16 +13,33 @@ export const FIGHTER_FINGERS = ["index", "middle", "ring", "pinky"] as const;
  * stages like a real finger instead of hinging once like a doll.
  */
 export const FINGER_SEGMENTS = [
-  { total: 0.064, proximal: 0.035 },
-  { total: 0.07, proximal: 0.038 },
-  { total: 0.065, proximal: 0.036 },
-  { total: 0.052, proximal: 0.03 },
+  { total: 0.072, proximal: 0.039 },
+  { total: 0.079, proximal: 0.042 },
+  { total: 0.073, proximal: 0.039 },
+  { total: 0.058, proximal: 0.032 },
 ] as const;
 
-/** Thumb bones: metacarpal base at the palm's radial corner, then the tip. */
+/**
+ * Distance from the hand bone origin to the MCP knuckle line. The hand bone
+ * sits at the wrist joint; the palm then runs about 6 cm to the knuckles and
+ * the middle finger another ~8 cm, giving the ~10.5 % stature of a real hand.
+ */
+export const MCP_OFFSET = 0.055;
+
+/** Half the palm breadth at the knuckles: 2 cm between each finger. */
+export const FINGER_SPACING = 0.02;
+
+/**
+ * Thumb bones: metacarpal base at the palm's radial corner, then the tip.
+ *
+ * In the bind pose both palms face −Y with the fingers along ±X, so the thumb
+ * side is +Z for BOTH hands (thumbs forward in a T-pose). `z` is therefore
+ * never mirrored: mirroring it put each thumb on the little-finger side and
+ * on top of the index knuckle.
+ */
 export const THUMB_BIND = {
-  base: { x: 0.006, y: -0.008, z: -0.03 },
-  tip: { x: 0.023, y: -0.004, z: -0.004 },
+  base: { x: 0.018, y: -0.008, z: 0.028 },
+  tip: { x: 0.03, y: -0.002, z: 0.013 },
 } as const;
 
 export interface CostumeRing {
@@ -363,7 +380,7 @@ export function bindFighterRig(rig: SkeletalRig): {
     ]);
     FIGHTER_FINGERS.forEach((finger, index) => {
       const joint = addBone(`${finger}_${suffix}`, hand, [
-        sign * 0.049, 0, (index - 1.5) * 0.02,
+        sign * MCP_OFFSET, 0, (1.5 - index) * FINGER_SPACING,
       ]);
       addBone(`${finger}2_${suffix}`, joint, [
         sign * FINGER_SEGMENTS[index].proximal, 0, 0,

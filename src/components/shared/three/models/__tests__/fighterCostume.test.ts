@@ -211,9 +211,11 @@ describe("fighter costumes", () => {
       expect(first.mesh.skeleton.getBoneByName("index2_R")?.rotation.z).toBeCloseTo(
         -open.currentFingerCurl.index * FINGER_CURL_SPLIT.distal,
       );
-      // Thumb sweeps across the palm toward the curled fingers.
+      // Thumb sweeps across the palm toward the curled fingers. Both hands
+      // carry their thumb on the +Z (forward) side, so the wrap is a positive
+      // Y rotation on the right hand.
       expect(first.mesh.skeleton.getBoneByName("thumb_R")?.rotation.y).toBeCloseTo(
-        -open.currentFingerCurl.thumb * THUMB_CURL.wrap,
+        open.currentFingerCurl.thumb * THUMB_CURL.wrap,
       );
     } finally {
       first.dispose();

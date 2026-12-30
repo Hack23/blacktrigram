@@ -13,6 +13,7 @@ import {
 } from "../../movement/StepMotion";
 import {
   DEFAULT_GUARD_POSE,
+  DEFAULT_LEG_GEOMETRY,
   GROUND_FOOT_Y,
   canonicalPoseToKeyframe,
   type LegGeometry,
@@ -36,6 +37,64 @@ export interface Gait {
 }
 
 const SAMPLES = 12;
+
+/**
+ * Extra pelvis drop that keeps both feet inside the leg solver's reach.
+ *
+ * A gait places each foot on the guard's stance footprint *plus* the stride,
+ * so a deep/wide guard (Geon's 0.65 m split, Tae's 0.42 m) can ask a hip to
+ * reach past full stride plus half depth. When it does, the two-bone solver
+ * clamps the leg and the planted foot lifts off the floor instead of staying
+ * down. Crouching the pelvis by the smallest amount that brings the farthest
+ * foot back inside reach — the same "sink until the leg bends" rule the guard
+ * placement uses — keeps every stance grounded through the cycle.
+ */
+function gaitReachSink(
+  geometry: LegGeometry,
+  pelvis: readonly [number, number, number],
+  pelvisRot: readonly [number, number, number],
+  leftFoot: readonly [number, number, number],
+  rightFoot: readonly [number, number, number],
+): number {
+  const maxReach = (geometry.l1 + geometry.l2) * 0.97;
+  const [rx, ry, rz] = pelvisRot;
+  const cosX = Math.cos(rx), sinX = Math.sin(rx);
+  const cosY = Math.cos(ry), sinY = Math.sin(ry);
+  const cosZ = Math.cos(rz), sinZ = Math.sin(rz);
+  // Rotate a local hip offset (bind frame) by the pelvis XYZ Euler — the same
+  // Rx·Ry·Rz composition three.js builds — using plain trigonometry so a
+  // jSDOM test mock of `three` (no Quaternion/applyQuaternion) can still
+  // build gait clips.
+  const rotate = (v: readonly [number, number, number]): [number, number, number] => {
+    const x1 = v[0] * cosZ - v[1] * sinZ;
+    const y1 = v[0] * sinZ + v[1] * cosZ;
+    const x2 = x1 * cosY + v[2] * sinY;
+    const z1 = -x1 * sinY + v[2] * cosY;
+    const y3 = y1 * cosX - z1 * sinX;
+    const z3 = y1 * sinX + z1 * cosX;
+    return [x2, y3, z3];
+  };
+  const pelvisPos: [number, number, number] = [
+    pelvis[0],
+    geometry.pelvisRestY + pelvis[1],
+    pelvis[2],
+  ];
+  let sink = 0;
+  for (const [side, foot] of [
+    [-1, leftFoot],
+    [1, rightFoot],
+  ] as const) {
+    const local = rotate([side * geometry.hipHalfWidth, -geometry.hipDrop, 0]);
+    const hipX = pelvisPos[0] + local[0];
+    const hipY = pelvisPos[1] + local[1];
+    const hipZ = pelvisPos[2] + local[2];
+    const horizontal = Math.hypot(foot[0] - hipX, foot[2] - hipZ);
+    const vertical = hipY - foot[1];
+    const allowed = Math.sqrt(Math.max(0, maxReach * maxReach - horizontal * horizontal));
+    if (vertical > allowed) sink = Math.max(sink, vertical - allowed);
+  }
+  return sink;
+}
 
 /**
  * Stride scale for travel with a lateral component: the feet must not cross,
@@ -110,6 +169,23 @@ export function buildGaitClip(
     };
     const swing = Math.cos(2 * Math.PI * phase);
     const guardOffset = placement?.pelvisOffset;
+    const pelvisOffset: [number, number, number] = [
+      guardOffset ? guardOffset[0] : 0,
+      (guardOffset ? guardOffset[1] : 0) +
+        gait.pelvisY +
+        0.018 * Math.abs(Math.sin(2 * Math.PI * phase)),
+      guardOffset ? guardOffset[2] : 0,
+    ];
+    const pelvisRot: [number, number, number] = [
+      gait.pitch * (0.35 + 0.65 * Math.max(0, vector.z)),
+      (placement ? placement.pelvisRot[1] : 0) + 0.07 * swing * vector.z,
+      (placement ? placement.pelvisRot[2] : 0) - 0.05 * vector.x,
+    ];
+    const leftFoot = place(-1, left);
+    const rightFoot = place(1, right);
+    const geometry = options?.legGeometry ?? DEFAULT_LEG_GEOMETRY;
+    const sink = gaitReachSink(geometry, pelvisOffset, pelvisRot, leftFoot, rightFoot);
+    pelvisOffset[1] = Number((pelvisOffset[1] - sink).toFixed(4));
     return canonicalPoseToKeyframe(
       duration * phase,
       {
@@ -117,20 +193,10 @@ export function buildGaitClip(
         // Leaning into the travel direction; backpedalling stays upright.
         // The guard's weight commitment (pelvis x/z) and depth (pelvis y)
         // carry through the whole cycle.
-        pelvisOffset: [
-          guardOffset ? guardOffset[0] : 0,
-          (guardOffset ? guardOffset[1] : 0) +
-            gait.pelvisY +
-            0.018 * Math.abs(Math.sin(2 * Math.PI * phase)),
-          guardOffset ? guardOffset[2] : 0,
-        ],
-        pelvisRot: [
-          gait.pitch * (0.35 + 0.65 * Math.max(0, vector.z)),
-          (placement ? placement.pelvisRot[1] : 0) + 0.07 * swing * vector.z,
-          (placement ? placement.pelvisRot[2] : 0) - 0.05 * vector.x,
-        ],
-        leftFoot: place(-1, left),
-        rightFoot: place(1, right),
+        pelvisOffset,
+        pelvisRot,
+        leftFoot,
+        rightFoot,
         leftFootYaw: placement?.leftFootYaw,
         rightFootYaw: placement?.rightFootYaw,
       },

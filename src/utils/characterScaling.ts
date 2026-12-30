@@ -66,6 +66,15 @@ const BODY_PROPORTIONS = {
   HIP_WIDTH_RATIO: 0.17,
   /** Torso depth is typically 10-12% of height */
   TORSO_DEPTH_RATIO: 0.11,
+  /**
+   * Clavicle bridge from the shoulder bone (already 70% out along the half
+   * shoulder width) to the glenohumeral joint, as a fraction of the full
+   * shoulder width (~12%: joints sit at 82% of the half width, so a 46 cm
+   * biacromial shoulder puts the arm joints 43 cm apart).
+   */
+  SHOULDER_JOINT_RATIO: 0.12,
+  /** Knee joint height above the floor as a fraction of stature (~51cm at 180cm). */
+  kneeHeight: 0.285,
 } as const;
 
 /**
@@ -174,20 +183,46 @@ export function calculateSkeletonDimensions(attrs: PhysicalAttributes): {
   const headSizeM = cmToMeters(attrs.headSize);
   const torsoLengthM = cmToMeters(attrs.torsoLength);
 
-  // Calculate arm segments based on actual arm length
-  const upperArmLength = armLengthM * BODY_PROPORTIONS.UPPER_ARM_RATIO;
-  const forearmLength = armLengthM * BODY_PROPORTIONS.FOREARM_RATIO;
-
-  // Calculate leg segments based on actual leg length
-  const thighLength = legLengthM * BODY_PROPORTIONS.THIGH_LEG_RATIO;
-  const shinLength = legLengthM * BODY_PROPORTIONS.SHIN_LEG_RATIO;
+  // Limb attributes are full segment lengths, and the rig chain also carries
+  // joint bones (elbow, wrist, knee) plus the hand and the sole offset. The
+  // joint bones and the hand come OUT of the arm length rather than being
+  // bolted on top of it: adding them to 55/45 splits of the full attribute
+  // made a 77 cm arm 1.05 m long (span 1.3× stature). The elbow and wrist
+  // joints sit inside the limb, so the upper arm + forearm split the limb
+  // that remains.
+  const handLength = totalHeightM * BONE_HEIGHT_RATIOS.hand;
+  const elbowLength = totalHeightM * BONE_HEIGHT_RATIOS.elbow;
+  const wristLength = totalHeightM * BONE_HEIGHT_RATIOS.wrist;
+  const armFill = Math.max(
+    0.1,
+    armLengthM - handLength - elbowLength - wristLength,
+  );
+  const upperArmLength = armFill * BODY_PROPORTIONS.UPPER_ARM_RATIO;
+  const forearmLength = armFill * BODY_PROPORTIONS.FOREARM_RATIO;
+  // Pelvis height = leg length + foot height (to have feet at Y=0)
+  const pelvisHeight = legLengthM + 0.05; // 0.05m for foot/ankle height
+  const hipLength = totalHeightM * BONE_HEIGHT_RATIOS.hip;
+  const kneeLength = totalHeightM * BONE_HEIGHT_RATIOS.knee;
+  // Knee height is 28.5% of stature (Drillis & Contini). Solving the thigh
+  // and shin from that landmark keeps the knee at its anatomical height and
+  // lands the sole exactly on the floor: the previous 55/45 thigh/shin split
+  // of the full leg length ignored the hip drop, hip/knee joints and the
+  // sole, putting the bind feet 13 cm below the floor — which the ground
+  // correction then lifted the whole body by, rendering a 180 cm fighter
+  // 2.0 m tall.
+  const kneeHeight = totalHeightM * BODY_PROPORTIONS.kneeHeight;
+  const thighOriginY = pelvisHeight - hipLength * 1.5;
+  const thighLength = Math.max(0.05, thighOriginY - kneeHeight);
+  const shinLength = Math.max(
+    0.05,
+    kneeHeight - kneeLength - FIGHTER_FOOT_SOLE_OFFSET_Y,
+  );
 
   // Spine segments (divide torso into 3 parts)
   const spineSegment = torsoLengthM / 3;
 
   return {
-    // Pelvis height = leg length + foot height (to have feet at Y=0)
-    pelvisHeight: legLengthM + 0.05, // 0.05m for foot/ankle height
+    pelvisHeight,
 
     // Spine segments
     spineLower: spineSegment,
@@ -198,8 +233,12 @@ export function calculateSkeletonDimensions(attrs: PhysicalAttributes): {
     neck: neckLengthM || totalHeightM * BONE_HEIGHT_RATIOS.neck,
     head: headSizeM || totalHeightM * BONE_HEIGHT_RATIOS.head,
 
-    // Shoulders
-    shoulder: shoulderWidthM * 0.25, // Clavicle is ~25% of shoulder width
+    // Shoulders: the shoulder bone already sits at 70% of the half shoulder
+    // width; the clavicle only has to cross the remaining 12% out to the
+    // glenohumeral joint. A quarter of the shoulder width put the arm joints
+    // 5 cm outside the shoulders themselves (0.55 m between shoulder joints
+    // on a 0.46 m shoulder width).
+    shoulder: shoulderWidthM * BODY_PROPORTIONS.SHOULDER_JOINT_RATIO,
 
     // Arms
     upperArm: upperArmLength,

@@ -20,6 +20,7 @@ import type {
   AnimationKeyframe,
 } from "@/types/skeletal";
 import { BoneName } from "@/types/skeletal";
+import { MUSA_PHYSICAL } from "@/data/archetypePhysicalAttributes";
 import {
   calculateSkeletonDimensions,
   cmToMeters,
@@ -94,142 +95,11 @@ const createBone = (
  * @korean 인간형골격생성
  */
 export const createHumanoidRig = (): SkeletalRig => {
-  // Root (pelvis) - center of mass at hip height
-  // Pelvis height = sum of leg segments (hip + thigh + knee + shin + foot)
-  // = 0.1 + 0.3 + 0.3 + 0.3 + 0.1 = 1.1 to have feet at Y=0
-  const root = createBone(BoneName.PELVIS, null, [0, 1.1, 0], 0.15);
-
-  // Spine chain (3 bones)
-  const spine1 = createBone(BoneName.SPINE_LOWER, root, [0, 0.15, 0], 0.2);
-  const spine2 = createBone(BoneName.SPINE_MIDDLE, spine1, [0, 0.2, 0], 0.2);
-  const spine3 = createBone(BoneName.SPINE_UPPER, spine2, [0, 0.2, 0], 0.2);
-
-  // Head chain (2 bones)
-  const neck = createBone(BoneName.NECK, spine3, [0, 0.15, 0], 0.1);
-  const head = createBone(BoneName.HEAD, neck, [0, 0.2, 0], 0.2);
-
-  // Left arm chain (6 bones)
-  const leftShoulder = createBone(
-    BoneName.SHOULDER_L,
-    spine3,
-    [-0.15, 0.1, 0],
-    0.1,
-  );
-  const leftUpperArm = createBone(
-    BoneName.UPPER_ARM_L,
-    leftShoulder,
-    [-0.15, 0, 0],
-    0.25,
-  );
-  const leftElbow = createBone(
-    BoneName.ELBOW_L,
-    leftUpperArm,
-    [-0.25, 0, 0],
-    0.05,
-  );
-  const leftForearm = createBone(
-    BoneName.FOREARM_L,
-    leftElbow,
-    [-0.25, 0, 0],
-    0.25,
-  );
-  const leftWrist = createBone(
-    BoneName.WRIST_L,
-    leftForearm,
-    [-0.15, 0, 0],
-    0.05,
-  );
-  const leftHand = createBone(BoneName.HAND_L, leftWrist, [-0.08, 0, 0], 0.08);
-
-  // Right arm chain (6 bones - mirror of left)
-  const rightShoulder = createBone(
-    BoneName.SHOULDER_R,
-    spine3,
-    [0.15, 0.1, 0],
-    0.1,
-  );
-  const rightUpperArm = createBone(
-    BoneName.UPPER_ARM_R,
-    rightShoulder,
-    [0.15, 0, 0],
-    0.25,
-  );
-  const rightElbow = createBone(
-    BoneName.ELBOW_R,
-    rightUpperArm,
-    [0.25, 0, 0],
-    0.05,
-  );
-  const rightForearm = createBone(
-    BoneName.FOREARM_R,
-    rightElbow,
-    [0.25, 0, 0],
-    0.25,
-  );
-  const rightWrist = createBone(
-    BoneName.WRIST_R,
-    rightForearm,
-    [0.15, 0, 0],
-    0.05,
-  );
-  const rightHand = createBone(BoneName.HAND_R, rightWrist, [0.08, 0, 0], 0.08);
-
-  // Left leg chain (5 bones)
-  const leftHip = createBone(BoneName.HIP_L, root, [-0.1, -0.1, 0], 0.1);
-  const leftThigh = createBone(BoneName.THIGH_L, leftHip, [0, -0.3, 0], 0.3);
-  const leftKnee = createBone(BoneName.KNEE_L, leftThigh, [0, -0.3, 0], 0.05);
-  const leftShin = createBone(BoneName.SHIN_L, leftKnee, [0, -0.3, 0], 0.3);
-  const leftFoot = createBone(BoneName.FOOT_L, leftShin, [0, -0.1, 0.1], 0.15);
-
-  // Right leg chain (5 bones - mirror of left)
-  const rightHip = createBone(BoneName.HIP_R, root, [0.1, -0.1, 0], 0.1);
-  const rightThigh = createBone(BoneName.THIGH_R, rightHip, [0, -0.3, 0], 0.3);
-  const rightKnee = createBone(BoneName.KNEE_R, rightThigh, [0, -0.3, 0], 0.05);
-  const rightShin = createBone(BoneName.SHIN_R, rightKnee, [0, -0.3, 0], 0.3);
-  const rightFoot = createBone(
-    BoneName.FOOT_R,
-    rightShin,
-    [0, -0.1, 0.1],
-    0.15,
-  );
-
-  // Create bone map for fast lookup
-  const bones = new Map<string, Bone>([
-    [BoneName.PELVIS, root],
-    [BoneName.SPINE_LOWER, spine1],
-    [BoneName.SPINE_MIDDLE, spine2],
-    [BoneName.SPINE_UPPER, spine3],
-    [BoneName.NECK, neck],
-    [BoneName.HEAD, head],
-    [BoneName.SHOULDER_L, leftShoulder],
-    [BoneName.UPPER_ARM_L, leftUpperArm],
-    [BoneName.ELBOW_L, leftElbow],
-    [BoneName.FOREARM_L, leftForearm],
-    [BoneName.WRIST_L, leftWrist],
-    [BoneName.HAND_L, leftHand],
-    [BoneName.SHOULDER_R, rightShoulder],
-    [BoneName.UPPER_ARM_R, rightUpperArm],
-    [BoneName.ELBOW_R, rightElbow],
-    [BoneName.FOREARM_R, rightForearm],
-    [BoneName.WRIST_R, rightWrist],
-    [BoneName.HAND_R, rightHand],
-    [BoneName.HIP_L, leftHip],
-    [BoneName.THIGH_L, leftThigh],
-    [BoneName.KNEE_L, leftKnee],
-    [BoneName.SHIN_L, leftShin],
-    [BoneName.FOOT_L, leftFoot],
-    [BoneName.HIP_R, rightHip],
-    [BoneName.THIGH_R, rightThigh],
-    [BoneName.KNEE_R, rightKnee],
-    [BoneName.SHIN_R, rightShin],
-    [BoneName.FOOT_R, rightFoot],
-  ]);
-
-  return {
-    root,
-    bones,
-    boneCount: bones.size,
-  };
+  // The clips are solved against the reference (Musa) body, so the generic
+  // rig must be that same body: a differently proportioned stand-in makes
+  // every replayed clip land its feet somewhere the solver never planned.
+  // Delegating to the scaled builder keeps one source of truth.
+  return createScaledHumanoidRig(MUSA_PHYSICAL);
 };
 
 /**
@@ -297,7 +167,11 @@ export const createScaledHumanoidRig = (
 
   // Calculate shoulder offset (half of shoulder width) in meters
   const shoulderOffsetMeters = cmToMeters(attributes.shoulderWidth) / 2;
-  const hipOffsetMeters = cmToMeters(attributes.shoulderWidth) * 0.35; // Hips are ~70% of shoulder width
+  // Hip joint centres, not hip breadth: the greater trochanters are ~0.7 of
+  // the shoulder breadth apart, but the femoral heads sit inside them, about
+  // 0.44 of the shoulder width (18-20 cm for a 180 cm fighter). Using the
+  // breadth here put the leg roots at ±16 cm and the hips rendered 50 cm wide.
+  const hipOffsetMeters = cmToMeters(attributes.shoulderWidth) * HIP_HALF_WIDTH_RATIO;
 
   // Root (pelvis) - position at pelvis height (ground + leg length + foot)
   // This ensures feet are at Y=0
@@ -727,26 +601,48 @@ function toEuler(v: Vec3Tuple): THREE.Euler {
   return new THREE.Euler(v[0], v[1], v[2], "XYZ");
 }
 
+/**
+ * Hip joint offset as a fraction of shoulder width (per side).
+ *
+ * Shared by the scaled rig builder, the default leg geometry and
+ * `getLegGeometryForAttributes` so a solver can never plan against hips the
+ * fighter does not have.
+ */
+const HIP_HALF_WIDTH_RATIO = 0.22;
+
+/**
+ * Reference (무사 Musa) rig measurements the authored catalogs were solved
+ * with. Derived from the same `calculateSkeletonDimensions` formulas the rig
+ * builder uses, so a proportion change can never leave the arm/leg IK
+ * planners solving for a body that no longer exists.
+ */
+const REFERENCE_DIMS = calculateSkeletonDimensions(MUSA_PHYSICAL);
+const REFERENCE_HALF_SHOULDER = cmToMeters(MUSA_PHYSICAL.shoulderWidth) / 2;
+
 /** Reference rig rest offsets (MUSA scaled humanoid, from createScaledHumanoidRig). */
 const REST = {
-  pelvis: v3(0, 1.01, 0),
-  spineLower: v3(0, 0.09833333333333333, 0),
-  spineMiddle: v3(0, 0.19666666666666666, 0),
-  spineUpper: v3(0, 0.19666666666666666, 0),
-  shoulderL: v3(-0.161, 0.033, 0),
-  shoulderR: v3(0.161, 0.033, 0),
-  upperArmL: v3(-0.115, 0, 0),
-  upperArmR: v3(0.115, 0, 0),
+  pelvis: v3(0, REFERENCE_DIMS.pelvisHeight, 0),
+  spineLower: v3(0, REFERENCE_DIMS.spineLower * 0.5, 0),
+  spineMiddle: v3(0, REFERENCE_DIMS.spineMiddle, 0),
+  spineUpper: v3(0, REFERENCE_DIMS.spineUpper, 0),
+  shoulderL: v3(-REFERENCE_HALF_SHOULDER * 0.7, REFERENCE_DIMS.neck * 0.3, 0),
+  shoulderR: v3(REFERENCE_HALF_SHOULDER * 0.7, REFERENCE_DIMS.neck * 0.3, 0),
+  upperArmL: v3(-REFERENCE_DIMS.shoulder, 0, 0),
+  upperArmR: v3(REFERENCE_DIMS.shoulder, 0, 0),
 } as const;
 
 /** Humerus length (UPPER_ARM origin → ELBOW origin) in meters. */
-const L1_ARM = 0.4235;
-/** Forearm + wrist + hand offset sum along local X (ELBOW origin → HAND origin). */
-const L2_ARM = 0.4365;
-/** Hip-to-knee vertical span in HIP frame (THIGH 0.09 + KNEE 0.528). */
-const L1_LEG = 0.618;
-/** Knee-to-foot local vector in KNEE frame (SHIN 0.045 + FOOT 0.432 along -Y, +0.025 Z). */
-const L2_LEG_VEC = v3(0, -0.477, 0.025);
+const L1_ARM = REFERENCE_DIMS.upperArm;
+/** Forearm + wrist joint offsets along local X (ELBOW origin → HAND origin). */
+const L2_ARM = REFERENCE_DIMS.elbow + REFERENCE_DIMS.forearm + REFERENCE_DIMS.wrist;
+/** Hip-to-knee vertical span in HIP frame (HIP + THIGH). */
+const L1_LEG = REFERENCE_DIMS.hip + REFERENCE_DIMS.thigh;
+/** Knee-to-foot local vector in KNEE frame (KNEE + SHIN along -Y, +foot/2 Z). */
+const L2_LEG_VEC = v3(
+  0,
+  -(REFERENCE_DIMS.knee + REFERENCE_DIMS.shin),
+  REFERENCE_DIMS.foot * 0.5,
+);
 const L2_LEG = lenV3(L2_LEG_VEC);
 /** Ground height of FOOT_* target for a level sole at Y = 0 on fighter costumes. */
 export const GROUND_FOOT_Y = 0.046;
@@ -791,11 +687,11 @@ const bindShinTuple = (v: V3): Vec3Tuple => {
 /** Musa-scaled geometry the authored catalog was solved with. */
 export const DEFAULT_LEG_GEOMETRY: LegGeometry = {
   id: "default",
-  pelvisRestY: 1.01,
-  hipHalfWidth: 0.161,
-  hipDrop: 0.045,
+  pelvisRestY: REFERENCE_DIMS.pelvisHeight,
+  hipHalfWidth: REFERENCE_HALF_SHOULDER * HIP_HALF_WIDTH_RATIO * 2,
+  hipDrop: REFERENCE_DIMS.hip * 0.5,
   l1: L1_LEG,
-  l2Vec: [0, -0.477, 0.025],
+  l2Vec: [0, -(REFERENCE_DIMS.knee + REFERENCE_DIMS.shin), REFERENCE_DIMS.foot * 0.5],
   l2: L2_LEG,
   bindShinDir: bindShinTuple(L2_LEG_VEC),
 };
@@ -817,7 +713,7 @@ export function getLegGeometryForAttributes(
   return {
     id: `leg-${attributes.legLength}-${attributes.shoulderWidth}-${attributes.totalHeight}`,
     pelvisRestY: dims.pelvisHeight,
-    hipHalfWidth: cmToMeters(attributes.shoulderWidth) * 0.35,
+    hipHalfWidth: cmToMeters(attributes.shoulderWidth) * HIP_HALF_WIDTH_RATIO,
     hipDrop: dims.hip * 0.5,
     l1: dims.hip + dims.thigh,
     l2Vec,

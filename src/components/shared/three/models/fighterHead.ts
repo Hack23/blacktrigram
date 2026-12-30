@@ -99,6 +99,49 @@ function hairCoverage(angle: number, y: number): number {
   return smoothstep(y, hairline - 0.004, hairline + 0.01);
 }
 
+/** Skull half-width and front/back depth at height `y`, linear between rows. */
+function skullRow(y: number): readonly [number, number, number] {
+  let upper: readonly [number, number, number, number] = SKULL[0];
+  for (let i = 1; i < SKULL.length; i++) {
+    const lower: readonly [number, number, number, number] = SKULL[i];
+    if (y >= lower[0]) {
+      const span = upper[0] - lower[0];
+      const t = span > 0 ? (upper[0] - y) / span : 0;
+      return [
+        lower[1] + (upper[1] - lower[1]) * t,
+        lower[2] + (upper[2] - lower[2]) * t,
+        lower[3] + (upper[3] - lower[3]) * t,
+      ];
+    }
+    upper = lower;
+  }
+  return [SKULL[SKULL.length - 1][1], SKULL[SKULL.length - 1][2], SKULL[SKULL.length - 1][3]];
+}
+
+/**
+ * Point on the sculpted head at height `y` and angle (0 = nose, ±π = back),
+ * pushed `offset` metres out along the surface normal direction. Headgear
+ * built on this follows the skull and the face relief instead of floating.
+ */
+export function skullSurfacePoint(
+  y: number,
+  angle: number,
+  scale: number,
+  offset = 0,
+  target = new THREE.Vector3(),
+): THREE.Vector3 {
+  const [width, front, back] = skullRow(y);
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  const depth = reach(cos, cos > 0 ? front : back);
+  const relief = faceRelief(angle, y) + offset;
+  return target.set(
+    (reach(sin, width) + sin * relief) * scale,
+    y,
+    depth + cos * relief,
+  );
+}
+
 /** Builds the head on the body's skeleton, as a child so both move together. */
 export function createFighterHead(
   bind: ReturnType<typeof bindFighterRig>,

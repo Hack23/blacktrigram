@@ -27,17 +27,30 @@
  */
 
 import type { StanceGuardPose } from "@/types/skeletal";
-import { GROUND_FOOT_Y, type LegTargets } from "../builders/SkeletonRig";
+import {
+  DEFAULT_LEG_GEOMETRY,
+  GROUND_FOOT_Y,
+  type LegGeometry,
+  type LegTargets,
+} from "../builders/SkeletonRig";
 
-const HIP_HALF_WIDTH = 0.161;
-/** Rest pelvis height of the rig (root at 1.1 m); offsets are relative to it. */
-const REST_PELVIS_Y = 1.1;
+/**
+ * These measurements describe the default leg the IK actually solves
+ * against (`DEFAULT_LEG_GEOMETRY`), read from it so they can never drift
+ * away from the rig again: the old hard-coded 1.1 m pelvis / 1.04 m reach
+ * were written for the previous over-long skeleton and let guards request
+ * targets the leg could not reach, so IK clamped them and feet slid.
+ */
+const HIP_HALF_WIDTH = DEFAULT_LEG_GEOMETRY.hipHalfWidth;
+/** Rest pelvis height of the rig; offsets are relative to it. */
+const REST_PELVIS_Y = DEFAULT_LEG_GEOMETRY.pelvisRestY;
 /** Hip joint drop below the pelvis origin in the rig's bind pose. */
-const HIP_DROP = 0.045;
+const HIP_DROP = DEFAULT_LEG_GEOMETRY.hipDrop;
 /** Soft ready base matching `DEFAULT_GUARD_POSE`: knees bent, never locked. */
 const GUARD_PELVIS_Y = -0.03;
-/** Longest hip-to-foot distance that still leaves the knee bent (~5° shy of straight). */
-const MAX_REACH = 1.04;
+/** Leg reach with the knee still softly bent (~5° shy of straight). */
+const MAX_LEG_REACH = (geometry: LegGeometry) => (geometry.l1 + geometry.l2) * 0.95;
+const MAX_REACH = MAX_LEG_REACH(DEFAULT_LEG_GEOMETRY);
 /** Foot yaw clamp (radians) so toes-out never winds past a natural stance. */
 const MAX_FOOT_YAW = 0.6;
 /** A leg flexed past these pose angles is a raised (chambered/crane) leg. */
@@ -50,6 +63,15 @@ const RAISED_KNEE_FLEXION = 1.8;
  */
 const RAISED_FOOT_Y = 0.38;
 const RAISED_FOOT_Z = 0.24;
+/**
+ * Lateral weight shift over the standing leg in a crane stance.
+ *
+ * Floored at 8 cm so the pelvis visibly commits over the support foot even
+ * on the narrowest hips; the proportional term alone shrank the shift to
+ * 4.5 cm once the hip joints moved to their anatomical spacing.
+ */
+const craneShift = (sign: -1 | 1): number =>
+  sign * Math.max(0.08, HIP_HALF_WIDTH * 0.75);
 
 type Vec3 = LegTargets["leftFoot"];
 
@@ -168,7 +190,7 @@ export function getGuardFootPlacement(
   if (leftRaised !== rightRaised) {
     const standingSign = leftRaised ? 1 : -1;
     const standing = standingSign < 0 ? leftFoot : rightFoot;
-    pelvisX = standingSign * HIP_HALF_WIDTH * 0.45;
+    pelvisX = craneShift(standingSign);
     pelvisZ = standing[2] * 0.6;
   }
 

@@ -1533,13 +1533,17 @@ export const KICK_STYLE_MECHANICS: Readonly<
       rightHandPose: "grappling",
     },
     peak: {
-      pelvisOffset: [0, -0.04, 0.06],
+      // Hips drive forward over the planted support foot and the raised
+      // knee leads well ahead of the body (knee point ~0.64 m reach, 0.87 m
+      // high -> groin band) instead of the previous upright tuck, which
+      // left the knee joint 0.35 m out on the shorter anatomical thigh.
+      pelvisOffset: [0, -0.04, 0.2],
       pelvisRot: [0.04, -0.28, 0],
-      rightFoot: [0.08, 0.6, 0.5],
-      // Knee pole up-forward drives the knee joint itself to solar-plexus
-      // height; the default forward pole collapsed the knee to ankle
-      // height from deep-stances (measured 0.09 m in Gon).
-      rightLegPole: [0.08, 0.75, 0.65],
+      rightFoot: [0.08, 0.5, 0.5],
+      // Knee pole up-forward drives the knee joint itself to the target
+      // height; the default forward pole collapsed the knee to ankle height
+      // from deep-stances (measured 0.09 m in Gon).
+      rightLegPole: [0.08, 0.25, 0.65],
       leftFoot: [-0.2, KICK_SUPPORT_FOOT_Y, 0.08],
       rightHand: [0.14, 1.32, 0.64],
       leftHand: [-0.14, 1.32, 0.64],
@@ -2483,10 +2487,13 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
     },
     peak: {
-      pelvisOffset: [0, -0.03, 0.06],
+      // Slightly more forward weight and a straighter outboard pole: the
+      // elbow point clears 0.5 m on every build including the compact Hacker
+      // arm, while staying level with the shoulder.
+      pelvisOffset: [0, -0.03, 0.1],
       pelvisRot: [0.08, -0.7, 0],
       rightHand: [0.36, 1.58, 0.28],
-      rightElbowPole: [0.6, 0.1, 1.0],
+      rightElbowPole: [0.6, 0.1, 1.1],
       leftHand: [-0.16, 1.42, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
@@ -2516,10 +2523,14 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.24],
     },
     peak: {
-      pelvisOffset: [0, -0.02, 0.04],
-      pelvisRot: [0.02, -0.6, 0],
-      rightHand: [0.34, 1.66, 0.28],
-      rightElbowPole: [0.45, 1.15, 0.4],
+      // Weight drives forward onto the lead foot as the elbow chops up, so
+      // the elbow point itself clears 0.4 m in front of the fighter root on
+      // every build (the old upright torso kept it at 0.28-0.33 m on the
+      // shorter anatomical arm).
+      pelvisOffset: [0, -0.02, 0.1],
+      pelvisRot: [0.16, -0.6, 0],
+      rightHand: [0.34, 1.58, 0.28],
+      rightElbowPole: [0.45, 1.15, 0.5],
       leftHand: [-0.16, 1.42, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y - 0.008, -0.12],
       rightFoot: [0.22, PLANTED_FOOT_Y - 0.008, 0.3],
@@ -2620,11 +2631,14 @@ export const ELBOW_STYLE_MECHANICS: StyleMechanics<ElbowStyle> = {
       rightFoot: [0.22, PLANTED_FOOT_Y, 0.26],
     },
     peak: {
-      pelvisOffset: [0, -0.07, 0.05],
+      // The dropping elbow drives the fist well below chin height (hand y
+      // 1.08 goal -> ~1.28 m max on the tallest build) and the body commits
+      // forward so the elbow point clears 0.5 m even on the Hacker build.
+      pelvisOffset: [0, -0.07, 0.09],
       pelvisRot: [0.14, -0.45, 0],
       spineUpperRot: [0.16, -0.1, 0],
       headRot: [0.14, 0, 0],
-      rightHand: [0.26, 1.22, 0.4],
+      rightHand: [0.26, 1.08, 0.5],
       rightElbowPole: [0.35, 1.0, 0.5],
       leftHand: [-0.14, 1.38, 0.34],
       leftFoot: [-0.22, PLANTED_FOOT_Y, -0.12],
@@ -3241,7 +3255,11 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   rapid_barrage: { h: [0.11, 0.02, 0.05], p: [0.02, 0, 0.02], sy: 0.3 },
   rhythmic_strikes: { h: [-0.09, 0.04, 0.04], p: [-0.02, 0, 0.02], sy: -0.28 },
   son_rhythmic_strikes: { side: "left", h: [-0.06, 0.48, -0.06], sy: 0.34 },
-  son_whirlwind_barrage: { h: [0.07, 0.5, 0.02], e: [-0.05, -0.05, 0], sy: 0.47 },
+  // 선풍연격: the rear (right) hand is the measured striker, so the lead
+  // left hand stays chambered low instead of reaching temple height alongside
+  // it — the old 0.5 lift put the left hand 0.36 m under the temple at the
+  // moment it "won" the striker pick, hiding the real fist at 1.70 m.
+  son_whirlwind_barrage: { h: [0.07, 0.5, 0.02], e: [-0.05, -0.05, 0], lh: [0, -0.2, -0.3], sy: 0.47 },
   ruthless_assault: { h: [0.13, 0.05, 0.09], p: [0.03, 0.01, 0.04], sy: 0.38 },
   street_brawl: { h: [-0.12, -0.04, 0.07], p: [-0.03, -0.01, 0.03], sy: -0.36 },
   jojik_street_brawl: { h: [-0.14, -0.06, 0.09], p: [-0.04, -0.01, 0.04], sy: -0.42 },
@@ -3320,9 +3338,15 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   // is driven UP so the elbow point (the striker) rides to jaw height —
   // FK grid-probed (probe2): hand-forward + up-pole maximized elbow height
   // at 1.64 m guarded vs the 1.79 m jaw vital (dh −0.15).
-  geon_elbow_smash: { h: [-0.12, -0.22, 0.12], e: [0, 0.85, 0], sy: -0.18, ry: 0.06 },
+  // 팔꿈치치기: the hand draws forward-up into the elbow point so the elbow
+  // leads 0.48 m from the hip line at jaw height (0.43 m before the retune;
+  // the outward pole kept the joint beside the body instead of in front).
+  geon_elbow_smash: { h: [0.02, -0.16, 0.42], e: [0, -0.15, 0.55], sy: -0.18, ry: 0.06 },
   li_temple_strike: { h: [0.05, 0.52, 0], e: [-0.03, -0.21, 0.06], sy: 0.12, ry: -0.05 },
-  son_spinning_elbow: { h: [-0.13, 0.02, -0.04], e: [-0.04, -0.04, 0.44], sy: 0.42, ry: 0.2 },
+  // 돌려팔꿈치: the elbow pole drives UP with the turn so the elbow point
+  // rides to temple height (1.56 m vs the 1.72 m temple on the shorter arm;
+  // the old level pole left it at 1.49 m).
+  son_spinning_elbow: { h: [-0.13, 0.3, -0.04], e: [-0.04, 0.4, 0.44], sy: 0.42, ry: 0.2 },
 
   // ── Kick foot retunes (shared mechanics serve several heights) ──
   // Flying side kick (공중 옆차기) must reach the solar plexus in flight;
@@ -3353,7 +3377,9 @@ export const CANONICAL_STRIKE_SIGNATURES: Readonly<
   // back-kick goal lands ~0.35 m under it from Jin's guard height.
   jin_back_kick: { f: [0, 0.22, -0.04] },
   jin_tornado_kick: { f: [0, 0.6, -0.08] },
-  geon_axe_kick: { f: [0, 0.38, -0.04] },
+  // Axe kick (내려차기) peaks at temple height; the narrower anatomical hip
+  // spacing lowered the pelvis line ~1 cm, so the goal lifts to match.
+  geon_axe_kick: { f: [0.04, 0.46, 0.02] },
   // Scaled-probe retunes: with foot probing on the measurement rig, these
   // kicks' authored goals land ~0.2 m under their grounded vital targets.
   geon_frontal_kick: { f: [0, 0.18, 0] },
