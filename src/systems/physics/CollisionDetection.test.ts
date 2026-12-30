@@ -278,52 +278,72 @@ describe("CollisionDetection", () => {
   });
 
   describe("Performance Characteristics", () => {
-    it("should complete collision check in <2ms", () => {
+    /**
+     * Timing methodology: never assert a single wall-clock sample.
+     *
+     * Measured on this system: steady-state cost is ~0.015ms per check,
+     * but the first cold call on a fresh instance costs ~1ms (JIT compiling
+     * the Three.js raycast path) and warm 100-check batches swing 8x
+     * (0.4–3.3ms) with GC pauses and CI scheduling. A lone
+     * `expect(duration).toBeLessThan(2)` therefore flakes on shared CI
+     * workers (observed 2.44ms) while failing to measure the algorithm.
+     *
+     * Instead: warm up untimed, then average over many iterations — the
+     * same pattern as CoordinateMapper/KnockbackPhysics perf tests. A
+     * one-off pause amortizes to ~0ms; a genuine per-check regression
+     * (sustained >2ms) still fails.
+     */
+    const measureAverageCallMs = (
+      call: (iteration: number) => void,
+      iterations: number,
+    ): number => {
+      for (let i = 0; i < 200; i++) call(i); // warm-up: JIT, pools, caches
+      const startTime = performance.now();
+      for (let i = 0; i < iterations; i++) call(i);
+      return (performance.now() - startTime) / iterations;
+    };
+
+    it("should complete collision check in <2ms on average", () => {
       const attackerPos: Position3D = { x: 0, y: 0, z: 5 };
       const defenderPos: Position3D = { x: 0, y: 0, z: 5.6 };
-      
-      const startTime = performance.now();
-      
-      collision.checkAttackHit(
-        attackerPos,
-        defenderPos,
-        { type: "punch" },
-        TrigramStance.GEON,
-        "torso"
+
+      const avgMs = measureAverageCallMs(
+        () =>
+          collision.checkAttackHit(
+            attackerPos,
+            defenderPos,
+            { type: "punch" },
+            TrigramStance.GEON,
+            "torso",
+          ),
+        1000,
       );
-      
-      const endTime = performance.now();
-      const duration = endTime - startTime;
-      
-      expect(duration).toBeLessThan(2); // <2ms for single check (more realistic threshold)
+
+      expect(avgMs).toBeLessThan(2);
     });
 
-    it("should handle 100 collision checks within 60fps budget (16ms)", () => {
-      const startTime = performance.now();
-      
-      for (let i = 0; i < 100; i++) {
+    it("should handle 100 collision checks within 60fps budget (25ms per 100, averaged)", () => {
+      const avgMs = measureAverageCallMs((i) => {
         const attackerPos: Position3D = { x: 0, y: 0, z: 5 };
-        const defenderPos: Position3D = { 
-          x: Math.random() * 2 - 1, 
-          y: Math.random() * 2, 
-          z: 5 + Math.random() * 2 
+        const defenderPos: Position3D = {
+          x: Math.random() * 2 - 1,
+          y: Math.random() * 2,
+          z: 5 + Math.random() * 2,
         };
-        
+
         collision.checkAttackHit(
           attackerPos,
           defenderPos,
           { type: i % 2 === 0 ? "punch" : "kick" },
           TrigramStance.GEON,
-          "torso"
+          "torso",
         );
-      }
-      
-      const endTime = performance.now();
-      const duration = endTime - startTime;
-      
-      // Increased threshold to 25ms to account for CI environment overhead
-      // While 16ms is ideal for 60fps, CI systems may have higher latency
-      expect(duration).toBeLessThan(25);
+      }, 1000);
+
+      // 25ms per 100 checks: relaxed from the ideal 16ms frame budget to
+      // account for slower shared CI hardware, but averaged over 1000
+      // checks so single pauses cannot trip it.
+      expect(avgMs * 100).toBeLessThan(25);
     });
   });
 
