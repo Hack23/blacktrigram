@@ -113,7 +113,6 @@ describe("VitalPointSystem", () => {
       const technique = {
         id: "test_strike",
         accuracy: 0.9,
-        damage: 20,
       };
       const attackerPosition = { x: 100, y: 50 };
       const defenderPosition = { x: 100, y: 100 };

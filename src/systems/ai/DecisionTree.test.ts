@@ -7,21 +7,13 @@ import { TrigramStance } from "@/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_PERSONALITIES } from "./AIPersonality";
 import { AIComboSystem } from "./ComboSystem";
-import { AIActionType, AIDecisionTree, CombatContext } from "./DecisionTree";
-
-/**
- * Seeded PRNG (mulberry32) for deterministic Math.random mocking.
- * Produces the same sequence for a given seed, eliminating test flakiness.
- */
-function createSeededRandom(seed: number): () => number {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import {
+  AIActionType,
+  AIDecision,
+  AIDecisionTree,
+  CombatContext,
+} from "./DecisionTree";
+import { createSeededRandom } from "./seededRandom";
 
 /**
  * Mock combat context factory
@@ -2214,6 +2206,85 @@ describe("AIDecisionTree", () => {
 
         // Each decision should take < 2ms on average
         expect(avgTime).toBeLessThan(2);
+      });
+    });
+
+    describe("seeded randomness", () => {
+      it("produces identical decisions for the same seed", () => {
+        const context = createMockContext({
+          distanceToOpponent: 0.8,
+          playerStance: TrigramStance.GEON,
+        });
+
+        const decisionsFor = (seed: number): AIDecision[] => {
+          const tree = new AIDecisionTree({ seed });
+          const decisions: AIDecision[] = [];
+          for (let i = 0; i < 25; i++) {
+            tree.reset();
+            tree.setDifficultyLevel(0.7);
+            decisions.push(
+              tree.makeDecision(
+                context,
+                AI_PERSONALITIES.AGGRESSIVE_STRIKER,
+                comboSystem,
+              ),
+            );
+          }
+          return decisions;
+        };
+
+        const first = decisionsFor(42);
+        const second = decisionsFor(42);
+
+        expect(first).toEqual(second);
+      });
+
+      it("diverges for different seeds", () => {
+        const context = createMockContext({
+          distanceToOpponent: 0.8,
+          playerStance: TrigramStance.GEON,
+        });
+
+        const decisionsFor = (seed: number): unknown[] => {
+          const tree = new AIDecisionTree({ seed });
+          const decisions: unknown[] = [];
+          for (let i = 0; i < 25; i++) {
+            tree.reset();
+            tree.setDifficultyLevel(0.7);
+            decisions.push(
+              tree.makeDecision(
+                context,
+                AI_PERSONALITIES.AGGRESSIVE_STRIKER,
+                comboSystem,
+              ),
+            );
+          }
+          return decisions;
+        };
+
+        expect(decisionsFor(1)).not.toEqual(decisionsFor(2));
+      });
+
+      it("accepts a custom rng function", () => {
+        const context = createMockContext({
+          distanceToOpponent: 0.8,
+          playerStance: TrigramStance.GEON,
+        });
+        const fixedRng = () => 0.5;
+
+        const a = new AIDecisionTree({ rng: fixedRng });
+        const b = new AIDecisionTree({ rng: fixedRng });
+
+        a.reset();
+        b.reset();
+        a.setDifficultyLevel(0.7);
+        b.setDifficultyLevel(0.7);
+
+        expect(
+          a.makeDecision(context, AI_PERSONALITIES.AGGRESSIVE_STRIKER, comboSystem),
+        ).toEqual(
+          b.makeDecision(context, AI_PERSONALITIES.AGGRESSIVE_STRIKER, comboSystem),
+        );
       });
     });
   });

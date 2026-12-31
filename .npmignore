@@ -18,7 +18,6 @@ vite.lib.config.ts
 vitest.config.ts
 cypress.config.ts
 tsconfig.json
-tsconfig.app.json
 tsconfig.node.json
 tsconfig.lib.json
 tsconfig.test.json
