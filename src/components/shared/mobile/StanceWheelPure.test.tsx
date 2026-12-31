@@ -36,18 +36,18 @@ describe("StanceWheelPure responsive layouts", () => {
     const root = screen.getByTestId("stance-wheel-pure-expanded");
     expect(root).toHaveStyle({
       position: "relative",
-      width: "188px",
-      height: "92px",
+      width: "210px",
+      height: "102px",
     });
     const buttons = screen.getAllByRole("radio");
     expect(buttons).toHaveLength(8);
     for (const button of buttons) {
       expect(button).toHaveStyle({
         position: "relative",
-        width: "44px",
-        height: "44px",
-        minWidth: "44px",
-        minHeight: "44px",
+        width: "48px",
+        height: "48px",
+        minWidth: "48px",
+        minHeight: "48px",
       });
       expect(button).toHaveAttribute("data-touch-control", "true");
     }
@@ -79,11 +79,11 @@ describe("StanceWheelPure responsive layouts", () => {
     const root = screen.getByTestId("stance-wheel-pure-expanded");
     expect(root).toHaveStyle({ position: "absolute" });
     expect(root.firstElementChild).toHaveStyle({
-      width: "200px",
-      height: "200px",
+      width: "224px",
+      height: "224px",
     });
     for (const button of screen.getAllByRole("radio")) {
-      expect(button).toHaveStyle({ position: "absolute", width: "50px" });
+      expect(button).toHaveStyle({ position: "absolute", width: "56px" });
     }
   });
 
@@ -91,8 +91,67 @@ describe("StanceWheelPure responsive layouts", () => {
     renderStanceWheel({ embedded: false, expanded: false });
 
     expect(screen.getByTestId("stance-wheel-pure-toggle")).toHaveStyle({
-      width: "60px",
-      height: "60px",
+      width: "64px",
+      height: "64px",
     });
+  });
+});
+
+describe("StanceWheelPure floating interactions", () => {
+  it("selects a stance on pointer press and keeps the current stance checked", () => {
+    const onStanceChange = vi.fn();
+    render(
+      <StanceWheelPure
+        currentStance={2}
+        onStanceChange={onStanceChange}
+        expanded
+        onToggle={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("stance-button-pure-2")).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    fireEvent.pointerDown(screen.getByTestId("stance-button-pure-5"), {
+      pointerId: 1,
+      clientX: 0,
+      clientY: 0,
+    });
+    expect(onStanceChange).toHaveBeenCalledWith(5);
+  });
+
+  it("toggles the collapsed wheel once per press (no synthesised-mouse double fire)", () => {
+    const onToggle = vi.fn();
+    render(
+      <StanceWheelPure
+        currentStance={0}
+        onStanceChange={vi.fn()}
+        expanded={false}
+        onToggle={onToggle}
+      />,
+    );
+
+    const toggle = screen.getByTestId("stance-wheel-pure-toggle");
+    fireEvent.pointerDown(toggle, { pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.mouseDown(toggle, { clientX: 0, clientY: 0 });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("collapses instead of re-selecting when the current stance is pressed", () => {
+    const onStanceChange = vi.fn();
+    const onToggle = vi.fn();
+    render(
+      <StanceWheelPure
+        currentStance={1}
+        onStanceChange={onStanceChange}
+        expanded
+        onToggle={onToggle}
+      />,
+    );
+
+    fireEvent.mouseDown(screen.getByTestId("stance-button-pure-1"));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onStanceChange).not.toHaveBeenCalled();
   });
 });

@@ -18,14 +18,12 @@ import { getResponsivePadding } from "../../../../../utils/responsiveLayout";
 import { Z_INDEX } from "../../../../../types/LayoutTypes";
 import {
   GestureRecognizerPure,
-  MobileControlsOverlay,
+  MobileActionButtons,
+  MobileMovementPad,
   StanceWheelPure,
 } from "../../../../shared/mobile";
-import type {
-  ButtonEventType,
-  Direction,
-  DPadEventType,
-} from "../../../../shared/mobile/MobileControlsPure";
+import type { Direction, DPadEventType } from "../../../../shared/mobile/dpadDirection";
+import type { ButtonEventType } from "../../../../shared/mobile/usePressControls";
 import { TechniqueBar } from "../../../../shared/three/ui/TechniqueBar";
 import { CombatTimer } from "../../../../shared/ui/CombatTimer";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
@@ -114,14 +112,13 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
     ? '"top" "status" "arena" "techniques" "controls"'
     : '"top top top" "status status status" "arena arena arena" "move techniques actions"';
 
+  // Single-purpose clusters: the movement cell mounts only the pad and
+  // the action cell only the buttons, so neither side carries (or
+  // subscribes to) callbacks it never fires.
   const movementControls = (
-    <MobileControlsOverlay
-      variant="movement"
+    <MobileMovementPad
       embedded
       onMove={mobile.onMove}
-      onAttack={mobile.onAttack}
-      onBlock={mobile.onBlock}
-      onSwitchSide={mobile.onSwitchSide}
       disabled={mobile.disabled}
       viewportWidth={width}
       viewportHeight={height}
@@ -154,10 +151,8 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
       data-testid="combat-mobile-action-cluster"
     >
       {!mobile.stanceWheelExpanded && stanceWheel}
-      <MobileControlsOverlay
-        variant="actions"
+      <MobileActionButtons
         embedded
-        onMove={mobile.onMove}
         onAttack={mobile.onAttack}
         onBlock={mobile.onBlock}
         onSwitchSide={mobile.onSwitchSide}

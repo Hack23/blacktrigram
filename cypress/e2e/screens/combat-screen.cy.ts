@@ -197,13 +197,13 @@ describe("CombatScreen - Comprehensive E2E Test (Target: 3-4 min)", () => {
     }); // End second attack conditional
     // Try using attack button if it exists with health verification
     cy.get("body").then(($body) => {
-      if ($body.find('[data-testid="attack-button"]').length > 0 && $body.find('[data-testid="health-bar-player_2"]').length > 0) {
+      if ($body.find('[data-testid="mobile-attack-button"]').length > 0 && $body.find('[data-testid="health-bar-player_2"]').length > 0) {
         cy.get('[data-testid="health-bar-player_2"]')
           .invoke("attr", "aria-valuenow")
           .then((health) => {
             const before = parseFloat(health as string);
 
-            cy.get('[data-testid="attack-button"]').click({ force: true });
+            cy.get('[data-testid="mobile-attack-button"]').click({ force: true });
 
             // Best-effort verification from the current DOM — tolerate a KO
             // unmounting the HUD instead of timing out on a vanished element.

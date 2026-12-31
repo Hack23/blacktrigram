@@ -16,7 +16,7 @@
  * PRIORITY: Combat arena visibility > TechniqueBar > Mobile controls > Back button
  */
 export const LAYOUT_BOTTOM_POSITIONS = {
-  /** Mobile controls (VirtualDPad, ActionButtons) - must stay at 200px for accessibility */
+  /** Mobile controls (movement pad + action buttons) - must stay at 200px for accessibility */
   MOBILE_CONTROLS: 200,
   
   /** TechniqueBar container - lowered to bottom to prioritize arena visibility */

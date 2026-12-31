@@ -34,8 +34,8 @@ export const PORTRAIT_FORCE_MAX_WIDTH_PX = 1024;
 
 /**
  * Height reserved at the bottom of a mobile portrait viewport for the
- * on-screen virtual controls (D-Pad + action buttons rendered by
- * `MobileControlsWrapper`). Used as a conservative upper bound so the
+ * on-screen virtual controls (movement pad + action buttons). Used as a
+ * conservative upper bound so the
  * 3D arena never ends up drawn behind the controls.
  *
  * Two values are provided so that very small phones (iPhone SE class,
