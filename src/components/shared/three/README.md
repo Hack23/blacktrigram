@@ -304,10 +304,12 @@ See `src/components/three/KoreanUIDemo.tsx` for a complete interactive example s
 
 ## 🔧 Dependencies
 
-- `react` ^19.2.0
-- `@react-three/fiber` 9.4.0
-- `@react-three/drei` 10.7.7
-- `three` 0.181.2
+Current development versions in this repository (`package.json`):
+
+- `react` 19.3.1
+- `@react-three/fiber` 9.8.2
+- `@react-three/drei` 10.7.9
+- `three` 0.188.0
 
 ## 📄 License
 

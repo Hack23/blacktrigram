@@ -136,7 +136,7 @@ for missing ISMS policy references. Create issues for gaps."
 |--------|-------------|-------------------|----------------|
 | **Primary Focus** | General features | React components | Three.js/R3F systems |
 | **Best For** | New features, bug fixes | Component architecture | Game mechanics |
-| **Technologies** | TypeScript, React, Three.js | React 19, strict TS | Three.js 0.183.x, audio |
+| **Technologies** | TypeScript, React, Three.js | React 19, strict TS | Three.js 0.188.x, audio |
 | **Complexity** | General | Advanced React | Game-specific |
 | **When to Use** | Most dev tasks | Complex UI patterns | Performance-critical game code |
 

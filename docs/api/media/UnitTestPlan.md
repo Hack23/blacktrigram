@@ -4,7 +4,7 @@
 
 ## 1. Overview
 
-This document outlines the comprehensive unit testing strategy for the **Black Trigram (흑괘)** project - a realistic 3D precision combat game inspired by Korean martial arts philosophy and the I Ching. The application is built using React 19 with TypeScript and Three.js (@react-three/fiber), with unit tests implemented using Vitest 4.
+This document outlines the comprehensive unit testing strategy for the **Black Trigram (흑괘)** project - a realistic 3D precision combat game inspired by Korean martial arts philosophy and the I Ching. The application is built using React 19 with TypeScript and Three.js (@react-three/fiber), with unit tests implemented using Vitest 5.
 
 ### ISMS Compliance Requirements
 
@@ -36,12 +36,12 @@ Per Hack23 AB's Secure Development Policy, this project maintains:
 
 | **Component**         | **Technology**         | **Version** | **Purpose**                                     |
 | --------------------- | ---------------------- | ----------- | ----------------------------------------------- |
-| **Unit Testing**      | Vitest                 | 4.0.6       | Modern, fast unit test runner                   |
-| **E2E Testing**       | Cypress                | 15.6.0      | End-to-end browser testing                      |
-| **Component Testing** | @testing-library/react | 16.3.0      | React component testing utilities               |
-| **Coverage Tool**     | @vitest/coverage-v8    | 4.0.8       | V8-based code coverage reporting                |
-| **Test Environment**  | jsdom                  | 27.2.0      | DOM simulation for Node.js                      |
-| **UI Testing**        | @vitest/ui             | 4.0.6       | Visual test interface                           |
+| **Unit Testing**      | Vitest                 | 5.1.2       | Modern, fast unit test runner                   |
+| **E2E Testing**       | Cypress                | 16.7.0      | End-to-end browser testing                      |
+| **Component Testing** | @testing-library/react | 16.3.3      | React component testing utilities               |
+| **Coverage Tool**     | @vitest/coverage-v8    | 5.1.2       | V8-based code coverage reporting                |
+| **Test Environment**  | jsdom                  | 31.3.0      | DOM simulation for Node.js                      |
+| **UI Testing**        | @vitest/ui             | 5.1.2       | Visual test interface                           |
 | **Coverage Reports**  | text, html, lcov, json | -           | Multiple formats with full filenames (120 cols) |
 
 ### 2.2 Three.js Testing Configuration
