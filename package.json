@@ -255,8 +255,14 @@
       "eslint": "$eslint"
     },
     "glob": {
-      ".": "14.0.9",
-      "minimatch": "11.0.22"
+      ".": "15.0.20",
+      "minimatch": "11.0.31"
+    },
+    "@eslint/config-array": {
+      "minimatch": "11.0.31"
+    },
+    "eslint": {
+      "minimatch": "11.0.31"
     },
     "js-yaml": "5.6.1",
     "three": "0.188.0",
