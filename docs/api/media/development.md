@@ -30,29 +30,29 @@ Black Trigram implements security controls mandated by Hack23 AB's Information S
 - **🕷️ ZAP Security Scanning** - OWASP ZAP dynamic application security testing
 - **⚡ Lighthouse Performance** - Automated performance and accessibility audits
 
-## 🎯 Tech Stack (Q1 2026)
+## 🎯 Tech Stack (December 2026)
 
 Black Trigram is built with modern web technologies optimized for 3D game development:
 
 ### Core Framework
-- ⚛️ **React 19.2.3** - Modern React with hooks and concurrent features
-- 🔷 **TypeScript 6.0.2** - Strict typing with latest ECMAScript standards
-- ⚡ **Vite 8.x** - Next-generation frontend tooling with lightning-fast HMR
-- 🎮 **Three.js 0.183.x** - WebGL-based 3D rendering library
-- 🔮 **@react-three/fiber 9.5.0** - React renderer for Three.js
-- 🎨 **@react-three/drei 10.7.7** - Useful helpers for React Three Fiber
+- ⚛️ **React 19.3.1** - Modern React with hooks and concurrent features
+- 🔷 **TypeScript 6.0.3 + 7.1.2 build compiler** - Strict typing with latest ECMAScript standards
+- ⚡ **Vite 8.4.6** - Next-generation frontend tooling with lightning-fast HMR
+- 🎮 **Three.js 0.188.0** - WebGL-based 3D rendering library
+- 🔮 **@react-three/fiber 9.8.2** - React renderer for Three.js
+- 🎨 **@react-three/drei 10.7.9** - Useful helpers for React Three Fiber
 
 ### Testing Infrastructure
-- 🧪 **Vitest 4.0.16** - Blazing fast unit test framework with coverage
-- 🌲 **Cypress 15.8.2** - End-to-end testing with Chrome
-- 🎯 **Testing Library 16.3.1** - React component testing utilities
-- 📊 **Coverage v8** - Built-in code coverage via V8
+- 🧪 **Vitest 5.1.2** - Blazing fast unit test framework with coverage
+- 🌲 **Cypress 16.7.0** - End-to-end testing with Chrome
+- 🎯 **Testing Library 16.3.3** - React component testing utilities
+- 📊 **@vitest/coverage-v8 5.1.2** - V8-based code coverage reporting
 
 ### Development Tools
-- 📦 **ESLint 9.x** - Modern linting with TypeScript support
+- 📦 **ESLint 10.17.0** - Modern linting with TypeScript support
 - 🔄 **GitHub Actions** - Automated CI/CD pipelines
-- 🔍 **TypeDoc 0.28.16** - API documentation generation
-- 🎨 **Knip 5.x** - Find unused files, dependencies, and exports
+- 🔍 **TypeDoc 0.28.20** - API documentation generation
+- 🎨 **Knip 6.59.0** - Find unused files, dependencies, and exports
 
 ### Korean Localization
 - 🇰🇷 **Noto Sans KR** - Primary Korean font (Google Fonts)
@@ -333,7 +333,7 @@ Black Trigram uses a comprehensive testing strategy aligned with Hack23 AB's [Se
 
 ### Unit Tests (Vitest)
 
-Vitest 4.0 provides fast, modern unit testing with built-in coverage:
+Vitest 5.1.2 provides fast, modern unit testing with built-in coverage:
 
 ```bash
 # Run all unit tests
@@ -369,7 +369,7 @@ npx vitest src/components/ui/
 
 ### End-to-End Tests (Cypress)
 
-Cypress 15.8 provides reliable browser-based E2E testing:
+Cypress 16.7.0 provides reliable browser-based E2E testing:
 
 ```bash
 # Run all E2E tests (headless Chrome)

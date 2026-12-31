@@ -350,10 +350,10 @@ Black Trigram uses Three.js for 3D rendering, achieving enhanced visual capabili
 
 The following Three.js packages are now installed and configured:
 
-- **three@0.184.0** - Core Three.js 3D engine with WebGL rendering
-- **@react-three/fiber@9.6.0** - React renderer for Three.js (declarative 3D in React)
-- **@react-three/drei@10.7.7** - Useful helpers and abstractions (@react-three/fiber)
-- **@types/three@0.184.0** - TypeScript type definitions for Three.js
+- **three@0.188.0** - Core Three.js 3D engine with WebGL rendering
+- **@react-three/fiber@9.8.2** - React renderer for Three.js (declarative 3D in React)
+- **@react-three/drei@10.7.9** - Useful helpers and abstractions (@react-three/fiber)
+- **@types/three@0.188.0** - TypeScript type definitions for Three.js
 
 ### 🏗️ Architecture Integration
 

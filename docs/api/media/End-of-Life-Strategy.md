@@ -16,7 +16,7 @@
   <a href="#"><img src="https://img.shields.io/badge/Review-Annual-orange?style=for-the-badge" alt="Review Cycle"/></a>
 </p>
 
-**📋 Document Owner:** CEO | **📄 Version:** 1.3 | **📅 Last Updated:** 2026-06-13 (UTC)  
+**📋 Document Owner:** CEO | **📄 Version:** 1.3 | **📅 Last Updated:** 2026-12-31 (UTC)
 **🔄 Review Cycle:** Annual | **⏰ Next Review:** 2027-04-21  
 **🏷️ Classification:** Public (Frontend-Only Educational Gaming Platform)  
 **🖥️ CI Runner OS:** ubuntu-26.04
@@ -65,23 +65,25 @@ Based on [Hack23 AB Classification Framework](https://github.com/Hack23/ISMS-PUB
 mindmap
   root)🥋 Black Trigram Stack(
     (🖥️ Runtime)
-      ☕ Node.js 26.x
-        📅 CI Runtime Baseline - 26.x Current active
+      ☕ Node.js >=26.0.0
+        📅 Minimum runtime declared in package.json
         ⏰ Lifecycle source - Node.js release schedule
         🔄 LTS migration track - 24.x and 26.x
         📢 New schedule from 27.x
         🚀 Tracking Node 27.x nightly for CI testing
+      📦 npm >=11.0.0
+        📅 Minimum package manager declared in package.json
       🌐 Browser Runtime
         📅 Evergreen Updates
         ⏰ EOL N/A - Auto-update
         🔄 WebGL/WebAssembly Support
     (⚛️ Frontend Framework)
-      📦 React 19.2.x
-        📅 Current Latest
+      📦 React 19.3.1
+        📅 Current project version
         ⏰ EOL ~2027-2028
         🔄 Concurrent Features
-      🎮 Three.js 0.184.x / R3F 9.6.x
-        📅 Current Latest
+      🎮 Three.js 0.188.0 / R3F 9.8.2
+        📅 Current project version
         ⏰ EOL Active development
         🔄 WebGL 2.0 + WebGPU Support
       📱 Internal ErrorBoundary Component
@@ -89,16 +91,16 @@ mindmap
         ⏰ EOL React-dependent
         🔄 Error Handling
     (🛠️ Build and Tooling)
-      ⚡ Vite 8.x
-        📅 Current Latest
+      ⚡ Vite 8.4.6
+        📅 Current project version
         ⏰ EOL Active yearly
         🔄 ESBuild Integration
-      📝 TypeScript 6.0.2 / 7.0.1-rc
-        📅 Current stable + RC migration started
+      📝 TypeScript 6.0.3 / typescript-7 7.1.2
+        📅 Current stable + TypeScript 7 build compiler
         ⏰ EOL ~6-month cycles
         🔄 Strict Mode Enabled
-      🔍 ESLint 9.x
-        📅 Current Latest
+      🔍 ESLint 10.17.0
+        📅 Current project version
         ⏰ EOL Active
         🔄 Flat Config System
     (🎵 Audio and Assets)
@@ -106,17 +108,17 @@ mindmap
         📅 Current In-repo implementation
         ⏰ EOL Browser Web Audio API dependent
         🔄 Web Audio API
-      🎨 @react-three/drei 10.7.x
-        📅 Current Latest
+      🎨 @react-three/drei 10.7.9
+        📅 Current project version
         ⏰ EOL R3F-dependent
         🔄 3D Helpers and Audio
     (🧪 Testing and Quality)
-      🧪 Vitest 4.x
-        📅 Current Latest
+      🧪 Vitest 5.1.2
+        📅 Current project version
         ⏰ EOL Active
         🔄 Native ESM Support
-      🔧 Cypress 15.x
-        📅 Current Latest
+      🔧 Cypress 16.7.0
+        📅 Current project version
         ⏰ EOL Active
         🔄 E2E Testing
 ```
@@ -125,13 +127,14 @@ mindmap
 
 | **Technology Category** | **Current Version**       | **Release Model**               | **EOL Timeline**   | **Migration Complexity**                                                                                                                                |
 | ----------------------- | ------------------------- | ------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **⚛️ React Framework**  | 19.2.5 (Latest)          | Major annually, Minor quarterly | ~2027-2028         | [![Medium](https://img.shields.io/badge/Complexity-Medium-yellow?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md) |
-| **🎮 Three.js / R3F**   | 0.184.0 / 9.6.0 (Latest) | Major annually, Patch monthly   | Active development | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)   |
-| **⚡ Vite Build Tool**  | 8.0.9 (Latest)            | Major annually                  | Active development | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)   |
-| **📝 TypeScript**       | 6.0.2 stable / 7.0.1-rc (migration started) | Major every ~12 months          | Active development | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)   |
-| **☕ Node.js Runtime**  | 26.x (CI); 27.x nightly (next testing) | Major every 6 months; even-numbered majors LTS | LTS 24.x: **Apr 2027**; LTS 26.x: **Apr 2028** | [![High](https://img.shields.io/badge/Complexity-High-orange?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)     |
+| **⚛️ React Framework**  | 19.3.1                   | Major annually, Minor quarterly | ~2027-2028         | [![Medium](https://img.shields.io/badge/Complexity-Medium-yellow?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md) |
+| **🎮 Three.js / R3F**   | 0.188.0 / 9.8.2          | Major annually, Patch monthly   | Active development | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)   |
+| **⚡ Vite Build Tool**  | 8.4.6                    | Major annually                  | Active development | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)   |
+| **📝 TypeScript**       | 6.0.3; `typescript-7` 7.1.2 build compiler | Major every ~12 months          | Active development | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)   |
+| **☕ Node.js / npm**   | Node.js >=26.0.0; npm >=11.0.0 | Major per upstream schedule | Node.js lifecycle: 26.x LTS through Apr 2028 | [![High](https://img.shields.io/badge/Complexity-High-orange?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md) |
+| **🧹 ESLint**          | 10.17.0                  | Major annually                  | Active development | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md)   |
 | **🖥️ GitHub Actions Runner** | ubuntu-26.04 | Pinned OS version (not `ubuntu-latest`) | Active (Ubuntu 26.04 LTS) | [![Low](https://img.shields.io/badge/Complexity-Low-lightgreen?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md) |
-| **🧪 Testing Stack**    | Vitest 4.1.4 + Cypress 15.14.0 | Major annually            | Active development | [![Medium](https://img.shields.io/badge/Complexity-Medium-yellow?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md) |
+| **🧪 Testing Stack**    | Vitest 5.1.2 + Cypress 16.7.0 | Major annually            | Active development | [![Medium](https://img.shields.io/badge/Complexity-Medium-yellow?style=flat-square)](https://github.com/Hack23/ISMS-PUBLIC/blob/main/CLASSIFICATION.md) |
 
 ---
 
@@ -407,10 +410,10 @@ gantt
     Vite 8.x                  :active, vite8, 2025-06-01, 2026-12-31
     Vite 9.x (Future)         :vite9, 2026-06-01, 2027-12-31
     TypeScript 5.x            :done, ts5, 2024-03-16, 2025-09-30
-    TypeScript 6.0.2 / 7.0.1-rc :active, ts6, 2026-03-01, 2027-03-31
+    TypeScript 6.0.3 / 7.1.2 :active, ts6, 2026-03-01, 2027-03-31
 
     section Graphics and Audio
-    Three.js 0.183.x           :active, three, 2024-01-01, 2026-12-31
+    Three.js 0.188.x           :active, three, 2024-01-01, 2026-12-31
     @react-three/fiber 9.x     :active, r3f9, 2024-06-01, 2027-06-01
 
     section Critical Milestones
