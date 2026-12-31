@@ -17,9 +17,15 @@ vi.mock("../controls/CombatButtons", () => ({
   ),
 }));
 vi.mock("../../../../shared/mobile", () => ({
-  MobileControlsOverlay: (props: { variant?: string; embedded?: boolean }) => (
+  MobileMovementPad: (props: { embedded?: boolean }) => (
     <div
-      data-testid={`mobile-controls-${props.variant ?? "all"}`}
+      data-testid="mobile-controls-movement"
+      data-embedded={String(props.embedded)}
+    />
+  ),
+  MobileActionButtons: (props: { embedded?: boolean }) => (
+    <div
+      data-testid="mobile-controls-actions"
       data-embedded={String(props.embedded)}
     />
   ),

@@ -1,22 +1,31 @@
 /**
  * Mobile Touch Controls
  *
- * Comprehensive mobile touch control UI system for Black Trigram
- * Provides virtual controls, gesture recognition, and haptic feedback
+ * The pure-DOM control surface used by the combat and training screens.
+ * Only components and types actually consumed by those screens are
+ * exported here; the building blocks (`dpadDirection`, `useSlidingPad`,
+ * `usePressControls`) are imported by path from within the folder.
+ * (Former drei `<Html>` variants and the unused haptic/performance/
+ * touch-optimizer library modules were deleted as dead code — see
+ * `MOBILE_UX_REVIEW.md`.)
  *
  * @module components/mobile
  * @category Mobile Controls
  * @korean 모바일 컨트롤
  */
 
-export { VirtualDPad } from "./VirtualDPad";
-export type { DPadEventType, Direction, VirtualDPadProps } from "./VirtualDPad";
-
-export { ActionButtons } from "./ActionButtons";
-export type { ActionButtonsProps, ButtonEventType } from "./ActionButtons";
-
-export { MobileControlsOverlay } from "./MobileControlsPure";
-export type { MobileControlsOverlayProps } from "./MobileControlsPure";
+export {
+  MobileActionButtons,
+  MobileControlsOverlay,
+  MobileMovementPad,
+} from "./MobileControlsPure";
+export type {
+  MobileActionButtonsProps,
+  MobileClusterLayoutProps,
+  MobileControlVariant,
+  MobileControlsOverlayProps,
+  MobileMovementPadProps,
+} from "./MobileControlsPure";
 
 export { StanceWheelPure } from "./StanceWheelPure";
 export type { StanceWheelPureProps } from "./StanceWheelPure";
@@ -24,45 +33,5 @@ export type { StanceWheelPureProps } from "./StanceWheelPure";
 export { GestureRecognizerPure } from "./GestureRecognizerPure";
 export type { GestureRecognizerPureProps } from "./GestureRecognizerPure";
 
-export { StanceWheelPure as StanceWheel } from "./StanceWheelPure";
-export type { StanceWheelPureProps as StanceWheelProps } from "./StanceWheelPure";
-
-export { GestureRecognizerPure as GestureRecognizer } from "./GestureRecognizerPure";
-export type { GestureRecognizerPureProps as GestureRecognizerProps } from "./GestureRecognizerPure";
-
-export {
-  applyOptimizedUpdate,
-  createFilterStyle,
-  createTransformStyle,
-  useTouchOptimizer,
-} from "./TouchOptimizer";
-export type {
-  TouchOptimizerOptions,
-  TouchOptimizerReturn,
-  TouchPosition,
-} from "./TouchOptimizer";
-
-export {
-  HapticController,
-  OptimizedCombatHaptics,
-  stopOptimizedHaptic,
-  triggerCustomOptimizedHaptic,
-  triggerOptimizedHaptic,
-} from "./HapticController";
-export type {
-  DevicePerformanceTier,
-  HapticIntensity as OptimizedHapticIntensity,
-} from "./HapticController";
-
-export {
-  PerformanceMonitor,
-  canHandle60Fps,
-  getPerformanceMonitor,
-  getPerformanceTier,
-  getQualityRecommendations,
-} from "./PerformanceMonitor";
-export type {
-  PerformanceMetrics,
-  PerformanceMonitorOptions,
-  PerformanceTier,
-} from "./PerformanceMonitor";
+export type { Direction, DPadEventType } from "./dpadDirection";
+export type { ButtonEventType } from "./usePressControls";

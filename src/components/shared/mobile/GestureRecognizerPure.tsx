@@ -13,7 +13,7 @@
  * @korean 제스처 인식기 (순수 DOM)
  */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { KOREAN_COLORS } from "@/types/constants";
 import {
   GestureEvent,
@@ -93,7 +93,10 @@ export const GestureRecognizerPure: React.FC<GestureRecognizerPureProps> = ({
   embedded = false,
 }) => {
   const [feedbacks, setFeedbacks] = useState<GestureFeedback[]>([]);
-  const [nextId, setNextId] = useState(0);
+  // Ref, not state: gesture bursts within one render tick previously
+  // reused the same id (duplicate React keys) because the state update
+  // had not landed yet when the next gesture arrived.
+  const nextIdRef = useRef(0);
 
   /**
    * Handle detected gesture
@@ -108,18 +111,18 @@ export const GestureRecognizerPure: React.FC<GestureRecognizerPureProps> = ({
         gesture.endY !== undefined
       ) {
         const feedback: GestureFeedback = {
-          id: nextId,
+          id: nextIdRef.current,
           type: gesture.type,
           timestamp: Date.now(),
           x: gesture.endX,
           y: gesture.endY,
         };
+        nextIdRef.current += 1;
 
-        setFeedbacks((prev) => [...prev, feedback]);
-        setNextId((prev) => prev + 1);
+        setFeedbacks((prev) => [...prev.slice(-7), feedback]);
       }
     },
-    [onGesture, showFeedback, nextId],
+    [onGesture, showFeedback],
   );
 
   /**
@@ -134,20 +137,24 @@ export const GestureRecognizerPure: React.FC<GestureRecognizerPureProps> = ({
   /**
    * Clean up old feedback indicators and update ages
    */
+  // The ageing interval only runs while feedback is on screen. Previously
+  // it ran for the whole session, re-rendering this (full-HUD) subtree
+  // 10×/s forever, even with no gestures.
   useEffect(() => {
-    if (!showFeedback) return;
+    if (!showFeedback || feedbacks.length === 0) return;
 
     const interval = setInterval(() => {
       const now = Date.now();
-      setFeedbacks((prev) =>
-        prev
-          .filter((fb) => now - fb.timestamp < 1000)
-          .map((fb) => ({ ...fb, age: now - fb.timestamp })),
-      );
+      setFeedbacks((prev) => {
+        const alive = prev.filter((fb) => now - fb.timestamp < 1000);
+        return alive.length === prev.length
+          ? prev.map((fb) => ({ ...fb, age: now - fb.timestamp }))
+          : alive.map((fb) => ({ ...fb, age: now - fb.timestamp }));
+      });
     }, 100);
 
     return () => clearInterval(interval);
-  }, [showFeedback]);
+  }, [showFeedback, feedbacks.length]);
 
   if (!showFeedback) {
     return null;

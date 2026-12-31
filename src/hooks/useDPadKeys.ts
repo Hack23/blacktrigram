@@ -10,7 +10,7 @@ import { useCallback, useRef } from "react";
 import type {
   Direction,
   DPadEventType,
-} from "../components/shared/mobile/VirtualDPad";
+} from "../components/shared/mobile/dpadDirection";
 
 const KEYS_BY_PART: Readonly<Record<string, string>> = {
   up: "w",

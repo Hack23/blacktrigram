@@ -86,12 +86,11 @@ import {
 import { useKoreanTheme } from "../../shared/base/useKoreanTheme";
 import {
   GestureRecognizerPure,
+  MobileControlsOverlay,
   StanceWheelPure,
 } from "../../shared/mobile";
-import {
-  MobileControlsOverlay,
-  type ButtonEventType,
-} from "../../shared/mobile/MobileControlsPure";
+import type { ButtonEventType } from "../../shared/mobile/usePressControls";
+import { getMobileControlMetrics } from "../../../utils/mobileControlLayout";
 import {
   Player3DWithTransitions,
   VitalPointMarkers3D,
@@ -174,6 +173,15 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
     () => getHUDPositionScale(screenSize, isMobile),
     [screenSize, isMobile],
   );
+
+  // Floating mobile controls share one baseline. The stance toggle sits
+  // centred *above* the pad: its previous default (bottom 34, centred)
+  // placed it inside the bottom HUD band, on top of the technique bar.
+  const mobileControlsBottom = getMobileControlsBottom(height);
+  const stanceWheelBottom =
+    mobileControlsBottom +
+    getMobileControlMetrics(width, height, false).dpadSize +
+    12;
 
   const [selectedArchetype, setSelectedArchetype] =
     React.useState<PlayerArchetype>(initialArchetype);
@@ -1088,7 +1096,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
                 onBlock={handleMobileBlock}
                 onSwitchSide={handleSideSwitch}
                 disabled={false}
-                bottom={getMobileControlsBottom(height)}
+                bottom={mobileControlsBottom}
                 opacity={0.85}
                 viewportWidth={width}
                 viewportHeight={height}
@@ -1101,12 +1109,16 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
                 onToggle={trainingActions.toggleStanceWheel}
                 disabled={false}
                 opacity={0.8}
+                bottom={stanceWheelBottom}
+                viewportWidth={width}
+                viewportHeight={height}
               />
 
               <GestureRecognizerPure
                 onGesture={handleMobileGesture}
                 enabled
                 showFeedback={true}
+                showInstructions={false}
                 minSwipeDistance={50}
               />
             </>

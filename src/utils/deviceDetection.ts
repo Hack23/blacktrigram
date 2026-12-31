@@ -348,7 +348,7 @@ export function detectPlatform(): PlatformInfo {
  * // iPad Pro 12.9" (1024x1366) → returns true (tablet user-agent)
  * // Surface Pro in tablet mode → returns true (touch + tablet size)
  * if (shouldUseMobileControls()) {
- *   return <VirtualDPad />; // Touch-optimized controls
+ *   return <MobileControlsOverlay />; // Touch-optimized controls
  * }
  * ```
  *

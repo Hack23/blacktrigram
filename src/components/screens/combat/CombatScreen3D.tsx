@@ -123,7 +123,7 @@ import {
   convertPlayerStateToProps,
   getBalanceState,
 } from "../../../utils/player3DHelpers";
-import type { ButtonEventType } from "../../shared/mobile/ActionButtons";
+import type { ButtonEventType } from "../../shared/mobile/usePressControls";
 import { Player3DWithTransitions } from "../../shared/three/models/Player3DWithTransitions";
 import { PauseMenu } from "./components/controls/PauseMenu";
 import { TraumaOverlay3D } from "./components/effects/TraumaOverlay3D";
@@ -2732,8 +2732,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
               isMobile={isMobile}
             />
           )}
-
-          {/* Mobile Touch Controls moved outside Canvas - using MobileControlsOverlay for reliable touch events */}
 
           {/* Performance Monitoring - FPS display (dev mode, toggle with P key) */}
           {process.env.NODE_ENV === "development" && showPerformanceMonitor && (

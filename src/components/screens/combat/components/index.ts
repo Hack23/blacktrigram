@@ -23,7 +23,6 @@ export { RoundStartAnnouncement } from "./feedback/RoundStartAnnouncementOverlay
 
 export { DifficultyIndicator } from "./hud/DifficultyIndicator";
 export { FPSMonitor } from "./hud/FPSMonitor";
-export { MobileControlsWrapper } from "./hud/MobileControlsWrapper";
 export { PlayerStateOverlayHtml } from "./hud/PlayerStateOverlayHtml";
 
 export type { BloodDecals3DProps, BloodDecal } from "./effects/BloodDecals3D";
@@ -55,5 +54,4 @@ export type { RoundStartAnnouncementProps } from "./feedback/RoundStartAnnouncem
 
 export type { DifficultyIndicatorProps } from "./hud/DifficultyIndicator";
 export type { FPSMonitorProps } from "./hud/FPSMonitor";
-export type { MobileControlsWrapperProps } from "./hud/MobileControlsWrapper";
 export type { PlayerStateOverlayProps } from "./hud/PlayerStateOverlayHtml";
