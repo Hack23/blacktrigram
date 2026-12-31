@@ -36,11 +36,26 @@ Black Trigram is built with modern web technologies optimized for 3D game develo
 
 ### Core Framework
 - ⚛️ **React 19.3.1** - Modern React with hooks and concurrent features
-- 🔷 **TypeScript 6.0.3 + 7.1.2 build compiler** - Strict typing with latest ECMAScript standards
+- 🔷 **TypeScript 6.0.3 + 7.1.2** - Strict typing with latest ECMAScript standards (dual-compiler setup, see below)
 - ⚡ **Vite 8.4.6** - Next-generation frontend tooling with lightning-fast HMR
 - 🎮 **Three.js 0.188.0** - WebGL-based 3D rendering library
 - 🔮 **@react-three/fiber 9.8.2** - React renderer for Three.js
 - 🎨 **@react-three/drei 10.7.9** - Useful helpers for React Three Fiber
+
+#### TypeScript tooling (dual compiler)
+
+The repo intentionally installs two TypeScript versions during the TS 6 → TS 7
+migration:
+
+- **`typescript` (6.0.3)** — the version third-party tooling resolves
+  (`typedoc`, `ts-morph`, `knip`, `ts-node`). These tools have not yet
+  migrated to the TS 7 native compiler.
+- **`typescript-7` (alias for `typescript@7.1.2`)** — the compiler used by
+  every repo script via the `tsc7` wrapper: `npm run check`,
+  `npm run check:test`, `npm run check:cypress`, and all `build*` scripts.
+
+All first-party compile checks run on TS 7. Keep new scripts on `tsc7`;
+only fall back to bare `tsc` if a specific tool requires the TS 6 fork.
 
 ### Testing Infrastructure
 - 🧪 **Vitest 5.1.2** - Blazing fast unit test framework with coverage
