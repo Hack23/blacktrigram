@@ -82,10 +82,12 @@ the old controls simply did not use the space.
     reserves ~186px of control-row height, so the arena does not shrink.
     Narrow phones keep the fit invariant (pad + stance + actions +
     padding ≤ width).
-  - Landscape pad: 132px → **156px** on a 412px-tall viewport (sectors
-    44 → 50px), capped by height — growing it further would eat arena
-    the short landscape viewport cannot spare. The sliding surface is
-    what makes 132–156px feel large; it no longer matters that any one
+  - Landscape pad: 132px → **140px** on a 412px-tall viewport (≈34% of
+    height, 144px cap), bounded so the bottom band cannot starve the
+    arena — an earlier 156px cap cost ~14% arena width on short
+    landscape phones and was revised down after `useCombatLayout`
+    arena-bounds tests exposed the tradeoff. The sliding surface is
+    what makes ~132px feel large; it no longer matters that any one
     sector is small.
   - Legacy floating pad: 140px cap → up to **176px**, sectors visual-only.
   - Stance targets: compact 44px → **48px** (210×102 grid, label glyphs

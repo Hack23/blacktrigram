@@ -127,8 +127,12 @@ describe("useCombatLayout", () => {
       const { arenaBounds, isPortrait } = result.current;
       expect(isPortrait).toBe(false);
 
-      // Mobile arena should be sized with 4:3 aspect ratio (width wider than height)
-      expect(arenaBounds.width).toBeGreaterThanOrEqual(300);
+      // Mobile arena should be sized with 4:3 aspect ratio (width wider than height).
+      // 280px is the legibility floor `calculateMobileAreaBounds` itself
+      // applies (minArenaWidth) whenever the viewport can host it; the
+      // previous 300 encoded the old pad size — the sliding pad's bottom
+      // band reservation (144px at this height) legitimately yields 288px.
+      expect(arenaBounds.width).toBeGreaterThanOrEqual(280);
       expect(arenaBounds.width).toBeLessThanOrEqual(500);
       expect(arenaBounds.height).toBeGreaterThan(0);
 

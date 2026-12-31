@@ -462,11 +462,15 @@ describe("AIDecisionTree", () => {
         timeInMatch: 15000, // After observation phase for Hacker
       });
 
-      // Make multiple decisions to check for defensive response
+      // Seeded PRNG via the production constructor option: this samples a
+      // probabilistic decision, so unseeded Math.random made the count a
+      // coin flip around the threshold (observed failing at exactly 20/50
+      // in CI). 200 samples keep the proportion meaningful.
+      const seededTree = new AIDecisionTree({ seed: 42 });
       const decisions = [];
-      for (let i = 0; i < 50; i++) {
-        decisionTree.reset(); // Reset to avoid cooldowns
-        const decision = decisionTree.makeDecision(
+      for (let i = 0; i < 200; i++) {
+        seededTree.reset(); // Reset to avoid cooldowns
+        const decision = seededTree.makeDecision(
           context,
           AI_PERSONALITIES.DEFENSIVE_SPECIALIST, // Hacker archetype, optimal range 1.2m
           comboSystem,
@@ -476,9 +480,11 @@ describe("AIDecisionTree", () => {
 
       const defensiveActions = decisions.filter((d) => d.action === "defend");
 
-      // Defensive specialist should show some defensive behavior when taking damage
-      // At mid-range with defensePreference=0.6, expect at least 20 defensive actions out of 50
-      expect(defensiveActions.length).toBeGreaterThan(20);
+      // Defensive specialist should show pronounced defensive behavior when
+      // taking damage. With defensePreference=0.6 at mid-range the defend
+      // rate sits well above 40%; assert with margin (80/200) rather than
+      // a point estimate.
+      expect(defensiveActions.length).toBeGreaterThan(80);
     });
 
     it("should counter when opponent is attacking", () => {

@@ -38,12 +38,14 @@ describe("mobile combat layout metrics", () => {
         portrait.sidePadding * 2,
     ).toBeLessThanOrEqual(412);
 
-    // Landscape: height-bound, so the pad grows with height but is capped
-    // (156px) to preserve arena height on a 412px-tall viewport.
+    // Landscape: height-bound, so the pad grows only modestly with height
+    // (132px floor, ~34% of height, 144px cap) to preserve arena height —
+    // every extra pad pixel is taken from the arena row. At 412px tall
+    // that is 140px, still a gain over the old fixed 132px.
     const landscape = getMobileControlMetrics(915, 412);
-    expect(landscape.dpadSize).toBeGreaterThanOrEqual(148);
-    expect(landscape.dpadSize).toBeLessThanOrEqual(156);
-    expect(landscape.directionButtonSize).toBeGreaterThanOrEqual(48);
+    expect(landscape.dpadSize).toBeGreaterThanOrEqual(136);
+    expect(landscape.dpadSize).toBeLessThanOrEqual(144);
+    expect(landscape.directionButtonSize).toBeGreaterThanOrEqual(44);
   });
 
   it("does not let the portrait pad crowd out the action cluster on narrow phones", () => {

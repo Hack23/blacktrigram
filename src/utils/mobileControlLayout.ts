@@ -119,9 +119,11 @@ export function getMobileControlMetrics(
   //   it (up to 184px) without shrinking the arena at all. It is still
   //   capped so pad + stance + actions fit the row width on narrow phones.
   // - Landscape is height-bound (a ~412px-tall viewport), so the pad is
-  //   capped by height: growing it to portrait size would eat arena that
-  //   the short viewport cannot spare. Sliding input makes a 132–156px
-  //   surface far more usable than the same size ever was as 8 buttons.
+  //   capped harder: it may take at most ~34% of viewport height (132px
+  //   floor, 144px cap). A bigger pad there is paid for directly in arena
+  //   height (the bottom band shares the row), and arena legibility wins
+  //   — sliding input already makes a 132px surface far more usable than
+  //   the same size ever was as 8 buttons.
   const sidePadding = clamp(8, width * 0.025, 16);
   const actionGap = 8;
   const stanceButtonSize = isPortrait ? 56 : 52;
@@ -136,7 +138,7 @@ export function getMobileControlMetrics(
     dpadSize = Math.min(clamp(144, width * 0.44, 184), Math.max(132, maxFit));
     directionButtonSize = clamp(48, width * 0.13, 56);
   } else {
-    dpadSize = clamp(132, height * 0.38, 156);
+    dpadSize = clamp(132, height * 0.34, 144);
     directionButtonSize = clamp(44, dpadSize * 0.32, 52);
   }
   const actionButtonSize = isPortrait

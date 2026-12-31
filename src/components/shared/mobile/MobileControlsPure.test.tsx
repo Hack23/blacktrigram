@@ -125,8 +125,8 @@ describe("MobileControlsOverlay", () => {
       position: "relative",
     });
     expect(screen.queryByTestId("mobile-attack-button")).toBeNull();
-    // Sector indicators are visual only (landscape 667×375 → 46px)…
-    expect(screen.getByTestId("mobile-dpad-up").style.width).toBe("46px");
+    // Sector indicators are visual only (landscape 667×375 → 44px)…
+    expect(screen.getByTestId("mobile-dpad-up").style.width).toBe("44px");
     // …and there are no per-direction buttons to tab through or mis-tap.
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
