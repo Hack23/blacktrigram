@@ -46,16 +46,20 @@ const fabric = (color: number, weave: FighterWeave): Fabric => ({ color, weave }
  * and rendered as near-black cloth, so the palette carries its own midtones.
  */
 const CLOTH = {
-  // Steel tunic over indigo trousers, gold trim (무사).
-  musaJacket: 0x4f6280, musaPanels: 0x8a9cb2, musaPants: 0x3a4560,
+  // Steel tunic over indigo trousers, gold trim (무사). Trouser tones sit a
+  // step lighter than the first pass: against the dark arena floor and near-
+  // black boots the old pants rendered as one silhouette with the legs
+  // merged together, so the two legs (and the boot below the hem) need the
+  // luminance gap to read as separate garments.
+  musaJacket: 0x4f6280, musaPanels: 0x8a9cb2, musaPants: 0x4a5c7e,
   // Moss-dyed linen with dark leather guards (암살자).
-  amsaljaJacket: 0x44796a, amsaljaPanels: 0x2c4a43, amsaljaPants: 0x3c4841,
+  amsaljaJacket: 0x44796a, amsaljaPanels: 0x2c4a43, amsaljaPants: 0x4c5c50,
   // Teal techwear shell over graphite cargo trousers (해커).
-  hackerJacket: 0x2f7d90, hackerPanels: 0x1f4d5e, hackerPants: 0x35404d,
+  hackerJacket: 0x2f7d90, hackerPanels: 0x1f4d5e, hackerPants: 0x46566a,
   // Slate suit with a pale shirt (정보요원).
-  jeongboJacket: 0x556583, jeongboPanels: 0x394352, jeongboPants: 0x3f4959,
+  jeongboJacket: 0x556583, jeongboPanels: 0x394352, jeongboPants: 0x506073,
   // Worn oxblood leather and charcoal cargo (조직폭력배).
-  jojikJacket: 0x5a453d, jojikPanels: 0x766b64, jojikPants: 0x3a4048,
+  jojikJacket: 0x5a453d, jojikPanels: 0x766b64, jojikPants: 0x4b525e,
   // Shared hardware and leather tones (still readable against the floor).
   gloveBrown: 0x5c4a3f, gloveCharcoal: 0x3c4048, gloveSlate: 0x4d5665,
   wrapLinen: 0x9a9488, bootLeather: 0x4a3f37, bootCharcoal: 0x33373f,
@@ -66,7 +70,11 @@ const CLOTH = {
 const COSTUMES: Readonly<Record<PlayerArchetype, Costume>> = {
   [PlayerArchetype.MUSA]: {
     jacket: fabric(CLOTH.musaJacket, "tech"), panels: fabric(CLOTH.musaPanels, "armor"),
-    pants: fabric(CLOTH.musaPants, "tech"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.MUSA], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.MUSA], hem: 0.09,
+    // Trousers use the cloth weave, not tech: the tech column's webbing rows
+    // repeat every ~22 cm and landed across the trouser legs as raised strap
+    // bands (visible as stacked rings in the belt-down screenshots). The
+    // jacket and sleeves keep tech, where webbing belongs.
+    pants: fabric(CLOTH.musaPants, "cloth"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.MUSA], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.MUSA], hem: 0.09,
   },
   [PlayerArchetype.AMSALJA]: {
     jacket: fabric(CLOTH.amsaljaJacket, "cloth"), panels: fabric(CLOTH.amsaljaPanels, "leather"),
@@ -74,7 +82,9 @@ const COSTUMES: Readonly<Record<PlayerArchetype, Costume>> = {
   },
   [PlayerArchetype.HACKER]: {
     jacket: fabric(CLOTH.hackerJacket, "tech"), panels: fabric(CLOTH.hackerPanels, "armor"),
-    pants: fabric(CLOTH.hackerPants, "tech"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.HACKER], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.HACKER], hem: 0.07,
+    // Cloth trousers for the same reason as Musa above: no webbing rows
+    // strapping the legs every 22 cm.
+    pants: fabric(CLOTH.hackerPants, "cloth"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.HACKER], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.HACKER], hem: 0.07,
   },
   [PlayerArchetype.JEONGBO_YOWON]: {
     jacket: fabric(CLOTH.jeongboJacket, "cloth"), panels: fabric(CLOTH.jeongboPanels, "cloth"),
@@ -171,8 +181,13 @@ interface Footwear {
   readonly upper: Fabric;
   /** Top ring color; doubles as the padded collar. */
   readonly collar: number;
-  /** Height of the boot collar. Higher boots swallow the pant cuff. */
+  /** Height of the boot collar. The trouser hem overlaps the shaft below
+   * this height (see the cuff stations in `addLimbs`), so the collar ring
+   * itself is mostly covered and the shaft below the hem needs its own
+   * read: the strap band. */
   readonly shaft: number;
+  /** Buckle strap around the shaft, visible between hem and foot. */
+  readonly strap: Fabric;
   readonly toeCap?: Fabric;
   /** Rows of laces across the instep (0 = slip-on). */
   readonly laceRows: number;
@@ -185,6 +200,7 @@ const FOOTWEAR: Readonly<Record<PlayerArchetype, Footwear>> = {
     upper: fabric(CLOTH.bootLeather, "leather"),
     collar: COLORS.ACCENT_GOLD,
     shaft: 0.185,
+    strap: fabric(CLOTH.gloveSlate, "armor"),
     toeCap: fabric(CLOTH.gloveSlate, "armor"),
     laceRows: 2,
   },
@@ -194,6 +210,7 @@ const FOOTWEAR: Readonly<Record<PlayerArchetype, Footwear>> = {
     upper: fabric(CLOTH.bootCharcoal, "cloth"),
     collar: CLOTH.bootCharcoal,
     shaft: 0.14,
+    strap: fabric(CLOTH.hardwareDark, "cloth"),
     laceRows: 0,
   },
   [PlayerArchetype.HACKER]: {
@@ -202,6 +219,7 @@ const FOOTWEAR: Readonly<Record<PlayerArchetype, Footwear>> = {
     upper: fabric(CLOTH.bootCharcoal, "tech"),
     collar: COLORS.TRIGRAM_TAE_PRIMARY,
     shaft: 0.17,
+    strap: fabric(CLOTH.hardwareDark, "tech"),
     laceRows: 3,
   },
   [PlayerArchetype.JEONGBO_YOWON]: {
@@ -210,7 +228,7 @@ const FOOTWEAR: Readonly<Record<PlayerArchetype, Footwear>> = {
     upper: fabric(CLOTH.bootBrown, "leather"),
     collar: CLOTH.bootBrown,
     shaft: 0.14,
-    toeCap: fabric(CLOTH.bootLeather, "leather"),
+    strap: fabric(CLOTH.bootLeather, "leather"),
     laceRows: 0,
   },
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: {
@@ -219,19 +237,23 @@ const FOOTWEAR: Readonly<Record<PlayerArchetype, Footwear>> = {
     upper: fabric(CLOTH.bootBrown, "leather"),
     collar: COLORS.ACCENT_RED,
     shaft: 0.17,
+    strap: fabric(CLOTH.gloveCharcoal, "leather"),
     toeCap: fabric(CLOTH.gloveSlate, "armor"),
     laceRows: 2,
   },
 };
 
 /**
- * Points just proud of the instep face (front curve from the ankle down to
- * the toe box), ordered ankle → toe, where lace rows sit.
+ * Lace row centres on the instep face, ordered ankle → toe. The instep front
+ * runs from (y 0.036, z 0.116) at the toe box up/back to (y 0.075, z 0.051)
+ * at the shaft blend in `addFoot`; each row centre sits ~2 mm proud of that
+ * line. The old rows were authored against a steeper instep and the top row
+ * floated ~9 mm above the boot as a stray tick.
  */
 const LACE_ROWS: readonly Offset[] = [
-  [0, 0.076, 0.079],
-  [0, 0.064, 0.095],
-  [0, 0.052, 0.111],
+  [0, 0.073, 0.055],
+  [0, 0.062, 0.073],
+  [0, 0.05, 0.093],
 ];
 
 function addTorso(body: FighterMeshGeometry, costume: Costume): void {
@@ -246,8 +268,11 @@ function addTorso(body: FighterMeshGeometry, costume: Costume): void {
   const depth = 0.105 * build;
   const hips = body.at("hip_R").x + 0.052 * build;
   body.tube({ joints: ["pelvis", "spine_lower"], axis: "y", ...pants, capped: true, rings: [
-    { center: body.at("pelvis", 0, -0.185), radius: [waist * 0.55, depth * 0.48], blend: 0, shade: 0.45 },
-    { center: body.at("pelvis", 0, -0.14, -0.012), radius: [hips * 0.9, depth], blend: 0, shade: 0.72 },
+    // No deep shade dips here: the rings below the jacket hem are the
+    // visible hip/front of the trousers, and a 0.45–0.72× band read as a
+    // dark strap across the pelvis in the belt-down screenshots.
+    { center: body.at("pelvis", 0, -0.185), radius: [waist * 0.55, depth * 0.48], blend: 0, shade: 0.9 },
+    { center: body.at("pelvis", 0, -0.14, -0.012), radius: [hips * 0.9, depth], blend: 0, shade: 0.97 },
     { center: body.at("pelvis", 0, -0.08, -0.012), radius: [hips, depth * 1.08], blend: 0 },
     { center: body.at("pelvis", 0, 0.018), radius: [waist, depth * 0.94], blend: 0.1 },
   ] });
@@ -384,27 +409,46 @@ function addFoot(
   body.tube({ joints: [foot, shin], axis: "y", color: upper.color, weave: upper.weave, capped: true, profile: 0.66, rings: [
     // Contact ring: keep center, radii and plane exactly as authored.
     { center: body.at(foot, 0, FOOT_OFFSET.sole, mid), radius: [0.05 * build, length], blend: 0, color: outsole },
-    { center: body.at(foot, 0, -0.016, mid), radius: [0.052 * build, length + 0.003], blend: 0, color: outsole },
-    { center: body.at(foot, 0, -0.01, mid), radius: [0.051 * build, length], blend: 0, color: midsole, shade: 1.25 },
-    { center: body.at(foot, 0, 0.024, mid), radius: [0.049 * build, length - 0.008], blend: 0 },
-    { center: body.at(foot, 0, 0.044, 0.03), radius: [0.046 * build, 0.081], blend: 0 },
-    { center: body.at(foot, 0, 0.089, -0.012), radius: [0.049 * build, 0.058], blend: 0.52 },
-    { center: body.at(foot, 0, shaft - 0.015, -0.023), radius: [0.054 * build, 0.058 * build], blend: 1, shade: 0.82 },
-    { center: body.at(foot, 0, shaft, -0.023), radius: [0.056 * build, 0.06 * build], blend: 1, color: collar, shade: 1.1 },
+    { center: body.at(foot, 0, -0.018, mid), radius: [0.052 * build, length + 0.003], blend: 0, color: outsole },
+    // Thinner, quieter midsole stripe: the old 1.25-shade band over a taller
+    // stack read as a pale platform sole in the screenshots.
+    { center: body.at(foot, 0, -0.009, mid), radius: [0.0515 * build, length + 0.001], blend: 0, color: midsole, shade: 1.12 },
+    { center: body.at(foot, 0, 0.012, mid), radius: [0.0495 * build, length - 0.006], blend: 0 },
+    { center: body.at(foot, 0, 0.036, 0.032), radius: [0.046 * build, 0.084], blend: 0 },
+    { center: body.at(foot, 0, 0.075, -0.008), radius: [0.049 * build, 0.059], blend: 0.45 },
+    { center: body.at(foot, 0, shaft - 0.015, -0.023), radius: [0.054 * build, 0.058 * build], blend: 1, shade: 0.9 },
+    { center: body.at(foot, 0, shaft, -0.023), radius: [0.056 * build, 0.06 * build], blend: 1, color: collar, shade: 1.05 },
+  ] });
+  // Shaft strap: the trouser hem now overlaps the collar, so the visible
+  // boot below the hem gets a strap band to read as boot hardware instead
+  // of a plain tube disappearing under the cuff. Blends track the shaft
+  // rings above (mostly shin-attached), radii sit ~3 mm proud of the shaft.
+  // Profile 0.66 matches the boot tube so the strap stands proud all
+  // around instead of sinking into the boot's diagonal faces.
+  body.tube({ joints: [foot, shin], axis: "y", profile: 0.66, sides: 24, ...footwear.strap, rings: [
+    { center: body.at(foot, 0, shaft * 0.48, -0.022), radius: [0.0545 * build, 0.0605 * build], blend: 0.85 },
+    { center: body.at(foot, 0, shaft * 0.62, -0.022), radius: [0.0555 * build, 0.0615 * build], blend: 0.92 },
   ] });
   if (footwear.toeCap) {
-    body.detail({ joint: foot, geometry: shapes.sphere, at: body.at(foot, 0.0, 0.03, 0.133), size: [0.044 * build, 0.022, 0.05], ...footwear.toeCap });
+    // Flattened toe cap low on the toe box: the old taller dome read as a
+    // blob/disc sitting on top of the boot in a front view.
+    body.detail({ joint: foot, geometry: shapes.sphere, at: body.at(foot, 0.0, 0.026, 0.13), size: [0.044 * build, 0.019, 0.048], ...footwear.toeCap });
   }
   LACE_ROWS.slice(0, footwear.laceRows).forEach((offset) => {
     body.detail({
       joint: foot,
       geometry: shapes.box,
       at: body.at(foot, offset[0], offset[1], offset[2]),
-      size: [0.012, 0.006, 0.02],
+      // A lace bar spans most of the instep width; the old 12 mm studs read
+      // as stray ticks on the boot front at training-camera distance.
+      size: [0.034, 0.0045, 0.015],
       color: 0x8e9198,
       weave: "cloth",
-      // Lay the lace along the instep slope rather than flat.
-      rotation: [-0.65, 0, 0],
+      // Lay the lace along the instep slope: rotating +0.54 rad about X puts
+      // the box's length along the down-forward instep tangent and its
+      // thickness along the surface normal. The old −0.65 stood the bars
+      // edge-on, poking out of the boot like pegs.
+      rotation: [0.54, 0, 0],
     });
   });
 }
@@ -451,26 +495,79 @@ function addLimbs(
     ] });
     addHand(body, shapes, suffix, sign, handStyle, build);
 
+    // Trouser-leg profile: one gentle taper from mid-thigh to ankle. The old
+    // authored radii zig-zagged around the knee (0.085→0.09→0.076→0.082→0.073
+    // with shades swinging 1.24/0.62/0.81) and pinched at the cuff, which
+    // shaded as stacked horizontal bands — the segmented legs in the
+    // belt-down screenshots. Radii now descend monotonically after the
+    // mid-thigh/calf peaks and shades stay at 1.
     body.tube({ joints: [hip, thigh], axis: "y", ...pants, rings: [
-      { center: body.at(hip, -sign * 0.057, 0.042), radius: [0.072 * build, 0.085 * build], joints: ["pelvis", hip], blend: 0 },
-      { center: body.at(hip, -sign * 0.035, -0.018), radius: [0.1 * build, 0.11 * build], joints: ["pelvis", hip], blend: 0.42 },
-      { center: body.at(thigh, 0, 0.035), radius: [0.1 * build, 0.106 * build], blend: 0.33 },
-      { center: body.at(thigh, 0, -0.045), radius: [0.105 * build, 0.115 * build], blend: 1 },
-      { center: body.at(thigh, 0, -0.15, 0.008), radius: [0.103 * build, 0.112 * build], blend: 1 },
-      { center: body.at(knee, 0, 0.145, 0.009), radius: [0.085 * build, 0.091 * build], blend: 1 },
-      { center: body.at(knee, 0, 0.108), radius: [0.09 * build, 0.094 * build], blend: 1, shade: 1.24 },
-      { center: body.at(knee, 0, 0.079), radius: [0.076 * build, 0.08 * build], blend: 1, shade: 0.62 },
-      { center: body.at(knee, 0, 0.055), radius: [0.082 * build, 0.086 * build], blend: 1 },
-      { center: body.at(knee), radius: [0.073 * build, 0.081 * build], joints: [thigh, knee], blend: 0.58, shade: 0.81 },
-      { center: body.at(shin), radius: [0.072 * build, 0.076 * build], joints: [thigh, knee], blend: 1 },
+      { center: body.at(hip, -sign * 0.057, 0.042), radius: [0.076 * build, 0.086 * build], joints: ["pelvis", hip], blend: 0.02, shade: 0.96 },
+      { center: body.at(hip, -sign * 0.033, -0.018), radius: [0.099 * build, 0.109 * build], joints: ["pelvis", hip], blend: 0.45 },
+      { center: body.at(thigh, 0, 0.035), radius: [0.102 * build, 0.112 * build], blend: 0.1 },
+      { center: body.at(thigh, 0, -0.055, 0.006), radius: [0.104 * build, 0.113 * build], blend: 0.3 },
+      { center: body.at(thigh, 0, -0.17, 0.008), radius: [0.098 * build, 0.106 * build], blend: 0.58 },
+      { center: body.at(knee, 0, 0.14, 0.008), radius: [0.088 * build, 0.095 * build], blend: 0.8 },
+      { center: body.at(knee, 0, 0.07, 0.006), radius: [0.083 * build, 0.09 * build], blend: 0.93 },
+      { center: body.at(knee, 0, 0.032, 0.004), radius: [0.079 * build, 0.086 * build], joints: [thigh, knee], blend: 0.28 },
+      { center: body.at(knee, 0, 0.002), radius: [0.076 * build, 0.083 * build], joints: [thigh, knee], blend: 0.6 },
+      { center: body.at(shin), radius: [0.075 * build, 0.081 * build], joints: [knee, shin], blend: 0.05 },
     ] });
+    // The lower stations are foot-relative so the cuff lands at the same
+    // height over the boot shaft on every archetype: shaft heights vary
+    // 0.14–0.185 m while shin lengths vary independently, so a shin-relative
+    // cuff ended mid-boot on some fighters and above the collar on others.
+    const shaft = footwear.shaft;
     body.tube({ joints: [knee, shin], axis: "y", ...pants, rings: [
-      { center: body.at(shin), radius: [0.072 * build, 0.076 * build], blend: 0 },
-      { center: body.at(shin, 0, -0.09, -0.012), radius: [0.085 * build, 0.093 * build], blend: 1 },
-      { center: body.at(shin, 0, -0.155, -0.015), radius: [0.083 * build, 0.088 * build], blend: 1 },
-      { center: body.at(foot, 0, 0.18, -0.025), radius: [0.06 * build, 0.065 * build], blend: 1, shade: 0.62 },
-      { center: body.at(foot, 0, 0.153, -0.025), radius: [0.064 * build, 0.067 * build], blend: 1 },
-      { center: body.at(foot, 0, 0.08, -0.02), radius: [0.05 * build, 0.052 * build], joints: [shin, foot], blend: 0.6, shade: 0.75 },
+      { center: body.at(shin), radius: [0.075 * build, 0.081 * build], blend: 0.05 },
+      { center: body.at(shin, 0, -0.085, -0.01), radius: [0.083 * build, 0.088 * build], blend: 0.22 },
+      { center: body.at(foot, 0, shaft + 0.13, -0.016), radius: [0.074 * build, 0.079 * build], blend: 0.5 },
+      { center: body.at(foot, 0, shaft + 0.095, -0.019), radius: [0.069 * build, 0.074 * build], joints: [shin, foot], blend: 0.04 },
+      { center: body.at(foot, 0, shaft + 0.055, -0.021), radius: [0.065 * build, 0.069 * build], joints: [shin, foot], blend: 0.04 },
+      // Hem band: trouser fabric draped OVER the boot shaft, ending 28 mm
+      // below the collar with a flared, darker hem edge. The old tube ran
+      // down inside the boot (radius below the shaft's at its end), so no
+      // hem edge was ever visible and the leg read as tights tucked into a
+      // sock. The blends stay shin-heavy on purpose: the boot shaft's upper
+      // rings are themselves shin-weighted (blend 0.45→1 up the shaft in
+      // `addFoot`), so a cuff that follows the foot shears away from the
+      // shaft when the ankle bends and exposes the collar behind the leg.
+      // Mirroring the shaft's blends at the same heights keeps the hem
+      // glued over the shaft at every ankle angle.
+      { center: body.at(foot, 0, shaft + 0.014, -0.024), radius: [0.067 * build, 0.071 * build], joints: [shin, foot], blend: 0.08, shade: 0.9 },
+      { center: body.at(foot, 0, shaft - 0.028, -0.025), radius: [0.069 * build, 0.073 * build], joints: [shin, foot], blend: 0.12, shade: 0.82 },
+    ] });
+    // Outer-leg seam cord: a raised stitch line down the outside of the
+    // trouser leg. Without it the leg is a smooth tube and the crossed
+    // stance legs merge into one mass; the cord catches the rim light and
+    // gives the eye the leg's outer silhouette. Centres sit 1.5 mm inside
+    // the leg surface above, so the 6.4 mm cord stands ~2 mm proud.
+    const seamColor = new THREE.Color(pants.color).multiplyScalar(0.72).getHex();
+    const seamRing = (
+      centre: THREE.Vector3,
+      rx: number,
+      blend: number,
+      joints?: readonly [string, string],
+    ) => ({
+      center: centre.add(new THREE.Vector3(sign * (rx * build - 0.0015), 0, 0)),
+      radius: [0.0032, 0.0032] as const,
+      blend,
+      ...(joints ? { joints } : {}),
+    });
+    body.tube({ joints: [hip, thigh], axis: "y", sides: 8, color: seamColor, weave: pants.weave, rings: [
+      seamRing(body.at(hip, -sign * 0.033, -0.018), 0.099, 0.45, ["pelvis", hip]),
+      seamRing(body.at(thigh, 0, 0.035), 0.102, 0.12),
+      seamRing(body.at(thigh, 0, -0.055, 0.006), 0.104, 0.3),
+      seamRing(body.at(thigh, 0, -0.17, 0.008), 0.098, 0.58),
+      seamRing(body.at(knee, 0, 0.07, 0.006), 0.083, 0.9),
+      seamRing(body.at(knee, 0, 0.002), 0.076, 0.6, [thigh, knee]),
+    ] });
+    body.tube({ joints: [knee, shin], axis: "y", sides: 8, color: seamColor, weave: pants.weave, rings: [
+      seamRing(body.at(shin), 0.075, 0.08),
+      seamRing(body.at(shin, 0, -0.085, -0.01), 0.083, 0.24),
+      seamRing(body.at(foot, 0, shaft + 0.13, -0.016), 0.074, 0.5),
+      seamRing(body.at(foot, 0, shaft + 0.055, -0.021), 0.065, 0.04, [shin, foot]),
+      seamRing(body.at(foot, 0, shaft - 0.02, -0.025), 0.068, 0.1, [shin, foot]),
     ] });
     addFoot(body, shapes, footwear, suffix, build);
   }
@@ -659,7 +756,7 @@ function addCollar(body: FighterMeshGeometry, box: THREE.BufferGeometry, archety
 }
 
 function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, archetype: PlayerArchetype): void {
-  const { accent, panels, build } = COSTUMES[archetype];
+  const { accent, panels, pants, build } = COSTUMES[archetype];
   const isMusa = archetype === PlayerArchetype.MUSA;
   const isBrawler = archetype === PlayerArchetype.JOJIK_POKRYEOKBAE;
   // Tailoring rides the jacket front, which is 0.105*build deep at the chest
@@ -698,15 +795,30 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
       { center: body.at(arm, sign * 0.112), radius: [0.061 * cap, 0.056 * cap], blend: 0, shade: 0.72 },
       { center: body.at(arm, sign * 0.117), radius: [0.052 * cap, 0.05 * cap], blend: 0, shade: 0.44 },
     ] });
-    if (isMusa || isBrawler) {
-      const knee = `knee_${suffix}`;
-      body.tube({ joints: [`thigh_${suffix}`, knee], axis: "y", profile: 0.68, ...panels, capped: true, rings: [
-        { center: body.at(knee, 0, 0.083, 0.053 * build), radius: [0.061 * build, 0.037], blend: 0, shade: 0.65 },
-        { center: body.at(knee, 0, 0.045, 0.057 * build), radius: [0.074 * build, 0.049], blend: 0.18 },
-        { center: body.at(knee, 0, -0.032, 0.058 * build), radius: [0.067 * build, 0.045], blend: 0.86 },
-        { center: body.at(knee, 0, -0.087, 0.047 * build), radius: [0.045 * build, 0.03], blend: 1, shade: 0.53 },
-      ] });
-    }
+    // Knee guard/panel crosses the joint: upper rings ride thigh→knee and
+    // the rings below the joint switch to knee→shin, so the panel wraps the
+    // bend instead of swinging behind the shin when the knee flexes (the old
+    // thigh-only guard ended up plastered on the back of the calf in stance
+    // screenshots). Armor archetypes get a slimmer guard toned halfway to
+    // the trouser cloth — the old pale panels colour at 20 mm proud read as
+    // a metal blob stuck on the knee. Everyone else gets a quiet trouser-
+    // cloth reinforcement panel so the knee reads as garment, not a pinched
+    // tube. End rings taper inside the leg surface, so the panel edges
+    // emerge from the trouser instead of ending in a hard rim.
+    const knee = `knee_${suffix}`;
+    const shinJoint = `shin_${suffix}`;
+    const armored = isMusa || isBrawler;
+    const kneeColor = armored
+      ? new THREE.Color(panels.color).lerp(new THREE.Color(pants.color), 0.5).getHex()
+      : new THREE.Color(pants.color).multiplyScalar(0.9).getHex();
+    const guardScale = armored ? 1 : 0.95;
+    body.tube({ joints: [`thigh_${suffix}`, knee], axis: "y", profile: 0.68, sides: 20, color: kneeColor, weave: panels.weave, capped: true, rings: [
+      { center: body.at(knee, 0, 0.082, 0.05 * build), radius: [0.056 * build * guardScale, 0.034 * guardScale], blend: 0.12, shade: 0.85 },
+      { center: body.at(knee, 0, 0.042, 0.056 * build), radius: [0.068 * build * guardScale, 0.044 * guardScale], blend: 0.38 },
+      { center: body.at(knee, 0, -0.004, 0.056 * build), radius: [0.07 * build * guardScale, 0.045 * guardScale], blend: 0.68, shade: 1.06 },
+      { center: body.at(knee, 0, -0.05, 0.048 * build), radius: [0.062 * build * guardScale, 0.04 * guardScale], joints: [knee, shinJoint], blend: 0.3 },
+      { center: body.at(shinJoint, 0, -0.055, 0.04 * build), radius: [0.05 * build * guardScale, 0.033 * guardScale], joints: [knee, shinJoint], blend: 0.72, shade: 0.82 },
+    ] });
   }
   // Sash sits on the jacket, not 4 cm proud of it: the old 0.155 m depth
   // radius made the hips read 34 cm deep front-to-back.
@@ -799,6 +911,41 @@ function addTorsoDetail(body: FighterMeshGeometry, box: THREE.BufferGeometry, ar
   }
 }
 
+/**
+ * Trouser front below the belt: fly seam and hip pocket flaps.
+ *
+ * The pelvis trouser tube was a smooth shell between the jacket hem and the
+ * thigh tubes, so from belt level down the hip read as bare geometry with
+ * no garment construction. The fly cord runs down the front centre (front
+ * depth from the pelvis rings in `addTorso`) and the pocket flaps sit on
+ * the front hips where the pelvis ellipse puts the surface; both emerge
+ * below the jacket hem on the short-jacketed archetypes and are covered by
+ * the hem on the long ones, like real tailoring.
+ */
+function addPelvisDetail(body: FighterMeshGeometry, box: THREE.BufferGeometry, archetype: PlayerArchetype): void {
+  const { panels, pants, build } = COSTUMES[archetype];
+  const depth = 0.105 * build;
+  const hips = body.at("hip_R").x + 0.052 * build;
+  const seamRingAt = (y: number, rz: number) => body.at("pelvis", 0, y, -0.012 + depth * rz + 0.001);
+  body.tube({ joints: ["pelvis", "pelvis"], axis: "y", sides: 8, color: CLOTH.gloveCharcoal, weave: pants.weave, rings: [
+    { center: seamRingAt(-0.045, 1.05), radius: [0.003, 0.003], blend: 0 },
+    { center: seamRingAt(-0.1, 1.05), radius: [0.003, 0.003], blend: 0 },
+    { center: seamRingAt(-0.155, 0.88), radius: [0.003, 0.003], blend: 0 },
+  ] });
+  const pocketColor = new THREE.Color(panels.color).multiplyScalar(0.85).getHex();
+  for (const { sign } of SIDES) {
+    // Front-hip surface point of the pelvis ellipse at 58% of the hip width.
+    const fx = 0.58;
+    body.detail({
+      joint: "pelvis", geometry: box,
+      at: body.at("pelvis", sign * hips * fx, -0.118, -0.012 + depth * 1.04 * Math.sqrt(1 - fx * fx) + 0.002),
+      size: [0.072 * build, 0.03, 0.012],
+      color: pocketColor, weave: panels.weave,
+      rotation: [0.12, sign * -0.35, sign * -0.08],
+    });
+  }
+}
+
 /** Generates the roster costume in bind space and binds it to the existing pose rig. */
 export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetype, mobile: boolean): FighterCostume {
   const tier = getFighterGeometryTier(mobile);
@@ -831,6 +978,7 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
     addCollar(body, box, archetype);
     addTailoring(body, box, archetype);
     addTorsoDetail(body, box, archetype);
+    addPelvisDetail(body, box, archetype);
     const mesh = new THREE.SkinnedMesh(body.finish(), new THREE.MeshStandardMaterial({
       vertexColors: true, roughness: 0.72, metalness: 0.06,
     }));

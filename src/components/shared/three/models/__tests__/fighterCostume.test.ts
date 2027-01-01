@@ -1,6 +1,6 @@
-import { Vector3 } from "three";
+import { Color, MathUtils, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { getArchetypePhysicalAttributes } from "../../../../../data/archetypePhysicalAttributes";
+import { getArchetypePhysicalAttributes, getFighterCostumeBuild } from "../../../../../data/archetypePhysicalAttributes";
 import { createScaledHumanoidRig } from "../../../../../systems/animation";
 import { createInitialHandAnimationState } from "../../../../../systems/animation/builders/HandPoses";
 import { PlayerArchetype } from "../../../../../types/common";
@@ -482,4 +482,316 @@ describe("fighter surface detail", () => {
       }
     }
   });
+});
+
+describe("fighter lower-body garment construction", () => {
+  // Belt-down regression suite. The belt-down screenshots showed trousers
+  // reading as stacked horizontal bands (zig-zag authored radii + shade
+  // swings), a cuff that vanished inside the boot with no hem edge, no seam
+  // or knee structure, laces floating off the instep, and pants too dark to
+  // separate from the boots/floor. Each assertion pins one of those fixes.
+  const BOOT_SHAFT: Readonly<Record<PlayerArchetype, number>> = {
+    [PlayerArchetype.MUSA]: 0.185,
+    [PlayerArchetype.AMSALJA]: 0.14,
+    [PlayerArchetype.HACKER]: 0.17,
+    [PlayerArchetype.JEONGBO_YOWON]: 0.14,
+    [PlayerArchetype.JOJIK_POKRYEOKBAE]: 0.17,
+  };
+  const LACE_ROWS: Readonly<Record<PlayerArchetype, number>> = {
+    [PlayerArchetype.MUSA]: 2,
+    [PlayerArchetype.AMSALJA]: 0,
+    [PlayerArchetype.HACKER]: 3,
+    [PlayerArchetype.JEONGBO_YOWON]: 0,
+    [PlayerArchetype.JOJIK_POKRYEOKBAE]: 2,
+  };
+
+  it.each(Object.values(PlayerArchetype))(
+    "%s trousers taper smoothly, hem over boot, seam, knee panel, strap and laces",
+    (archetype) => {
+      const { rig, mesh, dispose } = createCostume(archetype);
+      try {
+        mesh.updateMatrixWorld(true);
+        const bones = mesh.skeleton.bones;
+        const pos = mesh.geometry.getAttribute("position");
+        const col = mesh.geometry.getAttribute("color");
+        const uv = mesh.geometry.getAttribute("uv");
+        const skin = mesh.geometry.getAttribute("skinIndex");
+        const wgt = mesh.geometry.getAttribute("skinWeight");
+        const bonePos = (name: string) => {
+          const bone = mesh.skeleton.getBoneByName(name);
+          if (!bone) throw new Error(`Missing bone ${name}`);
+          return new Vector3().setFromMatrixPosition(bone.matrixWorld);
+        };
+        const thighL = bonePos("thigh_L");
+        const kneeL = bonePos("knee_L");
+        const footL = bonePos("foot_L");
+        const footR = bonePos("foot_R");
+        const build = getFighterCostumeBuild(archetype);
+        const shaft = BOOT_SHAFT[archetype];
+        const shinIndex = bones.findIndex((b) => b.name === "shin_L");
+        const footIndex = bones.findIndex((b) => b.name === "foot_L");
+
+        const keyOf = (i: number) =>
+          `${col.getX(i).toFixed(3)},${col.getY(i).toFixed(3)},${col.getZ(i).toFixed(3)}`;
+        const dominantOf = (i: number) => {
+          let best = 0;
+          let name = "";
+          for (let ch = 0; ch < 4; ch++) {
+            const w = wgt.getComponent(i, ch);
+            if (w > best) {
+              best = w;
+              name = bones[skin.getComponent(i, ch)]?.name ?? "";
+            }
+          }
+          return name;
+        };
+        const isLeg = (i: number) => ["thigh_L", "knee_L", "shin_L"].includes(dominantOf(i));
+
+        // Trouser base tint = mode colour among leg-dominant vertices.
+        const tintCounts = new Map<string, { count: number; rgb: readonly [number, number, number] }>();
+        for (let i = 0; i < pos.count; i++) {
+          if (!isLeg(i)) continue;
+          const key = keyOf(i);
+          const entry = tintCounts.get(key) ?? { count: 0, rgb: [col.getX(i), col.getY(i), col.getZ(i)] as const };
+          entry.count++;
+          tintCounts.set(key, entry);
+        }
+        const pantsEntry = [...tintCounts.values()].sort((a, b) => b.count - a.count)[0];
+        if (!pantsEntry) throw new Error("no trouser vertices");
+        const pantsKey = [...tintCounts.entries()].find(([, e]) => e === pantsEntry)?.[0] ?? "";
+        const [pr, pg, pb] = pantsEntry.rgb;
+        // Linear luminance of the trouser cloth: the old tones were ~0.06 and
+        // merged with boots and floor; the roster now sits above 0.08.
+        expect(0.2126 * pr + 0.7152 * pg + 0.0722 * pb, `${archetype} trouser luminance`).toBeGreaterThan(0.075);
+        // Trousers sample the cloth atlas column (u < 0.2), never the tech
+        // column whose webbing rows strapped the legs every ~22 cm.
+        const pantsU: number[] = [];
+        for (let i = 0; i < pos.count; i++) {
+          if (isLeg(i) && keyOf(i) === pantsKey) pantsU.push(uv.getX(i));
+        }
+        pantsU.sort((a, b) => a - b);
+        const medianU = pantsU[Math.floor(pantsU.length / 2)] ?? 1;
+        expect(medianU, `${archetype} trouser weave column`).toBeLessThan(0.2);
+
+        // Smooth profile through the knee zone (2 cm bins, side-pole radius).
+        // One bin just below the knee joint is legitimately empty: the thigh
+        // tube's last ring sits at the shin origin with no subdivided rings
+        // across the pair change, so compare covered bins with a threshold
+        // scaled by the distance between them.
+        const coveredBins: { bin: number; maxDx: number }[] = [];
+        for (let bin = 0; bin < 10; bin++) {
+          const y0 = kneeL.y - 0.18 + bin * 0.02;
+          let maxDx = 0;
+          let count = 0;
+          for (let i = 0; i < pos.count; i++) {
+            if (!isLeg(i) || keyOf(i) !== pantsKey) continue;
+            const y = pos.getY(i);
+            if (y < y0 || y >= y0 + 0.02) continue;
+            const dx = Math.abs(pos.getX(i) - thighL.x);
+            const dz = Math.abs(pos.getZ(i) - thighL.z);
+            if (dz > 0.35 * dx) continue;
+            maxDx = Math.max(maxDx, dx);
+            count++;
+          }
+          if (count >= 8) coveredBins.push({ bin, maxDx });
+        }
+        expect(coveredBins.length, `${archetype} profile coverage`).toBeGreaterThanOrEqual(8);
+        for (let b = 1; b < coveredBins.length; b++) {
+          const gap = coveredBins[b].bin - coveredBins[b - 1].bin;
+          expect(
+            Math.abs(coveredBins[b].maxDx - coveredBins[b - 1].maxDx),
+            `${archetype} trouser profile step ${coveredBins[b].bin} (stacked-band regression)`,
+          ).toBeLessThan(0.007 * gap);
+        }
+
+        // Continuous outer-leg seam cord, hip → cuff, on the left leg's outer pole.
+        // Hip-dominant vertices count here: the cord's upper rings ride the
+        // pelvis→hip→thigh blend, and excluding them would trim the span.
+        const seamCounts = new Map<string, number>();
+        const seamYs: number[] = [];
+        let seamAboveKnee = 0;
+        let seamBelowKnee = 0;
+        let seamKey = "";
+        {
+          const counts = new Map<string, { count: number; ys: number[] }>();
+          const seamDominant = new Set(["thigh_L", "knee_L", "shin_L", "hip_L"]);
+          for (let i = 0; i < pos.count; i++) {
+            if (!seamDominant.has(dominantOf(i))) continue;
+            if (pos.getX(i) - thighL.x > -0.05) continue;
+            if (Math.abs(pos.getZ(i) - thighL.z) > 0.035) continue;
+            const key = keyOf(i);
+            if (key === pantsKey) continue;
+            const entry = counts.get(key) ?? { count: 0, ys: [] };
+            entry.count++;
+            entry.ys.push(pos.getY(i));
+            counts.set(key, entry);
+          }
+          const best = [...counts.entries()].sort((a, b) => b[1].count - a[1].count)[0];
+          if (best) {
+            seamKey = best[0];
+            seamCounts.set(seamKey, best[1].count);
+            seamYs.push(...best[1].ys);
+          }
+        }
+        expect(seamCounts.get(seamKey) ?? 0, `${archetype} seam cord vertices`).toBeGreaterThan(180);
+        expect(Math.max(...seamYs) - Math.min(...seamYs), `${archetype} seam span`).toBeGreaterThan(0.55);
+        for (const y of seamYs) {
+          if (y > kneeL.y) seamAboveKnee++;
+          else if (y < kneeL.y - 0.04) seamBelowKnee++;
+        }
+        expect(seamAboveKnee, `${archetype} thigh seam`).toBeGreaterThan(80);
+        expect(seamBelowKnee, `${archetype} shin seam`).toBeGreaterThan(80);
+
+        // Trouser hem drapes over the boot shaft with mixed shin/foot weights.
+        let hemCount = 0;
+        let hemMaxRadial = 0;
+        let hemMinY = Infinity;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          if (y < footL.y + shaft - 0.034 || y > footL.y + shaft - 0.004) continue;
+          const dx = pos.getX(i) - footL.x;
+          const dz = pos.getZ(i) - (footL.z - 0.024);
+          const radial = Math.hypot(dx, dz);
+          if (radial < 0.05 || radial > 0.09) continue;
+          const pair = [skin.getX(i), skin.getY(i)];
+          const w = [wgt.getX(i), wgt.getY(i)];
+          const shinW = pair[0] === shinIndex ? w[0] : pair[1] === shinIndex ? w[1] : 0;
+          const footW = pair[0] === footIndex ? w[0] : pair[1] === footIndex ? w[1] : 0;
+          // Hem blends are shin-heavy (mirroring the boot shaft), so the
+          // foot influence is a minority weight — but never zero.
+          if (shinW <= 0.5 || footW <= 0.08) continue;
+          hemCount++;
+          hemMaxRadial = Math.max(hemMaxRadial, radial);
+          hemMinY = Math.min(hemMinY, y);
+        }
+        expect(hemCount, `${archetype} hem vertices`).toBeGreaterThan(40);
+        expect(hemMaxRadial, `${archetype} hem drapes proud of the boot shaft`).toBeGreaterThan(0.056 * build + 0.005);
+        expect(hemMinY, `${archetype} hem hangs below the collar`).toBeLessThan(footL.y + shaft - 0.015);
+
+        // Boot shaft strap stands proud of the shaft surface. Identified by
+        // its fabric colour (the strap tube is shin-weighted like the shaft
+        // it wraps, so a dominant-bone filter would exclude it); toe caps
+        // share the colour on some archetypes but sit below the window.
+        const STRAP_COLOR: Readonly<Record<PlayerArchetype, number>> = {
+          [PlayerArchetype.MUSA]: 0x4d5665,
+          [PlayerArchetype.AMSALJA]: 0x3d4a57,
+          [PlayerArchetype.HACKER]: 0x3d4a57,
+          [PlayerArchetype.JEONGBO_YOWON]: 0x4a3f37,
+          [PlayerArchetype.JOJIK_POKRYEOKBAE]: 0x3c4048,
+        };
+        const strapColor = new Color(STRAP_COLOR[archetype]);
+        const strapKey = `${strapColor.r.toFixed(3)},${strapColor.g.toFixed(3)},${strapColor.b.toFixed(3)}`;
+        let strapMaxDx = 0;
+        let strapCount = 0;
+        for (let i = 0; i < pos.count; i++) {
+          if (keyOf(i) !== strapKey) continue;
+          const y = pos.getY(i);
+          if (y < footL.y + shaft * 0.48 - 0.012 || y > footL.y + shaft * 0.62 + 0.012) continue;
+          if (pos.getX(i) >= 0) continue;
+          strapCount++;
+          strapMaxDx = Math.max(strapMaxDx, Math.abs(pos.getX(i) - footL.x));
+        }
+        expect(strapCount, `${archetype} boot strap vertices`).toBeGreaterThan(40);
+        expect(strapMaxDx, `${archetype} boot strap proud of shaft`).toBeGreaterThan(0.054 * build);
+
+        // Laces sit on the instep line (centre of each row cluster).
+        const laceColor = new Color(0x8e9198);
+        const laceKey = `${laceColor.r.toFixed(3)},${laceColor.g.toFixed(3)},${laceColor.b.toFixed(3)}`;
+        const lacePoints: { y: number; z: number }[] = [];
+        for (let i = 0; i < pos.count; i++) {
+          if (keyOf(i) !== laceKey) continue;
+          const foot = pos.getX(i) < thighL.x ? footL : footR;
+          lacePoints.push({ y: pos.getY(i) - foot.y, z: pos.getZ(i) - foot.z });
+        }
+        if (LACE_ROWS[archetype] === 0) {
+          expect(lacePoints.length, `${archetype} slip-on boots have no laces`).toBe(0);
+        } else {
+          // Assign each lace vertex to its nearest authored row centre
+          // (mirrors LACE_ROWS in fighterCostume): box-corner y-levels of
+          // adjacent rows overlap, so gap-based clustering would merge or
+          // split rows arbitrarily.
+          const rowCentres = [0.073, 0.062, 0.05].slice(0, LACE_ROWS[archetype]);
+          const clusters = rowCentres.map(() => [] as { y: number; z: number }[]);
+          for (const point of lacePoints) {
+            let best = 0;
+            for (let r = 1; r < rowCentres.length; r++) {
+              if (Math.abs(point.y - rowCentres[r]) < Math.abs(point.y - rowCentres[best])) best = r;
+            }
+            clusters[best].push(point);
+          }
+          for (const [index, cluster] of clusters.entries()) {
+            expect(cluster.length, `${archetype} lace row ${index} present`).toBeGreaterThan(0);
+            const meanY = cluster.reduce((s, p) => s + p.y, 0) / cluster.length;
+            const meanZ = cluster.reduce((s, p) => s + p.z, 0) / cluster.length;
+            const instepZ = 0.116 - 1.667 * (meanY - 0.036);
+            expect(Math.abs(meanZ - instepZ), `${archetype} lace row on instep`).toBeLessThan(0.008);
+          }
+        }
+
+        // Knee panel/guard: present on every archetype, proud of the trouser
+        // front at the knee by a few millimetres, and still on the shin front
+        // after the knee flexes (it must not swing behind the calf).
+        const guardIndices: number[] = [];
+        let guardMaxDz = 0;
+        let legFrontDz = 0;
+        for (let i = 0; i < pos.count; i++) {
+          if (!isLeg(i)) continue;
+          const y = pos.getY(i);
+          if (Math.abs(y - kneeL.y) > 0.11) continue;
+          const dz = pos.getZ(i) - kneeL.z;
+          const dx = Math.abs(pos.getX(i) - kneeL.x);
+          if (dz <= 0.05 || dx > 0.085) continue;
+          const key = keyOf(i);
+          if (key === pantsKey || key === seamKey) continue;
+          guardIndices.push(i);
+          // Proudness is measured at the knee itself: higher up the thigh
+          // front is legitimately thicker than the panel.
+          if (Math.abs(y - kneeL.y) <= 0.02) guardMaxDz = Math.max(guardMaxDz, dz);
+        }
+        for (let i = 0; i < pos.count; i++) {
+          if (!isLeg(i) || keyOf(i) !== pantsKey) continue;
+          if (Math.abs(pos.getY(i) - kneeL.y) > 0.02) continue;
+          legFrontDz = Math.max(legFrontDz, pos.getZ(i) - kneeL.z);
+        }
+        expect(guardIndices.length, `${archetype} knee panel vertices`).toBeGreaterThan(60);
+        expect(guardMaxDz, `${archetype} knee panel proud of trouser front`).toBeGreaterThan(legFrontDz + 0.003);
+        expect(guardMaxDz, `${archetype} knee panel not a stuck-on blob`).toBeLessThan(legFrontDz + 0.02);
+
+        const kneeBone = rig.bones.get("knee_L");
+        if (!kneeBone) throw new Error("Missing left knee bone");
+        kneeBone.rotation.x = 0.9;
+        const open = createInitialHandAnimationState(HandPoseType.OPEN);
+        updateFighterCostume(mesh, rig, open, open);
+        mesh.updateMatrixWorld(true);
+        const kneePosed = bonePos("knee_L");
+        const footPosed = bonePos("foot_L");
+        const shinBone = mesh.skeleton.getBoneByName("shin_L");
+        if (!shinBone) throw new Error("Missing shin bone");
+        const shinQuat = shinBone.getWorldQuaternion(new Quaternion());
+        const frontDir = new Vector3(0, 0, 1).applyQuaternion(shinQuat);
+        const segment = footPosed.clone().sub(kneePosed);
+        const segmentLenSq = segment.lengthSq();
+        const point = new Vector3();
+        const closest = new Vector3();
+        let bottomCount = 0;
+        let maxDist = 0;
+        let dotSum = 0;
+        for (const i of guardIndices) {
+          if (pos.getY(i) >= kneeL.y - 0.02) continue;
+          mesh.getVertexPosition(i, point);
+          const t = MathUtils.clamp(point.clone().sub(kneePosed).dot(segment) / segmentLenSq, 0, 1);
+          closest.copy(kneePosed).addScaledVector(segment, t);
+          const offset = point.clone().sub(closest);
+          maxDist = Math.max(maxDist, offset.length());
+          dotSum += offset.normalize().dot(frontDir);
+          bottomCount++;
+        }
+        expect(bottomCount, `${archetype} knee panel below-joint vertices`).toBeGreaterThan(40);
+        expect(maxDist, `${archetype} knee panel stays with the shin`).toBeLessThan(0.115);
+        expect(dotSum / bottomCount, `${archetype} knee panel stays on the shin front`).toBeGreaterThan(0.35);
+      } finally {
+        dispose();
+      }
+    },
+  );
 });
