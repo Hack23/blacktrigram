@@ -197,6 +197,21 @@ describe("archetype architecture", () => {
   });
 });
 
+describe("corner pylons", () => {
+  it("stand tall enough to read at the corners of the fight area", () => {
+    const layout = createRooftopLayout(10, 7.5, "combat", getDojangTheme(PlayerArchetype.HACKER).signage,
+      getDojangTheme(PlayerArchetype.HACKER).architecture);
+    for (const [cx, , cz] of [[-5.3, 0, -4.05], [5.3, 0, -4.05], [-5.3, 0, 4.05], [5.3, 0, 4.05]] as const) {
+      const near = layout.solids.filter(({ position }) =>
+        Math.abs(position[0] - cx) < 0.01 && Math.abs(position[2] - cz) < 0.01);
+      const top = Math.max(...near.map(({ position, size }) => position[1] + size[1] / 2));
+      expect(top, `pylon at ${cx},${cz}`).toBeGreaterThan(0.9);
+      // The whole pylon still sits outside the fight rectangle.
+      expect(Math.abs(cx)).toBeGreaterThan(5);
+    }
+  });
+});
+
 describe("arena quality", () => {
   it("never spends more on a weaker tier", () => {
     const tiers = [ARENA_QUALITY.low, ARENA_QUALITY.medium, ARENA_QUALITY["mobile-high"], ARENA_QUALITY.high];
@@ -204,6 +219,9 @@ describe("arena quality", () => {
       expect(tier.rainDrops).toBeGreaterThanOrEqual(tiers[index].rainDrops);
       expect(tier.trafficLights).toBeGreaterThanOrEqual(tiers[index].trafficLights);
     }
-    expect(ARENA_QUALITY.low).toEqual({ rainDrops: 0, trafficLights: 0, wetReflections: false });
+    for (const [index, tier] of tiers.slice(1).entries()) {
+      expect(Number(tier.practicalLights)).toBeGreaterThanOrEqual(Number(tiers[index].practicalLights));
+    }
+    expect(ARENA_QUALITY.low).toEqual({ rainDrops: 0, trafficLights: 0, wetReflections: false, practicalLights: false });
   });
 });

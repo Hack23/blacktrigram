@@ -16,7 +16,9 @@ import { useStreamedTexture } from "../../../../../hooks/useStreamedTexture";
 import type { PlayerArchetype, TrigramStance } from "../../../../../types/common";
 import KoreanSignage3D from "../KoreanSignage3D";
 import type { ArenaQuality } from "./arenaQuality";
+import { createStructureDetailTexture } from "./arenaSurfaceTextures";
 import { getDojangTheme } from "./archetypeDojangThemes";
+import { ArchetypeProps3D } from "./ArchetypeProps3D";
 import { DOJANG_ARCHITECTURE_STYLES } from "./dojangArchitecture";
 import {
   createGiwaRoofGeometry,
@@ -115,6 +117,11 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   }, [geometry]);
   useEffect(() => () => floor.material.dispose(), [floor]);
 
+  // Neutral panel/grime detail multiplied over the matte structures; the
+  // world-planar UVs baked into the geometry keep its scale consistent.
+  const structureDetail = useMemo(() => createStructureDetailTexture(), []);
+  useEffect(() => () => structureDetail?.dispose(), [structureDetail]);
+
   const { deck, bulkhead, gateRoof } = layout;
   const skylineTexture = useStreamedTexture(theme.textures.skyline);
   const wallTexture = useStreamedTexture(theme.textures.wall, { repeatX: bulkhead.size[0] / bulkhead.size[1] });
@@ -182,6 +189,7 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
       <mesh name="rooftop-structures" geometry={geometry.solids}>
         <meshStandardMaterial
           vertexColors
+          map={structureDetail ?? undefined}
           roughness={architectureStyle.roughness}
           metalness={architectureStyle.metalness}
         />
@@ -219,6 +227,13 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
         />
       )}
       <KoreanSignage3D signs={layout.signs} animated={!reducedMotion} />
+      <ArchetypeProps3D
+        theme={theme}
+        worldWidth={worldWidth}
+        worldDepth={worldDepth}
+        quality={quality}
+        reducedMotion={reducedMotion}
+      />
     </group>
   );
 };

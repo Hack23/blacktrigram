@@ -30,6 +30,42 @@ function mergeAndDispose(sources: THREE.BufferGeometry[]): THREE.BufferGeometry 
   return merged;
 }
 
+/**
+ * Replace UVs with world-planar coordinates: each vertex projects onto the
+ * plane facing its normal, scaled to meters. A detail texture multiplied
+ * over the matte structures then keeps one real-world scale on a 30 m
+ * parapet and a 0.2 m vent alike, instead of stretching per part.
+ */
+export function applyWorldPlanarUVs(
+  geometry: THREE.BufferGeometry,
+  scale = 0.35,
+): THREE.BufferGeometry {
+  const position = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  const uvs = new Float32Array(position.count * 2);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const z = position.getZ(i);
+    const ax = Math.abs(normal.getX(i));
+    const ay = Math.abs(normal.getY(i));
+    const az = Math.abs(normal.getZ(i));
+    let u: number;
+    let v: number;
+    if (ax >= ay && ax >= az) {
+      u = z; v = y;
+    } else if (ay >= az) {
+      u = x; v = z;
+    } else {
+      u = x; v = y;
+    }
+    uvs[i * 2] = u * scale;
+    uvs[i * 2 + 1] = v * scale;
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  return geometry;
+}
+
 /** Bake all parts, including their transform and color, into one geometry. */
 export function createStructureGeometry(
   parts: readonly StructurePart[],
@@ -45,7 +81,7 @@ export function createStructureGeometry(
     transform.updateMatrix();
     geometry.applyMatrix4(transform.matrix);
     setVertexColor(geometry, part.color);
-    return geometry;
+    return applyWorldPlanarUVs(geometry);
   }));
 }
 
