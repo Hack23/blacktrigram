@@ -80,24 +80,26 @@ export function createGarmentSection(
 export function sectionRadii(section: GarmentSection, y: number): GarmentRing {
   const { rings } = section;
   if (rings.length === 0) throw new Error("Garment section has no rings");
-  const first = rings[0];
-  const last = rings[rings.length - 1];
-  if (y <= first.y) return { y, z: first.z, rx: first.rx, ry: first.ry };
-  if (y >= last.y) return { y, z: last.z, rx: last.rx, ry: last.ry };
-  for (let index = 1; index < rings.length; index++) {
-    const upper = rings[index];
-    if (y > upper.y) continue;
-    const lower = rings[index - 1];
-    const span = upper.y - lower.y;
-    const t = span > 0 ? (y - lower.y) / span : 0;
-    return {
-      y,
-      z: lower.z + (upper.z - lower.z) * t,
-      rx: lower.rx + (upper.rx - lower.rx) * t,
-      ry: lower.ry + (upper.ry - lower.ry) * t,
-    };
-  }
-  return { y, z: last.z, rx: last.rx, ry: last.ry };
+  if (y <= rings[0].y) return { ...rings[0], y };
+  // Walk up to the first ring at or above `y`. The bounds check is the upper
+  // clamp: past the last ring the section holds its top, so a detail authored
+  // just outside the garment still resolves to its cloth instead of running off
+  // the end of the array.
+  let index = 1;
+  while (index < rings.length && rings[index].y < y) index++;
+  if (index >= rings.length) return { ...rings[rings.length - 1], y };
+  const upper = rings[index];
+  // The walk stops at the first ring at or above `y`, so `upper.y > lower.y`
+  // always holds here and the interpolation cannot divide by a zero span; two
+  // rings authored at one height resolve through the segment below them.
+  const lower = rings[index - 1];
+  const t = (y - lower.y) / (upper.y - lower.y);
+  return {
+    y,
+    z: lower.z + (upper.z - lower.z) * t,
+    rx: lower.rx + (upper.rx - lower.rx) * t,
+    ry: lower.ry + (upper.ry - lower.ry) * t,
+  };
 }
 
 /**
@@ -118,8 +120,11 @@ export function sectionPointAtX(
   target = new THREE.Vector3(),
 ): THREE.Vector3 {
   const ring = sectionRadii(section, y);
+  // A garment ring always has a positive half width (`sectionRadii` throws on
+  // an empty section and every authored ring has a radius), so the offset is
+  // clamped to the section rather than guarded against a degenerate width.
   const halfWidth = ring.rx + proud;
-  const reach = halfWidth > 0 ? Math.min(1, Math.abs(x) / halfWidth) : 1;
+  const reach = Math.min(1, Math.abs(x) / halfWidth);
   let depth = 0;
   if (reach < 1) {
     // Invert the superellipse: the tube renders x = |sin|^p·rx, so a point at

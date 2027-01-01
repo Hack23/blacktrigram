@@ -129,6 +129,52 @@ export function collarProfile(archetype: PlayerArchetype, build: number, neckGap
 }
 
 /**
+ * Depth of the collar's top edge at the front of the neck (bind space).
+ *
+ * The shirt collar, tie and knot of the intelligence operative sit on this
+ * edge, so they follow the collar's own profile instead of a fixed plane. An
+ * archetype with no collar (the assassin's hood replaces it) has no edge, so
+ * the depth is zero rather than the depth of some other archetype's collar.
+ */
+export function collarFrontDepth(rows: readonly ProfileRow[]): number {
+  const top = rows[0];
+  if (!top) return 0;
+  return top.z + top.radius[1] + 0.004;
+}
+
+/**
+ * Points around a collar's top rim, skipping the front opening.
+ *
+ * The brawler's collar studs and spikes ride the rim of the collar the garment
+ * actually wears, so this resolves them from the same `collarProfile` rows as
+ * the cloth. `margin` is the extra half-angle kept clear of each edge of the
+ * opening, so a stud never floats in the gap above the sternum.
+ */
+export function collarRimPoints(
+  archetype: PlayerArchetype,
+  build: number,
+  neckGap: number,
+  count: number,
+  margin = 0.18,
+): { readonly angle: number; readonly y: number; readonly x: number; readonly z: number }[] {
+  const rim = collarProfile(archetype, build, neckGap)[0];
+  if (!rim || count < 1) return [];
+  const span = Math.max(0, Math.PI * 2 - 2 * rim.opening - 2 * margin);
+  // A single stud goes at the back of the neck, not at the front opening.
+  const step = count > 1 ? span / (count - 1) : 0;
+  const start = count > 1 ? rim.opening + margin : Math.PI;
+  return Array.from({ length: count }, (_, index) => {
+    const angle = start + step * index;
+    return {
+      angle,
+      y: rim.y - 0.004,
+      x: Math.sin(angle) * (rim.radius[0] + 0.002),
+      z: rim.z + Math.cos(angle) * (rim.radius[1] + 0.002),
+    };
+  });
+}
+
+/**
  * Assassin hood rows, crown first, derived from the sculpted skull.
  *
  * A hood is cloth over a head, so it is authored as a clearance over the skull

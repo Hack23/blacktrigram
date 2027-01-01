@@ -19,16 +19,20 @@ import { KOREAN_VITAL_POINTS } from "../../../../systems/vitalpoint/KoreanVitalP
 import {
   getVitalPointAttachment,
   getVitalPointMarkerRadius,
-  getVitalPointSeverityColor,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import type { VitalPointAttachment } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import {
+  filterVitalPoints,
+  vitalPointMarkerColor,
+  vitalPointPulse,
+} from "./vitalPointMarker";
 import { BoneAttachedGroup } from "../models/BoneAttachedGroup";
 import { useSkeletalRigContext } from "../models/SkeletalRigContext";
 import type { SkeletalRig } from "../../../../types/skeletal";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
 import type { PhysicalAttributes } from "../../../../types/common";
 import { VitalPointSeverity } from "../../../../types/common";
-import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
+import { FONT_FAMILY } from "../../../../types/constants";
 
 /**
  * Body region filter options
@@ -133,29 +137,24 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
 
     // Gentle breathing pulse around 1.0 — never compounds with `scale`
     // (marker radius already includes the scale multiplier).
-    const isHot = selected || hovered;
-    const isUrgent =
-      vitalPoint.severity === VitalPointSeverity.LETHAL ||
-      vitalPoint.severity === VitalPointSeverity.CRITICAL;
-    const amplitude = isHot ? 0.14 : isUrgent ? 0.07 : 0.04;
-    const speed = isHot ? 5.5 : isUrgent ? 3.2 : 2.1;
-    const pulse =
-      1 + Math.sin(state.clock.elapsedTime * speed) * amplitude;
+    const pulse = vitalPointPulse(state.clock.elapsedTime, {
+      severity: vitalPoint.severity,
+      hot: selected || hovered,
+    });
 
     if (coreRef.current) {
       coreRef.current.scale.setScalar(pulse);
     }
 
-    if (ringRef.current && isHot) {
+    if (ringRef.current && (selected || hovered)) {
       ringRef.current.rotation.z += 0.04;
     }
   });
 
-  const color = useMemo(() => {
-    if (selected) return KOREAN_COLORS.ACCENT_GOLD;
-    if (hovered) return KOREAN_COLORS.PRIMARY_CYAN;
-    return getVitalPointSeverityColor(vitalPoint.severity);
-  }, [selected, hovered, vitalPoint.severity]);
+  const color = useMemo(
+    () => vitalPointMarkerColor(vitalPoint.severity, { selected, hovered }),
+    [selected, hovered, vitalPoint.severity],
+  );
 
   const markerSize = useMemo(
     () =>
@@ -279,43 +278,10 @@ export const VitalPointMarkers3D: React.FC<VitalPointMarkers3DProps> = ({
   // `position`/`physicalAttributes` props only apply to the static fallback.
   const rigContext = useSkeletalRigContext();
 
-  const visiblePoints = useMemo(() => {
-    let points = [...KOREAN_VITAL_POINTS];
-
-    if (severityFilter && severityFilter.length > 0) {
-      points = points.filter((vp) => severityFilter.includes(vp.severity));
-    }
-
-    if (regionFilter !== "all") {
-      if (regionFilter === "arms") {
-        points = points.filter(
-          (vp) =>
-            vp.id.startsWith("arm_left_") || vp.id.startsWith("arm_right_")
-        );
-      } else if (regionFilter === "legs") {
-        points = points.filter(
-          (vp) =>
-            vp.id.startsWith("leg_left_") || vp.id.startsWith("leg_right_")
-        );
-      } else {
-        const prefix = `${regionFilter}_`;
-        points = points.filter((vp) => vp.id.startsWith(prefix));
-      }
-    }
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      points = points.filter(
-        (vp) =>
-          vp.names.korean.toLowerCase().includes(query) ||
-          vp.names.english.toLowerCase().includes(query) ||
-          vp.names.romanized.toLowerCase().includes(query) ||
-          vp.id.toLowerCase().includes(query)
-      );
-    }
-
-    return points;
-  }, [severityFilter, regionFilter, searchQuery]);
+  const visiblePoints = useMemo(
+    () => filterVitalPoints(KOREAN_VITAL_POINTS, { severityFilter, regionFilter, searchQuery }),
+    [severityFilter, regionFilter, searchQuery],
+  );
 
   const handlePointHover = (vitalPointId: string, hovered: boolean) => {
     const newHovered = hovered ? vitalPointId : null;

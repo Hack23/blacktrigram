@@ -325,6 +325,19 @@ describe("fighter costumes", () => {
     }
   });
 
+  it("refuses to half-pose a hand whose finger bones are missing", () => {
+    const { rig, mesh, dispose } = createCostume(PlayerArchetype.MUSA);
+    try {
+      // A costume is bound to the rig it was built from. Dropping its finger
+      // bones is a broken rig, and `updateFighterCostume` must say so rather
+      // than leaving some fingers mid-curl while the rest of the hand poses.
+      const pose = createInitialHandAnimationState(HandPoseType.FIST);
+      mesh.skeleton.bones = mesh.skeleton.bones.filter((bone) => bone.name !== "thumb2_L");
+      expect(() => updateFighterCostume(mesh, rig, pose, pose)).toThrow(/thumb2_L/);
+    } finally {
+      dispose();
+    }
+  });
 });
 
 describe("canonical combat costume FK grounding & elbow mechanics", () => {

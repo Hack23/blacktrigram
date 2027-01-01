@@ -11,6 +11,7 @@ import { ARCHETYPE_ACCENT_COLORS, createFighterAccents, getFighterAccents, type 
 import { createFighterHead, getFighterHead, headScale, skullSection, skullSurfacePoint, type FighterCostume } from "./fighterHead";
 import {
   COSTUME_HEMS,
+  collarFrontDepth,
   collarProfile,
   hackerVisorBottom,
   hackerVisorTop,
@@ -330,15 +331,19 @@ function addHand(
    * flattened through the palm — and closes into the wrist cuff so there is no
    * seam between sleeve and hand.
    */
+  // The hand bone points away from the wrist, which is −x on the left hand and
+  // +x on the right, so every offset along the hand carries `sign`. Without it
+  // the left palm ran back toward the wrist while the right one ran out to the
+  // knuckles.
   body.tube({ joints: [hand, hand], axis: "x", profile: 0.72, color: style.back.color, weave: style.back.weave, capped: true, rings: [
     // Into the cuff: 6 mm inside the sleeve's own wrist ring.
     { center: body.at(hand, -sign * 0.018), radius: [0.026 * build, 0.031 * build], blend: 0, shade: 0.86 },
     // Wrist: the narrowest part of the hand.
-    { center: body.at(hand, 0.004), radius: [0.03 * build, 0.034 * build], blend: 0 },
-    { center: body.at(hand, 0.022, -0.001), radius: [0.034 * build, 0.036 * build], blend: 0 },
+    { center: body.at(hand, sign * 0.004), radius: [0.03 * build, 0.034 * build], blend: 0 },
+    { center: body.at(hand, sign * 0.022, -0.001), radius: [0.034 * build, 0.036 * build], blend: 0 },
     // Knuckle line: widest and flattest, so MCP bumps read on the ridge.
-    { center: body.at(hand, 0.045, 0.001), radius: [0.039 * build, 0.036 * build], blend: 0 },
-    { center: body.at(hand, 0.058, 0.001), radius: [0.037 * build, 0.034 * build], blend: 0, shade: 0.94 },
+    { center: body.at(hand, sign * 0.045, 0.001), radius: [0.039 * build, 0.036 * build], blend: 0 },
+    { center: body.at(hand, sign * 0.058, 0.001), radius: [0.037 * build, 0.034 * build], blend: 0, shade: 0.94 },
   ] });
   // Palmar pad: the fleshy side of the palm, slightly proud under the
   // metacarpals. Kept separate so the palm face can carry its own fabric.
@@ -370,9 +375,9 @@ function addHand(
     const line = (1.5 - index) * 0.0185;
     const color = bare ? new THREE.Color(style.back.color).multiplyScalar(0.82).getHex() : seam;
     body.tube({ joints: [hand, hand], axis: "x", sides: 6, color, weave: bare ? "skin" : "cloth", rings: [
-      { center: body.at(hand, 0.004, 0.0115 * build, line * 0.35), radius: [0.0018, 0.0022], blend: 0 },
-      { center: body.at(hand, 0.028, 0.0135 * build, line * 0.72), radius: [0.0022, 0.0026], blend: 0 },
-      { center: body.at(hand, 0.052, 0.0132 * build, line), radius: [0.0018, 0.0022], blend: 0 },
+      { center: body.at(hand, sign * 0.004, 0.0115 * build, line * 0.35), radius: [0.0018, 0.0022], blend: 0 },
+      { center: body.at(hand, sign * 0.028, 0.0135 * build, line * 0.72), radius: [0.0022, 0.0026], blend: 0 },
+      { center: body.at(hand, sign * 0.052, 0.0132 * build, line), radius: [0.0018, 0.0022], blend: 0 },
     ] });
   });
   if (bare) {
@@ -747,18 +752,6 @@ function neckGap(body: FighterMeshGeometry): number {
   return body.at("head").y - body.at("neck").y;
 }
 
-/**
- * Depth of the collar's top edge at the front of the neck (bind space).
- *
- * The shirt collar, tie and knot of the intelligence operative sit on this
- * edge, so they follow the collar's own profile instead of a fixed plane.
- */
-export function collarFrontDepth(rows: readonly ProfileRow[]): number {
-  const top = rows[0];
-  if (!top) return 0;
-  return top.z + top.radius[1] + 0.004;
-}
-
 /** Raised collars from the selection portraits: leather, lapels and high neck. */
 function addCollar(
   body: FighterMeshGeometry,
@@ -905,16 +898,31 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
   // Buckle rides the sash front, not the old fixed 12 cm plane.
   body.detail({ joint: "pelvis", geometry: box, at: body.at("pelvis", 0, -0.03, sashRadii[1] * 1.03),
     size: [0.083, 0.053, 0.022], color: panels.color, weave: "armor" });
-  for (let row = 0; row < 3; row++) {
-    // Chest bars on the jacket's own front; the old `chest + 0.042` for Musa
-    // floated 4 cm off the cuirass.
-    body.detail({ joint: "spine_upper", geometry: box, at: chestAt(shoulderY - 0.059 - 0.013 * row, -0.105 * build, isMusa ? 0.03 : 0.006),
-      size: [0.035, 0.005, 0.008], color: accent });
+  for (const { sign } of SIDES) {
+    for (let row = 0; row < 3; row++) {
+      // Chest bars on the jacket's own front, mirrored across the placket: they
+      // used to sit at a fixed -0.105 m, so only the fighter's left chest was
+      // lit and the right one bare. The old `chest + 0.042` for Musa floated
+      // 4 cm off the cuirass.
+      body.detail({
+        joint: "spine_upper", geometry: box,
+        at: chestAt(shoulderY - 0.059 - 0.013 * row, sign * 0.105 * build, isMusa ? 0.03 : 0.006),
+        size: [0.035, 0.005, 0.008], color: accent,
+      });
+    }
   }
-  // Shoulder-side patch stays legible when the fighters face each other. It
-  // rides the cap's outer face at the sleeve's own depth instead of 10.2 cm.
-  body.detail({ joint: "upper_arm_L", geometry: box, at: body.at("upper_arm_L", -0.063, 0.007, 0.074 * build),
-    size: [0.052, 0.019, 0.014], color: accent, roll: 0.15 });
+  // Shoulder-side patches on both caps: they stay legible when the fighters
+  // face each other from either side. Each rides its own cap's outer face at
+  // the sleeve's own depth, and the roll mirrors with the arm so the patch
+  // angles the same way on the right shoulder as on the left.
+  for (const { suffix, sign } of SIDES) {
+    const arm = `upper_arm_${suffix}`;
+    body.detail({
+      joint: arm, geometry: box,
+      at: body.at(arm, sign * 0.063, 0.007, 0.074 * build),
+      size: [0.052, 0.019, 0.014], color: accent, roll: sign * 0.15,
+    });
+  }
 }
 
 /** Fabric of the jacket body, for parts that have to match the torso cloth. */
@@ -1239,37 +1247,49 @@ export function updateFighterCostume(
     FIGHTER_FINGERS.forEach((finger, index) => {
       const curl = currentFingerCurl[finger];
       const spread = index < 2 ? currentFingerSpread.indexMiddle : currentFingerSpread.ringPinky;
-      const knuckle = mesh.skeleton.getBoneByName(`${finger}_${suffix}`);
-      if (knuckle) {
-        // Knuckle flexes first; spread only abducts at the MCP joint. The
-        // index sits on the thumb (+Z) side for both hands, so a positive
-        // spread swings the index outward and the pinky the other way.
-        knuckle.rotation.set(
-          0,
-          sign * (index - 1.5) * 0.23 * spread,
-          -sign * curl * FINGER_CURL_SPLIT.proximal,
-        );
-      }
-      const distal = mesh.skeleton.getBoneByName(`${finger}2_${suffix}`);
-      if (distal) {
-        distal.rotation.set(0, 0, -sign * curl * FINGER_CURL_SPLIT.distal);
-      }
-    });
-    const thumb = mesh.skeleton.getBoneByName(`thumb_${suffix}`);
-    if (thumb) {
-      // Sweep toward the ulnar side, then press onto the curled fingers.
-      // Wrap crosses the palm toward the little-finger side (−Z): a positive
-      // Y rotation swings the +X thumb axis toward −Z on the right hand and
-      // the −X thumb axis toward −Z on the left, so the sign follows `sign`.
-      thumb.rotation.set(
-        currentFingerCurl.thumb * THUMB_CURL.palmarTilt,
-        sign * currentFingerCurl.thumb * THUMB_CURL.wrap,
+      // The costume binds its own finger bones (`bindFighterRig`), so a missing
+      // one is a broken rig, not a reason to leave a hand half-posed: fail loudly
+      // rather than rendering a hand with some fingers frozen.
+      // Knuckle flexes first; spread only abducts at the MCP joint. The index
+      // sits on the thumb (+Z) side for both hands, so a positive spread swings
+      // the index outward and the pinky the other way.
+      fingerBone(mesh, `${finger}_${suffix}`).rotation.set(
         0,
+        sign * (index - 1.5) * 0.23 * spread,
+        -sign * curl * FINGER_CURL_SPLIT.proximal,
       );
-    }
-    const thumbTip = mesh.skeleton.getBoneByName(`thumb2_${suffix}`);
-    if (thumbTip) {
-      thumbTip.rotation.set(0, sign * currentFingerCurl.thumb * THUMB_CURL.tip, 0);
-    }
+      fingerBone(mesh, `${finger}2_${suffix}`).rotation.set(
+        0,
+        0,
+        -sign * curl * FINGER_CURL_SPLIT.distal,
+      );
+    });
+    // Sweep toward the ulnar side, then press onto the curled fingers.
+    // Wrap crosses the palm toward the little-finger side (−Z): a positive
+    // Y rotation swings the +X thumb axis toward −Z on the right hand and
+    // the −X thumb axis toward −Z on the left, so the sign follows `sign`.
+    fingerBone(mesh, `thumb_${suffix}`).rotation.set(
+      currentFingerCurl.thumb * THUMB_CURL.palmarTilt,
+      sign * currentFingerCurl.thumb * THUMB_CURL.wrap,
+      0,
+    );
+    fingerBone(mesh, `thumb2_${suffix}`).rotation.set(
+      0,
+      sign * currentFingerCurl.thumb * THUMB_CURL.tip,
+      0,
+    );
   }
+}
+
+/**
+ * Finger bone of a bound costume, by name.
+ *
+ * Every costume builds the full finger chain (see `bindFighterRig`), so the
+ * lookups cannot miss; a missing bone means the rig and the costume were built
+ * from different skeletons, which is a bug worth failing on.
+ */
+function fingerBone(mesh: THREE.SkinnedMesh, name: string): THREE.Bone {
+  const bone = mesh.skeleton.getBoneByName(name);
+  if (!bone) throw new Error(`Fighter costume is missing its ${name} bone`);
+  return bone;
 }

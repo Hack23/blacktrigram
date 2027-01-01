@@ -40,8 +40,10 @@ import { headScale, JAW_OFFSET, skullSection } from "../fighterHead";
 import {
   COLLAR_RADIUS,
   COLLAR_STYLE,
+  collarFrontDepth,
   collarJawLimit,
   collarProfile,
+  collarRimPoints,
   COSTUME_HEMS,
   HACKER_VISOR,
   hackerVisorBottom,
@@ -109,8 +111,15 @@ describe("garment sections", () => {
 
   it("clamps outside its authored height instead of extrapolating", () => {
     const section = createGarmentSection(rings, 0.82);
+    // Below the hem and above the shoulder the section holds its end ring, so a
+    // detail authored just outside the garment resolves to its cloth.
     expect(sectionRadii(section, 0.2).ry).toBeCloseTo(0.1, 6);
     expect(sectionRadii(section, 4).ry).toBeCloseTo(0.12, 6);
+    // A single ring is its own clamp on both sides.
+    const single = createGarmentSection([rings[0]], 0.82);
+    expect(sectionRadii(single, 4).ry).toBeCloseTo(0.1, 6);
+    expect(sectionRadii(section, 1.0).ry).toBeCloseTo(0.1, 6);
+    expect(sectionRadii(section, 1.3).ry).toBeCloseTo(0.12, 6);
   });
 
   it("throws rather than guessing when a section has no rings", () => {
@@ -121,17 +130,22 @@ describe("garment sections", () => {
     // A tube may author two rings at the same height (a folded edge, a collar
     // turn-back). The section has to pick one instead of returning NaN and
     // dragging every detail on it into the void.
+    // The fold sits between two real rings, so the pair is reached as an upper
+    // ring rather than swallowed by the bottom clamp.
     const folded = createGarmentSection(
       [
+        { center: new THREE.Vector3(0, 1.0, 0), radius: [0.16, 0.1] as const },
         { center: new THREE.Vector3(0, 1.2, 0), radius: [0.18, 0.12] as const },
-        { center: new THREE.Vector3(0, 1.2, 0), radius: [0.16, 0.1] as const },
+        { center: new THREE.Vector3(0, 1.2, 0), radius: [0.17, 0.11] as const },
+        { center: new THREE.Vector3(0, 1.4, 0), radius: [0.15, 0.09] as const },
       ],
       0.82,
     );
     const at = sectionRadii(folded, 1.2);
     expect(Number.isFinite(at.rx)).toBe(true);
     expect(Number.isFinite(at.ry)).toBe(true);
-    expect(at.rx).toBeGreaterThan(0.1);
+    expect(at.rx).toBeGreaterThan(0.15);
+    expect(at.ry).toBeGreaterThan(0.09);
   });
 
   it("places a front detail on the superellipse the tube renders", () => {
@@ -360,6 +374,72 @@ describe("skull-derived headgear profiles", () => {
     }
   });
 
+  it("resolves the collar's front depth from its own rows, or zero without one", () => {
+    // The intelligence operative's shirt collar, tie and knot sit on this edge,
+    // so it has to come from the collar the archetype actually wears.
+    const musa = collarProfile(PlayerArchetype.MUSA, 1.07, neckGapFor(PlayerArchetype.MUSA));
+    const top = musa[0];
+    if (!top) throw new Error("Musa has a collar");
+    expect(collarFrontDepth(musa)).toBeCloseTo(top.z + top.radius[1] + 0.004, 6);
+    // No collar (the assassin's hood replaces it) means no edge to sit on.
+    expect(collarProfile(PlayerArchetype.AMSALJA, 0.91, 0.2)).toHaveLength(0);
+    expect(collarFrontDepth([])).toBe(0);
+    // The collar is a real volume in front of the neck: the edge is further
+    // forward than the neck axis, not floating behind it.
+    expect(collarFrontDepth(musa)).toBeGreaterThan(0.04);
+  });
+
+  it("places collar rim studs on the collar, clear of the front opening", () => {
+    const gap = neckGapFor(PlayerArchetype.JOJIK_POKRYEOKBAE);
+    const build = 1.16;
+    const rim = collarProfile(PlayerArchetype.JOJIK_POKRYEOKBAE, build, gap)[0];
+    if (!rim) throw new Error("Jojik has a collar");
+    const studs = collarRimPoints(PlayerArchetype.JOJIK_POKRYEOKBAE, build, gap, 5);
+    expect(studs).toHaveLength(5);
+    for (const stud of studs) {
+      // On the collar's own ellipse, just proud of the cloth, just below its
+      // top edge: the old ring was 8.8 cm and left five studs in mid-air.
+      const radial = Math.hypot(stud.x / (rim.radius[0] + 0.002), (stud.z - rim.z) / (rim.radius[1] + 0.002));
+      expect(radial).toBeCloseTo(1, 6);
+      expect(stud.y).toBeCloseTo(rim.y - 0.004, 6);
+      // Inside the arc the collar covers, never in the front gap.
+      expect(Math.abs(stud.angle)).toBeGreaterThanOrEqual(rim.opening + 0.18 - 1e-9);
+      expect(Math.abs(stud.angle)).toBeLessThanOrEqual(Math.PI * 2 - rim.opening - 0.18 + 1e-9);
+    }
+    // They spread around the neck, not bunched on one side.
+    const angles = studs.map((stud) => stud.angle);
+    expect(new Set(angles.map((angle) => angle.toFixed(3))).size).toBe(5);
+    // An archetype without a collar has no rim to stud, and no studs.
+    expect(collarRimPoints(PlayerArchetype.AMSALJA, 0.91, 0.2, 5)).toHaveLength(0);
+    expect(collarRimPoints(PlayerArchetype.JOJIK_POKRYEOKBAE, build, gap, 0)).toHaveLength(0);
+    // One stud sits on the back of the neck, not at the front opening.
+    const single = collarRimPoints(PlayerArchetype.JOJIK_POKRYEOKBAE, build, gap, 1);
+    expect(single).toHaveLength(1);
+    expect(single[0].angle).toBeCloseTo(Math.PI, 6);
+    expect(single[0].z).toBeLessThan(rim.z);
+  });
+
+  it("interpolates the skull profile without dividing by a zero span", () => {
+    // The profile's rows are distinct heights, so the zero-span guard in
+    // `skullRow` is defensive: sampling any height between the crown and the
+    // neck must still return a finite section rather than NaN.
+    for (const y of [0.118, 0.114, 0.09, 0.0285, 0, -0.05, JAW_OFFSET, -0.15]) {
+      const section = skullSection(y, 1);
+      expect(Number.isFinite(section.width), `skull width at ${y}`).toBe(true);
+      expect(Number.isFinite(section.front), `skull front at ${y}`).toBe(true);
+      expect(Number.isFinite(section.back), `skull back at ${y}`).toBe(true);
+      expect(section.width, `skull width positive at ${y}`).toBeGreaterThan(0);
+    }
+    // Scaling the section scales every extent, so a slim build's hood follows.
+    const full = skullSection(0.03, 1);
+    const slim = skullSection(0.03, 0.9);
+    expect(slim.width).toBeCloseTo(full.width * 0.9, 6);
+    expect(slim.front).toBeCloseTo(full.front * 0.9, 6);
+    expect(slim.back).toBeCloseTo(full.back * 0.9, 6);
+    // The jaw is narrower than the temples: the section is a real profile.
+    expect(skullSection(JAW_OFFSET, 1).width).toBeLessThan(skullSection(0.0285, 1).width);
+  });
+
   it("gives every archetype a collar style and a jacket hem", () => {
     for (const archetype of roster) {
       expect(COLLAR_STYLE[archetype], `${archetype} collar style`).toBeDefined();
@@ -459,6 +539,84 @@ describe("shoulder and wrist continuity", () => {
         disposeFighterCostume(mesh);
       }
     });
+    it(`${archetype} costume is mirror-symmetric about the body centre line`, () => {
+      // The roster is authored in mirrored pairs (`SIDES`), so a one-sided
+      // detail is a bug: the shoulder patch and the chest bars sat at a fixed
+      // negative x, and the palm tube and tendons were placed without the side
+      // sign — the left palm ran back toward the wrist while the right one ran
+      // out to the knuckles.
+      //
+      // Every vertex must have a mirror twin of the same tint within a
+      // millimetre. Matching (position, tint) rather than (position, normal)
+      // keeps the check independent of tube winding, which legitimately differs
+      // between the two sides.
+      const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(archetype));
+      const mesh = createFighterCostume(rig, archetype, false);
+      try {
+        const position = mesh.geometry.getAttribute("position");
+        const color = mesh.geometry.getAttribute("color");
+        const cell = 1e-3;
+        const byTint = new Map<string, Set<string>>();
+        const points: { x: number; y: number; z: number; tint: string }[] = [];
+        const vertex = new THREE.Vector3();
+        const shade = new THREE.Color();
+        for (let index = 0; index < position.count; index++) {
+          vertex.fromBufferAttribute(position, index);
+          shade.fromBufferAttribute(color, index);
+          const tint = shade.getHexString();
+          points.push({ x: vertex.x, y: vertex.y, z: vertex.z, tint });
+          const grid = byTint.get(tint) ?? new Set<string>();
+          grid.add(`${Math.round(vertex.x / cell)},${Math.round(vertex.y / cell)},${Math.round(vertex.z / cell)}`);
+          byTint.set(tint, grid);
+        }
+        expect(points.length).toBeGreaterThan(5000);
+        // The Musa headset's microphone boom is the one authored one-sided
+        // part: it runs from an ear cup to the mouth. Its footprint is bounded
+        // so this exception cannot hide a broader drift.
+        const isMicBoom = (point: { x: number; y: number; z: number; tint: string }) =>
+          archetype === PlayerArchetype.MUSA &&
+          point.y > 1.62 &&
+          point.y < 1.7 &&
+          point.z > 0.06 &&
+          Math.abs(point.x) < 0.1 &&
+          point.tint === "39424c";
+        let boomCount = 0;
+        let unmatched = 0;
+        const samples: string[] = [];
+        for (const point of points) {
+          const grid = byTint.get(point.tint);
+          const gx = Math.round(-point.x / cell);
+          const gy = Math.round(point.y / cell);
+          const gz = Math.round(point.z / cell);
+          let found = false;
+          for (let dx = -1; dx <= 1 && !found; dx++) {
+            for (let dy = -1; dy <= 1 && !found; dy++) {
+              for (let dz = -1; dz <= 1 && !found; dz++) {
+                if (grid?.has(`${gx + dx},${gy + dy},${gz + dz}`)) found = true;
+              }
+            }
+          }
+          if (found) continue;
+          if (isMicBoom(point)) {
+            boomCount++;
+            continue;
+          }
+          unmatched++;
+          if (samples.length < 4) {
+            samples.push(`${point.x.toFixed(3)},${point.y.toFixed(3)},${point.z.toFixed(3)} ${point.tint}`);
+          }
+        }
+        if (archetype === PlayerArchetype.MUSA) {
+          // The boom is really there, and really the only asymmetry.
+          expect(boomCount, "musa headset microphone boom").toBeGreaterThan(200);
+        }
+        expect(unmatched, `${archetype} vertices without a mirror twin — ${samples.join("; ")}`).toBe(0);
+      } finally {
+        disposeFighterCostume(mesh);
+      }
+    });
+
+
 
     it(`${archetype} hand is one continuous mass from the cuff to the knuckles`, () => {
       const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(archetype));

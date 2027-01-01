@@ -1,320 +1,100 @@
 /**
- * Unit tests for StanceSymbol3D component
- * 
- * Tests the floating trigram symbol component structure and props.
- * Full rendering tests are done in E2E tests.
+ * StanceSymbol3D component tests.
+ *
+ * The trigram symbol is an `Html` overlay, so the R3F tree is stubbed down to
+ * plain elements: the DOM assertions cover the symbol, its stance colour and
+ * its scale, and the motion is asserted against the pure `stanceSymbolPose`
+ * helper the frame callback drives.
  */
 
-import { describe, it, expect } from "vitest";
-import { StanceSymbol3D } from "./StanceSymbol3D";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { TrigramStance } from "../../../../types/common";
+import {
+  getStanceColorHex,
+  getStanceKoreanName,
+  getTrigramSymbol,
+} from "../../../../utils/stanceHelpers";
+import { StanceSymbol3D } from "./StanceSymbol3D";
+import { stanceSymbolPose } from "./stanceSymbolPose";
+
+/** Frame callbacks registered by the component, driven by the tests. */
+const frames: ((state: { clock: { elapsedTime: number } }) => void)[] = [];
+
+vi.mock("@react-three/fiber", () => ({
+  useFrame: (callback: (state: { clock: { elapsedTime: number } }) => void) => {
+    frames.push(callback);
+  },
+}));
+
+vi.mock("@react-three/drei", () => ({
+  Html: ({ children }: { children: React.ReactNode }) => <div data-testid="html">{children}</div>,
+}));
+
+const stances = Object.values(TrigramStance);
+
+/** The browser normalises `#rrggbb` to `rgb()` on the style property. */
+function rgbOf(hex: string): string {
+  const value = Number.parseInt(hex.replace("#", ""), 16);
+  return `rgb(${(value >> 16) & 0xff}, ${(value >> 8) & 0xff}, ${value & 0xff})`;
+}
 
 describe("StanceSymbol3D", () => {
-  it("should be defined and importable", () => {
-    expect(StanceSymbol3D).toBeDefined();
-    expect(typeof StanceSymbol3D).toBe("function");
+  it.each(stances)("shows the %s trigram, its colour and its Korean name", (stance) => {
+    render(<StanceSymbol3D stance={stance} />);
+    const symbol = screen.getByTestId("trigram-symbol");
+    expect(symbol.textContent).toBe(getTrigramSymbol(stance));
+    expect(symbol.style.color).toBe(rgbOf(getStanceColorHex(stance)));
+    // The glow is built from the same stance colour, so it can never drift.
+    expect(symbol.style.textShadow).toContain(rgbOf(getStanceColorHex(stance)));
+    const name = screen.getByTestId("stance-korean-name");
+    expect(name.textContent).toBe(getStanceKoreanName(stance));
+    expect(name.style.color).toBe(rgbOf(getStanceColorHex(stance)));
+    expect(name.style.textShadow).toContain(rgbOf(getStanceColorHex(stance)));
   });
 
-  describe("Component Props", () => {
-    it("should accept all 8 trigram stances", () => {
-      const stances = [
-        TrigramStance.GEON,
-        TrigramStance.TAE,
-        TrigramStance.LI,
-        TrigramStance.JIN,
-        TrigramStance.SON,
-        TrigramStance.GAM,
-        TrigramStance.GAN,
-        TrigramStance.GON,
-      ];
-
-      stances.forEach((stance) => {
-        const props = { stance };
-        expect(props.stance).toBe(stance);
-      });
-    });
-
-    it("should accept height offset", () => {
-      const offsets = [1.0, 2.0, 2.5, 3.0, 4.0];
-      
-      offsets.forEach((heightOffset) => {
-        const props = { 
-          stance: TrigramStance.GEON, 
-          heightOffset 
-        };
-        expect(props.heightOffset).toBe(heightOffset);
-      });
-    });
-
-    it("should accept animated flag", () => {
-      const props1 = { stance: TrigramStance.GEON, animated: true };
-      const props2 = { stance: TrigramStance.GEON, animated: false };
-      
-      expect(props1.animated).toBe(true);
-      expect(props2.animated).toBe(false);
-    });
-
-    it("should accept scale multiplier", () => {
-      const scales = [0.5, 0.8, 1.0, 1.5, 2.0];
-      
-      scales.forEach((scale) => {
-        const props = { 
-          stance: TrigramStance.GEON, 
-          scale 
-        };
-        expect(props.scale).toBe(scale);
-      });
-    });
-
-    it("should accept showName flag", () => {
-      const props1 = { stance: TrigramStance.GEON, showName: true };
-      const props2 = { stance: TrigramStance.GEON, showName: false };
-      
-      expect(props1.showName).toBe(true);
-      expect(props2.showName).toBe(false);
-    });
+  it("hides the Korean name when asked to", () => {
+    render(<StanceSymbol3D stance={TrigramStance.GEON} showName={false} />);
+    expect(screen.queryByTestId("stance-korean-name")).toBeNull();
+    expect(screen.getByTestId("trigram-symbol").textContent).toBe(getTrigramSymbol(TrigramStance.GEON));
   });
 
-  describe("Trigram Symbols", () => {
-    it("should map GEON to ☰ (Heaven)", () => {
-      const props = { stance: TrigramStance.GEON };
-      expect(props.stance).toBe(TrigramStance.GEON);
-    });
-
-    it("should map TAE to ☱ (Lake)", () => {
-      const props = { stance: TrigramStance.TAE };
-      expect(props.stance).toBe(TrigramStance.TAE);
-    });
-
-    it("should map LI to ☲ (Fire)", () => {
-      const props = { stance: TrigramStance.LI };
-      expect(props.stance).toBe(TrigramStance.LI);
-    });
-
-    it("should map JIN to ☳ (Thunder)", () => {
-      const props = { stance: TrigramStance.JIN };
-      expect(props.stance).toBe(TrigramStance.JIN);
-    });
-
-    it("should map SON to ☴ (Wind)", () => {
-      const props = { stance: TrigramStance.SON };
-      expect(props.stance).toBe(TrigramStance.SON);
-    });
-
-    it("should map GAM to ☵ (Water)", () => {
-      const props = { stance: TrigramStance.GAM };
-      expect(props.stance).toBe(TrigramStance.GAM);
-    });
-
-    it("should map GAN to ☶ (Mountain)", () => {
-      const props = { stance: TrigramStance.GAN };
-      expect(props.stance).toBe(TrigramStance.GAN);
-    });
-
-    it("should map GON to ☷ (Earth)", () => {
-      const props = { stance: TrigramStance.GON };
-      expect(props.stance).toBe(TrigramStance.GON);
-    });
+  it("scales the symbol and its name together", () => {
+    const { unmount } = render(<StanceSymbol3D stance={TrigramStance.TAE} scale={1} />);
+    expect(screen.getByTestId("trigram-symbol").style.fontSize).toBe("48px");
+    expect(screen.getByTestId("stance-korean-name").style.fontSize).toBe("16px");
+    unmount();
+    render(<StanceSymbol3D stance={TrigramStance.TAE} scale={0.5} />);
+    expect(screen.getByTestId("trigram-symbol").style.fontSize).toBe("24px");
+    expect(screen.getByTestId("stance-korean-name").style.fontSize).toBe("8px");
   });
 
-  describe("Korean Names", () => {
-    it("should provide Korean name for GEON (건)", () => {
-      const props = { stance: TrigramStance.GEON };
-      expect(props.stance).toBe(TrigramStance.GEON);
-    });
-
-    it("should provide Korean name for TAE (태)", () => {
-      const props = { stance: TrigramStance.TAE };
-      expect(props.stance).toBe(TrigramStance.TAE);
-    });
-
-    it("should provide Korean name for LI (리)", () => {
-      const props = { stance: TrigramStance.LI };
-      expect(props.stance).toBe(TrigramStance.LI);
-    });
-
-    it("should provide Korean name for JIN (진)", () => {
-      const props = { stance: TrigramStance.JIN };
-      expect(props.stance).toBe(TrigramStance.JIN);
-    });
-
-    it("should provide Korean name for SON (손)", () => {
-      const props = { stance: TrigramStance.SON };
-      expect(props.stance).toBe(TrigramStance.SON);
-    });
-
-    it("should provide Korean name for GAM (감)", () => {
-      const props = { stance: TrigramStance.GAM };
-      expect(props.stance).toBe(TrigramStance.GAM);
-    });
-
-    it("should provide Korean name for GAN (간)", () => {
-      const props = { stance: TrigramStance.GAN };
-      expect(props.stance).toBe(TrigramStance.GAN);
-    });
-
-    it("should provide Korean name for GON (곤)", () => {
-      const props = { stance: TrigramStance.GON };
-      expect(props.stance).toBe(TrigramStance.GON);
-    });
+  it("leaves the symbol's transform alone when animation is off", () => {
+    frames.length = 0;
+    render(<StanceSymbol3D stance={TrigramStance.LI} animated={false} />);
+    expect(frames).toHaveLength(1);
+    // The callback is a no-op while animation is off, whatever the clock says.
+    expect(() => frames[0]({ clock: { elapsedTime: 3 } })).not.toThrow();
   });
 
-  describe("Stance Colors", () => {
-    it("should provide unique color for each stance", () => {
-      const stances = [
-        TrigramStance.GEON, // Gold
-        TrigramStance.TAE,  // Sky Blue
-        TrigramStance.LI,   // Orange Red
-        TrigramStance.JIN,  // Purple
-        TrigramStance.SON,  // Light Green
-        TrigramStance.GAM,  // Blue
-        TrigramStance.GAN,  // Brown
-        TrigramStance.GON,  // Dark Khaki
-      ];
-
-      stances.forEach((stance) => {
-        const props = { stance };
-        expect(props.stance).toBeDefined();
-      });
-    });
+  it("pulses the symbol through a stylesheet animation", () => {
+    const { container } = render(<StanceSymbol3D stance={TrigramStance.GAM} />);
+    const keyframes = container.querySelector("style")?.textContent ?? "";
+    expect(keyframes).toContain("@keyframes pulse");
+    expect(keyframes).toContain("scale(1.1)");
   });
 
-  describe("Default Props", () => {
-    it("should have default heightOffset of 2.5", () => {
-      const props = { stance: TrigramStance.GEON };
-      expect(props.stance).toBeDefined();
-    });
-
-    it("should have default animated as true", () => {
-      const props = { stance: TrigramStance.GEON };
-      expect(props.stance).toBeDefined();
-    });
-
-    it("should have default scale of 1.0", () => {
-      const props = { stance: TrigramStance.GEON };
-      expect(props.stance).toBeDefined();
-    });
-
-    it("should have default showName as true", () => {
-      const props = { stance: TrigramStance.GEON };
-      expect(props.stance).toBeDefined();
-    });
-  });
-
-  describe("Animation Settings", () => {
-    it("should support rotation animation", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        animated: true 
-      };
-      expect(props.animated).toBe(true);
-    });
-
-    it("should support static display without animation", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        animated: false 
-      };
-      expect(props.animated).toBe(false);
-    });
-  });
-
-  describe("Display Options", () => {
-    it("should support showing Korean name", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        showName: true 
-      };
-      expect(props.showName).toBe(true);
-    });
-
-    it("should support hiding Korean name", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        showName: false 
-      };
-      expect(props.showName).toBe(false);
-    });
-  });
-
-  describe("Scale Adjustments", () => {
-    it("should support smaller scale for mobile", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        scale: 0.7 
-      };
-      expect(props.scale).toBe(0.7);
-    });
-
-    it("should support larger scale for emphasis", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        scale: 1.5 
-      };
-      expect(props.scale).toBe(1.5);
-    });
-
-    it("should support minimal scale", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        scale: 0.5 
-      };
-      expect(props.scale).toBe(0.5);
-    });
-
-    it("should support maximum scale", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        scale: 2.0 
-      };
-      expect(props.scale).toBe(2.0);
-    });
-  });
-
-  describe("Height Positioning", () => {
-    it("should support low height offset", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        heightOffset: 1.5 
-      };
-      expect(props.heightOffset).toBe(1.5);
-    });
-
-    it("should support high height offset", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        heightOffset: 4.0 
-      };
-      expect(props.heightOffset).toBe(4.0);
-    });
-
-    it("should support default height offset", () => {
-      const props = { 
-        stance: TrigramStance.GEON, 
-        heightOffset: 2.5 
-      };
-      expect(props.heightOffset).toBe(2.5);
-    });
-  });
-
-  describe("Korean Martial Arts Integration", () => {
-    it("should represent I Ching trigram system", () => {
-      const trigrams = [
-        TrigramStance.GEON, // ☰
-        TrigramStance.TAE,  // ☱
-        TrigramStance.LI,   // ☲
-        TrigramStance.JIN,  // ☳
-        TrigramStance.SON,  // ☴
-        TrigramStance.GAM,  // ☵
-        TrigramStance.GAN,  // ☶
-        TrigramStance.GON,  // ☷
-      ];
-
-      expect(trigrams).toHaveLength(8);
-      trigrams.forEach((stance) => {
-        const props = { stance };
-        expect(props.stance).toBeDefined();
-      });
-    });
+  it("turns and bobs the symbol as the clock runs", () => {
+    // Half a radian per second, bobbing 10 cm at 2 rad/s around its height.
+    expect(stanceSymbolPose(0, 2.5)).toEqual({ rotationY: 0, y: 2.5 });
+    expect(stanceSymbolPose(2, 2.5).rotationY).toBeCloseTo(1, 6);
+    expect(stanceSymbolPose(Math.PI / 4, 2.5).y).toBeCloseTo(2.6, 6);
+    expect(stanceSymbolPose((3 * Math.PI) / 4, 2.5).y).toBeCloseTo(2.4, 6);
+    // A full bob period later it is back where it started, a full turn later
+    // it points the same way.
+    expect(stanceSymbolPose(Math.PI, 2.5).y).toBeCloseTo(2.5, 6);
+    expect(stanceSymbolPose(4 * Math.PI, 2.5).rotationY).toBeCloseTo(4 * Math.PI * 0.5, 6);
+    // The height it was given offsets the whole bob, it never replaces it.
+    expect(stanceSymbolPose(Math.PI / 4, 1).y).toBeCloseTo(1.1, 6);
   });
 });

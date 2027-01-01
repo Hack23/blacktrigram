@@ -24,6 +24,7 @@ import { headScale, skullSection, skullSurfacePoint, type FighterCostume } from 
 import {
   COSTUME_HEMS,
   collarProfile,
+  collarRimPoints,
   hackerVisorBottom,
   HACKER_VISOR,
   helmetBrowProfile,
@@ -131,6 +132,8 @@ const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
 /** Radial gap (m) between a glowing band and the garment it rims. */
 const ACCENT_CLEARANCE = 0.004;
+/** Half the width of an emissive band, in metres. */
+const BAND_HALF_WIDTH = 0.008;
 
 function createAccentMaterial(accent: number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
@@ -146,16 +149,18 @@ function createAccentMaterial(accent: number): THREE.MeshStandardMaterial {
   });
 }
 
-/** Short glowing band wrapped around a limb. */
+/**
+ * Short glowing band wrapped around a limb. Bands ride arm and wrist bones,
+ * which run along x, so the band is a pair of rings 8 mm either side of the
+ * offset it is centred on.
+ */
 function band(
   body: FighterMeshGeometry,
   joint: string,
   offset: Offset,
   radius: Pair,
-  axis: "x" | "y",
   accent: number,
 ): void {
-  const step = axis === "x" ? 0.008 : 0.009;
   const [x, y, z] = offset;
   // An emissive band has to stand outside the garment it rims. The old 0.94
   // taper pulled the closing ring *inside* the cloth, so the front half of
@@ -164,18 +169,16 @@ function band(
   // ring visible from any camera angle without reading as a floating halo.
   const proud: Pair = [radius[0] + ACCENT_CLEARANCE, radius[1] + ACCENT_CLEARANCE];
   const closed: Pair = [proud[0] * 0.99, proud[1] * 0.99];
+  const ring = (sign: 1 | -1, pair: Pair) => ({
+    center: body.at(joint, x + sign * BAND_HALF_WIDTH, y, z),
+    radius: pair,
+    blend: 0,
+  });
   body.tube({
     joints: [joint, joint],
-    axis,
+    axis: "x",
     color: accent,
-    rings: [
-      { center: body.at(joint, x - (axis === "x" ? step : 0), y - (axis === "y" ? step : 0), z), radius: proud, blend: 0 },
-      {
-        center: body.at(joint, x + (axis === "x" ? step : 0), y + (axis === "y" ? step : 0), z),
-        radius: closed,
-        blend: 0,
-      },
-    ],
+    rings: [ring(-1, proud), ring(1, closed)],
   });
 }
 
@@ -323,12 +326,13 @@ function collarTrim(
 ): void {
   const rows = collarProfile(archetype, build, neckGap(body));
   const top = rows[0];
+  // `collarProfile` returns all its rows or none: no collar, no trim.
   if (!top) return;
   const neck = body.at("neck");
   const columns = 23;
   // Row 0 follows the collar's top edge, row 1 folds 7 mm down its face, so the
   // trim reads as the turned edge of the collar rather than a floating arc.
-  const lower = rows[1] ?? top;
+  const lower = rows[1];
   const rings = [
     { y: top.y, width: top.radius[0] + ACCENT_CLEARANCE, depth: top.radius[1] + ACCENT_CLEARANCE },
     { y: lower.y, width: lower.radius[0] + ACCENT_CLEARANCE + 0.001, depth: lower.radius[1] + ACCENT_CLEARANCE },
@@ -476,7 +480,7 @@ function addSharedTrim(
 ): void {
   collarTrim(body, build, archetype, accent);
   for (const { suffix, sign } of SIDES) {
-    band(body, `wrist_${suffix}`, [sign * 0.013, 0, 0], [0.038 * build, 0.041 * build], "x", accent);
+    band(body, `wrist_${suffix}`, [sign * 0.013, 0, 0], [0.038 * build, 0.041 * build], accent);
     cuffStitch(body, suffix, build, accent, BOOT_SHAFT[archetype]);
   }
 }
@@ -520,7 +524,7 @@ function addAccentDetails(
         // The shoulder cap is widest over the deltoid and closes to a nub at
         // its outer end: the rim rides the cap's third ring (0.072 m out),
         // where the dome is 0.067 × 0.06 m, not the old 0.064 plane.
-        band(body, `upper_arm_${suffix}`, [sign * 0.072, 0, 0], [0.068 * build, 0.061 * build], "x", accent);
+        band(body, `upper_arm_${suffix}`, [sign * 0.072, 0, 0], [0.068 * build, 0.061 * build], accent);
       }
       helmetRim(body, build, accent);
       // Diamond chest emblem on the cuirass front.
@@ -592,25 +596,10 @@ function addAccentDetails(
       // them floats in the gap above the sternum. Their radius and height come
       // from the collar profile itself: the old 8.8 cm ring was wider than the
       // collar and left five studs hanging around the neck.
-      const collar = collarProfile(archetype, build, body.at("head").y - body.at("neck").y);
-      const rim = collar[0];
-      if (rim) {
-        const spikes = 5;
-        for (let index = 0; index < spikes; index++) {
-          const angle = rim.opening + 0.18 + (index / (spikes - 1)) * (Math.PI * 2 - 2 * rim.opening - 0.36);
-          plate(
-            body,
-            "neck",
-            body.at(
-              "neck",
-              Math.sin(angle) * (rim.radius[0] + 0.002),
-              rim.y - 0.004,
-              rim.z + Math.cos(angle) * (rim.radius[1] + 0.002),
-            ),
-            [0.012, 0.014, 0.012],
-            accent,
-          );
-        }
+      // Spikes ride the collar rim, skipping the front opening: the points come
+      // from `collarRimPoints`, which reads the garment's own collar rows.
+      for (const point of collarRimPoints(archetype, build, neckGap(body), 5)) {
+        plate(body, "neck", body.at("neck", point.x, point.y, point.z), [0.012, 0.014, 0.012], accent);
       }
       const studs = garmentRadii(garment.jacket, body.at("pelvis").y - 0.056, 0.008);
       for (let index = 0; index < 5; index++) {

@@ -129,12 +129,11 @@ function skullRow(y: number): readonly [number, number, number] {
   for (let i = 1; i < SKULL.length; i++) {
     const lower: readonly [number, number, number, number] = SKULL[i];
     if (y >= lower[0]) {
-      const span = upper[0] - lower[0];
       // `y` is measured upwards from the lower row: at the upper row the
       // profile must reach `upper`, not `lower`. The reversed fraction used
       // to mirror every segment and left a visible crease at each authored
       // row (forehead, cheek, jaw) under rim lighting.
-      const t = span > 0 ? (y - lower[0]) / span : 0;
+      const t = (y - lower[0]) / (upper[0] - lower[0]);
       return [
         lower[1] + (upper[1] - lower[1]) * t,
         lower[2] + (upper[2] - lower[2]) * t,
