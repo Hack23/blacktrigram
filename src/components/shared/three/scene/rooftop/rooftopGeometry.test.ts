@@ -155,4 +155,13 @@ describe("wet floor", () => {
     expect(uniforms.uSkyline.value).toBe(skyline);
     expect(uniforms.uSkylineReady.value).toBe(1);
   });
+
+  it("applies an archetype tint without changing the default floor", () => {
+    const tinted = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false, tint: 0x123456 });
+    const plain = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false });
+    tinted.setTextures(new THREE.Texture(), null);
+    plain.setTextures(new THREE.Texture(), null);
+    expect(tinted.material.color.getHex()).toBe(0x123456);
+    expect(plain.material.color.getHex()).toBe(0xffffff);
+  });
 });

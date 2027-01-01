@@ -101,7 +101,7 @@ export const CombatArena3D: React.FC<CombatArena3DProps> = ({
       {/* Fog is attached at the scene root, not the arena group, so it affects
           every fighter and prop consistently as the camera moves. The far
           plane stays beyond the skyline instead of erasing the panorama. */}
-      <fog attach="fog" args={[theme.hazeColor, 35, 220]} />
+      <fog attach="fog" args={[theme.hazeColor, theme.fogNear, theme.fogFar]} />
       <group name="combat-arena">
         {lightingElement}
         {activeStance && performanceTier !== "low" && (

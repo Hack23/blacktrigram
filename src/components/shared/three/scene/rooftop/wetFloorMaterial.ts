@@ -20,6 +20,8 @@ export interface WetFloorOptions {
   readonly worldDepth: number;
   /** Skip the per-fragment reflections on weak GPUs */
   readonly reflections: boolean;
+  /** Archetype tint multiplied over the streamed floor texture. */
+  readonly tint?: number;
 }
 
 export interface WetFloorMaterial {
@@ -104,6 +106,7 @@ export function createWetFloorMaterial({
   worldWidth,
   worldDepth,
   reflections,
+  tint = 0xffffff,
 }: WetFloorOptions): WetFloorMaterial {
   const material = new THREE.MeshStandardMaterial({
     color: FLOOR_BASE_COLOR,
@@ -157,7 +160,7 @@ export function createWetFloorMaterial({
     setTextures: (tile, skyline) => {
       if (material.map !== tile) {
         material.map = tile;
-        material.color.set(tile ? 0xffffff : FLOOR_BASE_COLOR);
+        material.color.set(tile ? tint : FLOOR_BASE_COLOR);
         material.needsUpdate = true;
       }
       uniforms.uSkyline.value = skyline;

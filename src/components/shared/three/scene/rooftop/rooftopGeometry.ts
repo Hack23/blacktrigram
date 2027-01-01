@@ -108,7 +108,10 @@ export function createSegmentedRingGeometry(
 }
 
 /** Cheongsachorong (청사초롱): red over blue silk with dark caps. */
-export function createLanternGeometry(): THREE.BufferGeometry {
+export function createLanternGeometry(
+  primaryColor = 0xff3b30,
+  secondaryColor = 0x1f6fff,
+): THREE.BufferGeometry {
   const cylinder = (radius: number, height: number, y: number, color: number) => {
     const geometry = new THREE.CylinderGeometry(radius, radius, height, 10);
     geometry.translate(0, y, 0);
@@ -116,8 +119,8 @@ export function createLanternGeometry(): THREE.BufferGeometry {
     return geometry;
   };
   return mergeAndDispose([
-    cylinder(0.095, 0.15, 0.075, 0xff3b30),
-    cylinder(0.095, 0.15, -0.075, 0x1f6fff),
+    cylinder(0.095, 0.15, 0.075, primaryColor),
+    cylinder(0.095, 0.15, -0.075, secondaryColor),
     cylinder(0.07, 0.03, 0.165, 0x140a08),
     cylinder(0.07, 0.03, -0.165, 0x140a08),
     cylinder(0.008, 0.12, 0.22, 0x140a08),

@@ -1,9 +1,9 @@
 /**
- * RooftopDojang3D - underground fight club on the roof of a Seoul skyscraper.
+ * RooftopDojang3D - archetype-specific fight environments.
  *
- * Composition only: placement lives in `rooftopLayout`, shapes in
- * `rooftopGeometry`. The static scene is a handful of merged meshes; only subtle
- * ambient effects, rain and air traffic move.
+ * Composition only: placement lives in `rooftopLayout`, signature silhouettes in
+ * `dojangArchitecture`, and shapes in `rooftopGeometry`. Static parts are merged
+ * into a handful of meshes; only subtle ambient effects move.
  *
  * @module components/shared/three/scene/rooftop
  * @korean 옥상지하도장
@@ -17,6 +17,7 @@ import type { PlayerArchetype, TrigramStance } from "../../../../../types/common
 import KoreanSignage3D from "../KoreanSignage3D";
 import type { ArenaQuality } from "./arenaQuality";
 import { getDojangTheme } from "./archetypeDojangThemes";
+import { DOJANG_ARCHITECTURE_STYLES } from "./dojangArchitecture";
 import {
   createGiwaRoofGeometry,
   createLanternGeometry,
@@ -37,15 +38,23 @@ export interface RooftopDojang3DProps {
   readonly quality: ArenaQuality;
   readonly discipline?: ArenaDiscipline;
   readonly activeStance?: TrigramStance;
+  /** Freeze ambient animation for reduced-motion players and weak GPUs. */
   readonly reducedMotion?: boolean;
   /** Opponent archetype whose bespoke dojang theme is rendered. */
   readonly opponentArchetype?: PlayerArchetype;
 }
 
-/** Silk lanterns hanging from the cables, one instanced draw call. */
-const Lanterns3D: React.FC<{ readonly positions: readonly Vec3[] }> = ({ positions }) => {
+/** Silk lanterns hanging from the palace cables, one instanced draw call. */
+const Lanterns3D: React.FC<{
+  readonly positions: readonly Vec3[];
+  readonly primaryColor: number;
+  readonly accentColor: number;
+}> = ({ positions, primaryColor, accentColor }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const geometry = useMemo(() => createLanternGeometry(), []);
+  const geometry = useMemo(
+    () => createLanternGeometry(primaryColor, accentColor),
+    [accentColor, primaryColor],
+  );
   useEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -72,27 +81,37 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   opponentArchetype,
 }) => {
   const theme = useMemo(() => getDojangTheme(opponentArchetype), [opponentArchetype]);
+  const architectureStyle = DOJANG_ARCHITECTURE_STYLES[theme.architecture];
   const floorTime = useRef(0);
   const neonMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
   const layout = useMemo(
-    () => createRooftopLayout(worldWidth, worldDepth, discipline, theme.signage),
-    [worldWidth, worldDepth, discipline, theme.signage],
+    () => createRooftopLayout(
+      worldWidth,
+      worldDepth,
+      discipline,
+      theme.signage,
+      theme.architecture,
+    ),
+    [worldWidth, worldDepth, discipline, theme.architecture, theme.signage],
   );
   const geometry = useMemo(() => ({
     solids: createStructureGeometry(layout.solids),
     neon: createStructureGeometry(layout.neon),
-    roof: createGiwaRoofGeometry(layout.gateRoof.width, layout.gateRoof.depth),
     skyline: createSkylineGeometry(),
+    roof: layout.gateRoof
+      ? createGiwaRoofGeometry(layout.gateRoof.width, layout.gateRoof.depth)
+      : null,
   }), [layout]);
   const floor = useMemo(() => createWetFloorMaterial({
     signs: layout.signs,
     worldWidth,
     worldDepth,
     reflections: quality.wetReflections,
-  }), [layout, worldWidth, worldDepth, quality.wetReflections]);
+    tint: architectureStyle.floorTint,
+  }), [architectureStyle.floorTint, layout, worldWidth, worldDepth, quality.wetReflections]);
 
   useEffect(() => () => {
-    for (const item of Object.values(geometry)) item.dispose();
+    for (const item of Object.values(geometry)) item?.dispose();
   }, [geometry]);
   useEffect(() => () => floor.material.dispose(), [floor]);
 
@@ -108,13 +127,13 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   }, [floor, floorTexture, skylineTexture]);
 
   useFrame((_, delta) => {
-    if (!reducedMotion) floorTime.current += Math.min(delta, 0.1);
-    const time = reducedMotion ? 0 : floorTime.current;
-    floor.setTime(time);
+    if (reducedMotion) floorTime.current = 0;
+    else floorTime.current += Math.min(delta, 0.1);
+    floor.setTime(floorTime.current);
     if (neonMaterialRef.current) {
       // A slow, shallow breath keeps the arena alive without flashing.
       neonMaterialRef.current.color.setScalar(
-        reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(time * 1.7),
+        reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(floorTime.current * 1.7),
       );
     }
   });
@@ -124,6 +143,7 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
       name="rooftop-dojang"
       userData={{
         dojangArchetype: theme.archetype,
+        architecture: theme.architecture,
         location: theme.nameEnglish,
         motto: theme.signage.mottoEnglish,
       }}
@@ -132,7 +152,7 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
         <meshBasicMaterial
           key={skylineTexture ? "image" : "haze"}
           map={skylineTexture}
-          color={skylineTexture ? 0xffffff : theme.hazeColor}
+          color={skylineTexture ? architectureStyle.skylineTint : theme.hazeColor}
           vertexColors
           side={THREE.DoubleSide}
           depthWrite={false}
@@ -160,26 +180,44 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
       />
 
       <mesh name="rooftop-structures" geometry={geometry.solids}>
-        <meshStandardMaterial vertexColors roughness={0.78} metalness={0.2} />
+        <meshStandardMaterial
+          vertexColors
+          roughness={architectureStyle.roughness}
+          metalness={architectureStyle.metalness}
+        />
       </mesh>
       <mesh name="rooftop-neon" geometry={geometry.neon}>
         <meshBasicMaterial ref={neonMaterialRef} vertexColors toneMapped={false} />
       </mesh>
-      <mesh name="gate-roof" geometry={geometry.roof} position={gateRoof.position}>
-        <meshStandardMaterial color={0x1d272c} roughness={0.5} metalness={0.35} side={THREE.DoubleSide} />
-      </mesh>
+      {gateRoof && geometry.roof && (
+        <mesh name="gate-roof" geometry={geometry.roof} position={gateRoof.position}>
+          <meshStandardMaterial
+            color={architectureStyle.roofColor}
+            roughness={architectureStyle.roughness}
+            metalness={architectureStyle.metalness}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
       <mesh name="stairwell-bulkhead" position={bulkhead.position}>
         <boxGeometry args={bulkhead.size as [number, number, number]} />
         <meshStandardMaterial
           key={wallTexture ? "image" : "plain"}
           map={wallTexture}
-          color={wallTexture ? 0xffffff : 0x1a2226}
-          roughness={0.85}
-          metalness={0.1}
+          color={wallTexture ? 0xffffff : architectureStyle.wallColor}
+          roughness={architectureStyle.roughness}
+          metalness={architectureStyle.metalness}
         />
       </mesh>
 
-      <Lanterns3D key={layout.lanterns.length} positions={layout.lanterns} />
+      {layout.lanterns.length > 0 && (
+        <Lanterns3D
+          key={layout.lanterns.length}
+          positions={layout.lanterns}
+          primaryColor={theme.signage.primaryColor}
+          accentColor={theme.signage.accentColor}
+        />
+      )}
       <KoreanSignage3D signs={layout.signs} animated={!reducedMotion} />
     </group>
   );

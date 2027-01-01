@@ -44,7 +44,7 @@ describe("CombatArena3D", () => {
   });
 
   it("is complete before any image has loaded", async () => {
-    await show();
+    await show({ opponentArchetype: PlayerArchetype.MUSA });
     for (const name of ["seoul-skyline", "rooftop-deck", "trigram-bars", "trigram-energy-ring", "taegeuk", "gate-roof", "stairwell-bulkhead", "neon-sign-dojang"]) {
       expect(find<THREE.Mesh>(name).isMesh, name).toBe(true);
     }
@@ -57,15 +57,53 @@ describe("CombatArena3D", () => {
 
     expect(scene.fog).toBeInstanceOf(THREE.Fog);
     expect((scene.fog as THREE.Fog).color.getHex()).toBe(theme.hazeColor);
+    expect((scene.fog as THREE.Fog).near).toBe(theme.fogNear);
+    expect((scene.fog as THREE.Fog).far).toBe(theme.fogFar);
     expect(find<THREE.Group>("rooftop-dojang").userData).toMatchObject({
       dojangArchetype: opponentArchetype,
+      architecture: theme.architecture,
       location: theme.nameEnglish,
       motto: theme.signage.mottoEnglish,
     });
   });
 
+  it.each([
+    { archetype: PlayerArchetype.AMSALJA, architecture: "neon-rooftop", palace: false },
+    { archetype: PlayerArchetype.MUSA, architecture: "palace", palace: true },
+    { archetype: PlayerArchetype.HACKER, architecture: "penthouse", palace: false },
+    { archetype: PlayerArchetype.JEONGBO_YOWON, architecture: "command", palace: false },
+    { archetype: PlayerArchetype.JOJIK_POKRYEOKBAE, architecture: "dock", palace: false },
+  ])("renders $archetype with its own $architecture silhouette", async ({ archetype, architecture, palace }) => {
+    await show({ opponentArchetype: archetype });
+    expect(find<THREE.Group>("rooftop-dojang").userData.architecture).toBe(architecture);
+    expect(Boolean(scene.getObjectByName("gate-roof"))).toBe(palace);
+    expect(Boolean(scene.getObjectByName("cheongsachorong"))).toBe(palace);
+    const structures = find<THREE.Mesh<THREE.BufferGeometry>>("rooftop-structures");
+    expect(structures.geometry.getAttribute("position").count).toBeGreaterThan(0);
+    let drawCalls = 0;
+    scene.traverse((object) => {
+      if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) drawCalls++;
+    });
+    expect(drawCalls).toBeLessThanOrEqual(18);
+  });
+
+  it("replaces the architecture cleanly when the opponent changes", async () => {
+    await show({ opponentArchetype: PlayerArchetype.MUSA });
+    expect(scene.getObjectByName("gate-roof")).toBeDefined();
+    expect(scene.getObjectByName("cheongsachorong")).toBeDefined();
+
+    await show({ opponentArchetype: PlayerArchetype.HACKER });
+    expect(find<THREE.Group>("rooftop-dojang").userData.architecture).toBe("penthouse");
+    expect(scene.getObjectByName("gate-roof")).toBeUndefined();
+    expect(scene.getObjectByName("cheongsachorong")).toBeUndefined();
+
+    await show({ opponentArchetype: PlayerArchetype.JOJIK_POKRYEOKBAE });
+    expect(find<THREE.Group>("rooftop-dojang").userData.architecture).toBe("dock");
+    expect(scene.getObjectByName("gate-roof")).toBeUndefined();
+  });
+
   it("stays within a small draw call budget", async () => {
-    await show({ performanceTier: "high" });
+    await show({ performanceTier: "high", opponentArchetype: PlayerArchetype.MUSA });
     let drawCalls = 0;
     scene.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) drawCalls++;
