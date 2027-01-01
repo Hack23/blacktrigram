@@ -9,7 +9,7 @@
  * @module systems/bodypart/__tests__/BodyPartHealthSystem.test
  */
 
-import { BodyRegion } from "@/types";
+import { BodyRegion, KOREAN_COLORS } from "@/types";
 import { describe, expect, it } from "vitest";
 import {
   BodyPartHealthSystem,
@@ -255,6 +255,350 @@ describe("BodyPartHealthSystem", () => {
       const incapacitated = system.isIncapacitated(health);
 
       expect(incapacitated).toBe(true);
+    });
+  });
+
+  describe("createDefaultMaxHealth", () => {
+    it("should create max health of 100 for every part by default", () => {
+      const system = new BodyPartHealthSystem();
+      const max = system.createDefaultMaxHealth();
+
+      expect(Object.values(max)).toHaveLength(8);
+      expect(Object.values(max).every((v) => v === 100)).toBe(true);
+    });
+
+    it("should allow a custom base max health", () => {
+      const system = new BodyPartHealthSystem();
+      const max = system.createDefaultMaxHealth(250);
+
+      expect(max.head).toBe(250);
+      expect(max.legRight).toBe(250);
+    });
+  });
+
+  describe("getDamageDistribution (all regions)", () => {
+    const system = new BodyPartHealthSystem();
+    const cases: Array<{
+      region: BodyRegion;
+      primary: BodyPart;
+      primaryPct: number;
+      secondary: Array<[BodyPart, number]>;
+    }> = [
+      { region: BodyRegion.HEAD, primary: BodyPart.HEAD, primaryPct: 0.9, secondary: [[BodyPart.NECK, 0.1]] },
+      { region: BodyRegion.NECK, primary: BodyPart.NECK, primaryPct: 0.8, secondary: [[BodyPart.HEAD, 0.1], [BodyPart.TORSO_UPPER, 0.1]] },
+      { region: BodyRegion.TORSO, primary: BodyPart.TORSO_UPPER, primaryPct: 0.6, secondary: [[BodyPart.TORSO_LOWER, 0.4]] },
+      { region: BodyRegion.CORE, primary: BodyPart.TORSO_LOWER, primaryPct: 0.7, secondary: [[BodyPart.TORSO_UPPER, 0.3]] },
+      { region: BodyRegion.LEFT_ARM, primary: BodyPart.ARM_LEFT, primaryPct: 0.9, secondary: [[BodyPart.TORSO_UPPER, 0.1]] },
+      { region: BodyRegion.RIGHT_ARM, primary: BodyPart.ARM_RIGHT, primaryPct: 0.9, secondary: [[BodyPart.TORSO_UPPER, 0.1]] },
+      { region: BodyRegion.LEFT_LEG, primary: BodyPart.LEG_LEFT, primaryPct: 0.9, secondary: [[BodyPart.TORSO_LOWER, 0.1]] },
+      { region: BodyRegion.RIGHT_LEG, primary: BodyPart.LEG_RIGHT, primaryPct: 0.9, secondary: [[BodyPart.TORSO_LOWER, 0.1]] },
+    ];
+
+    it.each(cases)(
+      "distributes $region as primary $primary ($primaryPct) plus secondaries",
+      ({ region, primary, primaryPct, secondary }) => {
+        const distribution = system.getDamageDistribution(region);
+
+        expect(distribution.primary).toEqual({ part: primary, percentage: primaryPct });
+        expect(distribution.secondary).toEqual(
+          secondary.map(([part, percentage]) => ({ part, percentage }))
+        );
+        const total =
+          distribution.primary.percentage +
+          distribution.secondary.reduce((sum, s) => sum + s.percentage, 0);
+        expect(total).toBeCloseTo(1.0, 10);
+      }
+    );
+
+    it("falls back to 100% torso-upper for an unknown region", () => {
+      const distribution = system.getDamageDistribution("bogus_region" as BodyRegion);
+
+      expect(distribution.primary).toEqual({ part: BodyPart.TORSO_UPPER, percentage: 1.0 });
+      expect(distribution.secondary).toEqual([]);
+    });
+  });
+
+  describe("applyDamageToBodyPart with maxHealth", () => {
+    it("clamps healing-by-negative-damage to the per-part maximum", () => {
+      const system = new BodyPartHealthSystem();
+      const initial = system.createDefaultBodyPartHealth();
+      const maxHealth = system.createDefaultMaxHealth(80);
+
+      const healed = system.applyDamageToBodyPart(initial, BodyPart.HEAD, -50, maxHealth);
+
+      expect(healed.head).toBe(80);
+    });
+
+    it("does not mutate the input health object", () => {
+      const system = new BodyPartHealthSystem();
+      const initial = system.createDefaultBodyPartHealth();
+
+      system.applyDamageToBodyPart(initial, BodyPart.HEAD, 30);
+
+      expect(initial.head).toBe(100);
+    });
+  });
+
+  describe("applyDistributedDamage (exact splits)", () => {
+    const system = new BodyPartHealthSystem();
+
+    it("splits a 100-point neck hit 80/10/10 across neck/head/torsoUpper", () => {
+      const damaged = system.applyDistributedDamage(
+        system.createDefaultBodyPartHealth(),
+        BodyRegion.NECK,
+        100
+      );
+
+      expect(damaged.neck).toBe(20);
+      expect(damaged.head).toBe(90);
+      expect(damaged.torsoUpper).toBe(90);
+      expect(damaged.torsoLower).toBe(100);
+    });
+
+    it("splits a 100-point core hit 70/30 across torsoLower/torsoUpper", () => {
+      const damaged = system.applyDistributedDamage(
+        system.createDefaultBodyPartHealth(),
+        BodyRegion.CORE,
+        100
+      );
+
+      expect(damaged.torsoLower).toBe(30);
+      expect(damaged.torsoUpper).toBe(70);
+    });
+
+    it("puts all unknown-region damage on torsoUpper and floors at 0", () => {
+      const damaged = system.applyDistributedDamage(
+        system.createDefaultBodyPartHealth(),
+        "bogus_region" as BodyRegion,
+        150
+      );
+
+      expect(damaged.torsoUpper).toBe(0);
+      expect(damaged.head).toBe(100);
+    });
+
+    it("does not mutate the input health object", () => {
+      const initial = system.createDefaultBodyPartHealth();
+      system.applyDistributedDamage(initial, BodyRegion.HEAD, 50);
+      expect(initial).toEqual(system.createDefaultBodyPartHealth());
+    });
+  });
+
+  describe("calculateBodyPartEffects (edges)", () => {
+    const system = new BodyPartHealthSystem();
+
+    it("applies no penalty exactly at the 50% thresholds", () => {
+      const health = {
+        ...system.createDefaultBodyPartHealth(),
+        head: 50,
+        torsoUpper: 50,
+        torsoLower: 50,
+        armLeft: 50,
+        armRight: 50,
+        legLeft: 50,
+        legRight: 50,
+      };
+
+      const effects = system.calculateBodyPartEffects(health);
+
+      expect(effects.consciousnessModifier).toBe(1.0);
+      expect(effects.staminaRegenModifier).toBe(1.0);
+      expect(effects.attackDamageModifier).toBe(1.0);
+      expect(effects.movementSpeedModifier).toBe(1.0);
+    });
+
+    it("triggers the consciousness penalty from the neck alone (min of head/neck)", () => {
+      const health = { ...system.createDefaultBodyPartHealth(), neck: 40 };
+
+      const effects = system.calculateBodyPartEffects(health);
+
+      expect(effects.consciousnessModifier).toBe(
+        BODY_PART_EFFECT_CONSTANTS.HEAD.CONSCIOUSNESS_PENALTY_AT_50
+      );
+    });
+
+    it("averages the two torso halves, arms, and legs before threshold checks", () => {
+      // Torso avg = (0 + 100)/2 = 50 -> no stamina penalty (not < 50%).
+      // Arms avg = (0 + 100)/2 = 50 -> no attack penalty.
+      // Legs avg = (0 + 100)/2 = 50 -> no movement penalty.
+      const health = {
+        ...system.createDefaultBodyPartHealth(),
+        torsoUpper: 0,
+        armLeft: 0,
+        legLeft: 0,
+      };
+
+      const effects = system.calculateBodyPartEffects(health);
+
+      expect(effects.staminaRegenModifier).toBe(1.0);
+      expect(effects.attackDamageModifier).toBe(1.0);
+      expect(effects.movementSpeedModifier).toBe(1.0);
+    });
+
+    it("derives balance from min(avgTorso, avgLegs) and accuracy from min(head%, avgArms)", () => {
+      const health = {
+        head: 80,
+        neck: 100,
+        torsoUpper: 60,
+        torsoLower: 40,
+        armLeft: 40,
+        armRight: 60,
+        legLeft: 30,
+        legRight: 50,
+      };
+
+      const effects = system.calculateBodyPartEffects(health);
+
+      // avgTorso = 0.5, avgLegs = 0.4 -> balance 0.4
+      expect(effects.balanceModifier).toBeCloseTo(0.4, 10);
+      // head = 0.8, avgArms = 0.5 -> accuracy 0.5
+      expect(effects.techniqueAccuracyModifier).toBeCloseTo(0.5, 10);
+      // Healthy torso: balance/accuracy stay at their raw ratios (no clamping to 1 needed here)
+      const healthy = system.calculateBodyPartEffects(system.createDefaultBodyPartHealth());
+      expect(healthy.balanceModifier).toBe(1.0);
+      expect(healthy.techniqueAccuracyModifier).toBe(1.0);
+    });
+
+    it("scales percentages against a custom maxHealth", () => {
+      const maxHealth = system.createDefaultMaxHealth(200);
+      const health = {
+        ...system.createDefaultBodyPartHealth(200),
+        head: 80, // 40% of 200 -> consciousness penalty
+      };
+
+      const effects = system.calculateBodyPartEffects(health, maxHealth);
+
+      expect(effects.consciousnessModifier).toBe(
+        BODY_PART_EFFECT_CONSTANTS.HEAD.CONSCIOUSNESS_PENALTY_AT_50
+      );
+    });
+  });
+
+  describe("getBodyPartStatus tiers", () => {
+    const system = new BodyPartHealthSystem();
+    const maxHealth = system.createDefaultMaxHealth();
+
+    const tierCases: Array<{
+      hp: number;
+      english: string;
+      color: number;
+      critical: boolean;
+      disabled: boolean;
+    }> = [
+      { hp: 0, english: "Disabled", color: KOREAN_COLORS.NEGATIVE_RED, critical: true, disabled: true },
+      { hp: 5, english: "Critical", color: KOREAN_COLORS.NEGATIVE_RED, critical: true, disabled: false },
+      { hp: 20, english: "Severe", color: KOREAN_COLORS.WARNING_ORANGE, critical: false, disabled: false },
+      { hp: 40, english: "Major", color: KOREAN_COLORS.WARNING_YELLOW, critical: false, disabled: false },
+      { hp: 60, english: "Minor", color: KOREAN_COLORS.HEALTH_FULL, critical: false, disabled: false },
+      { hp: 100, english: "Normal", color: KOREAN_COLORS.HEALTH_FULL, critical: false, disabled: false },
+    ];
+
+    it.each(tierCases)(
+      "reports $english at $hp HP",
+      ({ hp, english, color, critical, disabled }) => {
+        const health = { ...system.createDefaultBodyPartHealth(), head: hp };
+
+        const status = system.getBodyPartStatus(health, maxHealth, BodyPart.HEAD);
+
+        expect(status.part).toBe(BodyPart.HEAD);
+        expect(status.health).toBe(hp);
+        expect(status.maxHealth).toBe(100);
+        expect(status.percentage).toBeCloseTo(hp / 100, 10);
+        expect(status.status.english).toBe(english);
+        expect(status.status.korean.length).toBeGreaterThan(0);
+        expect(status.color).toBe(color);
+        expect(status.critical).toBe(critical);
+        expect(status.disabled).toBe(disabled);
+      }
+    );
+
+    it("treats health exactly at a threshold as the healthier tier", () => {
+      // criticalThreshold = 0.10, severe = 0.25: 25 HP is Major, not Severe.
+      const health = { ...system.createDefaultBodyPartHealth(), head: 25 };
+
+      const status = system.getBodyPartStatus(health, maxHealth, BodyPart.HEAD);
+
+      expect(status.status.english).toBe("Major");
+    });
+
+    it("honors custom config thresholds", () => {
+      const custom = new BodyPartHealthSystem({
+        ...DEFAULT_BODY_PART_CONFIG,
+        criticalThreshold: 0.2,
+      });
+      const health = { ...custom.createDefaultBodyPartHealth(), head: 15 };
+
+      const status = custom.getBodyPartStatus(health, maxHealth, BodyPart.HEAD);
+
+      expect(status.status.english).toBe("Critical");
+    });
+  });
+
+  describe("getAllBodyPartStatuses", () => {
+    it("returns one status per body part, in BodyPart enum order", () => {
+      const system = new BodyPartHealthSystem();
+      const health = system.createDefaultBodyPartHealth();
+      const maxHealth = system.createDefaultMaxHealth();
+
+      const statuses = system.getAllBodyPartStatuses(health, maxHealth);
+
+      expect(statuses.map((s) => s.part)).toEqual(Object.values(BodyPart));
+      expect(statuses.every((s) => s.status.english === "Normal")).toBe(true);
+    });
+  });
+
+  describe("healBodyPart", () => {
+    const system = new BodyPartHealthSystem();
+
+    it("restores health to the damaged part only", () => {
+      const damaged = { ...system.createDefaultBodyPartHealth(), armLeft: 40 };
+
+      const healed = system.healBodyPart(damaged, BodyPart.ARM_LEFT, 25);
+
+      expect(healed.armLeft).toBe(65);
+      expect(healed.armRight).toBe(100);
+      expect(damaged.armLeft).toBe(40); // input untouched
+    });
+
+    it("clamps to the default maximum (100)", () => {
+      const damaged = { ...system.createDefaultBodyPartHealth(), head: 90 };
+
+      expect(system.healBodyPart(damaged, BodyPart.HEAD, 50).head).toBe(100);
+    });
+
+    it("clamps to a custom per-part maximum when provided", () => {
+      const maxHealth = system.createDefaultMaxHealth(80);
+      const damaged = { ...system.createDefaultBodyPartHealth(), head: 70 };
+
+      expect(system.healBodyPart(damaged, BodyPart.HEAD, 50, maxHealth).head).toBe(80);
+    });
+  });
+
+  describe("isIncapacitated (aggregate rule)", () => {
+    const system = new BodyPartHealthSystem();
+
+    it("is incapacitated when aggregate health drops below 10 even with head/legs alive", () => {
+      const health = {
+        head: 5, neck: 5, torsoUpper: 5, torsoLower: 5,
+        armLeft: 5, armRight: 5, legLeft: 5, legRight: 5,
+      };
+
+      expect(system.isIncapacitated(health)).toBe(true);
+    });
+
+    it("is not incapacitated at exactly 10 aggregate health", () => {
+      const health = {
+        head: 10, neck: 10, torsoUpper: 10, torsoLower: 10,
+        armLeft: 10, armRight: 10, legLeft: 10, legRight: 10,
+      };
+
+      expect(system.isIncapacitated(health)).toBe(false);
+    });
+
+    it("is not incapacitated with only one leg at 0", () => {
+      const health = { ...system.createDefaultBodyPartHealth(), legLeft: 0 };
+
+      expect(system.isIncapacitated(health)).toBe(false);
     });
   });
 
