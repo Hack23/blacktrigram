@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 /**
  * ParticleAudio3D - Audio integration for particle effects
  *
@@ -142,17 +141,3 @@ export const ParticleAudio3D: React.FC<ParticleAudio3DProps> = ({
 
   return null;
 };
-
-/**
- * Helper function to create audio triggers from particle effects
- */
-export function createAudioTrigger(
-  effectType: ParticleEffectType,
-  intensity: number,
-): ParticleAudioTrigger {
-  return {
-    effectType,
-    intensity: Math.max(0, Math.min(1, intensity)),
-    timestamp: Date.now(),
-  };
-}

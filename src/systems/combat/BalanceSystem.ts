@@ -85,7 +85,7 @@ export interface BalancePlayerState extends PlayerState {
  *
  * **Korean**: 균형 수준
  */
-export enum BalanceLevel {
+ enum BalanceLevel {
   /** Stable footing (80-100) */
   STABLE = "stable",
   /** Unsteady but controlled (50-79) */

@@ -3784,7 +3784,7 @@ function buildCanonicalClipFromStyle(
 }
 
 /** All combat `AnimationType` values in enum declaration order (193 values). */
-export const CANONICAL_COMBAT_KEYS: readonly AnimationType[] = Object.values(
+const CANONICAL_COMBAT_KEYS: readonly AnimationType[] = Object.values(
   AnimationType,
 ).filter(
   (v): v is AnimationType =>

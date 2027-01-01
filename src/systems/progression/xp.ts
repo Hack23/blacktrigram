@@ -14,7 +14,6 @@
  * @korean 경험치
  */
 
-import type { DifficultyTier } from "@/systems/ai/AdaptiveDifficulty";
 import type { MatchProgressionInput } from "./types";
 
 /** Maximum career level achievable (matches game-design level cap). */
@@ -35,10 +34,10 @@ export const XP_RATING_BONUS: Readonly<Record<"S" | "A" | "B" | "C", number>> = 
 };
 
 /** Extra experience per round won. */
-export const XP_PER_ROUND_WON = 10;
+const XP_PER_ROUND_WON = 10;
 
 /** Extra experience per difficulty tier above BEGINNER. */
-export const XP_PER_DIFFICULTY_TIER = 15;
+const XP_PER_DIFFICULTY_TIER = 15;
 
 /**
  * Cumulative experience required to *reach* a given level.
@@ -139,25 +138,4 @@ export function calculateMatchExperience(input: MatchProgressionInput): number {
   return Math.max(0, Math.round(base + ratingBonus + roundsBonus + difficultyBonus));
 }
 
-/**
- * Difficulty tier display label (for career screen / history rows).
- */
-export function getDifficultyLabel(tier: DifficultyTier): {
-  readonly korean: string;
-  readonly english: string;
-} {
-  switch (tier) {
-    case 1:
-      return { korean: "초급", english: "Beginner" };
-    case 2:
-      return { korean: "견습", english: "Novice" };
-    case 3:
-      return { korean: "중급", english: "Intermediate" };
-    case 4:
-      return { korean: "상급", english: "Advanced" };
-    case 5:
-      return { korean: "달인", english: "Expert" };
-    default:
-      return { korean: "중급", english: "Intermediate" };
-  }
-}
+

@@ -12,10 +12,9 @@
  * 패시브 리스너는 이벤트 핸들러가 preventDefault()를 호출하지 않음을 브라우저에
  * 알려 브라우저가 스크롤 성능을 최적화할 수 있도록 합니다.
  *
- * This list is shared between EventManager and the audit script to ensure
- * consistent behavior across runtime and static analysis.
- * 이 목록은 EventManager와 감사 스크립트 간에 공유되어 런타임과 정적 분석 간에
- * 일관된 동작을 보장합니다.
+ * This list is consumed by the event-listener audit script
+ * (`scripts/audit-event-listeners.ts`) for static analysis.
+ * 이 목록은 정적 분석을 위한 이벤트 리스너 감사 스크립트에서 사용됩니다.
  */
 const PASSIVE_EVENT_TYPES = [
   "scroll",

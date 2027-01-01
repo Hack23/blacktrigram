@@ -279,46 +279,6 @@ export const HUD_WIDTH_PERCENT = {
   BOTTOM: 1.0,
 } as const;
 
-/**
- * HUD height constants for top and bottom bars
- *
- * These constants define the standard heights for top and bottom HUD bars.
- * Values are in pixels and should be scaled with `positionScale` for 4K displays.
- *
- * **Usage:**
- * ```tsx
- * const hudHeight = HUD_HEIGHT.TOP_DESKTOP * positionScale;
- * ```
- *
- * @category Layout Constants
- * @korean HUD높이
- */
-export const HUD_HEIGHT = {
-  /** Top bar height on desktop (slim for minimal obstruction) */
-  TOP_DESKTOP: 70,
-  /** Top bar height on mobile (extra slim) */
-  TOP_MOBILE: 50,
-  /** Bottom bar height on desktop (fits technique cards) */
-  BOTTOM_DESKTOP: 120,
-  /** Bottom bar height on mobile (compact) */
-  BOTTOM_MOBILE: 100,
-  /** Combat-specific top bar height */
-  COMBAT_TOP_DESKTOP: 70,
-  /** Combat-specific top bar height on mobile */
-  COMBAT_TOP_MOBILE: 55,
-  /** Combat-specific bottom bar height */
-  COMBAT_BOTTOM_DESKTOP: 120,
-  /** Combat-specific bottom bar height on mobile */
-  COMBAT_BOTTOM_MOBILE: 100,
-  /** Training-specific top bar height */
-  TRAINING_TOP_DESKTOP: 70,
-  /** Training-specific top bar height on mobile */
-  TRAINING_TOP_MOBILE: 50,
-  /** Training-specific bottom bar height */
-  TRAINING_BOTTOM_DESKTOP: 130,
-  /** Training-specific bottom bar height on mobile */
-  TRAINING_BOTTOM_MOBILE: 110,
-} as const;
 
 /**
  * HUD positioning configuration interface

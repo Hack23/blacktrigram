@@ -22,7 +22,7 @@ const HEAD_NAME = "fighter-head";
 
 /** Vertical extent of the skin image in meters from the head joint. */
 export const HEAD_SKIN_TOP = 0.118;
-export const HEAD_SKIN_BOTTOM = -0.15;
+ const HEAD_SKIN_BOTTOM = -0.15;
 /** Must match the angular mapping used when the skins were baked. */
 const FACE_FOCUS = 0.7;
 /** Exponent that flattens the round cross-section into a skull. */

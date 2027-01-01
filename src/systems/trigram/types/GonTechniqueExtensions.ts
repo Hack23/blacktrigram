@@ -17,7 +17,7 @@
  * @korean 곤괘기술확장
  */
 
-import type { TrigramStanceTechnique, KoreanTechnique } from "@/systems/vitalpoint";
+import type { TrigramStanceTechnique } from "@/systems/vitalpoint";
 
 /**
  * Throw trajectory types for Gon techniques
@@ -490,17 +490,6 @@ export function isExtendedGonTechnique(
  * @param technique - The technique to cast
  * @returns The technique cast as ExtendedGonTechnique, or null if not valid
  * @korean 곤기술안전변환
- */
-export function asExtendedGonTechnique(
-  technique: KoreanTechnique
-): ExtendedGonTechnique | null {
-  const trigramTechnique = technique as TrigramStanceTechnique;
-  if (!isExtendedGonTechnique(trigramTechnique)) {
-    return null;
-  }
-  // Safe cast after validation
-  return trigramTechnique as ExtendedGonTechnique;
-}
 
 /**
  * Validate Gon technique enhancement values
@@ -568,116 +557,3 @@ export function validateGonTechniqueEnhancements(
     errors,
   };
 }
-
-/**
- * Earth philosophy constants
- * 대지 철학 상수
- *
- * @korean 대지철학상수
- */
-export const EARTH_PHILOSOPHY = {
-  /**
-   * Korean philosophy: "The earth embraces and nurtures all things"
-   * 대지는 모든 것을 품고 키운다
-   */
-  CORE_PRINCIPLE: {
-    korean: "대지는 모든 것을 품고 키운다",
-    romanized: "Daeji-neun modeun geoseul pumgo kiwinda",
-    english: "The earth embraces and nurtures all things",
-  },
-
-  /**
-   * Grounding effect (접지 효과)
-   * Physical earth contact provides regeneration
-   */
-  GROUNDING_EFFECT: {
-    korean: "접지 효과",
-    romanized: "Jeobji Hyogwa",
-    english: "Grounding Effect",
-  },
-
-  /**
-   * Earth's embrace (대지의 포옹)
-   * Low stance connection provides stamina recovery
-   */
-  EARTH_EMBRACE: {
-    korean: "대지의 포옹",
-    romanized: "Daeji-ui Po-ong",
-    english: "Earth's Embrace",
-  },
-
-  /**
-   * Nurturing recovery (양육 회복)
-   * Post-throw earth contact provides healing
-   */
-  NURTURING_RECOVERY: {
-    korean: "양육 회복",
-    romanized: "Yangnyuk Hoibok",
-    english: "Nurturing Recovery",
-  },
-} as const;
-
-/**
- * Ssireum cultural context
- * 씨름 문화 배경
- *
- * @korean 씨름문화
- */
-export const SSIREUM_CONTEXT = {
-  /**
-   * UNESCO Intangible Cultural Heritage (2018)
-   */
-  UNESCO_STATUS: {
-    year: 2018,
-    category: "Intangible Cultural Heritage of Humanity",
-  },
-
-  /**
-   * Traditional Ssireum equipment
-   */
-  EQUIPMENT: {
-    /**
-     * Satba - fabric belt wrapped around waist and thigh
-     * 샅바 - 허리와 넓적다리에 감는 천 띠
-     */
-    SATBA: {
-      korean: "샅바",
-      romanized: "Satba",
-      english: "Traditional wrestling belt",
-      description:
-        "Fabric belt wrapped around waist and right thigh for grip techniques",
-    },
-
-    /**
-     * Morae-pan - sand circle arena
-     * 모래판 - 모래 경기장
-     */
-    ARENA: {
-      korean: "모래판",
-      romanized: "Morae-pan",
-      english: "Sand circle arena",
-      diameter: "8.5m",
-    },
-  },
-
-  /**
-   * Key Ssireum principles
-   */
-  PRINCIPLES: {
-    POWER_TRANSMISSION: {
-      korean: "힘의 전달",
-      romanized: "Him-ui Jeontal",
-      english: "Power transmission through hips",
-    },
-    CENTER_CONTROL: {
-      korean: "중심 잡기",
-      romanized: "Jungsim Japgi",
-      english: "Controlling opponent's center of gravity",
-    },
-    EARTH_CONNECTION: {
-      korean: "대지와의 연결",
-      romanized: "Daeji-wa-ui Yeongyeol",
-      english: "Connection with earth for power",
-    },
-  },
-} as const;

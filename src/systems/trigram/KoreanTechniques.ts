@@ -177,7 +177,7 @@ export {
 } from "./techniques/index";
 
 // Export technique effectiveness matrix
-export const TECHNIQUE_EFFECTIVENESS_MATRIX: Record<
+const TECHNIQUE_EFFECTIVENESS_MATRIX: Record<
   TrigramStance,
   Partial<Record<TrigramStance, number>>
 > = {

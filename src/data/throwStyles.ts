@@ -155,7 +155,7 @@ export const THROW_STYLE_INFO: Readonly<Record<ThrowStyle, ThrowStyleInfo>> = {
 };
 
 /** Throw style of a combat animation key (generic `AnimationType` names). */
-export const THROW_STYLE_BY_ANIMATION_KEY: Readonly<
+const THROW_STYLE_BY_ANIMATION_KEY: Readonly<
   Record<string, ThrowStyle>
 > = {
   throw: ThrowStyle.HIP_THROW,

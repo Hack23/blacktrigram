@@ -79,8 +79,6 @@ const HIT_Y_VARIATION_RANGE = 0.4;
  */
 const balanceSystem = new BalanceSystem();
 
-export const SCREEN_SHAKE_FRAME_INTERVAL_MS = 50;
-export const SCREEN_SHAKE_FRAME_COUNT = 5;
 
 /**
  * Clears every timeout in a tracked set and empties the set afterwards.

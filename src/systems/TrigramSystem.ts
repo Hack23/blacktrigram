@@ -29,7 +29,7 @@ import { PLAYER_ARCHETYPES_DATA } from "./types";
 // Single source of truth lives in TrigramCalculator (STANCE_COUNTER_MAP);
 // the effectiveness matrix is derived from it, so counters, effectiveness,
 // and this export can never disagree again.
-export const STANCE_COUNTERS: Record<TrigramStance, TrigramStance> =
+ const STANCE_COUNTERS: Record<TrigramStance, TrigramStance> =
   STANCE_COUNTER_MAP;
 
 /**

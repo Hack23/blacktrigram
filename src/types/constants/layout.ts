@@ -15,7 +15,7 @@
  * 
  * PRIORITY: Combat arena visibility > TechniqueBar > Mobile controls > Back button
  */
-export const LAYOUT_BOTTOM_POSITIONS = {
+ const LAYOUT_BOTTOM_POSITIONS = {
   /** Mobile controls (movement pad + action buttons) - must stay at 200px for accessibility */
   MOBILE_CONTROLS: 200,
   
@@ -37,7 +37,7 @@ export const LAYOUT_BOTTOM_POSITIONS = {
  *   toward the nav/home area without colliding with the bottom HUD or browser
  *   safe area.
  */
-export const MOBILE_CONTROLS_PLACEMENT = {
+ const MOBILE_CONTROLS_PLACEMENT = {
   SHORT_VIEWPORT_RATIO: 0.24,
   TALL_VIEWPORT_RATIO: 0.17,
   SHORT_MIN: 96,
@@ -113,32 +113,12 @@ export const COMBAT_BOTTOM_HUD_HEIGHT_PERCENT = 0.1;
 export const TRAINING_BOTTOM_HUD_HEIGHT_PERCENT = 0.11;
 
 /**
- * Top positioning for UI elements (in pixels)
- * Used for elements positioned from the top of the screen
- */
-export const LAYOUT_TOP_POSITIONS = {
-  /** Back to Menu button positioned at top-right */
-  BACK_BUTTON: {
-    MOBILE: 10,    // 10px from top on mobile
-    DESKTOP: 20,   // 20px from top on desktop
-  },
-  
-  /** Safe area offset for notched devices */
-  SAFE_AREA_TOP: 44, // iPhone notch height
-} as const;
-
-/**
  * Helper function to get technique bar bottom position
  * NOTE: positionScale NOT applied to prevent layout bugs on 4K displays
  * 
  * @param isMobile - Whether device is mobile (<768px)
  * @returns Bottom position in pixels
  */
-export function getTechniqueBarBottom(isMobile: boolean): number {
-  return isMobile 
-    ? LAYOUT_BOTTOM_POSITIONS.TECHNIQUE_BAR.MOBILE
-    : LAYOUT_BOTTOM_POSITIONS.TECHNIQUE_BAR.DESKTOP;
-}
 
 /**
  * Get mobile controls bottom position.
@@ -190,15 +170,6 @@ export function getMobileControlsBottom(viewportHeight?: number): number {
  * @param hasSafeArea - Whether device has notch/safe area (default: false)
  * @returns Top position in pixels
  */
-export function getBackButtonTop(isMobile: boolean, hasSafeArea = false): number {
-  const baseTop = isMobile 
-    ? LAYOUT_TOP_POSITIONS.BACK_BUTTON.MOBILE
-    : LAYOUT_TOP_POSITIONS.BACK_BUTTON.DESKTOP;
-  
-  return hasSafeArea 
-    ? baseTop + LAYOUT_TOP_POSITIONS.SAFE_AREA_TOP
-    : baseTop;
-}
 
 /**
  * Get back button right position for top-right corner placement
@@ -206,9 +177,6 @@ export function getBackButtonTop(isMobile: boolean, hasSafeArea = false): number
  * @param isMobile - Whether device is mobile (<768px)
  * @returns Right position in pixels
  */
-export function getBackButtonRight(isMobile: boolean): number {
-  return isMobile ? 10 : 20;
-}
 
 /**
  * Type for layout position values

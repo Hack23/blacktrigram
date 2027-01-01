@@ -104,15 +104,9 @@ export function createMockPlayerState(
  * Create a modified copy of player state (for tests that need to mutate state)
  * Use this instead of direct property assignment on readonly PlayerState
  */
-export function withPlayerState(
-  player: PlayerState,
-  updates: Partial<PlayerState>,
-): PlayerState {
-  return { ...player, ...updates };
-}
 
 // Enhanced render function with proper options
-export function customRender(
+ function customRender(
   ui: React.ReactElement,
   options?: Omit<RenderOptions, "wrapper">,
 ) {

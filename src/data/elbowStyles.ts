@@ -135,7 +135,7 @@ export const ELBOW_STYLE_INFO: Readonly<Record<ElbowStyle, ElbowStyleInfo>> = {
 };
 
 /** Elbow style of a combat animation key (generic `AnimationType` names). */
-export const ELBOW_STYLE_BY_ANIMATION_KEY: Readonly<
+const ELBOW_STYLE_BY_ANIMATION_KEY: Readonly<
   Record<string, ElbowStyle>
 > = {
   elbow_strike: ElbowStyle.HORIZONTAL,

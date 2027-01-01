@@ -84,7 +84,7 @@ export const COLLAR_STYLE: Readonly<Record<PlayerArchetype, CollarStyle>> = {
 export const COLLAR_RADIUS = 0.062;
 
 /** Depth offset of the collar around the body axis (m). */
-export const COLLAR_Z = -0.012;
+ const COLLAR_Z = -0.012;
 
 /**
  * Height the collar's top edge must stay under.

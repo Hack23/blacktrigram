@@ -71,7 +71,6 @@ export const TRICEP_LENGTH = 0.22;
  * Uses the larger of bicep/tricep for proper fit.
  * @korean 상완반지름
  */
-export const UPPER_ARM_RADIUS = Math.max(BICEP_RADIUS, TRICEP_RADIUS);
 
 // ============================================================================
 // FOREARM DIMENSIONS (전완 치수)
@@ -208,7 +207,6 @@ export const HAMSTRING_LENGTH = 0.23;
  * Uses the larger of quad/hamstring for proper fit.
  * @korean 허벅지반지름
  */
-export const THIGH_RADIUS = Math.max(QUAD_RADIUS, HAMSTRING_RADIUS);
 
 // ============================================================================
 // LOWER LEG DIMENSIONS (종아리 치수)
@@ -271,11 +269,7 @@ export const ERECTOR_SPINAE_LENGTH = 0.18;
 // CLOTHING CONSTANTS (의류 상수)
 // ============================================================================
 
-/**
- * Standard fabric thickness for tight-fitting clothing.
- * @korean 밀착의류두께
- */
-export const CLOTHING_THICKNESS_TIGHT = 0.01;
+
 
 /**
  * Standard fabric thickness for fitted clothing.
@@ -283,40 +277,11 @@ export const CLOTHING_THICKNESS_TIGHT = 0.01;
  */
 export const CLOTHING_THICKNESS_FITTED = 0.015;
 
-/**
- * Standard fabric thickness for loose clothing.
- * @korean 헐렁한의류두께
- */
-export const CLOTHING_THICKNESS_LOOSE = 0.025;
 
-/**
- * Standard fabric thickness for oversized clothing.
- * @korean 오버사이즈의류두께
- */
-export const CLOTHING_THICKNESS_OVERSIZED = 0.04;
 
-/**
- * Get clothing thickness based on fit type.
- * @param fit - Clothing fit type
- * @returns Fabric thickness in meters
- * @korean 의류두께가져오기
- */
-export const getClothingThickness = (
-  fit: "tight" | "fitted" | "loose" | "oversized",
-): number => {
-  switch (fit) {
-    case "tight":
-      return CLOTHING_THICKNESS_TIGHT;
-    case "fitted":
-      return CLOTHING_THICKNESS_FITTED;
-    case "loose":
-      return CLOTHING_THICKNESS_LOOSE;
-    case "oversized":
-      return CLOTHING_THICKNESS_OVERSIZED;
-    default:
-      return CLOTHING_THICKNESS_FITTED;
-  }
-};
+
+
+
 
 /**
  * Calculate clothing radius for a body part.

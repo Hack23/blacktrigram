@@ -244,7 +244,7 @@ export const GRAPPLE_STYLE_INFO: Readonly<Record<GrappleStyle, GrappleStyleInfo>
 };
 
 /** Grapple style of a combat animation key (generic `AnimationType` names). */
-export const GRAPPLE_STYLE_BY_ANIMATION_KEY: Readonly<
+const GRAPPLE_STYLE_BY_ANIMATION_KEY: Readonly<
   Record<string, GrappleStyle>
 > = {
   joint_lock: GrappleStyle.WRIST_LOCK,
