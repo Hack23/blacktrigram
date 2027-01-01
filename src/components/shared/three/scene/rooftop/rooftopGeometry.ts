@@ -93,6 +93,20 @@ export function createRingsGeometry(
   ).rotateX(-Math.PI / 2);
 }
 
+/** Broken concentric arcs used by the animated stance-energy ring. */
+export function createSegmentedRingGeometry(
+  radius: number,
+  thickness: number,
+  segments = 16,
+): THREE.BufferGeometry {
+  const arc = (Math.PI * 2) / segments;
+  return mergeAndDispose(
+    Array.from({ length: segments }, (_, index) =>
+      new THREE.RingGeometry(radius, radius + thickness, 8, 1, index * arc, arc * 0.72),
+    ),
+  ).rotateX(-Math.PI / 2);
+}
+
 /** Cheongsachorong (청사초롱): red over blue silk with dark caps. */
 export function createLanternGeometry(): THREE.BufferGeometry {
   const cylinder = (radius: number, height: number, y: number, color: number) => {

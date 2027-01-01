@@ -10,6 +10,7 @@
 
 import React, { useMemo } from "react";
 import { usePrefersReducedMotion } from "../../../../hooks/usePrefersReducedMotion";
+import { TRIGRAM_DATA } from "../../../../systems/trigram/types";
 import type { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import type { PerformanceTier } from "../../../../types/constants/performance";
 import AtmosphericParticles3D from "./AtmosphericParticles3D";
@@ -72,8 +73,13 @@ export const CombatArena3D: React.FC<CombatArena3DProps> = ({
   opponentArchetype,
 }) => {
   const reducedMotion = usePrefersReducedMotion();
+  // Weak GPUs benefit from a static environment as much as accessibility settings do.
+  const freezeAmbientMotion = reducedMotion || performanceTier === "low";
   const quality = ARENA_QUALITY[performanceTier];
   const theme = useMemo(() => getDojangTheme(opponentArchetype), [opponentArchetype]);
+  const stanceColor = activeStance
+    ? TRIGRAM_DATA[activeStance]?.theme.primary ?? theme.signage.primaryColor
+    : theme.signage.primaryColor;
 
   const lightingElement =
     lighting === "cyberpunk" ? (
@@ -98,21 +104,32 @@ export const CombatArena3D: React.FC<CombatArena3DProps> = ({
       <fog attach="fog" args={[theme.hazeColor, 35, 220]} />
       <group name="combat-arena">
         {lightingElement}
+        {activeStance && performanceTier !== "low" && (
+          <pointLight
+            name="stance-fill-light"
+            position={[0, 3.2, 0]}
+            color={stanceColor}
+            intensity={quality.wetReflections ? 0.85 : 0.35}
+            distance={9}
+            decay={2}
+          />
+        )}
         <RooftopDojang3D
           worldWidth={worldWidthMeters}
           worldDepth={worldDepthMeters}
           quality={quality}
           discipline={discipline}
           activeStance={activeStance}
-          reducedMotion={reducedMotion}
+          reducedMotion={freezeAmbientMotion}
           opponentArchetype={opponentArchetype}
         />
         {theme.hasRain && quality.rainDrops > 0 && !reducedMotion && (
-          <AtmosphericParticles3D count={quality.rainDrops} />
+          <AtmosphericParticles3D
+            count={quality.rainDrops}
+            spread={Math.max(worldWidthMeters + 18, worldDepthMeters + 12)}
+          />
         )}
       </group>
     </>
   );
 };
-
-export default CombatArena3D;

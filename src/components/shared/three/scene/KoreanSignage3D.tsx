@@ -29,7 +29,14 @@ const NeonSign3D: React.FC<{ readonly sign: SignSpec; readonly animated: boolean
 
   const flickers = animated && sign.flicker === true;
   useFrame(({ clock }) => {
-    if (flickers) materialRef.current?.color.setScalar(getNeonFlicker(clock.elapsedTime));
+    const material = materialRef.current;
+    if (!material) return;
+    if (flickers) {
+      material.color.setScalar(getNeonFlicker(clock.elapsedTime));
+    } else if (material.color.getHex() !== 0xffffff) {
+      // Do not leave a dim tube behind when reduced motion is enabled.
+      material.color.setScalar(1);
+    }
   });
 
   return (

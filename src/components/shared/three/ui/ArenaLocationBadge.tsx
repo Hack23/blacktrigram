@@ -138,5 +138,3 @@ export const ArenaLocationBadge: React.FC<ArenaLocationBadgeProps> = ({
     </div>
   );
 };
-
-export default ArenaLocationBadge;

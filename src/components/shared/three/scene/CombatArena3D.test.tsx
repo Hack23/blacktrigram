@@ -6,6 +6,7 @@ import { createRoot, extend, type ReconcilerRoot } from "@react-three/fiber";
 import { act } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TRIGRAM_DATA } from "../../../../systems/trigram/types";
 import { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants/colors";
 import { CombatArena3D, type CombatArena3DProps } from "./CombatArena3D";
@@ -44,7 +45,7 @@ describe("CombatArena3D", () => {
 
   it("is complete before any image has loaded", async () => {
     await show();
-    for (const name of ["seoul-skyline", "rooftop-deck", "trigram-bars", "taegeuk", "gate-roof", "stairwell-bulkhead", "neon-sign-dojang"]) {
+    for (const name of ["seoul-skyline", "rooftop-deck", "trigram-bars", "trigram-energy-ring", "taegeuk", "gate-roof", "stairwell-bulkhead", "neon-sign-dojang"]) {
       expect(find<THREE.Mesh>(name).isMesh, name).toBe(true);
     }
   });
@@ -90,15 +91,53 @@ describe("CombatArena3D", () => {
     expect(getLitStances()).toEqual(new Set([TrigramStance.GAM]));
   });
 
+  it("colors and animates the stance-energy ring", async () => {
+    await show({
+      activeStance: TrigramStance.GAM,
+      opponentArchetype: PlayerArchetype.HACKER,
+    });
+    const ring = find<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>("trigram-energy-ring");
+    expect(ring.material.color.getHex()).toBe(TRIGRAM_DATA[TrigramStance.GAM].theme.primary);
+    expect(ring.material.blending).toBe(THREE.AdditiveBlending);
+
+    const initialRotation = ring.rotation.y;
+    await act(async () => { advance(0.2); });
+    expect(ring.rotation.y).toBeGreaterThan(initialRotation);
+
+    await show({ opponentArchetype: PlayerArchetype.HACKER });
+    expect(ring.material.color.getHex()).toBe(getDojangTheme(PlayerArchetype.HACKER).signage.primaryColor);
+  });
+
+  it("adds a stance-colored fill light only when the device can afford it", async () => {
+    await show({ activeStance: TrigramStance.GAM, performanceTier: "high" });
+    const light = find<THREE.PointLight>("stance-fill-light");
+    expect(light.color.getHex()).toBe(TRIGRAM_DATA[TrigramStance.GAM].theme.primary);
+
+    await show({ activeStance: TrigramStance.GAM, performanceTier: "low" });
+    expect(scene.getObjectByName("stance-fill-light")).toBeUndefined();
+  });
+
   it("scales the visual effects with the device tier", async () => {
     await show({ performanceTier: "low" });
     expect(scene.getObjectByName("rain")).toBeUndefined();
     expect(scene.getObjectByName("sky-traffic")).toBeUndefined();
+    const energy = find<THREE.Mesh>("trigram-energy-ring");
+    await act(async () => { advance(0.2); });
+    expect(energy.rotation.y).toBe(0);
+    const sign = find<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>("neon-sign-underground");
+    expect(sign.material.color.getHex()).toBe(0xffffff);
 
     await show({ performanceTier: "high" });
     const rain = find<THREE.LineSegments>("rain");
     expect(rain.geometry.getAttribute("position").count).toBe(ARENA_QUALITY.high.rainDrops * 2);
-    expect(find<THREE.InstancedMesh>("sky-traffic").count).toBe(ARENA_QUALITY.high.trafficLights);
+    rain.geometry.computeBoundingBox();
+    expect(rain.geometry.boundingBox?.max.x).toBeGreaterThan(10);
+    const traffic = find<THREE.InstancedMesh>("sky-traffic");
+    expect(traffic.count).toBe(ARENA_QUALITY.high.trafficLights);
+    expect((traffic.material as THREE.MeshBasicMaterial).blending).toBe(THREE.AdditiveBlending);
+    const trafficColor = new THREE.Color();
+    traffic.getColorAt(0, trafficColor);
+    expect(trafficColor.getHex()).toBe(getDojangTheme().signage.primaryColor);
   });
 
   it("animates rain and air traffic", async () => {
@@ -121,20 +160,40 @@ describe("CombatArena3D", () => {
     await act(async () => { advance(0.2); });
     const traffic = find<THREE.InstancedMesh>("sky-traffic").instanceMatrix.array;
     const placed = Array.from(traffic);
+    const energy = find<THREE.Mesh>("trigram-energy-ring");
+    const energyRotation = energy.rotation.y;
     expect(placed[14]).toBeLessThan(-40); // behind the arena, not at the origin
     await act(async () => { advance(2); });
     expect(Array.from(traffic)).toEqual(placed);
+    expect(energy.rotation.y).toBe(energyRotation);
+  });
+
+  it("restores steady neon when reduced motion is enabled", async () => {
+    const query = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal("matchMedia", () => query);
+    await show({ performanceTier: "medium" });
+    await act(async () => { advance(0.1); });
+    const sign = find<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>("neon-sign-underground");
+    expect(sign.material.color.getHex()).not.toBe(0xffffff);
+
+    query.matches = true;
+    await act(async () => { query.dispatchEvent(new Event("change")); });
+    await act(async () => { advance(0.2); });
+    expect(sign.material.color.getHex()).toBe(0xffffff);
   });
 
   it("releases GPU resources when the arena size changes", async () => {
     await show({ worldWidthMeters: 10, worldDepthMeters: 7.5 });
     const structures = find<THREE.Mesh<THREE.BufferGeometry>>("rooftop-structures");
     const deck = find<THREE.Mesh<THREE.BufferGeometry, THREE.Material>>("rooftop-deck");
+    const energy = find<THREE.Mesh<THREE.BufferGeometry>>("trigram-energy-ring");
     const disposeGeometry = vi.spyOn(structures.geometry, "dispose");
     const disposeMaterial = vi.spyOn(deck.material, "dispose");
+    const disposeEnergy = vi.spyOn(energy.geometry, "dispose");
     await show({ worldWidthMeters: 12, worldDepthMeters: 9 });
     expect(disposeGeometry).toHaveBeenCalled();
     expect(disposeMaterial).toHaveBeenCalled();
+    expect(disposeEnergy).toHaveBeenCalled();
   });
 
   it.each(["cyberpunk", "traditional", "neutral"] as const)("lights the fighters with the %s theme", async (lighting) => {

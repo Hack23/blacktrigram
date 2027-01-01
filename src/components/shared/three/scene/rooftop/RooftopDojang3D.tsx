@@ -2,13 +2,14 @@
  * RooftopDojang3D - underground fight club on the roof of a Seoul skyscraper.
  *
  * Composition only: placement lives in `rooftopLayout`, shapes in
- * `rooftopGeometry`. The static scene is a handful of merged meshes; only the
- * neon flicker, rain and air traffic move.
+ * `rooftopGeometry`. The static scene is a handful of merged meshes; only subtle
+ * ambient effects, rain and air traffic move.
  *
  * @module components/shared/three/scene/rooftop
  * @korean 옥상지하도장
  */
 
+import { useFrame } from "@react-three/fiber";
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useStreamedTexture } from "../../../../../hooks/useStreamedTexture";
@@ -71,6 +72,8 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   opponentArchetype,
 }) => {
   const theme = useMemo(() => getDojangTheme(opponentArchetype), [opponentArchetype]);
+  const floorTime = useRef(0);
+  const neonMaterialRef = useRef<THREE.MeshBasicMaterial>(null);
   const layout = useMemo(
     () => createRooftopLayout(worldWidth, worldDepth, discipline, theme.signage),
     [worldWidth, worldDepth, discipline, theme.signage],
@@ -104,6 +107,18 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
     floor.setTextures(floorTexture, skylineTexture);
   }, [floor, floorTexture, skylineTexture]);
 
+  useFrame((_, delta) => {
+    if (!reducedMotion) floorTime.current += Math.min(delta, 0.1);
+    const time = reducedMotion ? 0 : floorTime.current;
+    floor.setTime(time);
+    if (neonMaterialRef.current) {
+      // A slow, shallow breath keeps the arena alive without flashing.
+      neonMaterialRef.current.color.setScalar(
+        reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(time * 1.7),
+      );
+    }
+  });
+
   return (
     <group
       name="rooftop-dojang"
@@ -124,20 +139,31 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
         />
       </mesh>
       {theme.hasAirTraffic && quality.trafficLights > 0 && (
-        <SkyTraffic3D key={quality.trafficLights} count={quality.trafficLights} paused={reducedMotion} />
+        <SkyTraffic3D
+          key={quality.trafficLights}
+          count={quality.trafficLights}
+          paused={reducedMotion}
+          primaryColor={theme.signage.primaryColor}
+          accentColor={theme.signage.accentColor}
+        />
       )}
 
       <mesh name="rooftop-deck" position-z={deck.centerZ} rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[deck.width, deck.depth]} />
         <primitive object={floor.material} attach="material" />
       </mesh>
-      <TrigramFloor3D radius={layout.trigramRadius} activeStance={activeStance} />
+      <TrigramFloor3D
+        radius={layout.trigramRadius}
+        activeStance={activeStance}
+        accentColor={theme.signage.primaryColor}
+        reducedMotion={reducedMotion}
+      />
 
       <mesh name="rooftop-structures" geometry={geometry.solids}>
         <meshStandardMaterial vertexColors roughness={0.78} metalness={0.2} />
       </mesh>
       <mesh name="rooftop-neon" geometry={geometry.neon}>
-        <meshBasicMaterial vertexColors toneMapped={false} />
+        <meshBasicMaterial ref={neonMaterialRef} vertexColors toneMapped={false} />
       </mesh>
       <mesh name="gate-roof" geometry={geometry.roof} position={gateRoof.position}>
         <meshStandardMaterial color={0x1d272c} roughness={0.5} metalness={0.35} side={THREE.DoubleSide} />

@@ -5,6 +5,7 @@ import {
   createGiwaRoofGeometry,
   createLanternGeometry,
   createRingsGeometry,
+  createSegmentedRingGeometry,
   createSkylineGeometry,
   createStructureGeometry,
   createTaegeukGeometry,
@@ -40,6 +41,7 @@ describe("rooftop geometry", () => {
     ["roof", () => createGiwaRoofGeometry(6.5, 1.5)],
     ["taegeuk", () => createTaegeukGeometry(1, 0xff0000, 0x0000ff)],
     ["rings", () => createRingsGeometry([1, 2], 0.05)],
+    ["energy ring", () => createSegmentedRingGeometry(2, 0.08)],
     ["lantern", createLanternGeometry],
     ["skyline", createSkylineGeometry],
     ["rain", () => createRainGeometry(50, 26)],
@@ -50,7 +52,11 @@ describe("rooftop geometry", () => {
   });
 
   it("lays floor inlays flat, facing up", () => {
-    for (const geometry of [createTaegeukGeometry(1, 0xff0000, 0x0000ff), createRingsGeometry([1], 0.05)]) {
+    for (const geometry of [
+      createTaegeukGeometry(1, 0xff0000, 0x0000ff),
+      createRingsGeometry([1], 0.05),
+      createSegmentedRingGeometry(1, 0.05),
+    ]) {
       const { min, max } = getBounds(geometry);
       expect(max.y - min.y).toBeCloseTo(0);
       expect(max.x).toBeGreaterThan(0.95);
@@ -109,8 +115,19 @@ describe("wet floor", () => {
     expect(shader.vertexShader).toContain("vFloorWorld = ");
     expect(shader.fragmentShader).toContain("floorEdge");
     expect(shader.fragmentShader).toContain("totalEmissiveRadiance += floorReflection()");
+    expect(shader.fragmentShader).toContain("uniform float uTime");
     expect(material.defines?.SIGN_COUNT).toBe(signs.length);
     expect(shader.uniforms.uArena.value.toArray()).toEqual([5, 3.75]);
+  });
+
+  it("advances ripple time through a uniform without recompiling", () => {
+    const floor = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: true });
+    const { uniforms } = compile(floor.material);
+    const cacheKey = floor.material.customProgramCacheKey();
+
+    floor.setTime(2.5);
+    expect(uniforms.uTime.value).toBe(2.5);
+    expect(floor.material.customProgramCacheKey()).toBe(cacheKey);
   });
 
   it("skips reflections on weak GPUs", () => {

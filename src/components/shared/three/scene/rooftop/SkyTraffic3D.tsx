@@ -14,6 +14,9 @@ export interface SkyTraffic3DProps {
   readonly count: number;
   /** Hold the lights still for players who prefer reduced motion */
   readonly paused?: boolean;
+  /** Archetype colors for outgoing and returning traffic. */
+  readonly primaryColor?: number;
+  readonly accentColor?: number;
 }
 
 const LANE_LENGTH = 130;
@@ -31,15 +34,20 @@ function getLane(index: number) {
   };
 }
 
-export const SkyTraffic3D: React.FC<SkyTraffic3DProps> = ({ count, paused = false }) => {
+export const SkyTraffic3D: React.FC<SkyTraffic3DProps> = ({
+  count,
+  paused = false,
+  primaryColor = KOREAN_COLORS.ACCENT_GOLD,
+  accentColor = KOREAN_COLORS.PRIMARY_RED,
+}) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const elapsed = useRef(0);
   const lanes = useMemo(() => Array.from({ length: count }, (_, index) => getLane(index)), [count]);
   const transform = useMemo(() => new THREE.Object3D(), []);
   const colors = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(
     lanes.flatMap(({ speed }) =>
-      new THREE.Color(speed > 0 ? KOREAN_COLORS.ACCENT_GOLD : KOREAN_COLORS.PRIMARY_RED).toArray()),
-  ), 3), [lanes]);
+      new THREE.Color(speed > 0 ? primaryColor : accentColor).toArray()),
+  ), 3), [accentColor, lanes, primaryColor]);
 
   const place = useCallback((time: number) => {
     const mesh = meshRef.current;
@@ -75,8 +83,13 @@ export const SkyTraffic3D: React.FC<SkyTraffic3DProps> = ({ count, paused = fals
       instanceColor={colors}
       frustumCulled={false}
     >
-      <boxGeometry args={[0.55, 0.07, 0.07]} />
-      <meshBasicMaterial toneMapped={false} />
+      <boxGeometry args={[0.7, 0.07, 0.07]} />
+      <meshBasicMaterial
+        toneMapped={false}
+        transparent
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+      />
     </instancedMesh>
   );
 };
