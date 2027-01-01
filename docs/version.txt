@@ -1,1 +1,1 @@
-Version v0.8.7 deployed at Fri Jan  1 20:37:52 UTC 2027
+Version v0.8.8 deployed at Fri Jan  1 22:42:22 UTC 2027
