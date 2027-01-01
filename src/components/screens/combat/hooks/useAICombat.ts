@@ -1491,7 +1491,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
             )
           ) {
             const technique = comboSystem.peekNextComboTechnique();
-            if (technique && technique.stance === player.currentStance &&
+            if (technique?.stance === player.currentStance &&
               isTechniqueLandableAtDistance(
                 technique, physicalAttrs, player.currentStance, player.archetype,
                 context.distanceToOpponent, player.stamina, player.ki, defenderBodyRadius,
@@ -1669,8 +1669,7 @@ export function useAICombat(config: UseAICombatConfig): UseAICombatReturn {
           const selectedIsLandableHere =
             actionType === "attack" || actionType === "technique"
               ? Boolean(
-                  selectedTechnique &&
-                    selectedTechnique.stance === player.currentStance &&
+                  selectedTechnique?.stance === player.currentStance &&
                     !player.isStunned &&
                     isTechniqueLandableAtDistance(
                       selectedTechnique,

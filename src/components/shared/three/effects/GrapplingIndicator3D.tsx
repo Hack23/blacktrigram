@@ -189,25 +189,11 @@ const StruggleParticles: React.FC<{
 
     setPositions(pos);
     velocitiesRef.current = vel;
-
-    const attr = pointsRef.current?.geometry?.attributes?.position;
-    if (attr) {
-      (attr.array as Float32Array).set(pos);
-      attr.needsUpdate = true;
-    }
   }, [particleCount, intensity]);
 
-  useEffect(() => {
-    const points = pointsRef.current;
-    return () => {
-      if (points) {
-        points.geometry?.dispose();
-        if (points.material instanceof THREE.Material) {
-          points.material.dispose();
-        }
-      }
-    };
-  }, []);
+  // No manual dispose effect: react-three-fiber disposes the JSX-created
+  // bufferGeometry/pointsMaterial on unmount. Reading pointsRef here would
+  // also trip react-hooks/immutability for the useFrame mutation below.
 
   useFrame((_state, delta) => {
     if (!pointsRef.current) return;

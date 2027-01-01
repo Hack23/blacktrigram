@@ -792,9 +792,8 @@ export function useCombatActions(
     const { validPlayers } = latestActionStateRef.current;
     const target = validPlayers[0];
     if (
-      !target ||
-      target.combatState !== CombatState.GRAPPLED ||
-      !target.grappleControl
+      target?.combatState !== CombatState.GRAPPLED ||
+      !target?.grappleControl
     ) {
       return false;
     }
