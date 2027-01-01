@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * BloodParticles3D - Realistic blood splatter particle system
  *
@@ -10,6 +11,12 @@
  * - 10-second fade-out for pools
  * - Instanced rendering for performance
  * - Mobile-optimized particle counts
+ *
+ * NOTE (integration): the combat screen currently renders blood via
+ * BloodViscosity3D (see CombatParticleEffects3D). This component is the
+ * alternate splatter implementation retained as public library surface
+ * (`components` barrel / npm `./components` export); it is fully tested
+ * but not mounted in-game to avoid double-rendering blood effects.
  *
  * @module components/combat/BloodParticles3D
  * @category Combat Effects
@@ -25,11 +32,11 @@ import { ThreeObjectPools } from "../../../../../utils/threeObjectPool";
 
 /**
  * Blood particle data structure for efficient simulation
- * 
+ *
  * PERFORMANCE: position and velocity now use pooled Vector3 objects
  * that are acquired on particle creation and released on expiration
  */
-interface BloodParticle {
+export interface BloodParticle {
   /** Current position [x, y, z] - POOLED Vector3 */
   position: THREE.Vector3;
   /** Current velocity [x, y, z] - POOLED Vector3 */
@@ -42,6 +49,8 @@ interface BloodParticle {
   settled: boolean;
   /** Flag to track if vectors are pooled and need release */
   isPooled: boolean;
+  /** Owning effect id (pool particles are purged with their effect) */
+  effectId: string;
 }
 
 /**
@@ -77,7 +86,7 @@ export interface BloodParticles3DProps {
 /**
  * Performance and physics constants
  */
-const BLOOD_CONSTANTS = {
+export const BLOOD_CONSTANTS = {
   /** Gravity acceleration (m/s²) */
   GRAVITY: -9.8,
   /** Maximum particles per splatter effect */
@@ -98,7 +107,7 @@ const BLOOD_CONSTANTS = {
   PARTICLE_SIZE: 0.05,
   /**
    * Maximum per-frame delta time (seconds) used to clamp the blood physics update.
-   * 
+   *
    * We cap the simulation step at ~33ms (1/30) to avoid the classic
    * "spiral of death" when the frame rate drops: very large timesteps can
    * cause unstable motion, particles tunneling through the floor, or
@@ -110,30 +119,69 @@ const BLOOD_CONSTANTS = {
   MAX_DELTA: 1 / 30,
 } as const;
 
+/** Total particles the render buffer must hold for the current effect set. */
+export const getBloodBufferParticleCount = (
+  maxParticlesPerEffect: number,
+  effectCount: number,
+): number => {
+  const perEffect =
+    Number.isFinite(maxParticlesPerEffect) && maxParticlesPerEffect > 0
+      ? Math.floor(maxParticlesPerEffect)
+      : 0;
+  const effects = Number.isFinite(effectCount) && effectCount > 0
+    ? Math.ceil(effectCount)
+    : 0;
+  // At least one effect's worth so the buffer is never zero-sized.
+  return perEffect * Math.max(1, effects);
+};
+
+/** Clamp an effect intensity to [0, 1]; non-finite → 0 (no particles). */
+export const clampBloodIntensity = (intensity: number): number =>
+  Number.isFinite(intensity) ? Math.min(1, Math.max(0, intensity)) : 0;
+
+/**
+ * Sanitize a frame delta for physics: clamp into [0, MAX_DELTA].
+ * NaN/negative deltas become 0 (previously NaN poisoned every particle).
+ */
+export const sanitizeBloodDelta = (delta: number): number =>
+  Number.isFinite(delta)
+    ? Math.min(Math.max(delta, 0), BLOOD_CONSTANTS.MAX_DELTA)
+    : 0;
+
+const sanitizeComponent = (value: number): number =>
+  Number.isFinite(value) ? value : 0;
+
 /**
  * Generate initial particles for a blood splatter effect
- * 
+ *
  * PERFORMANCE OPTIMIZATION: Uses ThreeObjectPools for ALL Vector3 allocations
- * 
+ *
  * Pooling Strategy (UPDATED):
  * - Acquire temp vectors for calculations (baseDir, origin, axis vectors) - RELEASED
  * - Acquire position/velocity from pool for particle ownership - MUST BE RELEASED on expiration
- * 
+ *
  * Memory Impact:
  * - Before: 600 Vector3 allocations per splatter (2 per particle × 300)
  * - After: 5 temp vectors (reused) + particles use pooled vectors (released on expiration)
  * - Reduction: ~99.2% fewer allocations (600 → 5 temp + pooled reuse)
- * 
+ *
  * @param effect - Blood splatter effect configuration
  * @param maxParticles - Maximum number of particles to generate
  * @returns Array of blood particles with ALL vectors from pool (must be released later)
  */
-const generateBloodParticles = (
+export const generateBloodParticles = (
   effect: BloodSplatterEffect,
   maxParticles: number
 ): BloodParticle[] => {
   const particles: BloodParticle[] = [];
-  const particleCount = Math.floor(maxParticles * effect.intensity);
+  const safeMax =
+    Number.isFinite(maxParticles) && maxParticles > 0
+      ? Math.floor(maxParticles)
+      : 0;
+  // Clamp intensity: >1 previously generated more than maxParticles per
+  // effect, overflowing the shared render buffer.
+  const particleCount = Math.floor(safeMax * clampBloodIntensity(effect.intensity));
+  if (particleCount <= 0) return particles;
 
   const baseDir = ThreeObjectPools.vector3.acquire();
   const origin = ThreeObjectPools.vector3.acquire();
@@ -141,8 +189,24 @@ const generateBloodParticles = (
   const yAxis = ThreeObjectPools.vector3.acquire();
   const zAxis = ThreeObjectPools.vector3.acquire();
 
-  baseDir.set(...effect.direction).normalize();
-  origin.set(...effect.position);
+  const dirComponents = Array.isArray(effect.direction) ? effect.direction : [];
+  baseDir.set(
+    sanitizeComponent(dirComponents[0] ?? 0),
+    sanitizeComponent(dirComponents[1] ?? 0),
+    sanitizeComponent(dirComponents[2] ?? 0),
+  );
+  if (baseDir.lengthSq() === 0) {
+    baseDir.set(0, 1, 0);
+  } else {
+    baseDir.normalize();
+  }
+
+  const posComponents = Array.isArray(effect.position) ? effect.position : [];
+  origin.set(
+    sanitizeComponent(posComponents[0] ?? 0),
+    sanitizeComponent(posComponents[1] ?? 0),
+    sanitizeComponent(posComponents[2] ?? 0),
+  );
   yAxis.set(0, 1, 0);
   zAxis.set(0, 0, 1);
 
@@ -161,7 +225,7 @@ const generateBloodParticles = (
 
     const particlePosition = ThreeObjectPools.vector3.acquire();
     const particleVelocity = ThreeObjectPools.vector3.acquire();
-    
+
     particlePosition.copy(origin);
     particleVelocity.copy(direction).multiplyScalar(speed);
 
@@ -172,6 +236,7 @@ const generateBloodParticles = (
       age: 0,
       settled: false,
       isPooled: true, // Mark as pooled for cleanup
+      effectId: effect.id,
     });
   }
 
@@ -182,6 +247,68 @@ const generateBloodParticles = (
   ThreeObjectPools.vector3.release(zAxis);
 
   return particles;
+};
+
+/** Release a particle's pooled vectors (idempotent via the isPooled flag). */
+export const releaseBloodParticle = (particle: BloodParticle): void => {
+  if (particle.isPooled) {
+    ThreeObjectPools.vector3.release(particle.position);
+    ThreeObjectPools.vector3.release(particle.velocity);
+    particle.isPooled = false;
+  }
+};
+
+export type BloodStepStatus = "flying" | "settled" | "expired";
+
+/**
+ * Advance one flying particle by `delta` (already sanitized).
+ * - flying: still airborne (caller keeps it in the effect list)
+ * - settled: hit the floor this step and was appended to `pool`
+ * - expired: exceeded its airborne lifetime (vectors already released)
+ */
+export const stepBloodParticle = (
+  particle: BloodParticle,
+  delta: number,
+  pool: BloodParticle[],
+): BloodStepStatus => {
+  particle.age += delta;
+
+  if (particle.age >= particle.lifetime) {
+    releaseBloodParticle(particle);
+    return "expired";
+  }
+
+  particle.velocity.y += BLOOD_CONSTANTS.GRAVITY * delta;
+  particle.position.addScaledVector(particle.velocity, delta);
+
+  if (particle.position.y <= BLOOD_CONSTANTS.FLOOR_Y) {
+    particle.position.y = BLOOD_CONSTANTS.FLOOR_Y;
+    particle.velocity.set(0, 0, 0);
+    particle.settled = true;
+    particle.lifetime = BLOOD_CONSTANTS.POOL_FADE_DURATION;
+    particle.age = 0;
+    pool.push(particle);
+    return "settled";
+  }
+
+  return "flying";
+};
+
+/**
+ * Age one settled pool particle by `delta`.
+ * Returns true while the particle is alive (age < lifetime); expired pool
+ * particles have their pooled vectors released exactly once.
+ */
+export const agePoolParticle = (
+  particle: BloodParticle,
+  delta: number,
+): boolean => {
+  particle.age += delta;
+  if (particle.age >= particle.lifetime) {
+    releaseBloodParticle(particle);
+    return false;
+  }
+  return true;
 };
 
 /**
@@ -245,16 +372,19 @@ export const BloodParticles3D: React.FC<BloodParticles3DProps> = ({
     const effectIds = new Set(effects.map((e) => e.id));
     particlesRef.current.forEach((particles, id) => {
       if (!effectIds.has(id)) {
-        particles.forEach((p) => {
-          if (p.isPooled) {
-            ThreeObjectPools.vector3.release(p.position);
-            ThreeObjectPools.vector3.release(p.velocity);
-            p.isPooled = false;
-          }
-        });
+        particles.forEach(releaseBloodParticle);
         particlesRef.current.delete(id);
         completedEffectsRef.current.delete(id);
       }
+    });
+
+    // Purge settled pool particles belonging to removed effects too —
+    // previously they kept rendering from vectors already released back
+    // to the pool (use-after-release corruption).
+    poolParticlesRef.current = poolParticlesRef.current.filter((particle) => {
+      if (effectIds.has(particle.effectId)) return true;
+      releaseBloodParticle(particle);
+      return false;
     });
   }, [effects, enabled, maxParticles]);
 
@@ -262,129 +392,84 @@ export const BloodParticles3D: React.FC<BloodParticles3DProps> = ({
     const currentParticles = particlesRef.current;
     const currentPoolParticles = poolParticlesRef.current;
     const currentCompletedEffects = completedEffectsRef.current;
-    
+
     return () => {
       currentParticles.forEach((particles) => {
-        particles.forEach((p) => {
-          if (p.isPooled) {
-            ThreeObjectPools.vector3.release(p.position);
-            ThreeObjectPools.vector3.release(p.velocity);
-            p.isPooled = false;
-          }
-        });
+        particles.forEach(releaseBloodParticle);
       });
-      
-      currentPoolParticles.forEach((p) => {
-        if (p.isPooled) {
-          ThreeObjectPools.vector3.release(p.position);
-          ThreeObjectPools.vector3.release(p.velocity);
-          p.isPooled = false;
-        }
-      });
-      
+
+      currentPoolParticles.forEach(releaseBloodParticle);
+
       poolParticlesRef.current = [];
-      
+
       currentParticles.clear();
       currentCompletedEffects.clear();
     };
   }, []);
 
+  // Buffer sized for ALL concurrent effects (previously a single effect's
+  // worth, so a second splatter silently overflowed and was not rendered).
+  const bufferParticleCount = getBloodBufferParticleCount(
+    maxParticles,
+    effects.length,
+  );
   const initialPositions = useMemo(() => {
-    const positions = new Float32Array(maxParticles * 3);
-    return positions;
-  }, [maxParticles]);
+    return new Float32Array(bufferParticleCount * 3);
+  }, [bufferParticleCount]);
 
   useFrame((_, delta) => {
     if (!enabled || !pointsRef.current) return;
 
-    const safeDelta = Math.min(delta, BLOOD_CONSTANTS.MAX_DELTA);
-
-    let totalParticleIndex = 0;
+    const safeDelta = sanitizeBloodDelta(delta);
     const attr = pointsRef.current.geometry.attributes.position;
     const posArray = attr.array as Float32Array;
+    const capacity = posArray.length / 3;
+
+    let writeIndex = 0;
+    const writeParticle = (particle: BloodParticle) => {
+      if (writeIndex < capacity) {
+        posArray[writeIndex * 3] = particle.position.x;
+        posArray[writeIndex * 3 + 1] = particle.position.y;
+        posArray[writeIndex * 3 + 2] = particle.position.z;
+        writeIndex++;
+      }
+    };
 
     particlesRef.current.forEach((particles, effectId) => {
-      let hasActiveParticles = false;
+      const stillFlying: BloodParticle[] = [];
 
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.age += safeDelta;
-
-        if (!p.settled) {
-          p.velocity.y += BLOOD_CONSTANTS.GRAVITY * safeDelta;
-
-          p.position.addScaledVector(p.velocity, safeDelta);
-
-          if (p.position.y <= BLOOD_CONSTANTS.FLOOR_Y) {
-            p.position.y = BLOOD_CONSTANTS.FLOOR_Y;
-            p.velocity.set(0, 0, 0);
-            p.settled = true;
-            p.lifetime = BLOOD_CONSTANTS.POOL_FADE_DURATION;
-            p.age = 0;
-
-            poolParticlesRef.current.push(p);
-          } else {
-            hasActiveParticles = true;
-          }
+      for (const particle of particles) {
+        const status = stepBloodParticle(
+          particle,
+          safeDelta,
+          poolParticlesRef.current,
+        );
+        if (status === "flying") {
+          stillFlying.push(particle);
+          writeParticle(particle);
         }
-
-        if (totalParticleIndex < posArray.length / 3) {
-          posArray[totalParticleIndex * 3] = p.position.x;
-          posArray[totalParticleIndex * 3 + 1] = p.position.y;
-          posArray[totalParticleIndex * 3 + 2] = p.position.z;
-          totalParticleIndex++;
-        } else if (process.env.NODE_ENV === "development") {
-          console.warn(
-            `BloodParticles3D: Particle buffer full (${posArray.length / 3} particles). ` +
-            `Additional particles are not rendered. Consider reducing particle counts or ` +
-            `increasing maxParticles if this happens frequently.`
-          );
-        }
+        // "settled" particles are owned by the pool from here on and are
+        // written exactly once by the pool pass below; "expired" ones had
+        // their vectors released by the stepper.
       }
 
-      if (!hasActiveParticles && !completedEffectsRef.current.has(effectId)) {
+      particlesRef.current.set(effectId, stillFlying);
+
+      if (stillFlying.length === 0 && !completedEffectsRef.current.has(effectId)) {
         completedEffectsRef.current.add(effectId);
         onEffectComplete?.(effectId);
       }
     });
 
-    const maxVisibleParticles = Math.min(maxParticles, posArray.length / 3);
+    poolParticlesRef.current = poolParticlesRef.current.filter((particle) => {
+      const alive = agePoolParticle(particle, safeDelta);
+      if (alive) writeParticle(particle);
+      return alive;
+    });
 
-    if (totalParticleIndex >= maxVisibleParticles) {
-      poolParticlesRef.current = poolParticlesRef.current.filter((p) => {
-        p.age += safeDelta;
-        const isAlive = p.age < p.lifetime;
-        
-        if (!isAlive && p.isPooled) {
-          ThreeObjectPools.vector3.release(p.position);
-          ThreeObjectPools.vector3.release(p.velocity);
-          p.isPooled = false; // Mark as released
-        }
-        
-        return isAlive;
-      });
-    } else {
-      poolParticlesRef.current = poolParticlesRef.current.filter((p) => {
-        p.age += safeDelta;
-        const isAlive = p.age < p.lifetime;
-
-        if (isAlive && totalParticleIndex < maxVisibleParticles) {
-          posArray[totalParticleIndex * 3] = p.position.x;
-          posArray[totalParticleIndex * 3 + 1] = p.position.y;
-          posArray[totalParticleIndex * 3 + 2] = p.position.z;
-          totalParticleIndex++;
-        }
-
-        if (!isAlive && p.isPooled) {
-          ThreeObjectPools.vector3.release(p.position);
-          ThreeObjectPools.vector3.release(p.velocity);
-          p.isPooled = false; // Mark as released
-        }
-
-        return isAlive;
-      });
-    }
-
+    // Hide the unwritten tail of the buffer (stale positions from previous
+    // frames would otherwise render as a pile of points at the origin).
+    pointsRef.current.geometry.setDrawRange(0, writeIndex);
     attr.needsUpdate = true;
   });
 

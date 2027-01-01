@@ -67,21 +67,26 @@ export const getColorRGB = colorUtils.hexToRgb;
  * ```
  */
 export function mixColors(color1: number, color2: number, ratio: number): number {
+  // Clamp the ratio: values outside [0, 1] previously extrapolated channels
+  // past 255/0, corrupting neighboring channels via bit shifts (e.g. a
+  // damage intensity of 2.0 mixed a wildly wrong color). NaN → color1.
+  const t = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
+
   // Extract RGB components from color1
   const r1 = (color1 >> 16) & 0xff;
   const g1 = (color1 >> 8) & 0xff;
   const b1 = color1 & 0xff;
-  
+
   // Extract RGB components from color2
   const r2 = (color2 >> 16) & 0xff;
   const g2 = (color2 >> 8) & 0xff;
   const b2 = color2 & 0xff;
-  
+
   // Linear interpolation for each channel
-  const r = Math.floor(r1 * (1 - ratio) + r2 * ratio);
-  const g = Math.floor(g1 * (1 - ratio) + g2 * ratio);
-  const b = Math.floor(b1 * (1 - ratio) + b2 * ratio);
-  
+  const r = Math.floor(r1 * (1 - t) + r2 * t);
+  const g = Math.floor(g1 * (1 - t) + g2 * t);
+  const b = Math.floor(b1 * (1 - t) + b2 * t);
+
   // Combine back into hex value
   return (r << 16) | (g << 8) | b;
 }

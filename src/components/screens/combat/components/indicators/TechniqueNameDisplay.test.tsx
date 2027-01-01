@@ -1,164 +1,165 @@
 /**
  * Tests for TechniqueNameDisplay component
- * 
- * @module components/combat/components/TechniqueNameDisplay.test
- * @category Combat UI Tests
+ *
+ * Behavioral tests with fake timers (show → fade window → auto-hide),
+ * plus unit tests for the duration sanitization helper.
  */
 
-import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
-import { Canvas } from "@react-three/fiber";
-import { TechniqueNameDisplay } from "./TechniqueNameDisplay";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Helper to render Three.js component in test environment
- */
-function render3DComponent(component: React.ReactElement) {
-  return render(<Canvas>{component}</Canvas>);
-}
+vi.mock("@react-three/drei", async () => {
+  const harness = await import("../../../../../test/r3fTestHarness");
+  return harness.dreiMock;
+});
 
-describe("TechniqueNameDisplay", () => {
-  it("should render component without crashing", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="경동맥격"
-        visible={true}
-      />
-    );
+import {
+  computeTechniqueTimers,
+  TechniqueNameDisplay,
+} from "./TechniqueNameDisplay";
 
-    // Verify Canvas renders
-    expect(container.querySelector('canvas')).toBeTruthy();
+describe("computeTechniqueTimers (pure)", () => {
+  it("derives fade (duration-500) and hide delays", () => {
+    expect(computeTechniqueTimers(2000)).toEqual({
+      safeDuration: 2000,
+      fadeDelay: 1500,
+      hideDelay: 2000,
+    });
   });
 
-  it("should accept Korean technique name prop", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="경동맥격"
-        visible={true}
-      />
-    );
-
-    expect(container).toBeTruthy();
+  it("clamps fade delay at 0 for short durations", () => {
+    expect(computeTechniqueTimers(300).fadeDelay).toBe(0);
+    expect(computeTechniqueTimers(300).hideDelay).toBe(300);
+    expect(computeTechniqueTimers(500).fadeDelay).toBe(0);
   });
 
-  it("should accept English technique name prop", () => {
-    const { container } = render3DComponent(
+  it("falls back to the 2000ms default for invalid durations", () => {
+    for (const bad of [undefined, 0, -100, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(computeTechniqueTimers(bad)).toEqual({
+        safeDuration: 2000,
+        fadeDelay: 1500,
+        hideDelay: 2000,
+      });
+    }
+  });
+});
+
+describe("TechniqueNameDisplay (behavioral)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.runOnlyPendingTimers();
+    vi.useRealTimers();
+  });
+
+  const advance = (ms: number) => {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
+
+  it("shows Korean and English names when visible", () => {
+    render(
       <TechniqueNameDisplay
+        koreanName="경동맥격"
         englishName="Carotid Strike"
         visible={true}
-      />
+      />,
     );
-
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId("technique-name-korean")).toHaveTextContent("경동맥격");
+    expect(screen.getByTestId("technique-name-english")).toHaveTextContent("Carotid Strike");
+    expect(screen.queryByTestId("technique-critical-indicator")).not.toBeInTheDocument();
   });
 
-  it("should accept both Korean and English names", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="경동맥격"
-        englishName="Carotid Strike"
-        visible={true}
-      />
+  it("renders nothing when visible=false or both names are missing", () => {
+    const { rerender } = render(
+      <TechniqueNameDisplay koreanName="경동맥격" visible={false} />,
     );
+    expect(screen.queryByTestId("technique-name-korean")).not.toBeInTheDocument();
 
-    expect(container).toBeTruthy();
+    rerender(<TechniqueNameDisplay visible={true} />);
+    expect(screen.queryByTestId("technique-name-korean")).not.toBeInTheDocument();
   });
 
-  it("should accept isCritical prop", () => {
-    const { container } = render3DComponent(
+  it("shows the critical indicator and larger type for critical hits", () => {
+    render(
       <TechniqueNameDisplay
-        koreanName="치명정밀"
+        koreanName="급소타격"
+        englishName="Vital Strike"
         isCritical={true}
         visible={true}
-      />
+      />,
     );
-
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId("technique-critical-indicator")).toHaveTextContent(
+      "치명타 | CRITICAL",
+    );
+    expect(screen.getByTestId("technique-name-korean").style.fontSize).toBe("32px");
+    expect(screen.getByTestId("technique-name-korean").style.color).toBe(
+      "rgb(255, 0, 85)",
+    );
   });
 
-  it("should not error when isCritical is false", () => {
-    const { container } = render3DComponent(
+  it("auto-hides after the duration (fade window included)", () => {
+    render(
       <TechniqueNameDisplay
-        koreanName="일반타격"
-        isCritical={false}
-        visible={true}
-      />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should handle visible prop being false", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="숨겨진기술"
-        visible={false}
-      />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should handle missing names gracefully", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay visible={true} />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should accept duration prop", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="페이드아웃"
-        duration={1000}
-        visible={true}
-      />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should accept position prop as 3D coordinates", () => {
-    const position: [number, number, number] = [5, 10, 2];
-    
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="위치테스트"
-        position={position}
-        visible={true}
-      />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should render in Three.js Canvas context", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="테스트"
-        englishName="Test"
-        visible={true}
-      />
-    );
-
-    // Verify Canvas is present (Three.js rendering context)
-    const canvas = container.querySelector('canvas');
-    expect(canvas).toBeTruthy();
-  });
-
-  it("should accept all props simultaneously", () => {
-    const { container } = render3DComponent(
-      <TechniqueNameDisplay
-        koreanName="완전한테스트"
-        englishName="Complete Test"
+        koreanName="경동맥격"
         duration={2000}
-        position={[1, 2, 3]}
-        isCritical={true}
         visible={true}
-      />
+      />,
     );
+    expect(screen.getByTestId("technique-name-korean")).toBeInTheDocument();
 
-    expect(container).toBeTruthy();
+    advance(1499);
+    expect(screen.getByTestId("technique-name-korean")).toBeInTheDocument();
+
+    advance(501); // t=2000 → hidden
+    expect(screen.queryByTestId("technique-name-korean")).not.toBeInTheDocument();
+  });
+
+  it("duration=0 falls back to default 2000ms instead of flashing", () => {
+    render(
+      <TechniqueNameDisplay koreanName="경동맥격" duration={0} visible={true} />,
+    );
+    advance(100);
+    expect(screen.getByTestId("technique-name-korean")).toBeInTheDocument();
+    advance(1900);
+    expect(screen.queryByTestId("technique-name-korean")).not.toBeInTheDocument();
+  });
+
+  it("short duration (300ms) hides at 300ms without negative-delay weirdness", () => {
+    render(
+      <TechniqueNameDisplay koreanName="경동맥격" duration={300} visible={true} />,
+    );
+    advance(299);
+    expect(screen.getByTestId("technique-name-korean")).toBeInTheDocument();
+    advance(1);
+    expect(screen.queryByTestId("technique-name-korean")).not.toBeInTheDocument();
+  });
+
+  it("clears timers on unmount (no post-unmount callbacks)", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { unmount } = render(
+      <TechniqueNameDisplay koreanName="경동맥격" duration={1000} visible={true} />,
+    );
+    unmount();
+    advance(5000);
+    expect(
+      errorSpy.mock.calls.some((call) =>
+        String(call[0]).includes("not wrapped in act"),
+      ),
+    ).toBe(false);
+    errorSpy.mockRestore();
+  });
+
+  it("hides immediately when visible flips to false", () => {
+    const { rerender } = render(
+      <TechniqueNameDisplay koreanName="경동맥격" visible={true} />,
+    );
+    expect(screen.getByTestId("technique-name-korean")).toBeInTheDocument();
+    rerender(<TechniqueNameDisplay koreanName="경동맥격" visible={false} />);
+    expect(screen.queryByTestId("technique-name-korean")).not.toBeInTheDocument();
   });
 });

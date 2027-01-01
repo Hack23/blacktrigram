@@ -1,429 +1,179 @@
 /**
  * DamageNumber3D tests
- * 
- * These tests validate Canvas rendering and integration for the 3D floating damage numbers.
- * They verify that components render without crashing and handle props correctly.
- * 
- * Note: Internal Three.js behaviors (useFrame animations, Html overlay positioning,
- * float-up animations) are not directly testable in unit tests and are validated through
- * visual testing and integration testing in the actual game environment.
+ *
+ * Behavioral tests driving the captured useFrame callback with a mocked
+ * performance.now(), plus unit tests for the pure style/animation helpers.
+ * (Previous version only asserted a <canvas> exists 26 times.)
  */
 
-import { render } from "@testing-library/react";
-import { Canvas } from "@react-three/fiber";
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { DamageNumber3D } from "./DamageNumber3D";
-import { Suspense } from "react";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Helper to render Three.js components
-function render3D(component: React.ReactElement) {
-  return render(
-    <Canvas>
-      <Suspense fallback={null}>
-        {component}
-      </Suspense>
-    </Canvas>
-  );
-}
+vi.mock("@react-three/fiber", async () => {
+  const harness = await import("../../../../test/r3fTestHarness");
+  return harness.fiberMock;
+});
 
-describe("DamageNumber3D", () => {
-  const mockOnComplete = vi.fn();
+vi.mock("@react-three/drei", async () => {
+  const harness = await import("../../../../test/r3fTestHarness");
+  return harness.dreiMock;
+});
+
+import { resetFrameCallbacks, runFrames } from "../../../../test/r3fTestHarness";
+import {
+  computeDamageAnimation,
+  DamageNumber3D,
+  getDamageNumberStyle,
+  sanitizeDamageDuration,
+} from "./DamageNumber3D";
+
+describe("DamageNumber3D helpers (pure)", () => {
+  it("maps each hit type to its color/font/scale", () => {
+    expect(getDamageNumberStyle("critical")).toEqual({
+      color: "#ff0000",
+      fontSize: "32px",
+      scale: 1.2,
+    });
+    expect(getDamageNumberStyle("perfect")).toEqual({
+      color: "#ffd700",
+      fontSize: "28px",
+      scale: 1,
+    });
+    expect(getDamageNumberStyle("normal")).toEqual({
+      color: "#ffffff",
+      fontSize: "24px",
+      scale: 1,
+    });
+    // Unknown types from untyped callers fall back to normal styling.
+    expect(getDamageNumberStyle("glancing" as never).color).toBe("#ffffff");
+  });
+
+  it("sanitizes invalid durations to the 1.5s default", () => {
+    expect(sanitizeDamageDuration()).toBe(1.5);
+    expect(sanitizeDamageDuration(2)).toBe(2);
+    expect(sanitizeDamageDuration(0)).toBe(1.5);
+    expect(sanitizeDamageDuration(-1)).toBe(1.5);
+    expect(sanitizeDamageDuration(Number.NaN)).toBe(1.5);
+    expect(sanitizeDamageDuration(Number.POSITIVE_INFINITY)).toBe(1.5);
+  });
+
+  it("computes clamped progress/offset/opacity over time", () => {
+    expect(computeDamageAnimation(0, 2)).toEqual({
+      progress: 0,
+      yOffsetPx: 0,
+      opacity: 1,
+      completed: false,
+    });
+    const mid = computeDamageAnimation(1, 2);
+    expect(mid.progress).toBe(0.5);
+    expect(mid.yOffsetPx).toBe(22.5);
+    expect(mid.opacity).toBe(0.5);
+    expect(mid.completed).toBe(false);
+
+    const end = computeDamageAnimation(99, 2);
+    expect(end.progress).toBe(1);
+    expect(end.opacity).toBe(0);
+    expect(end.completed).toBe(true);
+  });
+
+  it("treats negative/NaN elapsed as 0 instead of negative progress", () => {
+    expect(computeDamageAnimation(-5, 2).progress).toBe(0);
+    expect(computeDamageAnimation(Number.NaN, 2).progress).toBe(0);
+  });
+
+  it("does not insta-complete for duration=0 (falls back to default)", () => {
+    expect(computeDamageAnimation(0.1, 0).completed).toBe(false);
+    expect(computeDamageAnimation(1.5, 0).completed).toBe(true);
+  });
+});
+
+describe("DamageNumber3D (behavioral)", () => {
+  let now = 5000;
+  let nowSpy: ReturnType<typeof vi.spyOn>;
+  const onComplete = vi.fn();
 
   beforeEach(() => {
-    mockOnComplete.mockClear();
-    vi.clearAllTimers();
+    resetFrameCallbacks();
+    onComplete.mockClear();
+    now = 5000;
+    nowSpy = vi.spyOn(performance, "now").mockImplementation(() => now);
   });
 
-  describe("Rendering", () => {
-    it("should render without crashing", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render Canvas component", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      const canvas = container.querySelector("canvas");
-      expect(canvas).toBeInTheDocument();
-    });
-
-    it("should accept damage value prop", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={150}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should accept zero damage", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={0}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  afterEach(() => {
+    cleanup();
+    nowSpy.mockRestore();
   });
 
-  describe("Damage Types", () => {
-    it("should accept normal damage type", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
+  const advance = (ms: number) => {
+    now += ms;
+    act(() => runFrames());
+  };
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should accept perfect hit type", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={200}
-          type="perfect"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should accept critical hit type", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={300}
-          type="critical"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("renders damage text with per-type styling", () => {
+    render(
+      <DamageNumber3D position={[0, 0, 0]} damage={150} type="critical" onComplete={onComplete} />,
+    );
+    const el = screen.getByTestId("damage-number-3d");
+    expect(el).toHaveTextContent("-150");
+    expect(el.style.color).toBe("rgb(255, 0, 0)");
+    expect(el.style.fontSize).toBe("32px");
+    expect(el.style.transform).toContain("scale(1.2)");
   });
 
-  describe("Typography", () => {
-    it("should use FONT_FAMILY.KOREAN constant", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // Component should render with Korean font family
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with bold styling for emphasis", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should apply glow effect appropriate for damage type", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="perfect"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("rounds fractional damage for display", () => {
+    render(
+      <DamageNumber3D position={[0, 0, 0]} damage={123.45} type="normal" onComplete={onComplete} />,
+    );
+    expect(screen.getByTestId("damage-number-3d")).toHaveTextContent("-123");
   });
 
-  describe("Position", () => {
-    it("should render at specified 3D position", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[5, 10, -3]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
+  it("floats up and fades over the duration, preserving critical scale", () => {
+    render(
+      <DamageNumber3D position={[0, 0, 0]} damage={10} type="critical" onComplete={onComplete} duration={2} />,
+    );
+    const el = screen.getByTestId("damage-number-3d");
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    act(() => runFrames()); // first frame: starts the clock, progress 0
+    advance(1000); // halfway
+    expect(el.style.transform).toContain("translateY(-22.5px)");
+    expect(el.style.transform).toContain("scale(1.2)"); // scale preserved (bug fix)
+    expect(Number(el.style.opacity)).toBeCloseTo(0.5);
 
-    it("should render at origin", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render at negative coordinates", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[-5, -10, -3]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    advance(500); // 75% — not complete yet
+    expect(onComplete).not.toHaveBeenCalled();
   });
 
-  describe("Animation", () => {
-    it("should start with initial state", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
+  it("calls onComplete exactly once when the animation finishes", () => {
+    render(
+      <DamageNumber3D position={[0, 0, 0]} damage={10} type="normal" onComplete={onComplete} duration={1} />,
+    );
+    act(() => runFrames());
+    advance(1000);
+    expect(onComplete).toHaveBeenCalledTimes(1);
 
-      // Animation starts with useFrame
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should accept custom duration", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-          duration={2.0}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with default duration support", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with useFrame animation hook", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // Verifies canvas rendering (useFrame animation not directly testable)
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    advance(1000);
+    advance(1000);
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  describe("Callbacks", () => {
-    it("should render with onComplete callback", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render without onComplete callback", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={() => {}}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("duration=0 falls back to the default instead of completing instantly", () => {
+    render(
+      <DamageNumber3D position={[0, 0, 0]} damage={10} type="normal" onComplete={onComplete} duration={0} />,
+    );
+    act(() => runFrames());
+    advance(100);
+    expect(onComplete).not.toHaveBeenCalled();
+    advance(1400); // total 1.5s default
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  describe("Accessibility", () => {
-    it("should render with data-testid attribute", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // Verifies canvas rendering (data-testid on Html overlay not queryable in this context)
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with negative damage value", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // Component renders in Canvas
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-  });
-
-  describe("Large Damage Values", () => {
-    it("should handle large damage numbers", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={9999}
-          type="critical"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle very small damage numbers", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={1}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle decimal damage values", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={123.45}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-  });
-
-  describe("Performance Optimization", () => {
-    it("should use refs to avoid re-renders", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // Component uses refs for animation state
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should memoize overlay styles", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // overlayStyle is memoized with useMemo
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle direct DOM manipulation efficiently", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // Uses direct DOM manipulation to avoid React re-renders
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should use lazy initialization for start time", () => {
-      const { container } = render3D(
-        <DamageNumber3D
-          position={[0, 0, 0]}
-          damage={100}
-          type="normal"
-          onComplete={mockOnComplete}
-        />
-      );
-
-      // startTimeRef uses lazy initialization (??=)
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("does not call onComplete before the first frame runs", () => {
+    render(
+      <DamageNumber3D position={[0, 0, 0]} damage={10} type="perfect" onComplete={onComplete} />,
+    );
+    expect(onComplete).not.toHaveBeenCalled();
+    expect(screen.getByTestId("damage-number-3d").style.color).toBe(
+      "rgb(255, 215, 0)",
+    );
   });
 });

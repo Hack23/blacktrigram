@@ -1,7 +1,13 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * DamageNumber3D - Floating damage number effect in 3D space
  *
  * Shows damage numbers that float up and fade out
+ *
+ * NOTE (integration): the combat screen renders damage numbers via the
+ * shared `DamageNumbers` component and training via HitFeedbackEffect3D;
+ * this component is retained as public library surface (components barrel
+ * / npm `./components` export) and is fully unit-tested.
  */
 
 import { Html } from "@react-three/drei";
@@ -26,6 +32,52 @@ export interface DamageNumber3DProps {
   readonly duration?: number;
 }
 
+export type DamageNumberType = DamageNumber3DProps["type"];
+
+/** Visual style per hit type. */
+export const getDamageNumberStyle = (
+  type: DamageNumberType,
+): { color: string; fontSize: string; scale: number } => {
+  switch (type) {
+    case "critical":
+      return { color: "#ff0000", fontSize: "32px", scale: 1.2 };
+    case "perfect":
+      return { color: "#ffd700", fontSize: "28px", scale: 1 };
+    default:
+      return { color: "#ffffff", fontSize: "24px", scale: 1 };
+  }
+};
+
+/** Fallback animation duration used for invalid duration props. */
+export const DEFAULT_DAMAGE_NUMBER_DURATION = 1.5;
+
+/** Sanitize the animation duration: non-finite/non-positive → default. */
+export const sanitizeDamageDuration = (duration?: number): number =>
+  duration !== undefined && Number.isFinite(duration) && duration > 0
+    ? duration
+    : DEFAULT_DAMAGE_NUMBER_DURATION;
+
+/**
+ * Compute animation state for a given elapsed time.
+ * Progress is clamped to [0, 1]; invalid durations fall back to the default
+ * (previously duration=0 completed on the first frame).
+ */
+export const computeDamageAnimation = (
+  elapsedSeconds: number,
+  duration?: number,
+): { progress: number; yOffsetPx: number; opacity: number; completed: boolean } => {
+  const safeDuration = sanitizeDamageDuration(duration);
+  const safeElapsed =
+    Number.isFinite(elapsedSeconds) && elapsedSeconds > 0 ? elapsedSeconds : 0;
+  const progress = Math.min(safeElapsed / safeDuration, 1);
+  return {
+    progress,
+    yOffsetPx: 1.5 * progress * 30,
+    opacity: 1 - progress,
+    completed: progress >= 1,
+  };
+};
+
 /**
  * DamageNumber3D Component
  * Displays floating damage numbers in 3D space
@@ -41,12 +93,8 @@ export const DamageNumber3D: React.FC<DamageNumber3DProps> = ({
   const divRef = useRef<HTMLDivElement>(null);
   const completedRef = useRef(false);
 
-  const color =
-    type === "critical"
-      ? "#ff0000"
-      : type === "perfect"
-      ? "#ffd700"
-      : "#ffffff";
+  const { color, fontSize, scale } = getDamageNumberStyle(type);
+  const safeDuration = sanitizeDamageDuration(duration);
 
   const overlayStyle = useMemo(() => {
     return applyHtmlOverlayStyles("effects", false, 10, true, false);
@@ -56,9 +104,12 @@ export const DamageNumber3D: React.FC<DamageNumber3DProps> = ({
     startTimeRef.current ??= performance.now();
 
     const elapsed = (performance.now() - startTimeRef.current) / 1000;
-    const progress = Math.min(elapsed / duration, 1);
+    const { yOffsetPx, opacity, completed } = computeDamageAnimation(
+      elapsed,
+      safeDuration,
+    );
 
-    if (progress >= 1 && !completedRef.current) {
+    if (completed && !completedRef.current) {
       completedRef.current = true;
       onComplete();
       return;
@@ -66,12 +117,11 @@ export const DamageNumber3D: React.FC<DamageNumber3DProps> = ({
 
     if (completedRef.current) return; // Stop processing after completion
 
-    const floatDistance = 1.5;
-    const yOffset = floatDistance * progress;
-
     if (divRef.current) {
-      divRef.current.style.transform = `translateY(-${yOffset * 30}px)`; // Scale to pixels
-      divRef.current.style.opacity = String(1 - progress);
+      // Preserve the per-type scale (critical pop) — previously the first
+      // frame's transform assignment wiped the scale(1.2) entirely.
+      divRef.current.style.transform = `translateY(-${yOffsetPx}px) scale(${scale})`;
+      divRef.current.style.opacity = String(opacity);
     }
   });
 
@@ -89,18 +139,17 @@ export const DamageNumber3D: React.FC<DamageNumber3DProps> = ({
         ref={divRef}
         data-testid="damage-number-3d"
         style={{
-          fontSize:
-            type === "critical" ? "32px" : type === "perfect" ? "28px" : "24px",
+          fontSize,
           fontWeight: "bold",
           color,
           fontFamily: FONT_FAMILY.KOREAN,
           textShadow: `0 0 10px ${color}, 0 0 20px ${color}`,
           opacity: 1,
-          transform: type === "critical" ? "scale(1.2)" : "scale(1)",
+          transform: `scale(${scale})`,
           zIndex: overlayStyle.zIndex,
         }}
       >
-        -{damage}
+        -{Number.isFinite(damage) ? Math.round(damage) : 0}
       </div>
     </Html>
   );

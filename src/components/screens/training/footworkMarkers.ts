@@ -14,10 +14,24 @@ const PATTERNS: Readonly<Record<FootworkDrillPattern, readonly (readonly [number
   none: [],
 };
 
-/** Returns the same numbered waypoints for the scene, HUD, and drill progress. */
-export function getFootworkMarkers(pattern: FootworkDrillPattern, [x, y, z]: Point): readonly { readonly position: Point; readonly label: string }[] {
-  return PATTERNS[pattern].map(([dx, dz], index) => ({
-    position: [x + dx, y, z + dz],
+/** Sanitize a center coordinate: non-finite components fall back to 0. */
+const sanitizeCoordinate = (value: number): number =>
+  Number.isFinite(value) ? value : 0;
+
+/**
+ * Returns the same numbered waypoints for the scene, HUD, and drill progress.
+ * Unknown patterns (from untyped callers) yield no markers instead of
+ * throwing, and non-finite center coordinates fall back to 0 per axis.
+ */
+export function getFootworkMarkers(pattern: FootworkDrillPattern, center: Point): readonly { readonly position: Point; readonly label: string }[] {
+  const waypoints = PATTERNS[pattern];
+  if (!waypoints) return [];
+  const [x, y, z] = center ?? [0, 0, 0];
+  const cx = sanitizeCoordinate(x);
+  const cy = sanitizeCoordinate(y);
+  const cz = sanitizeCoordinate(z);
+  return waypoints.map(([dx, dz], index) => ({
+    position: [cx + dx, cy, cz + dz] as Point,
     label: String(index + 1),
   }));
 }

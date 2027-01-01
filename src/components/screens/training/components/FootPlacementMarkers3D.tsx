@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * FootPlacementMarkers3D - 3D markers showing foot placement for footwork drills
  * 
@@ -23,6 +24,22 @@ import { getFootworkMarkers, type FootworkDrillPattern } from "../footworkMarker
  * and adding a "none" sentinel for cases with no active pattern.
  */
 export type { FootworkDrillPattern } from "../footworkMarkers";
+
+/** Sanitize the group scale: non-finite/non-positive scales fall back to 1. */
+export const sanitizeMarkerScale = (scale?: number): number =>
+  scale !== undefined && Number.isFinite(scale) && scale > 0 ? scale : 1;
+
+/** Pulsing scale for the active marker disc. */
+export const computeMarkerPulse = (elapsedTime: number): number =>
+  Number.isFinite(elapsedTime)
+    ? Math.sin(elapsedTime * 3) * 0.1 + 1
+    : 1;
+
+/** Pulsing scale for the active marker's outer ring. */
+export const computeRingPulse = (elapsedTime: number): number =>
+  Number.isFinite(elapsedTime)
+    ? Math.sin(elapsedTime * 2) * 0.2 + 1
+    : 1;
 
 /**
  * Props for FootPlacementMarkers3D component
@@ -55,16 +72,19 @@ const FootMarker: React.FC<{
   const ringRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
-    if (!animated) return;
-    
-    if (meshRef.current && isActive) {
-      const pulse = Math.sin(state.clock.elapsedTime * 3) * 0.1 + 1;
-      meshRef.current.scale.setScalar(pulse);
+    // Pulse only the active marker; inactive (or animation-off) markers are
+    // reset to unit scale so a marker that stops being current does not
+    // stay frozen at its last pulsed size.
+    if (meshRef.current) {
+      meshRef.current.scale?.setScalar(
+        animated && isActive ? computeMarkerPulse(state.clock.elapsedTime) : 1,
+      );
     }
 
-    if (ringRef.current && isActive) {
-      const ringPulse = Math.sin(state.clock.elapsedTime * 2) * 0.2 + 1;
-      ringRef.current.scale.setScalar(ringPulse);
+    if (ringRef.current) {
+      ringRef.current.scale?.setScalar(
+        animated && isActive ? computeRingPulse(state.clock.elapsedTime) : 1,
+      );
     }
   });
 
@@ -156,18 +176,23 @@ export const FootPlacementMarkers3D: React.FC<FootPlacementMarkers3DProps> = ({
     [pattern, centerPosition]
   );
 
+  const safeScale = sanitizeMarkerScale(scale);
+  const safeStep = Number.isFinite(currentStep)
+    ? Math.max(0, Math.floor(currentStep))
+    : 0;
+
   if (!visible || pattern === "none" || positions.length === 0) {
     return null;
   }
 
   return (
-    <group scale={scale}>
-      {positions.map((marker, index) => index >= currentStep && (
+    <group scale={safeScale}>
+      {positions.map((marker, index) => index >= safeStep && (
         <FootMarker
           key={`${pattern}-${index}`}
           position={marker.position}
           label={marker.label}
-          isActive={index === currentStep}
+          isActive={index === safeStep}
           animated={animated}
         />
       ))}

@@ -1,48 +1,54 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
- * BloodDecals3D - Blood accumulation decal system for character models
+ * BloodDecals3D - Persistent blood splatter decals on arena floor
  *
- * Projects blood decals onto 3D character surfaces using decal geometry for
- * persistent blood visualization. Decals fade over time and track injury
- * persistence across combat rounds.
- *
+ * Creates blood splatter decals that persist on the floor after blood particles settle.
  * Features:
- * - Decal projection onto character meshes
- * - Blood accumulation from hits and lacerations
- * - Blood trail visualization
- * - Cross-round injury persistence
- * - Korean-themed blood visualization
+ * - Multi-lobed splash shapes (irregular organic splatters)
+ * - Procedural texture generation with canvas
+ * - Pool fade-out over 30 seconds
+ * - Max decal count limit with oldest-first removal (LRU)
+ *
+ * NOTE (integration): combat blood rendering is handled by BloodViscosity3D +
+ * BloodParticles3D pipeline slots (see CombatParticleEffects3D); this decal
+ * component is kept as public library surface (components barrel / npm
+ * `./components` export). Its internally documented `onDecalExpired`
+ * callback was never invoked — fixed with a once-per-decal notification.
+ *
+ * PERFORMANCE NOTE: textures are generated per decal (128×128 canvas).
+ * `maxDecals` (default 50) bounds the retained set; expired/removed
+ * decals dispose their textures. Generating textures in `useMemo`
+ * (previous behavior) leaked them on every re-render.
  *
  * @module components/combat/BloodDecals3D
  * @category Combat Effects
- * @korean 피흔적3D
+ * @korean 혈액 데칼3D
  */
 
-import { DecalGeometry } from "three/examples/jsm/geometries/DecalGeometry.js";
 import { useFrame } from "@react-three/fiber";
-import React, { useRef, useMemo, useEffect } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { KOREAN_COLORS } from "../../../../../types/constants";
+import { toHexColor } from "../../../../../utils/colorHelpers";
 
 /**
- * Blood decal configuration
+ * Blood decal data structure
  */
 export interface BloodDecal {
   /** Unique identifier */
-  readonly id: string;
-  /** Position in world space */
-  readonly position: [number, number, number];
-  /** Normal vector for surface projection */
-  readonly normal: [number, number, number];
-  /** Size of decal */
-  readonly size: [number, number, number];
-  /** Rotation around normal (radians) */
-  readonly rotation: number;
-  /** Opacity (0.0 to 1.0) */
-  readonly opacity: number;
-  /** Creation timestamp */
-  readonly timestamp: number;
-  /** Whether decal is from a laceration (adds blood trail) */
-  readonly isLaceration?: boolean;
+  id: string;
+  /** Position on floor [x, z] */
+  position: [number, number];
+  /** Random rotation for shape variety */
+  rotation: number;
+  /** Scale factor (0.5 to 2.0) */
+  scale: number;
+  /** Time decal was created (ms timestamp) */
+  createdAt: number;
+  /** Age in seconds since creation */
+  age: number;
+  /** Opacity (1.0 = fresh, 0.0 = faded) */
+  opacity: number;
 }
 
 /**
@@ -50,96 +56,184 @@ export interface BloodDecal {
  */
 export interface BloodDecals3DProps {
   /** Active blood decals to render */
-  readonly decals: readonly BloodDecal[];
-  /** Character mesh reference for decal projection */
-  readonly targetMeshRef?: React.RefObject<THREE.Mesh>;
-  /** Whether decals are enabled (violence settings) */
-  readonly enabled?: boolean;
-  /** Mobile mode (simplified decals) */
-  readonly isMobile?: boolean;
-  /** Decal fade duration in seconds */
-  readonly fadeDuration?: number;
-  /** Callback when decal fully fades */
-  readonly onDecalComplete?: (decalId: string) => void;
+  decals: readonly BloodDecal[];
+  /** Whether to enable blood decals (violence settings) */
+  enabled?: boolean;
+  /** Whether device is mobile (lower texture resolution) */
+  isMobile?: boolean;
+  /** Maximum number of decals to render (oldest are dropped first) */
+  maxDecals?: number;
+  /** Callback when a decal expires (fade completes) */
+  onDecalExpired?: (decalId: string) => void;
 }
 
 /**
- * Blood decal constants
+ * Performance constants
  */
-const DECAL_CONSTANTS = {
-  /** Default fade duration (seconds) */
-  FADE_DURATION: 15.0,
-  /** Base decal size */
-  BASE_SIZE: [0.15, 0.15, 0.05] as [number, number, number],
-  /** Laceration trail size multiplier */
-  TRAIL_MULTIPLIER: 3.0,
-  /** Maximum concurrent decals for performance */
-  MAX_DECALS: 20,
-  /** Mobile decal limit */
-  MAX_DECALS_MOBILE: 10,
+export const DECAL_CONSTANTS = {
+  /** How long decals persist before fully faded (seconds) */
+  DECAL_LIFETIME: 30,
+  /** Default maximum number of decals */
+  MAX_DECALS_DEFAULT: 50,
+  /** Texture size for desktop */
+  TEXTURE_SIZE: 128,
+  /** Texture size for mobile */
+  TEXTURE_SIZE_MOBILE: 64,
+  /** Fade out duration (last N seconds) */
+  FADE_DURATION: 5,
 } as const;
 
 /**
- * Generate blood decal texture (procedural)
+ * Resolve the effective decal cap: explicit maxDecals wins (clamped to ≥0;
+ * non-finite → default). 0 disables decals entirely.
  */
+export const resolveDecalCap = (
+  maxDecals: number | undefined,
+): number => {
+  if (maxDecals === undefined) return DECAL_CONSTANTS.MAX_DECALS_DEFAULT;
+  if (!Number.isFinite(maxDecals)) return DECAL_CONSTANTS.MAX_DECALS_DEFAULT;
+  return Math.max(0, Math.floor(maxDecals));
+};
+
 /**
- * Generate a procedural blood texture with irregular edges.
- * Note: Uses Math.random() for visual variety. Each texture will be slightly different,
- * providing natural variation in blood splatter appearance across different decals.
- * This is intentional for realism, though it does create unique textures per component.
- * For better memory efficiency in production, consider pre-generating 3-5 variations
- * and randomly selecting one.
+ * Select the decals to render: the NEWEST `cap` decals, preserving input
+ * order. NaN ages sort as oldest (so they are dropped first under pressure).
  */
-const createBloodTexture = (): THREE.Texture => {
+export const selectVisibleDecals = <T extends { id: string; age: number }>(
+  decals: readonly T[],
+  cap: number,
+): T[] => {
+  const safeCap = Number.isFinite(cap) ? Math.max(0, Math.floor(cap)) : 0;
+  if (safeCap === 0) return [];
+  if (decals.length <= safeCap) return [...decals];
+
+  const indexed = decals.map((decal, index) => ({
+    decal,
+    index,
+    age: Number.isFinite(decal.age) ? decal.age : Number.POSITIVE_INFINITY,
+  }));
+  // Newest (smallest age) first; NaN ages were mapped to +Infinity above,
+  // so they sort last and are dropped first under pressure.
+  indexed.sort((a, b) => a.age - b.age || a.index - b.index);
+  const keep = new Set(indexed.slice(0, safeCap).map((entry) => entry.index));
+  return decals.filter((_, index) => keep.has(index));
+};
+
+/** Opacity for a decal of the given age: 1 until the fade window, then linear to 0. */
+export const computeDecalOpacity = (ageSeconds: number): number => {
+  if (!Number.isFinite(ageSeconds)) return 0;
+  if (ageSeconds <= 0) return 1;
+  const fadeStart = DECAL_CONSTANTS.DECAL_LIFETIME - DECAL_CONSTANTS.FADE_DURATION;
+  if (ageSeconds < fadeStart) return 1;
+  if (ageSeconds >= DECAL_CONSTANTS.DECAL_LIFETIME) return 0;
+  return 1 - (ageSeconds - fadeStart) / DECAL_CONSTANTS.FADE_DURATION;
+};
+
+/** Whether a decal of the given age has fully expired. */
+export const isDecalExpired = (ageSeconds: number): boolean =>
+  Number.isFinite(ageSeconds) &&
+  ageSeconds >= DECAL_CONSTANTS.DECAL_LIFETIME;
+
+/**
+ * Sanitize a frame delta for decal ageing: clamped to [0, 1]s so a
+ * background-tab hiccup cannot instantly expire every decal.
+ */
+export const sanitizeDecalDelta = (delta: number): number =>
+  Number.isFinite(delta) ? Math.min(1, Math.max(0, delta)) : 0;
+
+/**
+ * Generate blood splatter texture procedurally
+ *
+ * Creates organic blood splatter shape with:
+ * - Central blob
+ * - Multiple lobes radiating outward
+ * - Random droplets
+ * - Alpha falloff for natural edges
+ */
+export const generateBloodTexture = (
+  size: number,
+  seed: number = Math.random() * 1000
+): THREE.CanvasTexture => {
+  const safeSize =
+    Number.isFinite(size) && size > 0 ? Math.floor(size) : DECAL_CONSTANTS.TEXTURE_SIZE;
+  const safeSeed = Number.isFinite(seed) ? seed : 0;
+
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = safeSize;
+  canvas.height = safeSize;
   const ctx = canvas.getContext("2d");
-  
+
+  // In environments without a 2D context (SSR, odd test setups) return a
+  // blank texture instead of throwing on null dereference.
   if (!ctx) {
-    console.warn("Blood decal texture generation failed: Could not get 2D context");
-    const fallbackCanvas = document.createElement("canvas");
-    fallbackCanvas.width = 256;
-    fallbackCanvas.height = 256;
-    return new THREE.CanvasTexture(fallbackCanvas);
+    return new THREE.CanvasTexture(canvas);
   }
 
-  ctx.clearRect(0, 0, 256, 256);
+  // Pseudo-random generator with seed for variety
+  const random = (() => {
+    let s = safeSeed;
+    return () => {
+      s = (s * 9301 + 49297) % 233280;
+      return s / 233280;
+    };
+  })();
 
-  const centerX = 128;
-  const centerY = 128;
+  const centerX = safeSize / 2;
+  const centerY = safeSize / 2;
 
-  const gradient = ctx.createRadialGradient(
-    centerX,
-    centerY,
-    0,
-    centerX,
-    centerY,
-    100
-  );
+  // Clear canvas
+  ctx.clearRect(0, 0, safeSize, safeSize);
 
-  const bloodColor = new THREE.Color(KOREAN_COLORS.BLOODLOSS_INDICATOR);
-  const r = Math.floor(bloodColor.r * 255);
-  const g = Math.floor(bloodColor.g * 255);
-  const b = Math.floor(bloodColor.b * 255);
+  // Main blood pool blob - irregular shape. (BLOODLOSS_INDICATOR is a
+  // numeric hex; assigning it directly to fillStyle was silently ignored
+  // by the canvas, so splatters rendered default black.)
+  ctx.fillStyle = toHexColor(KOREAN_COLORS.BLOODLOSS_INDICATOR);
 
-  gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1.0)`);
-  gradient.addColorStop(0.6, `rgba(${r * 0.8}, ${g * 0.6}, ${b * 0.6}, 0.8)`);
-  gradient.addColorStop(1, `rgba(${r * 0.5}, ${g * 0.3}, ${b * 0.3}, 0)`);
+  ctx.beginPath();
+  const baseRadius = safeSize * 0.28;
+  const points = 12;
 
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i <= points; i++) {
+    const angle = (i / points) * Math.PI * 2;
+    const radiusVar = 0.7 + random() * 0.6; // 0.7 to 1.3
+    const r = baseRadius * radiusVar;
+    const x = centerX + Math.cos(angle) * r;
+    const y = centerY + Math.sin(angle) * r;
 
-  for (let i = 0; i < 30; i++) {
-    const angle = (i / 30) * Math.PI * 2;
-    const radius = 80 + Math.random() * 20;
-    const x = centerX + Math.cos(angle) * radius;
-    const y = centerY + Math.sin(angle) * radius;
-    const size = 5 + Math.random() * 10;
+    if (i === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  }
+  ctx.closePath();
+  ctx.fill();
 
-    ctx.fillStyle = `rgba(${r * 0.7}, ${g * 0.4}, ${b * 0.4}, ${0.5 + Math.random() * 0.3})`;
+  // Secondary lobes
+  const lobes = 5 + Math.floor(random() * 3); // 5-7 lobes
+  for (let i = 0; i < lobes; i++) {
+    const angle = random() * Math.PI * 2;
+    const dist = baseRadius * (0.8 + random() * 0.8);
+    const lobeX = centerX + Math.cos(angle) * dist;
+    const lobeY = centerY + Math.sin(angle) * dist;
+    const lobeRadius = baseRadius * (0.25 + random() * 0.3);
+
     ctx.beginPath();
-    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.arc(lobeX, lobeY, lobeRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Droplets
+  const droplets = 15 + Math.floor(random() * 10); // 15-24 droplets
+  for (let i = 0; i < droplets; i++) {
+    const angle = random() * Math.PI * 2;
+    const dist = baseRadius * (1.2 + random() * 1.5);
+    const dropX = centerX + Math.cos(angle) * dist;
+    const dropY = centerY + Math.sin(angle) * dist;
+    const dropRadius = 1 + random() * 3;
+
+    ctx.beginPath();
+    ctx.arc(dropX, dropY, dropRadius, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -149,198 +243,184 @@ const createBloodTexture = (): THREE.Texture => {
 };
 
 /**
- * Individual decal component
- */
-const DecalMesh: React.FC<{
-  decal: BloodDecal;
-  texture: THREE.Texture;
-  targetMesh?: THREE.Mesh;
-  fadeDuration: number;
-}> = ({ decal, texture, targetMesh, fadeDuration }) => {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
-  const ageRef = useRef(0);
-
-  useEffect(() => {
-    if (!meshRef.current || !targetMesh) return;
-
-    try {
-      const position = new THREE.Vector3(...decal.position);
-      const size = new THREE.Vector3(...decal.size);
-
-      const orientation = new THREE.Euler();
-      orientation.copy(targetMesh.rotation);
-      
-      const decalGeometry = new DecalGeometry(
-        targetMesh,
-        position,
-        orientation,
-        size
-      );
-
-      meshRef.current.geometry = decalGeometry;
-      
-      meshRef.current.rotation.set(0, 0, decal.rotation);
-    } catch (error) {
-      if (process.env.NODE_ENV === "development") {
-        console.warn("BloodDecals3D: Failed to project blood decal onto target mesh.", {
-          decalId: decal.id,
-          position: decal.position,
-          size: decal.size,
-          error,
-        });
-      }
-    }
-  }, [decal, targetMesh]);
-
-  useFrame((_, delta) => {
-    if (!materialRef.current) return;
-
-    ageRef.current += delta;
-    const fadeProgress = Math.min(ageRef.current / fadeDuration, 1);
-    materialRef.current.opacity = decal.opacity * (1 - fadeProgress);
-  });
-
-  return (
-    <mesh ref={meshRef} data-testid={`blood-decal-${decal.id}`}>
-      <meshBasicMaterial
-        ref={materialRef}
-        map={texture}
-        transparent
-        opacity={decal.opacity}
-        depthTest={true}
-        depthWrite={false}
-        polygonOffset
-        polygonOffsetFactor={-4}
-      />
-    </mesh>
-  );
-};
-
-/**
  * BloodDecals3D Component
  *
- * Renders persistent blood decals on 3D character models using decal projection.
- * Decals fade over time and can persist across combat rounds for injury tracking.
- *
- * Performance optimized:
- * - Limited concurrent decals (20 desktop, 10 mobile)
- * - Efficient decal geometry generation
- * - Texture reuse across all decals
- * - Automatic cleanup of faded decals
+ * Renders blood splatter decals on the arena floor that persist after particle effects.
+ * Decals fade out over 30 seconds and are limited to prevent performance issues.
  *
  * @example
  * ```tsx
- * const [bloodDecals, setBloodDecals] = useState<BloodDecal[]>([]);
- * const characterMeshRef = useRef<THREE.Mesh>(null);
+ * const [decals, setDecals] = useState<BloodDecal[]>([]);
  *
- * // On hit event
- * const handleHit = (position: [number, number, number], normal: [number, number, number]) => {
- *   setBloodDecals([...bloodDecals, {
+ * // When blood particle settles
+ * const addDecal = (x: number, z: number) => {
+ *   setDecals(prev => [...prev.slice(-49), {
  *     id: generateId(),
- *     position,
- *     normal,
- *     size: [0.15, 0.15, 0.05],
+ *     position: [x, z],
  *     rotation: Math.random() * Math.PI * 2,
- *     opacity: 0.8,
- *     timestamp: Date.now(),
- *     isLaceration: false,
+ *     scale: 0.8 + Math.random() * 0.8,
+ *     createdAt: Date.now(),
+ *     age: 0,
+ *     opacity: 1.0,
  *   }]);
  * };
  *
- * <mesh ref={characterMeshRef}>
- *   <capsuleGeometry args={[0.5, 1.6, 16, 32]} />
- *   <meshStandardMaterial color={0xcccccc} />
- * </mesh>
- *
  * <BloodDecals3D
- *   decals={bloodDecals}
- *   targetMeshRef={characterMeshRef}
+ *   decals={decals}
  *   enabled={violenceSettings.blood}
  *   isMobile={isMobile}
- *   onDecalComplete={(id) => {
- *     setBloodDecals(prev => prev.filter(d => d.id !== id));
+ *   onDecalExpired={(id) => {
+ *     setDecals(prev => prev.filter(d => d.id !== id));
  *   }}
  * />
  * ```
  */
 export const BloodDecals3D: React.FC<BloodDecals3DProps> = ({
   decals,
-  targetMeshRef,
   enabled = true,
   isMobile = false,
-  fadeDuration = DECAL_CONSTANTS.FADE_DURATION,
-  onDecalComplete,
+  maxDecals,
+  onDecalExpired,
 }) => {
-  const completedDecalsRef = useRef<Set<string>>(new Set());
+  const decalCap = resolveDecalCap(maxDecals);
+  const textureSize = isMobile
+    ? DECAL_CONSTANTS.TEXTURE_SIZE_MOBILE
+    : DECAL_CONSTANTS.TEXTURE_SIZE;
 
-  const maxDecals = isMobile
-    ? DECAL_CONSTANTS.MAX_DECALS_MOBILE
-    : DECAL_CONSTANTS.MAX_DECALS;
+  const visibleDecals = useMemo(
+    () => (enabled ? selectVisibleDecals(decals, decalCap) : []),
+    [decals, enabled, decalCap],
+  );
 
-  const bloodTexture = useMemo(() => createBloodTexture(), []);
+  // Textures are created/disposed imperatively (not in useMemo — React may
+  // discard memo values under StrictMode double-rendering, leaking GPU
+  // textures, and there was no disposal path at all before).
+  const texturesRef = useRef<Map<string, THREE.CanvasTexture>>(new Map());
+  const notifiedRef = useRef<Set<string>>(new Set());
+  // Seconds accumulated internally per decal since it was first seen.
+  // Parents typically never advance `decal.age`, so expiry/opacity must be
+  // driven by elapsed frame time here: effectiveAge = propAge + accumulated.
+  const accumulatedAgeRef = useRef<Map<string, number>>(new Map());
 
-  const activeDecals = useMemo(() => {
-    const sorted = [...decals].sort((a, b) => b.timestamp - a.timestamp);
-    return sorted.slice(0, maxDecals);
-  }, [decals, maxDecals]);
+  const effectiveAge = (decal: BloodDecal): number => {
+    const base = Number.isFinite(decal.age) ? decal.age : 0;
+    return base + (accumulatedAgeRef.current.get(decal.id) ?? 0);
+  };
 
-  const decalAgesRef = useRef<Map<string, number>>(new Map());
+  // Render reads textures from state (refs may not be read during render);
+  // the ref mirrors the same map for effect-side create/dispose work.
+  const [textures, setTextures] = useState<Map<string, THREE.CanvasTexture>>(
+    () => new Map(),
+  );
 
   useEffect(() => {
-    activeDecals.forEach((decal) => {
-      if (!decalAgesRef.current.has(decal.id)) {
-        decalAgesRef.current.set(decal.id, 0);
+    const current = texturesRef.current;
+    const wanted = new Set(visibleDecals.map((d) => d.id));
+    let changed = false;
+
+    visibleDecals.forEach((decal) => {
+      if (!current.has(decal.id)) {
+        current.set(decal.id, generateBloodTexture(textureSize, decal.id.length * 7919 + decal.rotation * 1000));
+        changed = true;
       }
     });
-  }, [activeDecals]);
+
+    current.forEach((texture, id) => {
+      if (!wanted.has(id)) {
+        texture.dispose();
+        current.delete(id);
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      setTextures(new Map(current));
+    }
+    // Forget expiry notifications/accumulated age for decals that are gone
+    // (an id reused later must be allowed to notify again).
+    notifiedRef.current.forEach((id) => {
+      if (!wanted.has(id)) notifiedRef.current.delete(id);
+    });
+    accumulatedAgeRef.current.forEach((_, id) => {
+      if (!wanted.has(id)) accumulatedAgeRef.current.delete(id);
+    });
+  }, [visibleDecals, textureSize]);
+
+  useEffect(() => {
+    const textures = texturesRef.current;
+    return () => {
+      textures.forEach((texture) => texture.dispose());
+      textures.clear();
+    };
+  }, []);
 
   useFrame((_, delta) => {
-    activeDecals.forEach((decal) => {
-      const currentAge = (decalAgesRef.current.get(decal.id) ?? 0) + delta;
-      decalAgesRef.current.set(decal.id, currentAge);
-      
-      const isExpired = currentAge >= fadeDuration;
+    if (!enabled) return;
+    const safeDelta = sanitizeDecalDelta(delta);
 
+    // Advance accumulated ages and notify once when each decal crosses
+    // the lifetime.
+    visibleDecals.forEach((decal) => {
+      const accumulated =
+        (accumulatedAgeRef.current.get(decal.id) ?? 0) + safeDelta;
+      accumulatedAgeRef.current.set(decal.id, accumulated);
+      const nextAge = effectiveAge(decal);
       if (
-        isExpired &&
-        onDecalComplete &&
-        !completedDecalsRef.current.has(decal.id)
+        isDecalExpired(nextAge) &&
+        !notifiedRef.current.has(decal.id)
       ) {
-        completedDecalsRef.current.add(decal.id);
-        onDecalComplete(decal.id);
+        notifiedRef.current.add(decal.id);
+        onDecalExpired?.(decal.id);
       }
     });
   });
 
-  useEffect(() => {
-    return () => {
-      bloodTexture.dispose();
-    };
-  }, [bloodTexture]);
-
-  const [targetMesh, setTargetMesh] = React.useState<THREE.Mesh | undefined>();
-
-  React.useLayoutEffect(() => {
-    setTargetMesh(targetMeshRef?.current ?? undefined);
-  }, [targetMeshRef]);
-
-  if (!enabled || activeDecals.length === 0) {
+  if (!enabled || visibleDecals.length === 0) {
     return null;
   }
 
   return (
-    <group data-testid="blood-decals-3d">
-      {activeDecals.map((decal) => (
-        <DecalMesh
-          key={decal.id}
-          decal={decal}
-          texture={bloodTexture}
-          targetMesh={targetMesh}
-          fadeDuration={fadeDuration}
-        />
-      ))}
-    </group>
+    <>
+      {visibleDecals.map((decal) => {
+        const texture = textures.get(decal.id);
+        // Opacity follows the parent-owned `age` prop; internal frame
+        // accumulation (above) additionally guarantees the expiry callback
+        // fires even when parents never advance `age` themselves.
+        const opacity = computeDecalOpacity(decal.age);
+        const modelScale =
+          Number.isFinite(decal.scale) && decal.scale > 0 ? decal.scale : 1;
+        const rotation = Number.isFinite(decal.rotation) ? decal.rotation : 0;
+        const position = Array.isArray(decal.position) ? decal.position : [0, 0];
+        const px = Number.isFinite(position[0]) ? position[0] : 0;
+        const pz = Number.isFinite(position[1]) ? position[1] : 0;
+
+        return (
+          <mesh
+            key={decal.id}
+            position={[px, 0.01, pz]}
+            rotation={[-Math.PI / 2, 0, rotation]}
+            scale={[modelScale, modelScale, modelScale]}
+          >
+            <planeGeometry args={[1, 1]} />
+            {texture ? (
+              <meshBasicMaterial
+                map={texture}
+                transparent
+                opacity={opacity}
+                depthWrite={false}
+              />
+            ) : (
+              <meshBasicMaterial
+                color={KOREAN_COLORS.BLOODLOSS_INDICATOR}
+                transparent
+                opacity={opacity}
+                depthWrite={false}
+              />
+            )}
+          </mesh>
+        );
+      })}
+    </>
   );
 };
 

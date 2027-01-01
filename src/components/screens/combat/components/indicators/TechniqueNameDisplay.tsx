@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * Technique Name Display Component
  * 
@@ -10,6 +11,10 @@
  * @module components/combat/components/TechniqueNameDisplay
  * @category Combat UI
  * @korean 기술이름표시
+ *
+ * NOTE (integration): the combat screen shows technique names via the
+ * shared `TechniqueName` component (ActionFeedback.tsx); this component is
+ * retained as public library surface (components barrel) and is tested.
  */
 
 import React, { useEffect, useState, useMemo } from "react";
@@ -60,6 +65,31 @@ export interface TechniqueNameDisplayProps {
   readonly visible?: boolean;
 }
 
+/** Default on-screen duration (ms) used for invalid duration props. */
+export const DEFAULT_TECHNIQUE_DURATION_MS = 2000;
+/** How long before the end the fade-out starts (ms). */
+export const TECHNIQUE_FADE_LEAD_MS = 500;
+
+/**
+ * Sanitize the display duration and derive the fade/hide timer delays.
+ * Non-finite or non-positive durations fall back to the default; the fade
+ * delay is clamped to >= 0 (previously a duration under 500ms produced a
+ * negative setTimeout delay and a duration <= 0 flashed the name).
+ */
+export const computeTechniqueTimers = (
+  duration?: number,
+): { safeDuration: number; fadeDelay: number; hideDelay: number } => {
+  const safeDuration =
+    duration !== undefined && Number.isFinite(duration) && duration > 0
+      ? duration
+      : DEFAULT_TECHNIQUE_DURATION_MS;
+  return {
+    safeDuration,
+    fadeDelay: Math.max(0, safeDuration - TECHNIQUE_FADE_LEAD_MS),
+    hideDelay: safeDuration,
+  };
+};
+
 /**
  * Technique Name Display Component
  * 
@@ -109,13 +139,14 @@ export const TechniqueNameDisplay: React.FC<TechniqueNameDisplayProps> = ({
     setIsVisible(true);
     setOpacity(1);
 
+    const { fadeDelay, hideDelay } = computeTechniqueTimers(duration);
     const fadeOutTimer = setTimeout(() => {
       setOpacity(0);
-    }, duration - 500); // Start fading 500ms before end
+    }, fadeDelay); // Start fading 500ms before end
 
     const hideTimer = setTimeout(() => {
       setIsVisible(false);
-    }, duration);
+    }, hideDelay);
 
     return () => {
       clearTimeout(fadeOutTimer);

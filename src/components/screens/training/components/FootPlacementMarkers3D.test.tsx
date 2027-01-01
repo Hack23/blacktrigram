@@ -1,153 +1,140 @@
 /**
  * Tests for FootPlacementMarkers3D component
- * 
- * Note: These are primarily smoke tests that verify rendering without crashes.
- * Testing 3D interactions (animations, marker positioning) would require
- * @react-three/test-renderer which adds significant complexity.
+ *
+ * Behavioral tests using the shared R3F harness (captured useFrame +
+ * drei Html passthrough): marker labels/steps are asserted in the DOM.
+ * (Previous version only asserted a <canvas> exists.)
  */
 
-import { render } from "@testing-library/react";
-import { Canvas } from "@react-three/fiber";
-import { describe, expect, it } from "vitest";
-import { Suspense } from "react";
-import { FootPlacementMarkers3D } from "./FootPlacementMarkers3D";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@react-three/fiber", async () => {
+  const harness = await import("../../../../test/r3fTestHarness");
+  return harness.fiberMock;
+});
+
+vi.mock("@react-three/drei", async () => {
+  const harness = await import("../../../../test/r3fTestHarness");
+  return harness.dreiMock;
+});
+
+import {
+  resetFrameCallbacks,
+  runFrames,
+  setElapsedTime,
+} from "../../../../test/r3fTestHarness";
+import {
+  computeMarkerPulse,
+  computeRingPulse,
+  FootPlacementMarkers3D,
+  sanitizeMarkerScale,
+} from "./FootPlacementMarkers3D";
 import type { FootworkDrillPattern } from "./FootPlacementMarkers3D";
 
-// Helper to render Three.js components
-function render3D(component: React.ReactElement) {
-  return render(
-    <Canvas>
-      <Suspense fallback={null}>
-        {component}
-      </Suspense>
-    </Canvas>
-  );
-}
-
-describe("FootPlacementMarkers3D", () => {
-  const defaultProps = {
-    centerPosition: [0, 0, 0] as [number, number, number],
-    pattern: "circular_left" as FootworkDrillPattern,
-    currentStep: 0,
-    visible: true,
-    scale: 1.0,
-    animated: true,
-  };
-
-  it("should render without crashing", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} />
-    );
-
-    expect(container.querySelector("canvas")).toBeInTheDocument();
+describe("FootPlacementMarkers3D helpers (pure)", () => {
+  it("sanitizeMarkerScale falls back to 1 for invalid scales", () => {
+    expect(sanitizeMarkerScale()).toBe(1);
+    expect(sanitizeMarkerScale(2)).toBe(2);
+    expect(sanitizeMarkerScale(0)).toBe(1);
+    expect(sanitizeMarkerScale(-3)).toBe(1);
+    expect(sanitizeMarkerScale(Number.NaN)).toBe(1);
   });
 
-  it("should render for circular_left pattern", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} pattern="circular_left" />
-    );
-
-    expect(container).toBeTruthy();
+  it("pulse helpers oscillate around 1 and tolerate non-finite time", () => {
+    expect(computeMarkerPulse(0)).toBe(1);
+    expect(computeMarkerPulse(Math.PI / 6)).toBeCloseTo(1.1); // sin(π/2)=1
+    expect(computeMarkerPulse(Number.NaN)).toBe(1);
+    expect(computeRingPulse(0)).toBe(1);
+    expect(computeRingPulse(Math.PI / 4)).toBeCloseTo(1.2);
+    expect(computeRingPulse(Number.NaN)).toBe(1);
   });
+});
 
-  it("should render for circular_right pattern", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} pattern="circular_right" />
-    );
+describe("FootPlacementMarkers3D (behavioral)", () => {
+  beforeEach(() => resetFrameCallbacks());
+  afterEach(() => cleanup());
 
-    expect(container).toBeTruthy();
-  });
-
-  it("should render for pivot_combo pattern", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} pattern="pivot_combo" />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should render for triangle_step pattern", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} pattern="triangle_step" />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should render for slide_drill pattern", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} pattern="slide_drill" />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should render for shuffle_practice pattern", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} pattern="shuffle_practice" />
-    );
-
-    expect(container).toBeTruthy();
-  });
-
-  it("should not render when pattern is 'none'", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} pattern="none" />
-    );
-
-    // Component should return null for "none" pattern
-    expect(container.querySelector("canvas")).toBeInTheDocument();
-  });
-
-  it("should not render when visible is false", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} visible={false} />
-    );
-
-    // Component should return null when not visible
-    expect(container.querySelector("canvas")).toBeInTheDocument();
-  });
-
-  it("should render with custom center position", () => {
-    const { container } = render3D(
+  const renderMarkers = (
+    pattern: FootworkDrillPattern,
+    currentStep = 0,
+    extra: Partial<React.ComponentProps<typeof FootPlacementMarkers3D>> = {},
+  ) =>
+    render(
       <FootPlacementMarkers3D
-        {...defaultProps}
-        centerPosition={[5, 0, 5]}
-      />
+        centerPosition={[0, 0, 0]}
+        pattern={pattern}
+        currentStep={currentStep}
+        {...extra}
+      />,
     );
 
-    expect(container).toBeTruthy();
+  it("renders one numbered label per waypoint of the pattern", () => {
+    renderMarkers("circular_left");
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
   });
 
-  it("should render with custom scale", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} scale={2.0} />
-    );
-
-    expect(container).toBeTruthy();
+  it("hides completed steps (only current and future markers remain)", () => {
+    renderMarkers("circular_left", 2);
+    expect(screen.queryByText("1")).not.toBeInTheDocument();
+    expect(screen.queryByText("2")).not.toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
   });
 
-  it("should render without animation", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} animated={false} />
-    );
-
-    expect(container).toBeTruthy();
+  it("renders nothing when the step is past the last marker", () => {
+    const { container } = renderMarkers("shuffle_practice", 99);
+    expect(screen.queryByText("1")).not.toBeInTheDocument();
+    // Outer group may render, but no marker meshes remain.
+    expect(container.querySelectorAll("mesh")).toHaveLength(0);
+    expect(container.querySelectorAll("cylindergeometry")).toHaveLength(0);
   });
 
-  it("should render with different current steps", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} currentStep={2} />
-    );
+  it("renders nothing for pattern=none or visible=false", () => {
+    const none = renderMarkers("none");
+    expect(screen.queryByText("1")).not.toBeInTheDocument();
+    none.unmount();
 
-    expect(container).toBeTruthy();
+    renderMarkers("circular_left", 0, { visible: false });
+    expect(screen.queryByText("1")).not.toBeInTheDocument();
   });
 
-  it("should handle mobile rendering", () => {
-    const { container } = render3D(
-      <FootPlacementMarkers3D {...defaultProps} />
-    );
+  it("shows the vertical beam only on the active marker", () => {
+    const { container } = renderMarkers("triangle_step", 1);
+    const beams = container.querySelectorAll("cylindergeometry");
+    expect(beams).toHaveLength(1);
+  });
 
-    expect(container).toBeTruthy();
+  it("drives the active marker pulse from frame time without crashing", () => {
+    renderMarkers("circular_right", 0);
+    expect(() => {
+      setElapsedTime(1.5);
+      act(() => runFrames());
+    }).not.toThrow();
+  });
+
+  it("renders each documented pattern", () => {
+    const patterns: FootworkDrillPattern[] = [
+      "circular_left",
+      "circular_right",
+      "pivot_combo",
+      "triangle_step",
+      "slide_drill",
+      "shuffle_practice",
+    ];
+    for (const pattern of patterns) {
+      const { unmount } = renderMarkers(pattern);
+      expect(screen.getByText("1"), pattern).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("clamps negative currentStep to the first marker instead of none-active", () => {
+    const { container } = renderMarkers("circular_left", -3);
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(container.querySelectorAll("cylindergeometry")).toHaveLength(1);
   });
 });

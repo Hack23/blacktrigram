@@ -1,8 +1,13 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * ArchetypeCard - Three.js-compatible character archetype card
- * 
+ *
  * Displays player archetype information with Korean theming
- * 
+ *
+ * NOTE (integration): the intro screen uses its own OverlayHtml archetype
+ * variants; this component is retained as public library surface
+ * (shared/three/ui barrel) and is fully unit-tested.
+ *
  * @module components/three
  */
 
@@ -12,6 +17,10 @@ import { PlayerArchetype } from "../../../../types/common";
 import { KOREAN_COLORS, FONT_FAMILY } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { PLAYER_ARCHETYPES_DATA } from "../../../../systems/types";
+
+/** Sanitize card width: non-finite/non-positive widths fall back to 320. */
+export const sanitizeCardWidth = (width?: number): number =>
+  width !== undefined && Number.isFinite(width) && width > 0 ? width : 320;
 
 /**
  * Props for ArchetypeCard component
@@ -57,6 +66,8 @@ export const ArchetypeCard: React.FC<ArchetypeCardProps> = ({
     [archetype]
   );
 
+  const safeWidth = sanitizeCardWidth(width);
+
   const handleClick = useCallback(() => {
     if (onSelect) {
       onSelect(archetype);
@@ -93,7 +104,7 @@ export const ArchetypeCard: React.FC<ArchetypeCardProps> = ({
     }
 
     return {
-      width: `${width}px`,
+      width: `${safeWidth}px`,
       background,
       border: `2px solid ${borderColor}`,
       borderRadius: "8px",
@@ -105,7 +116,7 @@ export const ArchetypeCard: React.FC<ArchetypeCardProps> = ({
       userSelect: "none",
       WebkitUserSelect: "none",
     };
-  }, [width, isSelected, isHovered, onSelect]);
+  }, [safeWidth, isSelected, isHovered, onSelect]);
 
   const headerStyle = useMemo<React.CSSProperties>(
     () => ({
@@ -188,6 +199,18 @@ export const ArchetypeCard: React.FC<ArchetypeCardProps> = ({
     }),
     []
   );
+
+  // Guard AFTER all hooks (rules of hooks): unknown archetypes (untyped
+  // callers) previously crashed on `archetypeData.name` — render nothing
+  // with a dev warning instead.
+  if (!archetypeData) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        `ArchetypeCard: unknown archetype "${String(archetype)}"; rendering nothing.`,
+      );
+    }
+    return null;
+  }
 
   return (
     <Html position={position} center>

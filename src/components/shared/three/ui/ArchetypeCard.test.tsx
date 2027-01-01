@@ -1,182 +1,116 @@
 /**
- * Tests for ArchetypeCard component
+ * Tests for ArchetypeCard (three/ui) component
+ *
+ * Behavioral rendering tests (drei Html passthrough). Previous version
+ * never rendered the component.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@react-three/drei", async () => {
+  const harness = await import("../../../../test/r3fTestHarness");
+  return harness.dreiMock;
+});
+
 import { PLAYER_ARCHETYPES_DATA } from "../../../../systems/types";
 import { PlayerArchetype } from "../../../../types/common";
-import { KOREAN_COLORS } from "../../../../types/constants";
-import { ArchetypeCard } from "./ArchetypeCard";
+import { ArchetypeCard, sanitizeCardWidth } from "./ArchetypeCard";
 
-describe("ArchetypeCard", () => {
-  it("should be defined and importable", () => {
-    expect(ArchetypeCard).toBeDefined();
-    expect(typeof ArchetypeCard).toBe("function");
+afterEach(() => cleanup());
+
+describe("sanitizeCardWidth (pure)", () => {
+  it("falls back to 320 for invalid widths", () => {
+    expect(sanitizeCardWidth()).toBe(320);
+    expect(sanitizeCardWidth(0)).toBe(320);
+    expect(sanitizeCardWidth(-50)).toBe(320);
+    expect(sanitizeCardWidth(Number.NaN)).toBe(320);
+    expect(sanitizeCardWidth(280)).toBe(280);
   });
+});
 
-  it("should have proper display name", () => {
-    expect(ArchetypeCard.displayName).toBe("ArchetypeCard");
-  });
-
-  it("should accept TypeScript props correctly", () => {
-    // TypeScript compilation test
-    const validProps = {
-      archetype: PlayerArchetype.MUSA,
-      onSelect: vi.fn(),
-      isSelected: false,
-      position: [0, 0, 0] as [number, number, number],
-      width: 320,
-      showStats: true,
-    };
-
-    expect(validProps.archetype).toBe(PlayerArchetype.MUSA);
-    expect(validProps.width).toBe(320);
-    expect(validProps.showStats).toBe(true);
-  });
-
-  it("should support all player archetypes", () => {
-    const archetypes = [
-      PlayerArchetype.MUSA,
-      PlayerArchetype.AMSALJA,
-      PlayerArchetype.HACKER,
-      PlayerArchetype.JEONGBO_YOWON,
-      PlayerArchetype.JOJIK_POKRYEOKBAE,
-    ];
-
-    archetypes.forEach((archetype) => {
-      const props = {
-        archetype,
-        onSelect: vi.fn(),
-      };
-
-      expect(props.archetype).toBe(archetype);
-    });
-  });
-
-  it("should validate PLAYER_ARCHETYPES_DATA structure", () => {
-    const archetypes = Object.keys(PLAYER_ARCHETYPES_DATA) as PlayerArchetype[];
-
-    archetypes.forEach((archetype) => {
+describe("ArchetypeCard (behavioral)", () => {
+  it("renders name, description and stats for every archetype", () => {
+    for (const archetype of Object.values(PlayerArchetype)) {
       const data = PLAYER_ARCHETYPES_DATA[archetype];
-      expect(data).toBeDefined();
-      expect(data).toHaveProperty("name");
-      expect(data).toHaveProperty("description");
-      expect(data).toHaveProperty("stats");
-      expect(data.name).toHaveProperty("korean");
-      expect(data.name).toHaveProperty("english");
-      expect(data.stats).toHaveProperty("attackPower");
-      expect(data.stats).toHaveProperty("defense");
-      expect(data.stats).toHaveProperty("speed");
-    });
+      const { unmount } = render(<ArchetypeCard archetype={archetype} />);
+      const card = screen.getByTestId(`archetype-card-${archetype}`);
+      expect(card).toHaveTextContent(data.name.korean);
+      expect(card).toHaveTextContent(data.name.english);
+      expect(card).toHaveTextContent(data.description.korean);
+      expect(card).toHaveTextContent(String(data.stats.attackPower));
+      expect(card).toHaveTextContent(String(data.stats.defense));
+      expect(card).toHaveTextContent(String(data.stats.speed));
+      expect(card).toHaveTextContent(String(data.baseKi));
+      unmount();
+    }
   });
 
-  it("should handle archetype selection", () => {
-    const handleSelect = vi.fn();
-    const props = {
-      archetype: PlayerArchetype.MUSA,
-      onSelect: handleSelect,
-    };
-
-    // Simulate selection
-    props.onSelect(PlayerArchetype.MUSA);
-
-    expect(handleSelect).toHaveBeenCalledWith(PlayerArchetype.MUSA);
+  it("calls onSelect with the archetype on click", () => {
+    const onSelect = vi.fn();
+    render(
+      <ArchetypeCard archetype={PlayerArchetype.HACKER} onSelect={onSelect} />,
+    );
+    fireEvent.click(screen.getByTestId(`archetype-card-${PlayerArchetype.HACKER}`));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(PlayerArchetype.HACKER);
   });
 
-  it("should support selected state", () => {
-    const props = {
-      archetype: PlayerArchetype.AMSALJA,
-      onSelect: vi.fn(),
-      isSelected: true,
-    };
-
-    expect(props.isSelected).toBe(true);
+  it("is inert without onSelect (default cursor, click is a no-op)", () => {
+    render(<ArchetypeCard archetype={PlayerArchetype.MUSA} />);
+    const card = screen.getByTestId(`archetype-card-${PlayerArchetype.MUSA}`);
+    expect(card.style.cursor).toBe("default");
+    expect(() => fireEvent.click(card)).not.toThrow();
   });
 
-  it("should support custom width", () => {
-    const props = {
-      archetype: PlayerArchetype.HACKER,
-      onSelect: vi.fn(),
-      width: 400,
-    };
-
-    expect(props.width).toBe(400);
+  it("uses pointer cursor and lift transform on hover when selectable", () => {
+    render(
+      <ArchetypeCard archetype={PlayerArchetype.MUSA} onSelect={vi.fn()} />,
+    );
+    const card = screen.getByTestId(`archetype-card-${PlayerArchetype.MUSA}`);
+    expect(card.style.cursor).toBe("pointer");
+    fireEvent.mouseEnter(card);
+    expect(card.style.transform).toBe("translateY(-4px)");
+    fireEvent.mouseLeave(card);
+    expect(card.style.transform).toBe("translateY(0px)");
   });
 
-  it("should support custom position", () => {
-    const position: [number, number, number] = [1, 2, 3];
-    const props = {
-      archetype: PlayerArchetype.JEONGBO_YOWON,
-      onSelect: vi.fn(),
-      position,
-    };
-
-    expect(props.position).toEqual([1, 2, 3]);
+  it("hides the stats grid when showStats is false", () => {
+    render(
+      <ArchetypeCard archetype={PlayerArchetype.MUSA} showStats={false} />,
+    );
+    const card = screen.getByTestId(`archetype-card-${PlayerArchetype.MUSA}`);
+    expect(card).not.toHaveTextContent("공격 | Attack");
+    expect(card).toHaveTextContent("무사");
   });
 
-  it("should support showing/hiding stats", () => {
-    const propsWithStats = {
-      archetype: PlayerArchetype.MUSA,
-      showStats: true,
-    };
+  it("applies custom width and testId; invalid width falls back to 320px", () => {
+    const { rerender } = render(
+      <ArchetypeCard archetype={PlayerArchetype.MUSA} width={480} testId="my-card" />,
+    );
+    expect(screen.getByTestId("my-card").style.width).toBe("480px");
 
-    const propsWithoutStats = {
-      archetype: PlayerArchetype.MUSA,
-      showStats: false,
-    };
-
-    expect(propsWithStats.showStats).toBe(true);
-    expect(propsWithoutStats.showStats).toBe(false);
+    rerender(
+      <ArchetypeCard archetype={PlayerArchetype.MUSA} width={Number.NaN} testId="my-card" />,
+    );
+    expect(screen.getByTestId("my-card").style.width).toBe("320px");
   });
 
-  it("should support custom test ID", () => {
-    const props = {
-      archetype: PlayerArchetype.MUSA,
-      testId: "custom-archetype-card",
-    };
-
-    expect(props.testId).toBe("custom-archetype-card");
+  it("renders nothing (with a dev warning) for an unknown archetype", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container } = render(
+      <ArchetypeCard archetype={"wizard" as PlayerArchetype} />,
+    );
+    expect(container.querySelector("[data-testid^='archetype-card']")).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("wizard"));
+    warn.mockRestore();
   });
 
-  it("should use Korean colors for theming", () => {
-    const colors = [
-      KOREAN_COLORS.UI_BACKGROUND_DARK,
-      KOREAN_COLORS.PRIMARY_CYAN,
-      KOREAN_COLORS.ACCENT_GOLD,
-      KOREAN_COLORS.TEXT_PRIMARY,
-    ];
-
-    colors.forEach((color) => {
-      expect(typeof color).toBe("number");
-    });
-  });
-
-  it("should verify @react-three/drei Html is available", async () => {
-    const drei = await import("@react-three/drei");
-    expect(drei.Html).toBeDefined();
-  });
-
-  it("should work without onSelect callback", () => {
-    const props: { archetype: PlayerArchetype; onSelect?: () => void } = {
-      archetype: PlayerArchetype.MUSA,
-    };
-
-    expect(props.onSelect).toBeUndefined();
-  });
-
-  it("should retrieve correct archetype data", () => {
-    const archetypes = [
-      PlayerArchetype.MUSA,
-      PlayerArchetype.AMSALJA,
-      PlayerArchetype.HACKER,
-    ];
-
-    archetypes.forEach((archetype) => {
-      const data = PLAYER_ARCHETYPES_DATA[archetype];
-      expect(data).toBeDefined();
-      expect(data.id).toBeDefined();
-      expect(data.name.korean).toBeDefined();
-      expect(data.name.english).toBeDefined();
-    });
+  it("distinguishes selected styling from default", () => {
+    const { rerender } = render(<ArchetypeCard archetype={PlayerArchetype.MUSA} />);
+    const card = screen.getByTestId(`archetype-card-${PlayerArchetype.MUSA}`);
+    const defaultBorder = card.style.border;
+    rerender(<ArchetypeCard archetype={PlayerArchetype.MUSA} isSelected />);
+    expect(card.style.border).not.toBe(defaultBorder);
   });
 });

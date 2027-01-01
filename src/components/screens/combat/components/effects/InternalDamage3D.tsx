@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * InternalDamage3D - Deep red organ pulses for Korean martial arts organ strikes
  *
@@ -24,9 +25,13 @@
  * - 비장격 (Spleen strike) - Left side body blow
  * - 명치격 (Solar plexus) - Stomach strike
  * - 심장격 (Heart strike) - Chest strike (critical)
+ *
+ * The simulation core (`createInternalDamageInstance` /
+ * `stepInternalDamageInstance`) is framework-free and unit-tested directly;
+ * the React component is a thin shell that owns instance lifecycles.
  */
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ThreeObjectPools } from '../../../../../utils/threeObjectPool';
@@ -64,32 +69,283 @@ export interface InternalDamage3DProps {
 
 const INTERNAL_DAMAGE_CONSTANTS = {
   PULSE_SPEED: 2.5, // m/s expansion rate
-  
+
   PULSE_LIFETIME: 1.5, // seconds for pulse to complete
   RIPPLE_LIFETIME: 0.8, // seconds for tissue ripple
-  
+
   MAX_RADIUS: {
     surface: 0.4,
     shallow: 0.7,
     deep: 1.0,
     critical: 1.2,
   },
-  
+
   INTENSITY: {
     surface: 0.5,
     shallow: 0.8,
     deep: 1.2,
     critical: 1.5,
   },
-  
+
   PULSE_PARTICLES: 60,
   RIPPLE_PARTICLES: 30,
-  
+
   ORGAN_COLOR: 0x8b0000, // Dark red for organs
   RIPPLE_COLOR: 0xdc143c, // Crimson for tissue ripples
-  
+
   EMISSIVE_INTENSITY: 0.8,
 } as const;
+
+/** Particle counts per device class (mobile = 50%). */
+export const getParticleCounts = (
+  isMobile: boolean,
+): { pulseCount: number; rippleCount: number } => ({
+  pulseCount: isMobile
+    ? Math.floor(INTERNAL_DAMAGE_CONSTANTS.PULSE_PARTICLES * 0.5)
+    : INTERNAL_DAMAGE_CONSTANTS.PULSE_PARTICLES,
+  rippleCount: isMobile
+    ? Math.floor(INTERNAL_DAMAGE_CONSTANTS.RIPPLE_PARTICLES * 0.5)
+    : INTERNAL_DAMAGE_CONSTANTS.RIPPLE_PARTICLES,
+});
+
+/** Fallback depth for unknown values from untyped callers. */
+export const DEFAULT_PENETRATION_DEPTH: PenetrationDepth = 'shallow';
+
+/** Sanitize a penetration depth value (unknown → 'shallow'). */
+export const sanitizePenetrationDepth = (
+  depth: string,
+): PenetrationDepth =>
+  depth === 'surface' || depth === 'shallow' || depth === 'deep' || depth === 'critical'
+    ? depth
+    : DEFAULT_PENETRATION_DEPTH;
+
+/** Maximum pulse radius for a (sanitized) penetration depth. */
+export const getDepthMaxRadius = (depth: string): number =>
+  INTERNAL_DAMAGE_CONSTANTS.MAX_RADIUS[sanitizePenetrationDepth(depth)];
+
+/** Particle size intensity multiplier for a (sanitized) penetration depth. */
+export const getDepthIntensity = (depth: string): number =>
+  INTERNAL_DAMAGE_CONSTANTS.INTENSITY[sanitizePenetrationDepth(depth)];
+
+/**
+ * Animation progress in [0, 1] for an elapsed time and lifetime.
+ * Negative/non-finite elapsed (future startTime, clock skew) → 0 instead of
+ * a negative radius / opacity > 1.
+ */
+export const computeEffectProgress = (
+  elapsedSeconds: number,
+  lifetime: number,
+): number => {
+  if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0) return 0;
+  if (!Number.isFinite(lifetime) || lifetime <= 0) return 1;
+  return Math.min(elapsedSeconds / lifetime, 1);
+};
+
+/** Elapsed seconds that mark the whole effect complete (both animations done). */
+export const EFFECT_TOTAL_LIFETIME = Math.max(
+  INTERNAL_DAMAGE_CONSTANTS.PULSE_LIFETIME,
+  INTERNAL_DAMAGE_CONSTANTS.RIPPLE_LIFETIME,
+);
+
+/** Point on a sphere from spherical coordinates. */
+export const computeSpherePoint = (
+  phi: number,
+  theta: number,
+  radius: number,
+): [number, number, number] => [
+  radius * Math.sin(phi) * Math.cos(theta),
+  radius * Math.sin(phi) * Math.sin(theta),
+  radius * Math.cos(phi),
+];
+
+/**
+ * Evenly-distributed directions on a sphere (Fibonacci lattice):
+ * returns parallel phi/theta arrays of length `count`.
+ */
+export const computeFibonacciSphere = (
+  count: number,
+): { phis: Float32Array; thetas: Float32Array } => {
+  const phis = new Float32Array(count);
+  const thetas = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    phis[i] = Math.acos(1 - (2 * (i + 0.5)) / count);
+    thetas[i] = Math.PI * (1 + Math.sqrt(5)) * i;
+  }
+  return { phis, thetas };
+};
+
+/**
+ * Live simulation state for one internal-damage effect. Owns its THREE
+ * objects (caller disposes via `disposeInternalDamageInstance`) plus the
+ * per-particle direction data used by the stepper. Keeping counts here
+ * (instead of reading component-level counts in useFrame) means toggling
+ * `isMobile` mid-effect can never desync loop bounds from geometry size.
+ */
+export interface InternalDamageInstance {
+  readonly effect: InternalDamageEffect;
+  readonly pulseParticles: THREE.Points;
+  readonly rippleParticles: THREE.Points;
+  readonly pulsePhis: Float32Array;
+  readonly pulseThetas: Float32Array;
+  readonly rippleAngles: Float32Array;
+  readonly pulseCount: number;
+  readonly rippleCount: number;
+}
+
+const buildPoints = (
+  count: number,
+  colorHex: number,
+  pointSize: number,
+  blending: THREE.Blending,
+  particleSize: number,
+): THREE.Points => {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+
+  const tempColor = ThreeObjectPools.color.acquire();
+  try {
+    tempColor.set(colorHex);
+    for (let i = 0; i < count; i++) {
+      colors[i * 3] = tempColor.r;
+      colors[i * 3 + 1] = tempColor.g;
+      colors[i * 3 + 2] = tempColor.b;
+      sizes[i] = particleSize;
+    }
+  } finally {
+    ThreeObjectPools.color.release(tempColor);
+  }
+
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+  const material = new THREE.PointsMaterial({
+    size: pointSize,
+    vertexColors: true,
+    transparent: true,
+    opacity: 1.0,
+    blending,
+    depthWrite: false,
+    sizeAttenuation: true,
+  });
+
+  return new THREE.Points(geometry, material);
+};
+
+/** Create the THREE objects + direction data for one effect. */
+export const createInternalDamageInstance = (
+  effect: InternalDamageEffect,
+  isMobile: boolean,
+): InternalDamageInstance => {
+  const { pulseCount, rippleCount } = getParticleCounts(isMobile);
+  const depth = sanitizePenetrationDepth(effect.penetrationDepth);
+
+  const pulseParticles = buildPoints(
+    pulseCount,
+    INTERNAL_DAMAGE_CONSTANTS.ORGAN_COLOR,
+    0.05,
+    THREE.AdditiveBlending,
+    0.03 * getDepthIntensity(depth),
+  );
+  const rippleParticles = buildPoints(
+    rippleCount,
+    INTERNAL_DAMAGE_CONSTANTS.RIPPLE_COLOR,
+    0.03,
+    THREE.NormalBlending,
+    0.02,
+  );
+
+  const position = Array.isArray(effect.position) ? effect.position : [0, 0, 0];
+  pulseParticles.position.set(position[0] ?? 0, position[1] ?? 0, position[2] ?? 0);
+  rippleParticles.position.copy(pulseParticles.position);
+
+  const { phis, thetas } = computeFibonacciSphere(pulseCount);
+  const rippleAngles = new Float32Array(rippleCount);
+  for (let i = 0; i < rippleCount; i++) {
+    rippleAngles[i] = (i / rippleCount) * Math.PI * 2;
+  }
+
+  return {
+    effect,
+    pulseParticles,
+    rippleParticles,
+    pulsePhis: phis,
+    pulseThetas: thetas,
+    rippleAngles,
+    pulseCount,
+    rippleCount,
+  };
+};
+
+/**
+ * Advance one instance to `elapsedSeconds` since its start: expands the
+ * pulse sphere, ripples the ring plane, fades both materials.
+ * Returns true once the full effect lifetime has elapsed.
+ */
+export const stepInternalDamageInstance = (
+  instance: InternalDamageInstance,
+  elapsedSeconds: number,
+): boolean => {
+  const pulseProgress = computeEffectProgress(
+    elapsedSeconds,
+    INTERNAL_DAMAGE_CONSTANTS.PULSE_LIFETIME,
+  );
+  const rippleProgress = computeEffectProgress(
+    elapsedSeconds,
+    INTERNAL_DAMAGE_CONSTANTS.RIPPLE_LIFETIME,
+  );
+
+  if (pulseProgress < 1.0) {
+    const geometry = instance.pulseParticles.geometry;
+    const positions = geometry.attributes.position.array as Float32Array;
+    const radius =
+      getDepthMaxRadius(instance.effect.penetrationDepth) * pulseProgress;
+    for (let i = 0; i < instance.pulseCount; i++) {
+      const [x, y, z] = computeSpherePoint(
+        instance.pulsePhis[i],
+        instance.pulseThetas[i],
+        radius,
+      );
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+    }
+    geometry.attributes.position.needsUpdate = true;
+    (instance.pulseParticles.material as THREE.PointsMaterial).opacity =
+      1.0 - pulseProgress * 0.7;
+  }
+
+  if (rippleProgress < 1.0) {
+    const geometry = instance.rippleParticles.geometry;
+    const positions = geometry.attributes.position.array as Float32Array;
+    const rippleRadius = 0.6 * rippleProgress;
+    for (let i = 0; i < instance.rippleCount; i++) {
+      const angle = instance.rippleAngles[i];
+      positions[i * 3] = rippleRadius * Math.cos(angle);
+      positions[i * 3 + 1] = 0;
+      positions[i * 3 + 2] = rippleRadius * Math.sin(angle);
+    }
+    geometry.attributes.position.needsUpdate = true;
+    (instance.rippleParticles.material as THREE.PointsMaterial).opacity =
+      1.0 - rippleProgress;
+  }
+
+  return (
+    Number.isFinite(elapsedSeconds) && elapsedSeconds >= EFFECT_TOTAL_LIFETIME
+  );
+};
+
+/** Dispose all THREE resources owned by an instance. */
+export const disposeInternalDamageInstance = (
+  instance: InternalDamageInstance,
+): void => {
+  instance.pulseParticles.geometry.dispose();
+  (instance.pulseParticles.material as THREE.Material).dispose();
+  instance.rippleParticles.geometry.dispose();
+  (instance.rippleParticles.material as THREE.Material).dispose();
+};
 
 /**
  * InternalDamage3D - Visualizes internal organ damage with deep red pulses
@@ -107,142 +363,10 @@ export const InternalDamage3D: React.FC<InternalDamage3DProps> = ({
   isMobile = false,
   onEffectComplete,
 }) => {
-  const [effectInstances, setEffectInstances] = React.useState<
-    Map<
-      string,
-      {
-        pulseParticles: THREE.Points;
-        rippleParticles: THREE.Points;
-        startTime: number;
-        effect: InternalDamageEffect;
-      }
-    >
+  const [effectInstances, setEffectInstances] = useState<
+    Map<string, InternalDamageInstance>
   >(new Map());
-
-  const particleCounts = useMemo(() => {
-    const pulseCount = isMobile
-      ? Math.floor(INTERNAL_DAMAGE_CONSTANTS.PULSE_PARTICLES * 0.5)
-      : INTERNAL_DAMAGE_CONSTANTS.PULSE_PARTICLES;
-    const rippleCount = isMobile
-      ? Math.floor(INTERNAL_DAMAGE_CONSTANTS.RIPPLE_PARTICLES * 0.5)
-      : INTERNAL_DAMAGE_CONSTANTS.RIPPLE_PARTICLES;
-    return { pulseCount, rippleCount };
-  }, [isMobile]);
-
-  const createPulseParticles = useMemo(
-    () => (effect: InternalDamageEffect) => {
-      const { pulseCount } = particleCounts;
-      const geometry = new THREE.BufferGeometry();
-      const positions = new Float32Array(pulseCount * 3);
-      const colors = new Float32Array(pulseCount * 3);
-      const sizes = new Float32Array(pulseCount);
-
-      const tempColor = ThreeObjectPools.color.acquire();
-
-      try {
-        tempColor.set(INTERNAL_DAMAGE_CONSTANTS.ORGAN_COLOR);
-
-        for (let i = 0; i < pulseCount; i++) {
-
-          positions[i * 3] = 0;
-          positions[i * 3 + 1] = 0;
-          positions[i * 3 + 2] = 0;
-
-          colors[i * 3] = tempColor.r;
-          colors[i * 3 + 1] = tempColor.g;
-          colors[i * 3 + 2] = tempColor.b;
-
-          const baseSize = 0.03;
-          const depthMultiplier =
-            INTERNAL_DAMAGE_CONSTANTS.INTENSITY[effect.penetrationDepth];
-          sizes[i] = baseSize * depthMultiplier;
-        }
-      } finally {
-        ThreeObjectPools.color.release(tempColor);
-      }
-
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-
-      const material = new THREE.PointsMaterial({
-        size: 0.05,
-        vertexColors: true,
-        transparent: true,
-        opacity: 1.0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        sizeAttenuation: true,
-      });
-
-      const points = new THREE.Points(geometry, material);
-      points.position.set(...effect.position);
-
-      (geometry as THREE.BufferGeometry & { sphereData: Record<string, number | Float32Array> }).sphereData = { positions: positions.slice() };
-      for (let i = 0; i < pulseCount; i++) {
-        const phi = Math.acos(1 - 2 * (i + 0.5) / pulseCount);
-        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-        (geometry as THREE.BufferGeometry & { sphereData: Record<string, number | Float32Array> }).sphereData[`phi_${i}`] = phi;
-        (geometry as THREE.BufferGeometry & { sphereData: Record<string, number | Float32Array> }).sphereData[`theta_${i}`] = theta;
-      }
-
-      return points;
-    },
-    [particleCounts]
-  );
-
-  const createRippleParticles = useMemo(
-    () => (effect: InternalDamageEffect) => {
-      const { rippleCount } = particleCounts;
-      const geometry = new THREE.BufferGeometry();
-      const positions = new Float32Array(rippleCount * 3);
-      const colors = new Float32Array(rippleCount * 3);
-      const sizes = new Float32Array(rippleCount);
-
-      const tempColor = ThreeObjectPools.color.acquire();
-
-      try {
-        tempColor.set(INTERNAL_DAMAGE_CONSTANTS.RIPPLE_COLOR);
-
-        for (let i = 0; i < rippleCount; i++) {
-          const angle = (i / rippleCount) * Math.PI * 2;
-          positions[i * 3] = 0;
-          positions[i * 3 + 1] = 0;
-          positions[i * 3 + 2] = 0;
-
-          colors[i * 3] = tempColor.r;
-          colors[i * 3 + 1] = tempColor.g;
-          colors[i * 3 + 2] = tempColor.b;
-
-          sizes[i] = 0.02;
-
-          (geometry as THREE.BufferGeometry & { [key: string]: number })[`angle_${i}`] = angle;
-        }
-      } finally {
-        ThreeObjectPools.color.release(tempColor);
-      }
-
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
-
-      const material = new THREE.PointsMaterial({
-        size: 0.03,
-        vertexColors: true,
-        transparent: true,
-        opacity: 1.0,
-        blending: THREE.NormalBlending,
-        depthWrite: false,
-        sizeAttenuation: true,
-      });
-
-      const points = new THREE.Points(geometry, material);
-      points.position.set(...effect.position);
-
-      return points;
-    },
-    [particleCounts]
-  );
+  const completedIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (!enabled) return;
@@ -252,14 +376,7 @@ export const InternalDamage3D: React.FC<InternalDamage3DProps> = ({
 
       effects.forEach((effect) => {
         if (!updated.has(effect.id)) {
-          const pulseParticles = createPulseParticles(effect);
-          const rippleParticles = createRippleParticles(effect);
-          updated.set(effect.id, {
-            pulseParticles,
-            rippleParticles,
-            startTime: effect.startTime,
-            effect,
-          });
+          updated.set(effect.id, createInternalDamageInstance(effect, isMobile));
         }
       });
 
@@ -267,46 +384,27 @@ export const InternalDamage3D: React.FC<InternalDamage3DProps> = ({
       Array.from(updated.keys()).forEach((id) => {
         if (!currentIds.has(id)) {
           const instance = updated.get(id);
-          if (instance) {
-            instance.pulseParticles.geometry.dispose();
-            (instance.pulseParticles.material as THREE.Material).dispose();
-            instance.rippleParticles.geometry.dispose();
-            (instance.rippleParticles.material as THREE.Material).dispose();
-          }
+          if (instance) disposeInternalDamageInstance(instance);
           updated.delete(id);
+          completedIdsRef.current.delete(id);
         }
       });
 
       return updated;
     });
-  }, [effects, enabled, createPulseParticles, createRippleParticles]);
+  }, [effects, enabled, isMobile]);
 
-  const effectInstancesRef = useRef<Map<
-    string,
-    {
-      pulseParticles: THREE.Points;
-      rippleParticles: THREE.Points;
-      startTime: number;
-      effect: InternalDamageEffect;
-    }
-  >>(effectInstances);
+  const effectInstancesRef = useRef(effectInstances);
   useEffect(() => {
     effectInstancesRef.current = effectInstances;
   }, [effectInstances]);
 
   useEffect(() => {
+    const instances = effectInstancesRef.current;
+    const completed = completedIdsRef.current;
     return () => {
-      effectInstancesRef.current.forEach((instance: {
-        pulseParticles: THREE.Points;
-        rippleParticles: THREE.Points;
-        startTime: number;
-        effect: InternalDamageEffect;
-      }) => {
-        instance.pulseParticles.geometry.dispose();
-        (instance.pulseParticles.material as THREE.Material).dispose();
-        instance.rippleParticles.geometry.dispose();
-        (instance.rippleParticles.material as THREE.Material).dispose();
-      });
+      instances.forEach(disposeInternalDamageInstance);
+      completed.clear();
     };
   }, []); // Empty deps - cleanup on unmount only
 
@@ -314,78 +412,22 @@ export const InternalDamage3D: React.FC<InternalDamage3DProps> = ({
     if (!enabled || effectInstances.size === 0) return;
 
     const now = Date.now();
-    const completedIds: string[] = [];
-
     effectInstances.forEach((instance, id) => {
-      const elapsed = (now - instance.startTime) / 1000;
-      const { effect } = instance;
-
-      const pulseProgress = Math.min(
-        elapsed / INTERNAL_DAMAGE_CONSTANTS.PULSE_LIFETIME,
-        1.0
-      );
-      if (pulseProgress < 1.0) {
-      const pulseGeometry = instance.pulseParticles.geometry;
-        const pulsePositions = pulseGeometry.attributes.position
-          .array as Float32Array;
-        const maxRadius =
-          INTERNAL_DAMAGE_CONSTANTS.MAX_RADIUS[effect.penetrationDepth];
-
-        const { pulseCount } = particleCounts;
-        const sphereData = (pulseGeometry as THREE.BufferGeometry & { sphereData: Record<string, number | Float32Array> }).sphereData;
-        for (let i = 0; i < pulseCount; i++) {
-          const phi = sphereData[`phi_${i}`] as number;
-          const theta = sphereData[`theta_${i}`] as number;
-          const radius = maxRadius * pulseProgress;
-
-          pulsePositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-          pulsePositions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
-          pulsePositions[i * 3 + 2] = radius * Math.cos(phi);
-        }
-
-        pulseGeometry.attributes.position.needsUpdate = true;
-
-        const material = instance.pulseParticles.material as THREE.PointsMaterial;
-        material.opacity = 1.0 - pulseProgress * 0.7;
+      const startTime = Number.isFinite(instance.effect.startTime)
+        ? instance.effect.startTime
+        : now;
+      const elapsed = Math.max(0, (now - startTime) / 1000);
+      const completed = stepInternalDamageInstance(instance, elapsed);
+      // Notify exactly once per effect (previously this fired every frame
+      // until the parent removed the effect, spamming state updates).
+      if (completed && !completedIdsRef.current.has(id)) {
+        completedIdsRef.current.add(id);
+        onEffectComplete?.(id);
       }
-
-      const rippleProgress = Math.min(
-        elapsed / INTERNAL_DAMAGE_CONSTANTS.RIPPLE_LIFETIME,
-        1.0
-      );
-      if (rippleProgress < 1.0) {
-        const rippleGeometry = instance.rippleParticles.geometry;
-        const ripplePositions = rippleGeometry.attributes.position
-          .array as Float32Array;
-
-        const { rippleCount } = particleCounts;
-        const rippleRadius = 0.6 * rippleProgress;
-        for (let i = 0; i < rippleCount; i++) {
-          const angle = (rippleGeometry as THREE.BufferGeometry & { [key: string]: number })[`angle_${i}`];
-          ripplePositions[i * 3] = rippleRadius * Math.cos(angle);
-          ripplePositions[i * 3 + 1] = 0;
-          ripplePositions[i * 3 + 2] = rippleRadius * Math.sin(angle);
-        }
-
-        rippleGeometry.attributes.position.needsUpdate = true;
-
-        const material = instance.rippleParticles
-          .material as THREE.PointsMaterial;
-        material.opacity = 1.0 - rippleProgress;
-      }
-
-      if (
-        elapsed >= INTERNAL_DAMAGE_CONSTANTS.PULSE_LIFETIME &&
-        elapsed >= INTERNAL_DAMAGE_CONSTANTS.RIPPLE_LIFETIME
-      ) {
-        completedIds.push(id);
-      }
-    });
-
-    completedIds.forEach((id) => {
-      onEffectComplete?.(id);
     });
   });
+
+  if (!enabled) return null;
 
   return (
     <>

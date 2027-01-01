@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * VitalPointMarker3D - Individual vital point marker with hover labels
  *
@@ -50,9 +51,9 @@ export interface VitalPointMarker3DProps {
   readonly onHit?: (vitalPointId: string) => void;
   /** Base size multiplier (for difficulty modes) */
   readonly sizeMultiplier?: number;
-  /** Pulse frequency in Hz (default: 6Hz for selected, 4Hz for training mode) */
+  /** Pulse angular frequency in rad/s (default: 6 selected, 4 in training mode) */
   readonly pulseFrequency?: number;
-  /** Pulse amplitude (default: 0.25 for selected, 0.15 for training mode) */
+  /** Pulse amplitude, clamped to [0, 1] (default: 0.25 selected, 0.15 training) */
   readonly pulseAmplitude?: number;
   /** Maximum emissive intensity for selected/hovered state (default: 3.5) */
   readonly maxEmissiveIntensity?: number;
@@ -82,6 +83,62 @@ const getSeverityColor = (severity: VitalPointSeverity): number => {
  */
 const PULSE_BASE_SCALE = 1.15;
 
+/** Resolve + sanitize pulse config from mode defaults and prop overrides. */
+export const resolvePulseConfig = (
+  isTraining: boolean,
+  isSelected: boolean,
+  pulseFrequency?: number,
+  pulseAmplitude?: number,
+): { frequency: number; amplitude: number } => {
+  const defaultFrequency = isTraining && !isSelected ? 4 : 6;
+  const defaultAmplitude = isTraining && !isSelected ? 0.15 : 0.25;
+  return {
+    frequency:
+      pulseFrequency !== undefined &&
+      Number.isFinite(pulseFrequency) &&
+      pulseFrequency > 0
+        ? pulseFrequency
+        : defaultFrequency,
+    amplitude:
+      pulseAmplitude !== undefined && Number.isFinite(pulseAmplitude)
+        ? Math.min(1, Math.max(0, pulseAmplitude))
+        : defaultAmplitude,
+  };
+};
+
+/**
+ * Pulsing marker scale at a point in time. Always within [0.1, 2.5] so a
+ * large caller-supplied amplitude can never invert the mesh (negative
+ * scale) or blow it up; non-finite elapsed times pause at the base scale.
+ */
+export const computePulseScale = (
+  elapsedTime: number,
+  frequency: number,
+  amplitude: number,
+): number => {
+  if (!Number.isFinite(elapsedTime)) return PULSE_BASE_SCALE;
+  const raw =
+    Math.sin(elapsedTime * frequency) * amplitude + PULSE_BASE_SCALE;
+  return Math.min(2.5, Math.max(0.1, raw));
+};
+
+/** Marker radius: base × mobile bonus × difficulty multiplier, sanitized. */
+export const computeMarkerSize = (
+  baseRadius: number,
+  isMobile: boolean,
+  sizeMultiplier?: number,
+): number => {
+  const safeBase =
+    Number.isFinite(baseRadius) && baseRadius > 0 ? baseRadius : 0.02;
+  const safeMultiplier =
+    sizeMultiplier !== undefined &&
+    Number.isFinite(sizeMultiplier) &&
+    sizeMultiplier > 0
+      ? sizeMultiplier
+      : 1;
+  return safeBase * (isMobile ? 1.5 : 1.0) * safeMultiplier;
+};
+
 /**
  * VitalPointMarker3D Component
  * Individual 3D marker with hover tooltip
@@ -100,11 +157,8 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
   position3D,
 }) => {
   const rigContext = useSkeletalRigContext();
-  const defaultPulseFrequency = isTraining && !isSelected ? 4 : 6;
-  const defaultPulseAmplitude = isTraining && !isSelected ? 0.15 : 0.25;
-  
-  const activePulseFrequency = pulseFrequency ?? defaultPulseFrequency;
-  const activePulseAmplitude = pulseAmplitude ?? defaultPulseAmplitude;
+  const { frequency: activePulseFrequency, amplitude: activePulseAmplitude } =
+    resolvePulseConfig(isTraining, isSelected, pulseFrequency, pulseAmplitude);
   const meshRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
@@ -114,7 +168,7 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
     const baseRadius = getVitalPointMarkerRadius(vitalPoint.severity, {
       physicalAttributes,
     });
-    return baseRadius * (isMobile ? 1.5 : 1.0) * sizeMultiplier;
+    return computeMarkerSize(baseRadius, isMobile, sizeMultiplier);
   }, [vitalPoint.severity, physicalAttributes, isMobile, sizeMultiplier]);
 
   const targetScale = useMemo(() => new THREE.Vector3(1, 1, 1), []);
@@ -132,11 +186,15 @@ export const VitalPointMarker3D: React.FC<VitalPointMarker3DProps> = ({
     if (!meshRef.current) return;
 
     if (isSelected || hovered) {
-      const pulse = Math.sin(state.clock.elapsedTime * activePulseFrequency) * activePulseAmplitude + PULSE_BASE_SCALE;
-      meshRef.current.scale.setScalar(pulse);
+      const pulse = computePulseScale(
+        state.clock.elapsedTime,
+        activePulseFrequency,
+        activePulseAmplitude,
+      );
+      meshRef.current.scale?.setScalar(pulse);
     } else {
       targetScale.set(1, 1, 1);
-      meshRef.current.scale.lerp(targetScale, 0.1);
+      meshRef.current.scale?.lerp(targetScale, 0.1);
     }
   });
 
