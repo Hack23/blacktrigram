@@ -1012,6 +1012,7 @@ export const TrainingScreen3D: React.FC<TrainingScreen3DProps> = ({
             onToggleOverlay={toggleOverlay}
             onReturnToMenu={onReturnToMenu}
             onPlaySFX={(sound) => audio.playSFX(sound)}
+            currentStance={currentStance}
           />
 
           {/* Right HUD - Mode Selector, Stats, Vital Point Selection.

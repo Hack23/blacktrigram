@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { PlayerArchetype } from "../../../../../types/common";
 import { ARENA_QUALITY } from "./arenaQuality";
+import { getDojangTheme } from "./archetypeDojangThemes";
+import { createArchetypeArchitecture } from "./dojangArchitecture";
 import {
   createCablePoints,
   createPolylineParts,
@@ -76,6 +79,17 @@ describe("rooftop layout", () => {
     expect(getSign(createRooftopLayout(10, 7.5, "training").signs, "discipline").text).toBe("수련");
   });
 
+  it("applies an archetype palette to signs and the surrounding neon", () => {
+    const signage = { primaryColor: 0x123456, accentColor: 0x654321 };
+    const layout = createRooftopLayout(10, 7.5, "combat", signage);
+
+    expect(getSign(layout.signs, "dojang").color).toBe(signage.primaryColor);
+    expect(getSign(layout.signs, "discipline").color).toBe(signage.primaryColor);
+    expect(getSign(layout.signs, "underground").color).toBe(signage.accentColor);
+    expect(layout.neon.some(({ color }) => color === signage.primaryColor)).toBe(true);
+    expect(layout.neon.some(({ color }) => color === signage.accentColor)).toBe(true);
+  });
+
   it("curves the eaves up toward both ends only", () => {
     expect(getEaveLift(0)).toBe(0);
     expect(getEaveLift(-1)).toBeCloseTo(GATE_EAVE_LIFT);
@@ -95,6 +109,91 @@ describe("rooftop layout", () => {
     expect(part.position).toEqual([0.5, 0.5, 2]);
     expect(part.rotation?.[2]).toBeCloseTo(Math.PI / 4);
     expect(part.size[0]).toBeCloseTo(Math.SQRT2 + 0.1);
+  });
+});
+
+describe("archetype architecture", () => {
+  const layouts = Object.values(PlayerArchetype).map((archetype) => {
+    const theme = getDojangTheme(archetype);
+    return {
+      archetype,
+      theme,
+      layout: createRooftopLayout(10, 7.5, "combat", theme.signage, theme.architecture),
+    };
+  });
+
+  it("uses a different silhouette, gate treatment, and sign set for every archetype", () => {
+    expect(new Set(layouts.map(({ layout }) => layout.architecture)).size).toBe(layouts.length);
+    expect(new Set(layouts.map(({ layout }) => JSON.stringify(layout.solids))).size).toBe(layouts.length);
+    expect(new Set(layouts.map(({ layout }) => layout.signs.map(({ text }) => text).join("|"))).size).toBe(layouts.length);
+    expect(layouts.filter(({ layout }) => layout.gateRoof).map(({ archetype }) => archetype)).toEqual([PlayerArchetype.MUSA]);
+    expect(layouts.filter(({ layout }) => layout.lanterns.length > 0).map(({ archetype }) => archetype)).toEqual([PlayerArchetype.MUSA]);
+  });
+
+  it("keeps every archetype's signature geometry outside the fight area", () => {
+    for (const { archetype, layout } of layouts) {
+      for (const { shape, size, position } of layout.solids) {
+        const halfX = shape === "box" ? size[0] / 2 : Math.max(size[0], size[2]);
+        const halfZ = shape === "box" ? size[2] / 2 : halfX;
+        const isInside =
+          Math.abs(position[0]) - halfX < 5 && Math.abs(position[2]) - halfZ < 3.75;
+        expect(isInside, `${archetype}: ${JSON.stringify(position)}`).toBe(false);
+      }
+    }
+  });
+
+  it("uses each archetype's own sign text", () => {
+    for (const { theme, layout } of layouts) {
+      expect(getSign(layout.signs, "dojang").text).toBe(theme.signage.signText.primary);
+      expect(getSign(layout.signs, "underground").text).toBe(theme.signage.signText.secondary);
+      expect(getSign(layout.signs, "vital-strike").text).toBe(theme.signage.signText.tertiary);
+    }
+  });
+
+  it("backs the side signs in every architecture", () => {
+    for (const { archetype, layout } of layouts) {
+      for (const id of ["vital-strike", "discipline"] as const) {
+        const sign = getSign(layout.signs, id);
+        const hasBacking = layout.solids.some((part) =>
+          part.shape === "box" &&
+          Math.abs(part.position[0] - sign.position[0]) < 0.001 &&
+          Math.abs(part.position[1] - sign.position[1]) < 0.001 &&
+          Math.abs(part.position[2] - sign.position[2]) <= 0.1 &&
+          part.size[0] >= sign.width &&
+          part.size[1] >= sign.height,
+        );
+        expect(hasBacking, `${archetype}: ${id}`).toBe(true);
+      }
+    }
+  });
+
+  it("keeps signature parts clear of the stairwell at every arena size", () => {
+    for (const [width, depth] of ARENA_SIZES) {
+      for (const archetype of Object.values(PlayerArchetype)) {
+        const theme = getDojangTheme(archetype);
+        const layout = createRooftopLayout(width, depth, "combat", theme.signage, theme.architecture);
+        const backZ = -(depth / 2 + 2.4);
+        const signature = createArchetypeArchitecture({
+          architecture: theme.architecture,
+          halfWidth: width / 2,
+          backZ,
+          gateZ: backZ + 0.7,
+          propsZ: backZ + 1.1,
+          palette: theme.signage,
+        });
+        const [bulkheadX, bulkheadY, bulkheadZ] = layout.bulkhead.position;
+        const [bulkheadWidth, bulkheadHeight, bulkheadDepth] = layout.bulkhead.size;
+        for (const part of [...signature.solids, ...signature.neon]) {
+          const [x, y, z] = part.position;
+          const [partWidth, partHeight, partDepth] = part.size;
+          const overlaps =
+            Math.abs(x - bulkheadX) < (partWidth + bulkheadWidth) / 2 &&
+            Math.abs(y - bulkheadY) < (partHeight + bulkheadHeight) / 2 &&
+            Math.abs(z - bulkheadZ) < (partDepth + bulkheadDepth) / 2;
+          expect(overlaps, `${width}x${depth} ${archetype}: ${JSON.stringify(part.position)}`).toBe(false);
+        }
+      }
+    }
   });
 });
 

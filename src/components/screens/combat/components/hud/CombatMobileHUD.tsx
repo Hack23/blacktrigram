@@ -25,6 +25,7 @@ import {
 import type { Direction, DPadEventType } from "../../../../shared/mobile/dpadDirection";
 import type { ButtonEventType } from "../../../../shared/mobile/usePressControls";
 import { TechniqueBar } from "../../../../shared/three/ui/TechniqueBar";
+import { ArenaLocationBadge } from "../../../../shared/three/ui/ArenaLocationBadge";
 import { CombatTimer } from "../../../../shared/ui/CombatTimer";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
 import { CombatReturnToMenuButton } from "../controls/CombatButtons";
@@ -224,16 +225,13 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
             overflow: "hidden",
           }}
         >
-          <div
-            style={{
-              display: width < 380 ? "none" : "block",
-              color: "#ffd166",
-              fontSize: isPortrait ? 12 : 11,
-              fontWeight: 700,
-              whiteSpace: "nowrap",
-            }}
-          >
-            전투 | Combat
+          <div style={{ display: width < 380 ? "none" : "block", minWidth: 0 }}>
+            <ArenaLocationBadge
+              archetype={player2.archetype}
+              discipline="combat"
+              stance={player1.currentStance}
+              compact
+            />
           </div>
           <div
             style={{

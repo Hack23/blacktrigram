@@ -1,6 +1,6 @@
 /**
- * Layout of the rooftop dojang (옥상 지하도장): an underground fight club on top
- * of a Seoul skyscraper.
+ * Layout of the archetype dojangs (원형별 지하도장): distinct fight environments
+ * built around the same physical fight area.
  *
  * Everything static is described as plain data in meters, relative to the
  * physical fight area. The renderer merges the parts into a few draw calls and
@@ -11,6 +11,12 @@
  */
 
 import { KOREAN_COLORS } from "../../../../../types/constants/colors";
+import {
+  createArchetypeArchitecture,
+  DOJANG_ARCHITECTURE_STYLES,
+  type DojangArchitecture,
+  type DojangArchitectureStyle,
+} from "./dojangArchitecture";
 
 export type Vec3 = readonly [number, number, number];
 
@@ -40,10 +46,28 @@ export interface SignSpec {
 /** What the dojang is used for right now; shown on the billboard. */
 export type ArenaDiscipline = "combat" | "training";
 
+/** Neon colors supplied by an archetype's dojang theme. */
+export interface RooftopSignagePalette {
+  readonly primaryColor: number;
+  readonly accentColor: number;
+  /** Optional archetype-specific text for the three main signs. */
+  readonly signText?: {
+    readonly primary: string;
+    readonly secondary: string;
+    readonly tertiary: string;
+  };
+}
+
+const DEFAULT_NEON_PALETTE: RooftopSignagePalette = {
+  primaryColor: KOREAN_COLORS.PRIMARY_CYAN,
+  accentColor: KOREAN_COLORS.KOREAN_RED,
+};
+
 export interface RooftopLayout {
+  readonly architecture: DojangArchitecture;
   readonly deck: { readonly width: number; readonly depth: number; readonly centerZ: number };
   readonly bulkhead: { readonly size: Vec3; readonly position: Vec3 };
-  readonly gateRoof: { readonly width: number; readonly depth: number; readonly position: Vec3 };
+  readonly gateRoof: { readonly width: number; readonly depth: number; readonly position: Vec3 } | null;
   readonly solids: readonly StructurePart[];
   /** Unlit parts bright enough to bloom */
   readonly neon: readonly StructurePart[];
@@ -54,11 +78,6 @@ export interface RooftopLayout {
 }
 
 const PALETTE = {
-  LACQUER_RED: 0x7d1420,
-  DANCHEONG_GREEN: 0x14564f,
-  CONCRETE: 0x262d31,
-  CONCRETE_DARK: 0x171c1f,
-  STEEL: 0x2c343a,
   RUBBER: 0x15181a,
   WOOD: 0x5b3a22,
   LEATHER: 0x3a1416,
@@ -117,21 +136,30 @@ export function createCablePoints(
 }
 
 /** Outline of the physical fight area, so its edge is readable in play. */
-function createBoundary(width: number, depth: number): readonly StructurePart[] {
+function createBoundary(
+  width: number,
+  depth: number,
+  palette: RooftopSignagePalette = DEFAULT_NEON_PALETTE,
+): readonly StructurePart[] {
   const line = 0.05;
   const y = 0.004; // below the fighters' contact shadows
   const edge = (size: Vec3, position: Vec3, color: number): StructurePart => ({
     shape: "box", size, position, color,
   });
   return [
-    edge([width, 0.006, line], [0, y, -depth / 2], KOREAN_COLORS.KOREAN_RED),
-    edge([width, 0.006, line], [0, y, depth / 2], KOREAN_COLORS.KOREAN_RED),
-    edge([line, 0.006, depth], [-width / 2, y, 0], KOREAN_COLORS.PRIMARY_CYAN),
-    edge([line, 0.006, depth], [width / 2, y, 0], KOREAN_COLORS.PRIMARY_CYAN),
+    edge([width, 0.006, line], [0, y, -depth / 2], palette.accentColor),
+    edge([width, 0.006, line], [0, y, depth / 2], palette.accentColor),
+    edge([line, 0.006, depth], [-width / 2, y, 0], palette.primaryColor),
+    edge([line, 0.006, depth], [width / 2, y, 0], palette.primaryColor),
   ];
 }
 
-function createCornerPosts(width: number, depth: number): {
+function createCornerPosts(
+  width: number,
+  depth: number,
+  structureColor: number,
+  neonColor: number,
+): {
   readonly solids: readonly StructurePart[];
   readonly neon: readonly StructurePart[];
 } {
@@ -141,51 +169,62 @@ function createCornerPosts(width: number, depth: number): {
   ];
   return {
     solids: corners.map(([x, z]) => ({
-      shape: "cylinder", size: [0.07, 0.42, 0.11], position: at(x, z, 0.21), color: PALETTE.LACQUER_RED,
+      shape: "cylinder", size: [0.07, 0.42, 0.11], position: at(x, z, 0.21), color: structureColor,
     })),
     neon: corners.map(([x, z]) => ({
-      shape: "cylinder", size: [0.075, 0.04, 0.075], position: at(x, z, 0.44), color: KOREAN_COLORS.ACCENT_GOLD,
+      shape: "cylinder", size: [0.075, 0.04, 0.075], position: at(x, z, 0.44), color: neonColor,
     })),
   };
 }
 
-function createGate(z: number, roofWidth: number, roofDepth: number): {
+function createGate(
+  z: number,
+  roofWidth: number,
+  roofDepth: number,
+  palette: RooftopSignagePalette,
+  style: DojangArchitectureStyle,
+): {
   readonly solids: readonly StructurePart[];
   readonly neon: readonly StructurePart[];
 } {
   const pillarX = GATE_WIDTH / 2;
   const pillars = [-pillarX, pillarX].flatMap((x): StructurePart[] => [
-    { shape: "cylinder", size: [0.15, GATE_HEIGHT, 0.17], position: [x, GATE_HEIGHT / 2, z], color: PALETTE.LACQUER_RED },
-    { shape: "cylinder", size: [0.24, 0.3, 0.3], position: [x, 0.15, z], color: PALETTE.CONCRETE },
-    { shape: "box", size: [0.62, 0.16, 0.5], position: [x, GATE_HEIGHT - 0.06, z], color: PALETTE.DANCHEONG_GREEN },
+    { shape: "cylinder", size: [0.15, GATE_HEIGHT, 0.17], position: [x, GATE_HEIGHT / 2, z], color: style.structureColor },
+    { shape: "cylinder", size: [0.24, 0.3, 0.3], position: [x, 0.15, z], color: style.metalColor },
+    { shape: "box", size: [0.62, 0.16, 0.5], position: [x, GATE_HEIGHT - 0.06, z], color: style.secondaryColor },
   ]);
   const beams: StructurePart[] = [
-    { shape: "box", size: [GATE_WIDTH + 0.7, 0.18, 0.2], position: [0, GATE_HEIGHT - 0.72, z], color: PALETTE.LACQUER_RED },
-    { shape: "box", size: [GATE_WIDTH + 1, 0.2, 0.26], position: [0, GATE_HEIGHT + 0.08, z], color: PALETTE.DANCHEONG_GREEN },
-    { shape: "box", size: [roofWidth * 0.94, 0.07, roofDepth * 0.8], position: [0, GATE_HEIGHT + 0.2, z], color: PALETTE.LACQUER_RED },
+    { shape: "box", size: [GATE_WIDTH + 0.7, 0.18, 0.2], position: [0, GATE_HEIGHT - 0.72, z], color: style.structureColor },
+    { shape: "box", size: [GATE_WIDTH + 1, 0.2, 0.26], position: [0, GATE_HEIGHT + 0.08, z], color: style.secondaryColor },
+    { shape: "box", size: [roofWidth * 0.94, 0.07, roofDepth * 0.8], position: [0, GATE_HEIGHT + 0.2, z], color: style.structureColor },
   ];
   // Rafter ends give the shaded underside of the roof its hanok rhythm.
   const rafters = Array.from({ length: 21 }, (_, index): StructurePart => ({
     shape: "box",
     size: [0.07, 0.07, 0.34],
     position: [((index - 10) / 10) * roofWidth * 0.45, GATE_HEIGHT + 0.2, z + roofDepth * 0.42],
-    color: index % 2 === 0 ? PALETTE.DANCHEONG_GREEN : PALETTE.LACQUER_RED,
+    color: index % 2 === 0 ? style.secondaryColor : style.structureColor,
   }));
   const eave = Array.from({ length: 17 }, (_, index): Vec3 => {
     const u = index / 8 - 1;
     return [(u * roofWidth) / 2, GATE_HEIGHT + 0.27 + getEaveLift(u), z + roofDepth / 2 + 0.02];
   });
   const neon: StructurePart[] = [
-    ...createPolylineParts(eave, 0.028, KOREAN_COLORS.PRIMARY_CYAN),
+    ...createPolylineParts(eave, 0.028, palette.primaryColor),
     ...[-pillarX, pillarX].map((x): StructurePart => ({
-      shape: "box", size: [0.035, GATE_HEIGHT - 1.15, 0.03], position: [x, GATE_HEIGHT / 2 - 0.2, z + 0.17], color: KOREAN_COLORS.KOREAN_RED,
+      shape: "box", size: [0.035, GATE_HEIGHT - 1.15, 0.03], position: [x, GATE_HEIGHT / 2 - 0.2, z + 0.17], color: palette.accentColor,
     })),
   ];
   return { solids: [...pillars, ...beams, ...rafters], neon };
 }
 
 /** Low roof wall with a light strip; no front wall, the camera stands there. */
-function createParapet(deckWidth: number, backZ: number): {
+function createParapet(
+  deckWidth: number,
+  backZ: number,
+  palette: RooftopSignagePalette,
+  style: DojangArchitectureStyle,
+): {
   readonly solids: readonly StructurePart[];
   readonly neon: readonly StructurePart[];
 } {
@@ -194,16 +233,16 @@ function createParapet(deckWidth: number, backZ: number): {
   const wall = (size: Vec3, position: Vec3, color: number): StructurePart => ({ shape: "box", size, position, color });
   return {
     solids: [
-      wall([deckWidth, PARAPET_HEIGHT, 0.3], [0, PARAPET_HEIGHT / 2, backZ], PALETTE.CONCRETE_DARK),
-      wall([deckWidth, 0.08, 0.42], [0, PARAPET_HEIGHT + 0.04, backZ], PALETTE.CONCRETE),
+      wall([deckWidth, PARAPET_HEIGHT, 0.3], [0, PARAPET_HEIGHT / 2, backZ], style.wallColor),
+      wall([deckWidth, 0.08, 0.42], [0, PARAPET_HEIGHT + 0.04, backZ], style.metalColor),
       ...[-sideX, sideX].map((x) =>
-        wall([0.3, PARAPET_HEIGHT, sideDepth], [x, PARAPET_HEIGHT / 2, backZ + sideDepth / 2], PALETTE.CONCRETE_DARK)),
+        wall([0.3, PARAPET_HEIGHT, sideDepth], [x, PARAPET_HEIGHT / 2, backZ + sideDepth / 2], style.wallColor)),
       // Buttresses break up the long back wall.
       ...Array.from({ length: 9 }, (_, index) =>
-        wall([0.22, PARAPET_HEIGHT, 0.2], [((index - 4) / 4) * (sideX - 0.5), PARAPET_HEIGHT / 2, backZ + 0.24], PALETTE.CONCRETE)),
+        wall([0.22, PARAPET_HEIGHT, 0.2], [((index - 4) / 4) * (sideX - 0.5), PARAPET_HEIGHT / 2, backZ + 0.24], style.metalColor)),
     ],
     neon: [
-      wall([deckWidth, 0.03, 0.03], [0, PARAPET_HEIGHT - 0.06, backZ + 0.17], KOREAN_COLORS.PRIMARY_CYAN),
+      wall([deckWidth, 0.03, 0.03], [0, PARAPET_HEIGHT - 0.06, backZ + 0.17], palette.primaryColor),
     ],
   };
 }
@@ -219,35 +258,53 @@ const VITAL_SIGN = { width: 0.52, height: 1.5, y: 2.5 } as const;
 const VITAL_SIGN_X = GATE_WIDTH / 2 + 0.5;
 const BOARD_X = VITAL_SIGN_X + (VITAL_SIGN.width + BOARD.width) / 2 + 0.08;
 
+/** Backing and supports keep every sign attached in every architecture. */
+function createSignMounts(z: number, style: DojangArchitectureStyle): readonly StructurePart[] {
+  const post = (x: number, height: number, partZ: number): StructurePart => ({
+    shape: "cylinder", size: [0.045, height, 0.045], position: [x, height / 2, partZ], color: style.metalColor,
+  });
+  const vitalZ = z - 0.75;
+  return [
+    {
+      shape: "box",
+      size: [VITAL_SIGN.width + 0.12, VITAL_SIGN.height + 0.12, 0.08],
+      position: [VITAL_SIGN_X, VITAL_SIGN.y, vitalZ - 0.06],
+      color: style.secondaryColor,
+    },
+    post(VITAL_SIGN_X + VITAL_SIGN.width / 2 + 0.06, VITAL_SIGN.y + VITAL_SIGN.height / 2, vitalZ),
+    // Billboard mast and its dark backing.
+    post(BOARD_X - 0.75, BOARD.y + BOARD.height / 2, z - 0.75),
+    post(BOARD_X + 0.75, BOARD.y + BOARD.height / 2, z - 0.75),
+    { shape: "box", size: [BOARD.width, BOARD.height, 0.12], position: [BOARD_X, BOARD.y, z - 0.7], color: PALETTE.RUBBER },
+  ];
+}
+
 /** Training gear and roof machinery that frame the fight without entering it. */
-function createProps(halfWidth: number, z: number): readonly StructurePart[] {
+function createProps(halfWidth: number, z: number, style: DojangArchitectureStyle): readonly StructurePart[] {
   const bagX = -halfWidth + 1.05;
   const dummyX = VITAL_SIGN_X;
   const tankX = Math.max(halfWidth + 2.4, BOARD_X + BOARD.width / 2 + 1.1);
   const post = (x: number, height: number, partZ = z): StructurePart => ({
-    shape: "cylinder", size: [0.045, height, 0.045], position: [x, height / 2, partZ], color: PALETTE.STEEL,
+    shape: "cylinder", size: [0.045, height, 0.045], position: [x, height / 2, partZ], color: style.metalColor,
   });
   return [
     // Heavy bag on a steel frame
     post(bagX - 0.62, 2.35), post(bagX + 0.62, 2.35),
-    { shape: "box", size: [1.34, 0.08, 0.08], position: [bagX, 2.35, z], color: PALETTE.STEEL },
-    { shape: "cylinder", size: [0.012, 0.42, 0.012], position: [bagX, 2.12, z], color: PALETTE.STEEL },
+    { shape: "box", size: [1.34, 0.08, 0.08], position: [bagX, 2.35, z], color: style.metalColor },
+    { shape: "cylinder", size: [0.012, 0.42, 0.012], position: [bagX, 2.12, z], color: style.metalColor },
     { shape: "cylinder", size: [0.18, 1.12, 0.19], position: [bagX, 1.36, z], color: PALETTE.LEATHER },
     { shape: "cylinder", size: [0.196, 0.07, 0.196], position: [bagX, 1.62, z], color: PALETTE.RUBBER },
     // Wooden dummy (목인장)
     { shape: "cylinder", size: [0.12, 1.62, 0.13], position: [dummyX, 0.86, z], color: PALETTE.WOOD },
-    { shape: "box", size: [0.7, 0.1, 0.7], position: [dummyX, 0.05, z], color: PALETTE.STEEL },
+    { shape: "box", size: [0.7, 0.1, 0.7], position: [dummyX, 0.05, z], color: style.metalColor },
     ...[[1.36, 0.42], [1.22, -0.42], [0.92, 0]].map(([y, yaw]): StructurePart => ({
       shape: "cylinder", size: [0.025, 0.5, 0.04], position: [dummyX + yaw * 0.45, y, z + 0.28], rotation: [Math.PI / 2, 0, -yaw], color: PALETTE.WOOD,
     })),
-    // Billboard mast
-    post(BOARD_X - 0.75, BOARD.y, z - 0.75), post(BOARD_X + 0.75, BOARD.y, z - 0.75),
-    { shape: "box", size: [BOARD.width, BOARD.height, 0.12], position: [BOARD_X, BOARD.y, z - 0.7], color: PALETTE.RUBBER },
     // Water tank and air handling units
-    { shape: "cylinder", size: [0.95, 1.9, 0.95], position: [tankX, 1.75, z - 0.4], color: PALETTE.STEEL },
-    { shape: "cylinder", size: [0.1, 0.5, 1.02], position: [tankX, 2.95, z - 0.4], color: PALETTE.CONCRETE },
+    { shape: "cylinder", size: [0.95, 1.9, 0.95], position: [tankX, 1.75, z - 0.4], color: style.metalColor },
+    { shape: "cylinder", size: [0.1, 0.5, 1.02], position: [tankX, 2.95, z - 0.4], color: style.metalColor },
     ...[-0.6, 0.6].map((x) => post(tankX + x, 0.9, z - 0.2)),
-    { shape: "box", size: [1.9, 1.05, 1.1], position: [tankX + 2.4, 0.53, z], color: PALETTE.CONCRETE },
+    { shape: "box", size: [1.9, 1.05, 1.1], position: [tankX + 2.4, 0.53, z], color: style.metalColor },
     { shape: "box", size: [1.5, 0.06, 0.02], position: [tankX + 2.4, 0.75, z + 0.56], color: PALETTE.RUBBER },
     { shape: "box", size: [1.5, 0.06, 0.02], position: [tankX + 2.4, 0.55, z + 0.56], color: PALETTE.RUBBER },
   ];
@@ -263,12 +320,20 @@ const DISCIPLINE_SIGN: Readonly<Record<ArenaDiscipline, string>> = {
  *
  * @param worldWidth - Physical arena width in meters
  * @param worldDepth - Physical arena depth in meters
+ * @param signage - Optional archetype neon palette and sign text; the default
+ *                  keeps the original Black Trigram cyan/red treatment.
+ * @param architecture - Foreground silhouette; defaults to the legacy palace
+ *                       layout for callers that do not specify an archetype.
  */
 export function createRooftopLayout(
   worldWidth: number,
   worldDepth: number,
   discipline: ArenaDiscipline = "combat",
+  signage?: RooftopSignagePalette,
+  architecture: DojangArchitecture = "palace",
 ): RooftopLayout {
+  const palette = signage ?? DEFAULT_NEON_PALETTE;
+  const style = DOJANG_ARCHITECTURE_STYLES[architecture];
   const halfWidth = worldWidth / 2;
   const backZ = -(worldDepth / 2 + BACK_MARGIN);
   const deckWidth = worldWidth + SIDE_MARGIN * 2;
@@ -283,57 +348,81 @@ export function createRooftopLayout(
   const bulkheadFront = bulkheadPosition[2] + bulkheadSize[2] / 2;
   const doorX = bulkheadPosition[0] + 1.75;
 
-  const boundary = createBoundary(worldWidth, worldDepth);
-  const posts = createCornerPosts(worldWidth, worldDepth);
-  const gate = createGate(gateZ, roofWidth, roofDepth);
-  const parapet = createParapet(deckWidth, backZ);
+  const boundary = createBoundary(worldWidth, worldDepth, palette);
+  const posts = createCornerPosts(
+    worldWidth,
+    worldDepth,
+    style.structureColor,
+    signage ? palette.primaryColor : KOREAN_COLORS.ACCENT_GOLD,
+  );
+  const gate: { solids: readonly StructurePart[]; neon: readonly StructurePart[] } = architecture === "palace"
+    ? createGate(gateZ, roofWidth, roofDepth, palette, style)
+    : { solids: [], neon: [] };
+  const parapet = createParapet(deckWidth, backZ, palette, style);
+  const props: readonly StructurePart[] = architecture === "palace"
+    ? createProps(halfWidth, propsZ, style)
+    : [];
+  const signMounts = createSignMounts(propsZ, style);
+  const signature = createArchetypeArchitecture({
+    architecture,
+    halfWidth,
+    backZ,
+    gateZ,
+    propsZ,
+    palette,
+  });
 
   const eaveX = roofWidth / 2;
   const eaveY = GATE_HEIGHT + 0.25 + GATE_EAVE_LIFT;
-  const cables = [
+  const cables = architecture === "palace" ? [
     createCablePoints([-eaveX, eaveY, gateZ], [bulkheadPosition[0] + 2.7, 3.35, gateZ], 0.34, 10),
     createCablePoints([eaveX, eaveY, gateZ], [halfWidth + 1.6, 3.2, gateZ], 0.34, 10),
-  ];
+  ] : [];
+  const signText = signage?.signText;
 
   return {
+    architecture,
     deck: {
       width: deckWidth,
       depth: deckDepth,
       centerZ: backZ + deckDepth / 2,
     },
     bulkhead: { size: bulkheadSize, position: bulkheadPosition },
-    gateRoof: {
+    gateRoof: architecture === "palace" ? {
       width: roofWidth,
       depth: roofDepth,
       position: [0, GATE_HEIGHT + 0.24, gateZ],
-    },
+    } : null,
     solids: [
       ...posts.solids,
       ...gate.solids,
       ...parapet.solids,
-      ...createProps(halfWidth, propsZ),
+      ...props,
+      ...signMounts,
+      ...signature.solids,
       ...cables.flatMap((cable) => createPolylineParts(cable, 0.014, PALETTE.RUBBER)),
       // Stairwell door down to the underground club
-      { shape: "box", size: [1.1, 2.1, 0.08], position: [doorX, 1.05, bulkheadFront + 0.03], color: PALETTE.STEEL },
-      { shape: "box", size: [bulkheadSize[0] + 0.3, 0.14, bulkheadSize[2] + 0.4], position: [bulkheadPosition[0], bulkheadSize[1] + 0.05, bulkheadPosition[2]], color: PALETTE.CONCRETE },
+      { shape: "box", size: [1.1, 2.1, 0.08], position: [doorX, 1.05, bulkheadFront + 0.03], color: style.metalColor },
+      { shape: "box", size: [bulkheadSize[0] + 0.3, 0.14, bulkheadSize[2] + 0.4], position: [bulkheadPosition[0], bulkheadSize[1] + 0.05, bulkheadPosition[2]], color: style.metalColor },
     ],
     neon: [
       ...boundary,
       ...posts.neon,
       ...gate.neon,
       ...parapet.neon,
-      { shape: "box", size: [1.18, 0.035, 0.03], position: [doorX, 2.16, bulkheadFront + 0.06], color: KOREAN_COLORS.ACCENT_GOLD },
+      ...signature.neon,
+      { shape: "box", size: [1.18, 0.035, 0.03], position: [doorX, 2.16, bulkheadFront + 0.06], color: signage ? palette.primaryColor : KOREAN_COLORS.ACCENT_GOLD },
     ],
-    // Every second cable point carries a silk lantern; the anchors stay free.
-    lanterns: cables.flatMap((cable) =>
+    // Every second cable point carries a silk lantern; only the palace uses them.
+    lanterns: architecture === "palace" ? cables.flatMap((cable) =>
       cable
         .filter((_, index) => index % 2 === 1)
-        .map(([x, y, z]): Vec3 => [x, y - 0.24, z])),
+        .map(([x, y, z]): Vec3 => [x, y - 0.24, z])) : [],
     signs: [
-      { id: "dojang", text: "흑괘", color: KOREAN_COLORS.ACCENT_GOLD, position: [0, GATE_HEIGHT - 0.32, gateZ + 0.16], width: 1.5, height: 0.6 },
-      { id: "underground", text: "지하도장", color: KOREAN_COLORS.PRIMARY_RED, position: [doorX - 0.45, 2.75, bulkheadFront + 0.08], width: 2.5, height: 0.72, flicker: true },
-      { id: "vital-strike", text: "급소격", color: KOREAN_COLORS.PRIMARY_RED, position: [VITAL_SIGN_X, VITAL_SIGN.y, propsZ - 0.75], width: VITAL_SIGN.width, height: VITAL_SIGN.height, vertical: true },
-      { id: "discipline", text: DISCIPLINE_SIGN[discipline], color: KOREAN_COLORS.PRIMARY_CYAN, position: [BOARD_X, BOARD.y, propsZ - 0.62], width: BOARD.width - 0.12, height: BOARD.height - 0.12 },
+      { id: "dojang", text: signText?.primary ?? "흑괘", color: signage ? signage.primaryColor : KOREAN_COLORS.ACCENT_GOLD, position: [0, GATE_HEIGHT - 0.32, gateZ + 0.16], width: 1.5, height: 0.6 },
+      { id: "underground", text: signText?.secondary ?? "지하도장", color: signage ? signage.accentColor : KOREAN_COLORS.PRIMARY_RED, position: [doorX - 0.45, 2.75, bulkheadFront + 0.08], width: 2.5, height: 0.72, flicker: true },
+      { id: "vital-strike", text: signText?.tertiary ?? "급소격", color: signage ? signage.accentColor : KOREAN_COLORS.PRIMARY_RED, position: [VITAL_SIGN_X, VITAL_SIGN.y, propsZ - 0.75], width: VITAL_SIGN.width, height: VITAL_SIGN.height, vertical: true },
+      { id: "discipline", text: DISCIPLINE_SIGN[discipline], color: signage ? signage.primaryColor : KOREAN_COLORS.PRIMARY_CYAN, position: [BOARD_X, BOARD.y, propsZ - 0.62], width: BOARD.width - 0.12, height: BOARD.height - 0.12 },
     ],
     trigramRadius: Math.min(worldWidth, worldDepth) * 0.36,
   };

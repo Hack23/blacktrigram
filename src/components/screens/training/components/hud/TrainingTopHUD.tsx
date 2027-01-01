@@ -18,7 +18,8 @@
  */
 
 import React from "react";
-import { PlayerArchetype } from "../../../../../types/common";
+import { PlayerArchetype, TrigramStance } from "../../../../../types/common";
+import { ArenaLocationBadge } from "../../../../shared/three/ui/ArenaLocationBadge";
 import { TRAINING_TOP_HUD_HEIGHT_PERCENT } from "../../../../../types/constants/layout";
 import { SPACING, SPACING_NUMERIC, SPACING_ADJUSTMENTS, BORDER_RADIUS, TYPOGRAPHY, TYPOGRAPHY_NUMERIC, HIERARCHY, BORDERS, GRADIENTS, HUD_STYLE } from "../../../../../types/constants/designSystem";
 import { getHUDHeight } from "../../../../../utils/responsiveLayout";
@@ -54,6 +55,8 @@ export interface TrainingTopHUDProps {
   readonly onReturnToMenu: () => void;
   /** Handler for playing sound effects */
   readonly onPlaySFX: (sound: string) => void;
+  /** Current stance shown alongside the training dojang identity. */
+  readonly currentStance?: TrigramStance;
 }
 
 /**
@@ -76,6 +79,7 @@ export const TrainingTopHUD: React.FC<TrainingTopHUDProps> = ({
   onToggleOverlay,
   onReturnToMenu,
   onPlaySFX,
+  currentStance,
 }) => {
   const layout = React.useMemo(() => {
     const hudHeight =
@@ -133,6 +137,20 @@ export const TrainingTopHUD: React.FC<TrainingTopHUDProps> = ({
           isMobile={isMobile}
           variant="compact"
         />
+        <div
+          style={{
+            display: width < 640 ? "none" : "block",
+            minWidth: 0,
+            maxWidth: isMobile ? 190 : 250,
+          }}
+        >
+          <ArenaLocationBadge
+            archetype={selectedArchetype}
+            discipline="training"
+            stance={currentStance}
+            compact
+          />
+        </div>
       </div>
 
       {/* Center Section - Vital Point Hint + Archetype Selector (desktop) */}

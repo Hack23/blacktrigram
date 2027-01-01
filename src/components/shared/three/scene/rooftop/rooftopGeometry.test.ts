@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
-import { createRainGeometry, createRainMaterial, RAIN_HEIGHT } from "./rain";
+import { describe, expect, it, vi } from "vitest";
+import { createRainGeometry, createRainMaterial, disposeRainResources, RAIN_HEIGHT } from "./rain";
 import {
   createGiwaRoofGeometry,
   createLanternGeometry,
   createRingsGeometry,
+  createSegmentedRingGeometry,
   createSkylineGeometry,
   createStructureGeometry,
   createTaegeukGeometry,
@@ -40,6 +41,7 @@ describe("rooftop geometry", () => {
     ["roof", () => createGiwaRoofGeometry(6.5, 1.5)],
     ["taegeuk", () => createTaegeukGeometry(1, 0xff0000, 0x0000ff)],
     ["rings", () => createRingsGeometry([1, 2], 0.05)],
+    ["energy ring", () => createSegmentedRingGeometry(2, 0.08)],
     ["lantern", createLanternGeometry],
     ["skyline", createSkylineGeometry],
     ["rain", () => createRainGeometry(50, 26)],
@@ -50,7 +52,11 @@ describe("rooftop geometry", () => {
   });
 
   it("lays floor inlays flat, facing up", () => {
-    for (const geometry of [createTaegeukGeometry(1, 0xff0000, 0x0000ff), createRingsGeometry([1], 0.05)]) {
+    for (const geometry of [
+      createTaegeukGeometry(1, 0xff0000, 0x0000ff),
+      createRingsGeometry([1], 0.05),
+      createSegmentedRingGeometry(1, 0.05),
+    ]) {
       const { min, max } = getBounds(geometry);
       expect(max.y - min.y).toBeCloseTo(0);
       expect(max.x).toBeGreaterThan(0.95);
@@ -73,7 +79,20 @@ describe("rooftop geometry", () => {
     expect(max.x).toBeGreaterThan(9);
     expect(min.y).toBeGreaterThanOrEqual(0);
     expect(max.y).toBeLessThanOrEqual(RAIN_HEIGHT);
-    expect(createRainMaterial().depthWrite).toBe(false);
+    const material = createRainMaterial();
+    expect(material.depthWrite).toBe(false);
+    material.dispose();
+  });
+
+  it("releases rain geometry and material together", () => {
+    const geometry = createRainGeometry(10, 20);
+    const material = createRainMaterial();
+    const disposeGeometry = vi.spyOn(geometry, "dispose");
+    const disposeMaterial = vi.spyOn(material, "dispose");
+
+    disposeRainResources(geometry, material);
+    expect(disposeGeometry).toHaveBeenCalledTimes(1);
+    expect(disposeMaterial).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -96,13 +115,33 @@ describe("wet floor", () => {
     expect(shader.vertexShader).toContain("vFloorWorld = ");
     expect(shader.fragmentShader).toContain("floorEdge");
     expect(shader.fragmentShader).toContain("totalEmissiveRadiance += floorReflection()");
+    expect(shader.fragmentShader).toContain("uniform float uTime");
     expect(material.defines?.SIGN_COUNT).toBe(signs.length);
     expect(shader.uniforms.uArena.value.toArray()).toEqual([5, 3.75]);
+  });
+
+  it("advances ripple time through a uniform without recompiling", () => {
+    const floor = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: true });
+    const { uniforms } = compile(floor.material);
+    const cacheKey = floor.material.customProgramCacheKey();
+
+    floor.setTime(2.5);
+    expect(uniforms.uTime.value).toBe(2.5);
+    expect(floor.material.customProgramCacheKey()).toBe(cacheKey);
   });
 
   it("skips reflections on weak GPUs", () => {
     const { material } = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false });
     expect(material.defines).not.toHaveProperty("WET_REFLECTIONS");
+  });
+
+  it("separates shader programs when reflection defines change", () => {
+    const reflective = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: true });
+    const plain = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false });
+    const fewerSigns = createWetFloorMaterial({ signs: signs.slice(0, 2), worldWidth: 10, worldDepth: 7.5, reflections: true });
+
+    expect(reflective.material.customProgramCacheKey()).not.toBe(plain.material.customProgramCacheKey());
+    expect(reflective.material.customProgramCacheKey()).not.toBe(fewerSigns.material.customProgramCacheKey());
   });
 
   it("swaps the fallback color for the textures when they arrive", () => {
@@ -115,5 +154,14 @@ describe("wet floor", () => {
     expect(material.color.getHex()).toBe(0xffffff);
     expect(uniforms.uSkyline.value).toBe(skyline);
     expect(uniforms.uSkylineReady.value).toBe(1);
+  });
+
+  it("applies an archetype tint without changing the default floor", () => {
+    const tinted = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false, tint: 0x123456 });
+    const plain = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false });
+    tinted.setTextures(new THREE.Texture(), null);
+    plain.setTextures(new THREE.Texture(), null);
+    expect(tinted.material.color.getHex()).toBe(0x123456);
+    expect(plain.material.color.getHex()).toBe(0xffffff);
   });
 });

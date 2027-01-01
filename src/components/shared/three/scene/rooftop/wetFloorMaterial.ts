@@ -20,10 +20,14 @@ export interface WetFloorOptions {
   readonly worldDepth: number;
   /** Skip the per-fragment reflections on weak GPUs */
   readonly reflections: boolean;
+  /** Archetype tint multiplied over the streamed floor texture. */
+  readonly tint?: number;
 }
 
 export interface WetFloorMaterial {
   readonly material: THREE.MeshStandardMaterial;
+  /** Advance the animated ripple/reflection shader. */
+  readonly setTime: (time: number) => void;
   readonly setTextures: (tile: THREE.Texture | null, skyline: THREE.Texture | null) => void;
 }
 
@@ -40,6 +44,7 @@ uniform vec2 uArena;
 #ifdef WET_REFLECTIONS
   uniform sampler2D uSkyline;
   uniform float uSkylineReady;
+  uniform float uTime;
   uniform vec4 uSignRect[SIGN_COUNT];
   uniform float uSignZ[SIGN_COUNT];
   uniform vec3 uSignColor[SIGN_COUNT];
@@ -58,7 +63,10 @@ uniform vec2 uArena;
   vec3 floorReflection() {
     vec2 p = vFloorWorld.xz;
     float puddle = smoothstep(0.5, 0.72, floorNoise(p * 0.7) * 0.7 + floorNoise(p * 1.9) * 0.3);
-    vec2 ripple = vec2(floorNoise(p * 11.0), floorNoise(p * 11.0 + 37.0)) - 0.5;
+    vec2 ripple = vec2(
+      floorNoise(p * 11.0 + vec2(uTime * 0.7, 0.0)),
+      floorNoise(p * 11.0 + vec2(37.0, -uTime * 0.7))
+    ) - 0.5;
     vec3 view = normalize(vFloorWorld - cameraPosition);
     vec3 ray = normalize(vec3(view.x, -view.y, view.z) + vec3(ripple.x, 0.0, ripple.y) * mix(0.09, 0.015, puddle));
     float fresnel = pow(1.0 - ray.y, 3.0);
@@ -77,7 +85,8 @@ uniform vec2 uArena;
         light += uSignColor[i] * exp(-outside.x * 5.0 - outside.y * 1.3);
       }
     }
-    return light * strength;
+    float shimmer = 0.94 + 0.06 * sin(uTime * 1.8 + p.x * 2.0 + p.y * 1.5);
+    return light * strength * shimmer;
   }
 #endif
 `;
@@ -97,6 +106,7 @@ export function createWetFloorMaterial({
   worldWidth,
   worldDepth,
   reflections,
+  tint = 0xffffff,
 }: WetFloorOptions): WetFloorMaterial {
   const material = new THREE.MeshStandardMaterial({
     color: FLOOR_BASE_COLOR,
@@ -107,6 +117,7 @@ export function createWetFloorMaterial({
     uArena: { value: new THREE.Vector2(worldWidth / 2, worldDepth / 2) },
     uSkyline: { value: null as THREE.Texture | null },
     uSkylineReady: { value: 0 },
+    uTime: { value: 0 },
     uSignRect: {
       value: signs.map(({ position, width, height }) =>
         new THREE.Vector4(position[0], position[1], width / 2, height / 2)),
@@ -133,14 +144,23 @@ export function createWetFloorMaterial({
       .replace("#include <color_fragment>", FRAGMENT_COLOR)
       .replace("#include <emissivemap_fragment>", FRAGMENT_LIGHT);
   };
-  material.customProgramCacheKey = () => "wet-dojang-floor";
+  // Three.js caches programs by this key. Include every define that changes
+  // the generated GLSL; otherwise two arenas with different sign counts or
+  // reflection quality can incorrectly share a compiled program.
+  const programCacheKey = reflections && signs.length > 0
+    ? `wet-dojang-floor:reflections:signs-${signs.length}`
+    : "wet-dojang-floor:plain";
+  material.customProgramCacheKey = () => programCacheKey;
 
   return {
     material,
+    setTime: (time) => {
+      uniforms.uTime.value = time;
+    },
     setTextures: (tile, skyline) => {
       if (material.map !== tile) {
         material.map = tile;
-        material.color.set(tile ? 0xffffff : FLOOR_BASE_COLOR);
+        material.color.set(tile ? tint : FLOOR_BASE_COLOR);
         material.needsUpdate = true;
       }
       uniforms.uSkyline.value = skyline;

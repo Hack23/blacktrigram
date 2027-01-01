@@ -9,6 +9,7 @@
 import { useFrame } from "@react-three/fiber";
 import React, { useRef } from "react";
 import * as THREE from "three";
+import { usePrefersReducedMotion } from "../../../../hooks/usePrefersReducedMotion";
 import { KOREAN_COLORS } from "../../../../types/constants";
 
 /**
@@ -24,7 +25,8 @@ export interface BackgroundScene3DProps {
   readonly theme?: BackgroundTheme;
 
   /**
-   * Grid rotation speed (radians per frame)
+   * Grid rotation speed in radians per 60 Hz frame. The actual step is scaled
+   * by frame delta so motion is consistent across refresh rates.
    * @default 0.0005
    */
   readonly gridRotationSpeed?: number;
@@ -148,6 +150,7 @@ export const BackgroundScene3D: React.FC<BackgroundScene3DProps> = ({
   pointIntensity,
 }) => {
   const gridRef = useRef<THREE.GridHelper>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   const themeColors = THEME_COLORS[theme];
 
@@ -157,27 +160,31 @@ export const BackgroundScene3D: React.FC<BackgroundScene3DProps> = ({
     directionalIntensity ?? themeColors.directionalIntensity;
   const finalPointIntensity = pointIntensity ?? themeColors.pointIntensity;
 
-  useFrame(() => {
-    if (gridRef.current) {
-      gridRef.current.rotation.y += gridRotationSpeed;
-    }
+  useFrame((_, delta) => {
+    if (!gridRef.current || reducedMotion) return;
+    // Cap a suspended-tab delta so returning to the game never snaps the grid.
+    const step = Math.min(delta, 0.1);
+    gridRef.current.rotation.y += gridRotationSpeed * step * 60;
   });
 
   return (
     <>
       {/* Ambient lighting */}
       <ambientLight
+        name="background-ambient-light"
         intensity={finalAmbientIntensity}
         color={themeColors.ambient}
       />
 
       {/* Directional lights for Korean aesthetic */}
       <directionalLight
+        name="background-key-light"
         position={[10, 10, 5]}
         intensity={finalDirectionalIntensity}
         color={KOREAN_COLORS.ACCENT_GOLD}
       />
       <pointLight
+        name="background-point-light"
         position={[-10, 5, -5]}
         intensity={finalPointIntensity}
         color={themeColors.point}
@@ -186,6 +193,7 @@ export const BackgroundScene3D: React.FC<BackgroundScene3DProps> = ({
       {/* Cyberpunk grid plane - positioned lower with fog to hide edges */}
       <gridHelper
         ref={gridRef}
+        name="background-grid"
         args={[
           gridSize,
           gridDivisions,
@@ -204,5 +212,3 @@ export const BackgroundScene3D: React.FC<BackgroundScene3DProps> = ({
     </>
   );
 };
-
-export default BackgroundScene3D;
