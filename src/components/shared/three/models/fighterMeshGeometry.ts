@@ -73,8 +73,6 @@ export const FIGHTER_GEOMETRY_TIERS = {
   },
 } as const satisfies Record<"desktop" | "mobile", FighterGeometryTier>;
 
-export type FighterGeometryTierName = keyof typeof FIGHTER_GEOMETRY_TIERS;
-
 /** Resolve the geometry tier for a fighter build. */
 export function getFighterGeometryTier(mobile: boolean): FighterGeometryTier {
   return mobile ? FIGHTER_GEOMETRY_TIERS.mobile : FIGHTER_GEOMETRY_TIERS.desktop;
@@ -197,8 +195,14 @@ export class FighterMeshGeometry {
     /** Exponents below one flatten the faces of tailored panels and soles. */
     readonly profile?: number;
     readonly capped?: boolean;
+    /**
+     * Radial sides for this tube only. Glowing trim and piping are thin
+     * bands where the full costume resolution is wasted, so they opt down.
+     */
+    readonly sides?: number;
   }): void {
     const { joints, rings, axis, color, weave = "cloth" } = options;
+    const sides = options.sides ?? this.sides;
     this.axisU.set(axis === "y" ? 1 : 0, axis === "x" ? 1 : 0, 0);
     const first = rings[0];
     const last = rings[rings.length - 1];
@@ -288,27 +292,27 @@ export class FighterMeshGeometry {
         const previous = expandedRings[row - 1];
         along += Math.hypot(center.distanceTo(previous.center), radius[0] - previous.radius[0]) / FIGHTER_TILE_METERS;
       }
-      for (let column = 0; column < this.sides; column++) {
-        const angle = (column / this.sides) * Math.PI * 2;
+      for (let column = 0; column < sides; column++) {
+        const angle = (column / sides) * Math.PI * 2;
         const u = contour(Math.cos(angle)) * radius[0];
         const v = contour(Math.sin(angle)) * radius[1];
         positions.push(center.x + u * this.axisU.x, center.y + u * this.axisU.y, center.z + v * this.axisV.z);
         skinIndices.push(firstIndex, secondIndex, 0, 0);
         weights.push(1 - blend, blend, 0, 0);
         colors.push(this.color.r, this.color.g, this.color.b);
-        uvs.push(fighterAtlasU(weave, (column / this.sides) * folds), along);
+        uvs.push(fighterAtlasU(weave, (column / sides) * folds), along);
         if (row === 0) continue;
-        const a = (row - 1) * this.sides + column;
-        const b = (row - 1) * this.sides + (column + 1) % this.sides;
-        indices.push(a, b, a + this.sides, b, b + this.sides, a + this.sides);
+        const a = (row - 1) * sides + column;
+        const b = (row - 1) * sides + (column + 1) % sides;
+        indices.push(a, b, a + sides, b, b + sides, a + sides);
       }
     });
     if (options.capped) {
       // Keep the flat cap normals out of the curved sidewall's smooth shading.
       const start = positions.length / 3;
-      const end = start + this.sides;
+      const end = start + sides;
       const copyEnds = (values: number[], stride: number) => {
-        const count = this.sides * stride;
+        const count = sides * stride;
         values.push(...values.slice(0, count), ...values.slice(-count));
       };
       copyEnds(positions, 3);
@@ -316,7 +320,7 @@ export class FighterMeshGeometry {
       copyEnds(uvs, 2);
       copyEnds(skinIndices, 4);
       copyEnds(weights, 4);
-      for (let i = 1; i < this.sides - 1; i++) {
+      for (let i = 1; i < sides - 1; i++) {
         indices.push(start, start + i + 1, start + i, end, end + i, end + i + 1);
       }
     }

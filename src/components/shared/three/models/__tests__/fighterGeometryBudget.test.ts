@@ -17,8 +17,7 @@ import { describe, expect, it } from "vitest";
 import { getArchetypePhysicalAttributes } from "../../../../../data/archetypePhysicalAttributes";
 import { createScaledHumanoidRig } from "../../../../../systems/animation";
 import { PlayerArchetype } from "../../../../../types/common";
-import { createFighterCostume, disposeFighterCostume } from "../fighterCostume";
-import { getFighterHead } from "../fighterHead";
+import { createFighterCostume, disposeFighterCostume, getFighterCostumeParts } from "../fighterCostume";
 import { getFighterGeometryTier } from "../fighterMeshGeometry";
 
 /** Root, limbs, head and the two-jointed fingers per hand. */
@@ -43,14 +42,18 @@ describe("fighter geometry budget", () => {
         );
         const mesh = createFighterCostume(rig, archetype, mobile);
         try {
-          const head = getFighterHead(mesh);
+          const { head, accents } = getFighterCostumeParts(mesh);
           expect(head, "costume must carry its sculpted head mesh").toBeDefined();
-          const vertices =
-            mesh.geometry.getAttribute("position").count +
-            (head?.geometry.getAttribute("position").count ?? 0);
-          const triangles =
-            triangleCount(mesh.geometry) +
-            (head ? triangleCount(head.geometry) : 0);
+          expect(accents, "costume must carry its emissive accent layer").toBeDefined();
+          const parts = [mesh, head, accents] as const;
+          const vertices = parts.reduce(
+            (total, part) => total + (part?.geometry.getAttribute("position").count ?? 0),
+            0,
+          );
+          const triangles = parts.reduce(
+            (total, part) => total + (part ? triangleCount(part.geometry) : 0),
+            0,
+          );
           expect(vertices).toBeLessThan(tier.vertexBudget);
           expect(triangles).toBeLessThan(tier.triangleBudget);
           expect(mesh.skeleton.bones.length).toBe(EXPECTED_BONES);
