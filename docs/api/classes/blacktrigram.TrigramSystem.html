@@ -1,0 +1,521 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>TrigramSystem | Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API - v0.8.8</title><meta name="description" content="Documentation for Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script>    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8146c28c4cb84e7bb16c55062439292d"}'></script><!-- End Cloudflare Web Analytics -->
+</head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="/" class="title">Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API - v0.8.8</a>
+<div id="tsd-toolbar-links"><a href="https://blacktrigram.com/">🏠 Live Game</a><a href="https://www.npmjs.com/package/blacktrigram">📦 npm Package</a><a href="https://github.com/Hack23/blacktrigram">📦 GitHub</a><a href="https://github.com/Hack23/ISMS-PUBLIC">🛡️ ISMS</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/blacktrigram.html">blacktrigram</a></li>
+<li><a href="" aria-current="page">TrigramSystem</a></li></ul>
+<h1>Class TrigramSystem</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>System for managing Eight Trigram (팔괘) stance transitions and combat calculations.</p>
+<p><strong>Korean</strong>: 팔괘 시스템 (Eight Trigram System)</p>
+<p>The TrigramSystem implements the core mechanics of the Eight Trigram martial arts system,
+managing stance transitions, calculating effectiveness, and determining resource costs.
+Based on I Ching (易經) philosophy adapted for tactical combat.</p>
+<h2 id="key-responsibilities" class="tsd-anchor-link">Key Responsibilities<a href="#key-responsibilities" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li>Validate stance transitions based on Ki and Stamina costs</li>
+<li>Calculate transition difficulty between stances</li>
+<li>Recommend optimal stance choices</li>
+<li>Determine stance effectiveness in combat matchups</li>
+<li>Apply archetype-specific modifiers to transitions</li>
+</ul>
+</div>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">trigramSystem</span><span class="hl-2"> = </span><span class="hl-9">new</span><span class="hl-2"> </span><span class="hl-1">TrigramSystem</span><span class="hl-2">();</span><br/><br/><span class="hl-0">// Check if transition is possible</span><br/><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">canTransition</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">canTransitionTo</span><span class="hl-2">(</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GAM</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">playerState</span><br/><span class="hl-2">);</span><br/><br/><span class="hl-0">// Get recommended stance</span><br/><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">recommendedStance</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">recommendStance</span><span class="hl-2">(</span><span class="hl-5">playerState</span><span class="hl-2">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean">Korean<a href="#korean" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>팔괘시스템</p>
+</div></div></section><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L114">systems/TrigramSystem.ts:114</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="constructors">Constructors<a href="#constructors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#constructor" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Constructor"><use href="../assets/icons.svg#icon-512"></use></svg><span>constructor</span></a>
+</div></section>
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="methods">Methods<a href="#methods" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#calculatestanceeffectiveness" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>calculate<wbr/>Stance<wbr/>Effectiveness</span></a>
+<a href="#cantransitionto" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Transition<wbr/>To</span></a>
+<a href="#getcounterstance" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Counter<wbr/>Stance</span></a>
+<a href="#getcurrentstancedata" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Current<wbr/>Stance<wbr/>Data</span></a>
+<a href="#getstancecharacteristic" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Stance<wbr/>Characteristic</span></a>
+<a href="#getstancename" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Stance<wbr/>Name</span></a>
+<a href="#gettransitioncost" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Transition<wbr/>Cost</span></a>
+<a href="#iscounterstance" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Counter<wbr/>Stance</span></a>
+<a href="#isdefensivestance" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Defensive<wbr/>Stance</span></a>
+<a href="#isoffensivestance" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Offensive<wbr/>Stance</span></a>
+<a href="#recommendstance" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>recommend<wbr/>Stance</span></a>
+<a href="#validatetransition" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>validate<wbr/>Transition</span></a>
+</div></section>
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#calculator" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>calculator</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="constructors-1">Constructors<a href="#constructors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="constructortrigramsystem"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">TrigramSystem</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">TrigramSystem</a><a href="#constructortrigramsystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Creates a new TrigramSystem instance.</p>
+<p>Initializes the internal calculator for stance effectiveness and transition difficulty.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">TrigramSystem</a></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L122">systems/TrigramSystem.ts:122</a></li></ul></aside></div></li></ul></section></section></details>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="calculatestanceeffectiveness"><span>calculate<wbr/>Stance<wbr/>Effectiveness</span><a href="#calculatestanceeffectiveness" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="calculatestanceeffectiveness-1"><span class="tsd-kind-call-signature">calculateStanceEffectiveness</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">attackerStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defenderStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><a href="#calculatestanceeffectiveness-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Calculates stance effectiveness in combat matchup.</p>
+<p>Determines the multiplier advantage/disadvantage when one stance attacks another.
+Based on I Ching elemental relationships (e.g., Water extinguishes Fire).</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">attackerStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Attacking player's stance</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">defenderStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Defending player's stance</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">number</span></h4><p>Effectiveness multiplier (0.8 = countered, 1.0 = neutral, 1.2 = counters defender)</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-1">Example<a href="#example-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">effectiveness</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">calculateStanceEffectiveness</span><span class="hl-2">(</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GAM</span><span class="hl-2">,  </span><span class="hl-0">// Water</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">LI</span><span class="hl-2">    </span><span class="hl-0">// Fire</span><br/><span class="hl-2">); </span><span class="hl-0">// Returns &gt; 1.0 (Water beats Fire)</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-1">Korean<a href="#korean-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>자세효과성계산</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L384">systems/TrigramSystem.ts:384</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="cantransitionto"><span>can<wbr/>Transition<wbr/>To</span><a href="#cantransitionto" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="cantransitionto-1"><span class="tsd-kind-call-signature">canTransitionTo</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">fromStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">toStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#cantransitionto-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Checks if a player can transition from one stance to another.</p>
+<p>Validates that the player has sufficient Ki (氣) and Stamina resources
+to perform the stance transition. Same-stance transitions are always valid.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">fromStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Current stance</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">toStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Target stance</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Player state with current Ki and Stamina</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>true if transition is possible, false otherwise</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-2">Example<a href="#example-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">canChange</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">canTransitionTo</span><span class="hl-2">(</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">, </span><span class="hl-0">// From Heaven</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GON</span><span class="hl-2">,  </span><span class="hl-0">// To Earth</span><br/><span class="hl-2">  </span><span class="hl-5">player</span><br/><span class="hl-2">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-2">Korean<a href="#korean-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>자세전환가능확인</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L235">systems/TrigramSystem.ts:235</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="getcounterstance"><span>get<wbr/>Counter<wbr/>Stance</span><a href="#getcounterstance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getcounterstance-1"><span class="tsd-kind-call-signature">getCounterStance</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">opponentStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><a href="#getcounterstance-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Gets the counter stance for opponent's current stance.</p>
+<p>Returns the stance that provides tactical advantage against the opponent's stance,
+based on I Ching elemental relationships. Using a counter stance provides a 1.2x
+damage multiplier in combat.</p>
+<p><strong>Korean Philosophy (상극 자세)</strong>:</p>
+<ul>
+<li>Water counters Heaven (flows around force)</li>
+<li>Earth counters Lake (grounds and contains)</li>
+<li>Wind counters Fire (disperses intensity)</li>
+<li>Mountain counters Thunder (absorbs impact)</li>
+</ul>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">opponentStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Opponent's current stance</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></h4><p>Counter stance that provides advantage</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-3">Example<a href="#example-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">counterStance</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">getCounterStance</span><span class="hl-2">(</span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">);</span><br/><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-5">counterStance</span><span class="hl-2">); </span><span class="hl-0">// TrigramStance.GAM (Water counters Heaven)</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-3">Korean<a href="#korean-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>상극자세조회</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L449">systems/TrigramSystem.ts:449</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="getcurrentstancedata"><span>get<wbr/>Current<wbr/>Stance<wbr/>Data</span><a href="#getcurrentstancedata" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getcurrentstancedata-1"><span class="tsd-kind-call-signature">getCurrentStanceData</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">stance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">english</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">korean</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.KoreanText.html" class="tsd-signature-type tsd-kind-interface">KoreanText</a> <span class="tsd-signature-symbol">}</span><a href="#getcurrentstancedata-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Gets complete stance data for UI display.</p>
+<p>Returns structured data object containing stance ID and bilingual names.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">stance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Stance to get data for</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">english</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">korean</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.KoreanText.html" class="tsd-signature-type tsd-kind-interface">KoreanText</a> <span class="tsd-signature-symbol">}</span></h4><p>Stance data object</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-4">Korean<a href="#korean-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>자세데이터조회</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L491">systems/TrigramSystem.ts:491</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="getstancecharacteristic"><span>get<wbr/>Stance<wbr/>Characteristic</span><a href="#getstancecharacteristic" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getstancecharacteristic-1"><span class="tsd-kind-call-signature">getStanceCharacteristic</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">stance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;defensive&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;balanced&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;offensive&quot;</span><a href="#getstancecharacteristic-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Gets the defensive/offensive characteristic of a stance.</p>
+<p><strong>Korean</strong>: 자세 특성 조회 (Stance Characteristic Query)</p>
+<p>Returns whether a stance is primarily defensive, offensive, or balanced.
+This information is useful for UI display and tactical decision-making.</p>
+<h2 id="stance-classifications" class="tsd-anchor-link">Stance Classifications<a href="#stance-classifications" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li><strong>Defensive</strong>: 간 (GAN/Mountain), 곤 (GON/Earth) - Protect vital areas</li>
+<li><strong>Offensive</strong>: 건 (GEON/Heaven), 진 (JIN/Thunder) - Expose for power</li>
+<li><strong>Balanced</strong>: 태 (TAE/Lake), 리 (LI/Fire), 손 (SON/Wind), 감 (GAM/Water)</li>
+</ul>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">stance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Trigram stance to query</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">&quot;defensive&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;balanced&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;offensive&quot;</span></h4><p>&quot;defensive&quot;, &quot;offensive&quot;, or &quot;balanced&quot;</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-4">Example<a href="#example-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">characteristic</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">getStanceCharacteristic</span><span class="hl-2">(</span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GAN</span><span class="hl-2">);</span><br/><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-5">characteristic</span><span class="hl-2">); </span><span class="hl-0">// &quot;defensive&quot;</span><br/><br/><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">offensive</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">getStanceCharacteristic</span><span class="hl-2">(</span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">);</span><br/><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-5">offensive</span><span class="hl-2">); </span><span class="hl-0">// &quot;offensive&quot;</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-5">Korean<a href="#korean-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>자세특성조회</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L154">systems/TrigramSystem.ts:154</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="getstancename"><span>get<wbr/>Stance<wbr/>Name</span><a href="#getstancename" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getstancename-1"><span class="tsd-kind-call-signature">getStanceName</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">stance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">english</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">korean</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span><a href="#getstancename-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Gets bilingual name for a stance.</p>
+<p>Returns Korean (Hangul) and English names for display purposes.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">stance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Stance to get name for</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">english</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">korean</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span> <span class="tsd-signature-symbol">}</span></h4><p>Object with korean and english name properties</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-5">Example<a href="#example-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">name</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">getStanceName</span><span class="hl-2">(</span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">);</span><br/><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-3">`</span><span class="hl-9">${</span><span class="hl-5">name</span><span class="hl-12">.</span><span class="hl-5">korean</span><span class="hl-9">}</span><span class="hl-3"> (</span><span class="hl-9">${</span><span class="hl-5">name</span><span class="hl-12">.</span><span class="hl-5">english</span><span class="hl-9">}</span><span class="hl-3">)`</span><span class="hl-2">); </span><span class="hl-0">// &quot;건 (Heaven)&quot;</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-6">Korean<a href="#korean-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>자세이름조회</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L410">systems/TrigramSystem.ts:410</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="gettransitioncost"><span>get<wbr/>Transition<wbr/>Cost</span><a href="#gettransitioncost" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="gettransitioncost-1"><span class="tsd-kind-call-signature">getTransitionCost</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">from</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">to</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.TrigramTransitionCost.html" class="tsd-signature-type tsd-kind-interface">TrigramTransitionCost</a><a href="#gettransitioncost-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Calculates the resource cost for transitioning between stances.</p>
+<p>Determines Ki, Stamina, and time costs based on the I Ching philosophical
+distance between trigrams. Applies archetype-specific modifiers for favored stances.</p>
+<h2 id="cost-calculation" class="tsd-anchor-link">Cost Calculation<a href="#cost-calculation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<ul>
+<li><strong>Base Cost</strong>: 10 Ki, 15 Stamina per difficulty point</li>
+<li><strong>Base Time</strong>: 500ms per difficulty point</li>
+<li><strong>Archetype Modifier</strong>: 0.8x for favored stances, 1.0x otherwise</li>
+<li><strong>Same Stance</strong>: Zero cost</li>
+</ul>
+<p>Advisory only: production stance-switch handlers do not deduct this
+cost (switches are ki/stamina-free; see <code>BalanceSystem</code>). The AI
+DecisionTree consults this model when evaluating stance changes.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">from</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Starting stance</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">to</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Target stance</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Optional player for archetype modifiers</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/blacktrigram.TrigramTransitionCost.html" class="tsd-signature-type tsd-kind-interface">TrigramTransitionCost</a></h4><p>Transition cost breakdown</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-6">Example<a href="#example-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">cost</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">getTransitionCost</span><span class="hl-2">(</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">TAE</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">player</span><br/><span class="hl-2">);</span><br/><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-3">`Cost: </span><span class="hl-9">${</span><span class="hl-5">cost</span><span class="hl-12">.</span><span class="hl-5">ki</span><span class="hl-9">}</span><span class="hl-3"> Ki, </span><span class="hl-9">${</span><span class="hl-5">cost</span><span class="hl-12">.</span><span class="hl-5">stamina</span><span class="hl-9">}</span><span class="hl-3"> Stamina`</span><span class="hl-2">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-7">Korean<a href="#korean-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>자세전환비용</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L325">systems/TrigramSystem.ts:325</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="iscounterstance"><span>is<wbr/>Counter<wbr/>Stance</span><a href="#iscounterstance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="iscounterstance-1"><span class="tsd-kind-call-signature">isCounterStance</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">myStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">opponentStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#iscounterstance-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Checks if player's stance counters opponent's stance.</p>
+<p>Determines if the player has a tactical advantage through stance matchup.
+When true, player should receive a 1.2x damage multiplier for attacks.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">myStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Player's current stance</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">opponentStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Opponent's current stance</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>True if player's stance counters opponent's stance</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-7">Example<a href="#example-7" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">hasAdvantage</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">isCounterStance</span><span class="hl-2">(</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GAM</span><span class="hl-2">,  </span><span class="hl-0">// My stance: Water</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">  </span><span class="hl-0">// Opponent: Heaven</span><br/><span class="hl-2">); </span><span class="hl-0">// Returns true - Water counters Heaven</span><br/><br/><span class="hl-4">if</span><span class="hl-2"> (</span><span class="hl-5">hasAdvantage</span><span class="hl-2">) {</span><br/><span class="hl-2">  </span><span class="hl-5">damage</span><span class="hl-2"> *= </span><span class="hl-10">1.2</span><span class="hl-2">; </span><span class="hl-0">// Apply counter bonus</span><br/><span class="hl-2">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-8">Korean<a href="#korean-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>상극자세확인</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L477">systems/TrigramSystem.ts:477</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="isdefensivestance"><span>is<wbr/>Defensive<wbr/>Stance</span><a href="#isdefensivestance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="isdefensivestance-1"><span class="tsd-kind-call-signature">isDefensiveStance</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">stance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#isdefensivestance-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Checks if a stance provides defensive advantages.</p>
+<p><strong>Korean</strong>: 방어 자세 확인 (Check Defensive Stance)</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">stance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Trigram stance to check</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>true if stance is defensive, false otherwise</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-8">Example<a href="#example-8" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-4">if</span><span class="hl-2"> (</span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">isDefensiveStance</span><span class="hl-2">(</span><span class="hl-5">player</span><span class="hl-2">.</span><span class="hl-5">currentStance</span><span class="hl-2">)) {</span><br/><span class="hl-2">  </span><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-3">&quot;Player is in defensive posture&quot;</span><span class="hl-2">);</span><br/><span class="hl-2">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-9">Korean<a href="#korean-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>방어자세확인</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L188">systems/TrigramSystem.ts:188</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="isoffensivestance"><span>is<wbr/>Offensive<wbr/>Stance</span><a href="#isoffensivestance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="isoffensivestance-1"><span class="tsd-kind-call-signature">isOffensiveStance</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">stance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#isoffensivestance-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Checks if a stance provides offensive advantages.</p>
+<p><strong>Korean</strong>: 공격 자세 확인 (Check Offensive Stance)</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">stance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Trigram stance to check</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>true if stance is offensive, false otherwise</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-9">Example<a href="#example-9" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-4">if</span><span class="hl-2"> (</span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">isOffensiveStance</span><span class="hl-2">(</span><span class="hl-5">player</span><span class="hl-2">.</span><span class="hl-5">currentStance</span><span class="hl-2">)) {</span><br/><span class="hl-2">  </span><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-3">&quot;Player is in offensive posture&quot;</span><span class="hl-2">);</span><br/><span class="hl-2">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-10">Korean<a href="#korean-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>공격자세확인</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L209">systems/TrigramSystem.ts:209</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="recommendstance"><span>recommend<wbr/>Stance</span><a href="#recommendstance" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="recommendstance-1"><span class="tsd-kind-call-signature">recommendStance</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><a href="#recommendstance-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Recommends the optimal stance for current combat situation.</p>
+<p>Calculates the least-cost stance transition from the player's current position.
+Uses combined cost of Ki, Stamina, and transition time to determine best option.</p>
+<p><strong>Algorithm</strong>: Evaluates all eight stances and selects the one with minimum
+total cost (Ki + Stamina + Time).</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Player state with current stance</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></h4><p>Recommended stance to transition to</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-10">Example<a href="#example-10" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">recommended</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">recommendStance</span><span class="hl-2">(</span><span class="hl-5">player</span><span class="hl-2">);</span><br/><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">log</span><span class="hl-2">(</span><span class="hl-3">`Consider switching to </span><span class="hl-9">${</span><span class="hl-5">recommended</span><span class="hl-9">}</span><span class="hl-3">`</span><span class="hl-2">);</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-11">Korean<a href="#korean-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>최적자세추천</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L271">systems/TrigramSystem.ts:271</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="validatetransition"><span>validate<wbr/>Transition</span><a href="#validatetransition" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="validatetransition-1"><span class="tsd-kind-call-signature">validateTransition</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">fromStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">toStance</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">reason</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">valid</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span><a href="#validatetransition-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Validates a stance transition with detailed feedback.</p>
+<p>Checks if transition is valid and provides reason if not.
+More detailed than <a href="#cantransitionto" class="tsd-kind-method">canTransitionTo</a>, includes specific failure reasons.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">fromStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Current stance</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">toStance</span>: <a href="../enums/blacktrigram.TrigramStance.html" class="tsd-signature-type tsd-kind-enum">TrigramStance</a></span>
+<div class="tsd-comment tsd-typography"><p>Target stance</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Player state</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">reason</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">valid</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span> <span class="tsd-signature-symbol">}</span></h4><p>Validation result with optional failure reason</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-11">Example<a href="#example-11" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">validation</span><span class="hl-2"> = </span><span class="hl-5">trigramSystem</span><span class="hl-2">.</span><span class="hl-1">validateTransition</span><span class="hl-2">(</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GEON</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">TrigramStance</span><span class="hl-2">.</span><span class="hl-11">GON</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">player</span><br/><span class="hl-2">);</span><br/><span class="hl-4">if</span><span class="hl-2"> (!</span><span class="hl-5">validation</span><span class="hl-2">.</span><span class="hl-5">valid</span><span class="hl-2">) {</span><br/><span class="hl-2">  </span><span class="hl-5">console</span><span class="hl-2">.</span><span class="hl-1">error</span><span class="hl-2">(</span><span class="hl-5">validation</span><span class="hl-2">.</span><span class="hl-5">reason</span><span class="hl-2">);</span><br/><span class="hl-2">}</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-12">Korean<a href="#korean-12" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>자세전환검증</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L531">systems/TrigramSystem.ts:531</a></li></ul></aside></div></li></ul></section></section></details>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="calculator"><code class="tsd-tag">Private</code><span>calculator</span><a href="#calculator" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">calculator</span><span class="tsd-signature-symbol">:</span> <a href="blacktrigram.TrigramCalculator.html" class="tsd-signature-type tsd-kind-class">TrigramCalculator</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/TrigramSystem.ts#L115">systems/TrigramSystem.ts:115</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-private" name="private" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Private</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details"><a href="#key-responsibilities"><span>Key <wbr/>Responsibilities</span></a>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Constructors</summary>
+<div><a href="#constructor"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Constructor"><use href="../assets/icons.svg#icon-512"></use></svg><span>constructor</span></a></div></details>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
+<div><a href="#calculatestanceeffectiveness"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>calculate<wbr/>Stance<wbr/>Effectiveness</span></a><a href="#cantransitionto"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Transition<wbr/>To</span></a><a href="#getcounterstance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Counter<wbr/>Stance</span></a><a href="#getcurrentstancedata"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Current<wbr/>Stance<wbr/>Data</span></a><a href="#getstancecharacteristic"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Stance<wbr/>Characteristic</span></a>
+<ul>
+<li>
+<ul>
+<li><a href="#stance-classifications"><span>Stance <wbr/>Classifications</span></a></li></ul></li></ul><a href="#getstancename"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Stance<wbr/>Name</span></a><a href="#gettransitioncost"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Transition<wbr/>Cost</span></a>
+<ul>
+<li>
+<ul>
+<li><a href="#cost-calculation"><span>Cost <wbr/>Calculation</span></a></li></ul></li></ul><a href="#iscounterstance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Counter<wbr/>Stance</span></a><a href="#isdefensivestance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Defensive<wbr/>Stance</span></a><a href="#isoffensivestance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Offensive<wbr/>Stance</span></a><a href="#recommendstance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>recommend<wbr/>Stance</span></a><a href="#validatetransition"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>validate<wbr/>Transition</span></a></div></details>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#calculator" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>calculator</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/Hack23/blacktrigram/blob/main/ARCHITECTURE.md">🏛️ Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/SECURITY_ARCHITECTURE.md">🔒 Security Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/THREAT_MODEL.md">🛡️ Threat Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/DATA_MODEL.md">📊 Data Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/COMBAT_ARCHITECTURE.md">🎮 Combat Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FLOWCHART.md">🔄 Flowchart</a><a href="https://github.com/Hack23/blacktrigram/blob/main/STATEDIAGRAM.md">📈 State Diagram</a><a href="https://github.com/Hack23/blacktrigram/blob/main/MINDMAP.md">🧠 Mindmap</a><a href="https://github.com/Hack23/blacktrigram/blob/main/SWOT.md">💼 SWOT Analysis</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_ARCHITECTURE.md">🚀 Future Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_SECURITY_ARCHITECTURE.md">🔮 Future Security</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_THREAT_MODEL.md">🔮 Future Threat Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_DATA_MODEL.md">🔮 Future Data Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_WORKFLOWS.md">🔮 Future Workflows</a><a href="https://github.com/Hack23/blacktrigram/blob/main/CRA-ASSESSMENT.md">📋 CRA Assessment</a><a href="https://github.com/Hack23/blacktrigram/blob/main/ISMS_REFERENCE_MAPPING.md">📚 ISMS Mapping</a><a href="https://github.com/Hack23/blacktrigram/blob/main/CONTROLS.md">🔐 Controls</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FinancialSecurityPlan.md">💰 Financial Security</a><a href="https://github.com/Hack23/blacktrigram/blob/main/BCPPlan.md">📋 BCP Plan</a><a href="https://github.com/Hack23/blacktrigram/blob/main/End-of-Life-Strategy.md">🏁 End-of-Life Strategy</a><a href="https://github.com/Hack23/blacktrigram/blob/main/WORKFLOWS.md">📗 Workflows</a><a href="https://github.com/Hack23/blacktrigram/blob/main/ROADMAP.md">🗺️ Roadmap</a><a href="https://github.com/Hack23/ISMS-PUBLIC/blob/main/Secure_Development_Policy.md">📋 Secure Dev Policy</a><a href="https://github.com/Hack23/ISMS-PUBLIC/blob/main/Open_Source_Policy.md">📖 Open Source Policy</a><a href="https://blacktrigram.com/" class="tsd-nav-link">🏠 Live Game</a><a href="https://www.npmjs.com/package/blacktrigram" class="tsd-nav-link">📦 npm Package</a><a href="https://github.com/Hack23/blacktrigram" class="tsd-nav-link">📦 GitHub</a><a href="https://github.com/Hack23/ISMS-PUBLIC" class="tsd-nav-link">🛡️ ISMS</a></nav>
+<nav class="tsd-navigation"><a href="../modules.html">Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API - v0.8.8</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>

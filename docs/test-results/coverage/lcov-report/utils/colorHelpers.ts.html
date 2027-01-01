@@ -37,14 +37,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>11/11</span>
+                <span class='fraction'>12/12</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">50% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/0</span>
+                <span class='fraction'>1/2</span>
             </div>
         
             
@@ -58,7 +58,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>11/11</span>
+                <span class='fraction'>12/12</span>
             </div>
         
             
@@ -163,7 +163,12 @@
 <a name='L86'></a><a href='#L86'>86</a>
 <a name='L87'></a><a href='#L87'>87</a>
 <a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -233,22 +238,27 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">20x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">20x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">20x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">/**
@@ -320,21 +330,26 @@ export const getColorRGB = colorUtils.hexToRgb;
  * ```
  */
 export function mixColors(color1: number, color2: number, ratio: number): number {
+  // Clamp the ratio: values outside [0, 1] previously extrapolated channels
+  // past 255/0, corrupting neighboring channels via bit shifts (e.g. a
+  // damage intensity of 2.0 mixed a wildly wrong color). NaN → color1.
+  const t = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : <span class="branch-1 cbranch-no" title="branch not covered" >0;</span>
+&nbsp;
   // Extract RGB components from color1
   const r1 = (color1 &gt;&gt; 16) &amp; 0xff;
   const g1 = (color1 &gt;&gt; 8) &amp; 0xff;
   const b1 = color1 &amp; 0xff;
-  
+&nbsp;
   // Extract RGB components from color2
   const r2 = (color2 &gt;&gt; 16) &amp; 0xff;
   const g2 = (color2 &gt;&gt; 8) &amp; 0xff;
   const b2 = color2 &amp; 0xff;
-  
+&nbsp;
   // Linear interpolation for each channel
-  const r = Math.floor(r1 * (1 - ratio) + r2 * ratio);
-  const g = Math.floor(g1 * (1 - ratio) + g2 * ratio);
-  const b = Math.floor(b1 * (1 - ratio) + b2 * ratio);
-  
+  const r = Math.floor(r1 * (1 - t) + r2 * t);
+  const g = Math.floor(g1 * (1 - t) + g2 * t);
+  const b = Math.floor(b1 * (1 - t) + b2 * t);
+&nbsp;
   // Combine back into hex value
   return (r &lt;&lt; 16) | (g &lt;&lt; 8) | b;
 }
@@ -346,7 +361,7 @@ export function mixColors(color1: number, color2: number, ratio: number): number
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2027-01-01T20:32:13.226Z
+                at 2027-01-01T22:37:35.908Z
             </div>
         <script src="../prettify.js"></script>
         <script>

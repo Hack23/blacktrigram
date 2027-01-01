@@ -1,0 +1,827 @@
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>CombatSystem | Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API - v0.8.8</title><meta name="description" content="Documentation for Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script>    <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8146c28c4cb84e7bb16c55062439292d"}'></script><!-- End Cloudflare Web Analytics -->
+</head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="/" class="title">Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API - v0.8.8</a>
+<div id="tsd-toolbar-links"><a href="https://blacktrigram.com/">🏠 Live Game</a><a href="https://www.npmjs.com/package/blacktrigram">📦 npm Package</a><a href="https://github.com/Hack23/blacktrigram">📦 GitHub</a><a href="https://github.com/Hack23/ISMS-PUBLIC">🛡️ ISMS</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/blacktrigram.html">blacktrigram</a></li>
+<li><a href="" aria-current="page">CombatSystem</a></li></ul>
+<h1>Class CombatSystem</h1></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>Enhanced Combat System with Pain Response and Consciousness integration.</p>
+<p>Integrates realistic pain accumulation and consciousness tracking for
+progressive combat impairment.</p>
+</div></section>
+<section class="tsd-panel">
+<h4>Implements</h4>
+<ul class="tsd-hierarchy">
+<li><a href="../interfaces/blacktrigram.CombatSystemInterface.html" class="tsd-signature-type tsd-kind-interface">CombatSystemInterface</a></li></ul></section><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L87">systems/CombatSystem.ts:87</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">Index</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="constructors">Constructors<a href="#constructors" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#constructor" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Constructor"><use href="../assets/icons.svg#icon-512"></use></svg><span>constructor</span></a>
+</div></section>
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="methods">Methods<a href="#methods" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#applycombatresult" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>apply<wbr/>Combat<wbr/>Result</span></a>
+<a href="#applyrecovery" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>apply<wbr/>Recovery</span></a>
+<a href="#attemptgrappleescape" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>attempt<wbr/>Grapple<wbr/>Escape</span></a>
+<a href="#calculatedamage" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>calculate<wbr/>Damage</span></a>
+<a href="#calculateknockback" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>calculate<wbr/>Knockback</span></a>
+<a href="#canexecutetechnique" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Execute<wbr/>Technique</span></a>
+<a href="#capturebasestats" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>capture<wbr/>Base<wbr/>Stats</span></a>
+<a href="#deriveeffectivestats" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>derive<wbr/>Effective<wbr/>Stats</span></a>
+<a href="#dispose" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a>
+<a href="#getavailabletechniques" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Available<wbr/>Techniques</span></a>
+<a href="#getbalancesystem" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Balance<wbr/>System</span></a>
+<a href="#getbodyregionfromresult" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Body<wbr/>Region<wbr/>From<wbr/>Result</span></a>
+<a href="#getconsciousnesssystem" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Consciousness<wbr/>System</span></a>
+<a href="#getgrappletargetfromtechnique" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Grapple<wbr/>Target<wbr/>From<wbr/>Technique</span></a>
+<a href="#getvitalpointcategory" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Vital<wbr/>Point<wbr/>Category</span></a>
+<a href="#getvitalpointseverity" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Vital<wbr/>Point<wbr/>Severity</span></a>
+<a href="#handlegrappletechnique" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>handle<wbr/>Grapple<wbr/>Technique</span></a>
+<a href="#iseffectiveblock" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Effective<wbr/>Block</span></a>
+<a href="#isheadtrauma" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Head<wbr/>Trauma</span></a>
+<a href="#missresult" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>miss<wbr/>Result</span></a>
+<a href="#processdefensiveaction" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>process<wbr/>Defensive<wbr/>Action</span></a>
+<a href="#processvitalpointhit" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>process<wbr/>Vital<wbr/>Point<wbr/>Hit</span></a>
+<a href="#resolveattack" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resolve<wbr/>Attack</span></a>
+<a href="#resolveblockoutcome" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resolve<wbr/>Block<wbr/>Outcome</span></a>
+<a href="#updategrapplestate" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>update<wbr/>Grapple<wbr/>State</span></a>
+<a href="#updateplayerstate" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>update<wbr/>Player<wbr/>State</span></a>
+<a href="#applybasecombatresult" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>apply<wbr/>Base<wbr/>Combat<wbr/>Result</span></a>
+</div></section>
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="properties">Properties<a href="#properties" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#balancesystem" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>balance<wbr/>System</span></a>
+<a href="#basestatsbyplayer" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>base<wbr/>Stats<wbr/>By<wbr/>Player</span></a>
+<a href="#collisiondetection" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>collision<wbr/>Detection</span></a>
+<a href="#consciousnessstunnedplayers" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>consciousness<wbr/>Stunned<wbr/>Players</span></a>
+<a href="#consciousnesssystem" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>consciousness<wbr/>System</span></a>
+<a href="#grapplesystem" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>grapple<wbr/>System</span></a>
+<a href="#knockbackphysics" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>knockback<wbr/>Physics</span></a>
+<a href="#lastheadtraumatime" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>last<wbr/>Head<wbr/>Trauma<wbr/>Time</span></a>
+<a href="#painstunnedplayers" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pain<wbr/>Stunned<wbr/>Players</span></a>
+<a href="#painsystem" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pain<wbr/>System</span></a>
+<a href="#severity_major_threshold" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>SEVERITY_<wbr/>MAJOR_<wbr/>THRESHOLD</span></a>
+<a href="#severity_moderate_threshold" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>SEVERITY_<wbr/>MODERATE_<wbr/>THRESHOLD</span></a>
+<a href="#shockpaineffects" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>shock<wbr/>Pain<wbr/>Effects</span></a>
+<a href="#trigramsystem" class="tsd-index-link tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>trigram<wbr/>System</span></a>
+<a href="#vitalpointsystem" class="tsd-index-link tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>vital<wbr/>Point<wbr/>System</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="constructors-1">Constructors<a href="#constructors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="constructor"><span>constructor</span><a href="#constructor" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="constructorcombatsystem"><span class="tsd-signature-keyword">new</span> <span class="tsd-kind-constructor-signature">CombatSystem</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="" class="tsd-signature-type tsd-kind-class">CombatSystem</a><a href="#constructorcombatsystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">CombatSystem</a></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L124">systems/CombatSystem.ts:124</a></li></ul></aside></div></li></ul></section></section></details>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="applycombatresult"><span>apply<wbr/>Combat<wbr/>Result</span><a href="#applycombatresult" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="applycombatresult-1"><span class="tsd-kind-call-signature">applyCombatResult</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">result</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">updatedAttacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedDefender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">}</span><a href="#applycombatresult-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Fix: Make applyCombatResult non-static instance method with effect application
+Enhanced with Pain Response and Consciousness System integration</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">result</span>: <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></span></li>
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">updatedAttacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedDefender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">}</span></h4><aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/blacktrigram.CombatSystemInterface.html">CombatSystemInterface</a>.<a href="../interfaces/blacktrigram.CombatSystemInterface.html#applycombatresult">applyCombatResult</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L854">systems/CombatSystem.ts:854</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="applyrecovery"><span>apply<wbr/>Recovery</span><a href="#applyrecovery" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="applyrecovery-1"><span class="tsd-kind-call-signature">applyRecovery</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">deltaTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><a href="#applyrecovery-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Updates player states for recovery (pain dissipation, consciousness recovery, balance recovery).
+Call this regularly in game loop.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Player to update</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">deltaTime</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>Time elapsed since last update (ms)</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></h4><p>Updated player state</p>
+<aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1135">systems/CombatSystem.ts:1135</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="attemptgrappleescape"><span>attempt<wbr/>Grapple<wbr/>Escape</span><a href="#attemptgrappleescape" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="attemptgrappleescape-1"><span class="tsd-kind-call-signature">attemptGrappleEscape</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">controller</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">success</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">updatedController</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">updatedTarget</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span><a href="#attemptgrappleescape-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Attempt to escape an active grapple (as the grapple target).</p>
+<p>Delegates the escape roll to GrappleSystem.attemptEscape and applies the
+outcome to both players: escape cost is deducted from the target either
+way; success clears grapple control on both players, failure applies the
+weakened grip. The AI uses this from the screen tick while GRAPPLED
+(its decision loop is gated off in that state); previously nothing in
+production ever attempted an escape, so a grapple could only end when
+grip decayed to the minimum.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">controller</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">target</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">success</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedController</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedTarget</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">}</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L798">systems/CombatSystem.ts:798</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="calculatedamage"><span>calculate<wbr/>Damage</span><a href="#calculatedamage" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="calculatedamage-1"><span class="tsd-kind-call-signature">calculateDamage</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">hitResult</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.VitalPointHitResult.html" class="tsd-signature-type tsd-kind-interface">VitalPointHitResult</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">baseDamage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">effectsApplied</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/blacktrigram.StatusEffect.html" class="tsd-signature-type tsd-kind-interface">StatusEffect</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">finalDefenderState</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">modifierDamage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">totalDamage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span><a href="#calculatedamage-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Fix: Add missing calculateDamage method required by interface</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span></li>
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">hitResult</span>: <a href="../interfaces/systems_vitalpoint.VitalPointHitResult.html" class="tsd-signature-type tsd-kind-interface">VitalPointHitResult</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">baseDamage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">effectsApplied</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/blacktrigram.StatusEffect.html" class="tsd-signature-type tsd-kind-interface">StatusEffect</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">finalDefenderState</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">modifierDamage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">totalDamage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></h4><aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/blacktrigram.CombatSystemInterface.html">CombatSystemInterface</a>.<a href="../interfaces/blacktrigram.CombatSystemInterface.html#calculatedamage">calculateDamage</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1595">systems/CombatSystem.ts:1595</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="calculateknockback"><code class="tsd-tag">Private</code><span>calculate<wbr/>Knockback</span><a href="#calculateknockback" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="tsd-is-private">
+<div class="tsd-signature tsd-anchor-link" id="calculateknockback-1"><span class="tsd-kind-call-signature">calculateKnockback</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">damage</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span><br/>        <span class="tsd-kind-property">displacement</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">duration</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">recoveryWindow</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">shouldFall</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-signature-symbol">}</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><a href="#calculateknockback-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description"><code class="tsd-tag">Private</code>
+<div class="tsd-comment tsd-typography"><p>Calculate knockback physics for combat hit.</p>
+<p><strong>Korean</strong>: 밀침 계산 (Calculate Knockback)</p>
+<p>Determines knockback displacement, duration, and fall state based on:</p>
+<ul>
+<li>Attack damage amount</li>
+<li>Defender's balance state</li>
+<li>Defender's stance resistance</li>
+<li>Attack direction vector</li>
+</ul>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Attacking player state</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Defending player state</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">damage</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>Total damage dealt</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-symbol">{</span><br/>        <span class="tsd-kind-property">displacement</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">duration</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">recoveryWindow</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>        <span class="tsd-kind-property">shouldFall</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-signature-symbol">}</span><br/>    <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></h4><p>Knockback information or undefined if no knockback</p>
+
+<ul>
+<li><span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">displacement</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">duration</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">recoveryWindow</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">shouldFall</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span>
+<ul class="tsd-parameters">
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Readonly</code><span class="tsd-kind-property">displacement</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">x</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">y</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">z</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span></h5>
+<div class="tsd-comment tsd-typography"><p>Knockback displacement vector in world space</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Readonly</code><span class="tsd-kind-property">duration</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>Knockback animation duration in seconds</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Readonly</code><span class="tsd-kind-property">recoveryWindow</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">number</span></h5>
+<div class="tsd-comment tsd-typography"><p>Recovery window (vulnerable state) in seconds</p>
+</div></li>
+<li class="tsd-parameter">
+<h5><code class="tsd-tag">Readonly</code><span class="tsd-kind-property">shouldFall</span><span class="tsd-signature-symbol">: </span><span class="tsd-signature-type">boolean</span></h5>
+<div class="tsd-comment tsd-typography"><p>Whether knockback triggers fall animation (넘어짐)</p>
+</div></li></ul></li>
+<li><span class="tsd-signature-type">undefined</span></li></ul>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">knockback</span><span class="hl-2"> = </span><span class="hl-9">this</span><span class="hl-2">.</span><span class="hl-1">calculateKnockback</span><span class="hl-2">(</span><span class="hl-5">attacker</span><span class="hl-2">, </span><span class="hl-5">defender</span><span class="hl-2">, </span><span class="hl-10">80</span><span class="hl-2">);</span><br/><span class="hl-0">// Returns: { displacement: {x:2.5,y:0,z:0}, duration:0.8, recoveryWindow:0.7, shouldFall:false }</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean">Korean<a href="#korean" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>밀침계산</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L209">systems/CombatSystem.ts:209</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="canexecutetechnique"><code class="tsd-tag">Private</code><span>can<wbr/>Execute<wbr/>Technique</span><a href="#canexecutetechnique" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="canexecutetechnique-1"><span class="tsd-kind-call-signature">canExecuteTechnique</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#canexecutetechnique-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Check if attacker can execute technique</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1309">systems/CombatSystem.ts:1309</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="capturebasestats"><code class="tsd-tag">Private</code><span>capture<wbr/>Base<wbr/>Stats</span><a href="#capturebasestats" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="capturebasestats-1"><span class="tsd-kind-call-signature">captureBaseStats</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">attackPower</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">defense</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">speed</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">technique</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span><a href="#capturebasestats-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Capture a player's unpenalized base stats on first derivation.</p>
+<p>Pain, consciousness, and balance penalties are multiplicative and were
+previously applied directly onto the live stats on every hit, so a
+defender's attackPower/defense/etc. compounded toward zero with each
+blow and never recovered. Deriving from captured base stats makes
+application idempotent and lets recovery restore full statistics.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">attackPower</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">defense</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">speed</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">technique</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1035">systems/CombatSystem.ts:1035</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="deriveeffectivestats"><code class="tsd-tag">Private</code><span>derive<wbr/>Effective<wbr/>Stats</span><a href="#deriveeffectivestats" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="deriveeffectivestats-1"><span class="tsd-kind-call-signature">deriveEffectiveStats</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">shockEffect</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/blacktrigram.ShockPainEffect.html" class="tsd-signature-type tsd-kind-interface">ShockPainEffect</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><a href="#deriveeffectivestats-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Recompute a player's effective stats from captured base stats and the
+current pain / consciousness / balance values.</p>
+<p>Also owns pain-overload and consciousness stuns: they are set while
+their cause persists (pain ≥ 80 with a triggered roll; consciousness
+&lt; 50) and cleared on recovery, while externally managed stuns
+(knockback timers owned by the UI layer) pass through untouched.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">shockEffect</span>: <a href="../interfaces/blacktrigram.ShockPainEffect.html" class="tsd-signature-type tsd-kind-interface">ShockPainEffect</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-1">Korean<a href="#korean-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>유효능력치계산</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1064">systems/CombatSystem.ts:1064</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="dispose"><span>dispose</span><a href="#dispose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="dispose-1"><span class="tsd-kind-call-signature">dispose</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">void</span><a href="#dispose-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Dispose of all combat system resources.</p>
+<p><strong>Korean</strong>: 전투 시스템 자원 정리</p>
+<p>Cleans up Three.js resources (geometries, raycaster) used by the collision
+detection system to prevent memory leaks. Should be called when the
+CombatSystem is destroyed or reinitialized.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4>
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-2">Korean<a href="#korean-2" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>전투시스템자원정리</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L151">systems/CombatSystem.ts:151</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="getavailabletechniques"><span>get<wbr/>Available<wbr/>Techniques</span><a href="#getavailabletechniques" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getavailabletechniques-1"><span class="tsd-kind-call-signature">getAvailableTechniques</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">[]</span><a href="#getavailabletechniques-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Fix: Add missing getAvailableTechniques method required by interface</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-keyword">readonly</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">[]</span></h4><aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/blacktrigram.CombatSystemInterface.html">CombatSystemInterface</a>.<a href="../interfaces/blacktrigram.CombatSystemInterface.html#getavailabletechniques">getAvailableTechniques</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1297">systems/CombatSystem.ts:1297</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="getbalancesystem"><span>get<wbr/>Balance<wbr/>System</span><a href="#getbalancesystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getbalancesystem-1"><span class="tsd-kind-call-signature">getBalanceSystem</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <a href="blacktrigram.BalanceSystem.html" class="tsd-signature-type tsd-kind-class">BalanceSystem</a><a href="#getbalancesystem-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Get the balance system instance for fall checking.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <a href="blacktrigram.BalanceSystem.html" class="tsd-signature-type tsd-kind-class">BalanceSystem</a></h4><p>BalanceSystem instance</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-3">Korean<a href="#korean-3" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>균형시스템가져오기</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L170">systems/CombatSystem.ts:170</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="getbodyregionfromresult"><code class="tsd-tag">Private</code><span>get<wbr/>Body<wbr/>Region<wbr/>From<wbr/>Result</span><a href="#getbodyregionfromresult" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="tsd-is-private">
+<div class="tsd-signature tsd-anchor-link" id="getbodyregionfromresult-1"><span class="tsd-kind-call-signature">getBodyRegionFromResult</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">result</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.BodyRegion.html" class="tsd-signature-type tsd-kind-enum">BodyRegion</a><a href="#getbodyregionfromresult-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description"><code class="tsd-tag">Private</code>
+<div class="tsd-comment tsd-typography"><p>Determines body region from combat result for balance disruption.</p>
+<p>Maps vital points to body regions for balance system integration.
+Uses string matching on vital point IDs as a pragmatic heuristic since
+VitalPoint interface doesn't currently include a bodyRegion property.</p>
+<p>Future improvement: Add bodyRegion: BodyRegion to VitalPoint interface
+for more robust region mapping without string pattern matching.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">result</span>: <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></span>
+<div class="tsd-comment tsd-typography"><p>Combat result</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../enums/blacktrigram.BodyRegion.html" class="tsd-signature-type tsd-kind-enum">BodyRegion</a></h4><p>Body region that was struck</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-4">Korean<a href="#korean-4" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>신체부위결정</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1022">systems/CombatSystem.ts:1022</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="getconsciousnesssystem"><span>get<wbr/>Consciousness<wbr/>System</span><a href="#getconsciousnesssystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getconsciousnesssystem-1"><span class="tsd-kind-call-signature">getConsciousnessSystem</span><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">ConsciousnessSystem</span><a href="#getconsciousnesssystem-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Get the consciousness system instance for fall checking.</p>
+</div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">ConsciousnessSystem</span></h4><p>ConsciousnessSystem instance</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-5">Korean<a href="#korean-5" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>의식시스템가져오기</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L180">systems/CombatSystem.ts:180</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="getgrappletargetfromtechnique"><code class="tsd-tag">Private</code><span>get<wbr/>Grapple<wbr/>Target<wbr/>From<wbr/>Technique</span><a href="#getgrappletargetfromtechnique" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="tsd-is-private">
+<div class="tsd-signature tsd-anchor-link" id="getgrappletargetfromtechnique-1"><span class="tsd-kind-call-signature">getGrappleTargetFromTechnique</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.GrappleTarget.html" class="tsd-signature-type tsd-kind-enum">GrappleTarget</a><a href="#getgrappletargetfromtechnique-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description"><code class="tsd-tag">Private</code>
+<div class="tsd-comment tsd-typography"><p>Determine grapple target from technique characteristics.</p>
+<p><strong>Korean</strong>: 기술에서 잡기 목표 결정 (Determine Grapple Target from Technique)</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../enums/blacktrigram.GrappleTarget.html" class="tsd-signature-type tsd-kind-enum">GrappleTarget</a></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L614">systems/CombatSystem.ts:614</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="getvitalpointcategory"><code class="tsd-tag">Private</code><span>get<wbr/>Vital<wbr/>Point<wbr/>Category</span><a href="#getvitalpointcategory" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getvitalpointcategory-1"><span class="tsd-kind-call-signature">getVitalPointCategory</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">result</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.VitalPointCategory.html" class="tsd-signature-type tsd-kind-enum">VitalPointCategory</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><a href="#getvitalpointcategory-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Extracts vital point category from combat result.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">result</span>: <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></span>
+<div class="tsd-comment tsd-typography"><p>Combat result</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../enums/blacktrigram.VitalPointCategory.html" class="tsd-signature-type tsd-kind-enum">VitalPointCategory</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></h4><p>Vital point category if available</p>
+<aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L977">systems/CombatSystem.ts:977</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="getvitalpointseverity"><code class="tsd-tag">Private</code><span>get<wbr/>Vital<wbr/>Point<wbr/>Severity</span><a href="#getvitalpointseverity" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="getvitalpointseverity-1"><span class="tsd-kind-call-signature">getVitalPointSeverity</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">result</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../enums/blacktrigram.VitalPointSeverity.html" class="tsd-signature-type tsd-kind-enum">VitalPointSeverity</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span><a href="#getvitalpointseverity-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Extracts vital point severity from combat result.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">result</span>: <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></span>
+<div class="tsd-comment tsd-typography"><p>Combat result</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../enums/blacktrigram.VitalPointSeverity.html" class="tsd-signature-type tsd-kind-enum">VitalPointSeverity</a> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">undefined</span></h4><p>Vital point severity if critical hit</p>
+<aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L989">systems/CombatSystem.ts:989</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="handlegrappletechnique"><span>handle<wbr/>Grapple<wbr/>Technique</span><a href="#handlegrappletechnique" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="handlegrappletechnique-1"><span class="tsd-kind-call-signature">handleGrappleTechnique</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">currentTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">grappleSuccess</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">updatedAttacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">updatedDefender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span><a href="#handlegrappletechnique-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Handle grapple technique execution.</p>
+<p><strong>Korean</strong>: 잡기 기술 처리 (Handle Grapple Technique)</p>
+<p>Initiates or transitions grapple control based on technique.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Player executing grapple</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Target player</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span>
+<div class="tsd-comment tsd-typography"><p>Grapple technique being used</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">currentTime</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>Current game time in milliseconds</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span><br/>    <span class="tsd-kind-property">grappleSuccess</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">updatedAttacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span><br/>    <span class="tsd-kind-property">updatedDefender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></h4><p>Updated player states with grapple control</p>
+<aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L557">systems/CombatSystem.ts:557</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="iseffectiveblock"><code class="tsd-tag">Private</code><span>is<wbr/>Effective<wbr/>Block</span><a href="#iseffectiveblock" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="iseffectiveblock-1"><span class="tsd-kind-call-signature">isEffectiveBlock</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">outcome</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;block_success&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;parry_deflect&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;guard_break&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#iseffectiveblock-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">outcome</span>: <span class="tsd-signature-type">&quot;block_success&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;parry_deflect&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;guard_break&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L295">systems/CombatSystem.ts:295</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="isheadtrauma"><code class="tsd-tag">Private</code><span>is<wbr/>Head<wbr/>Trauma</span><a href="#isheadtrauma" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="isheadtrauma-1"><span class="tsd-kind-call-signature">isHeadTrauma</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">result</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">category</span><span class="tsd-signature-symbol">?:</span> <a href="../enums/blacktrigram.VitalPointCategory.html" class="tsd-signature-type tsd-kind-enum">VitalPointCategory</a><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><a href="#isheadtrauma-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Determines if a hit caused head trauma (affects consciousness).</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">result</span>: <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></span>
+<div class="tsd-comment tsd-typography"><p>Combat result</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">category</span>: <a href="../enums/blacktrigram.VitalPointCategory.html" class="tsd-signature-type tsd-kind-enum">VitalPointCategory</a></span>
+<div class="tsd-comment tsd-typography"><p>Vital point category</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><p>True if hit should affect consciousness</p>
+<aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L964">systems/CombatSystem.ts:964</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="missresult"><code class="tsd-tag">Private</code><span>miss<wbr/>Result</span><a href="#missresult" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="missresult-1"><span class="tsd-kind-call-signature">missResult</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">timestamp</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><a href="#missresult-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Shared miss result for every early-exit path in resolveAttack.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span></li>
+<li><span><span class="tsd-kind-parameter">timestamp</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L253">systems/CombatSystem.ts:253</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="processdefensiveaction"><code class="tsd-tag">Private</code><span>process<wbr/>Defensive<wbr/>Action</span><a href="#processdefensiveaction" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="processdefensiveaction-1"><span class="tsd-kind-call-signature">processDefensiveAction</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">_attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">attackPower</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;block_success&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;parry_deflect&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;guard_break&quot;</span><a href="#processdefensiveaction-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Process defensive action and determine animation type.</p>
+<p>Determines the appropriate defensive animation based on:</p>
+<ul>
+<li>Defender's balance and stamina (defensive power)</li>
+<li>Attacker's technique power</li>
+<li>Combat readiness state</li>
+</ul>
+<p><strong>Korean</strong>: 방어 행동 처리</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Defending player state</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">_attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">attackPower</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>Power of the incoming attack</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">&quot;block_success&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;parry_deflect&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;guard_break&quot;</span></h4><p>Defensive animation type to play (parry_deflect, block_success, or guard_break)</p>
+
+<div class="tsd-comment tsd-typography">
+<div class="tsd-tag-example">
+<h4 class="tsd-anchor-link" id="example-1">Example<a href="#example-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-9">const</span><span class="hl-2"> </span><span class="hl-11">animType</span><span class="hl-2"> = </span><span class="hl-5">combatSystem</span><span class="hl-2">.</span><span class="hl-1">processDefensiveAction</span><span class="hl-2">(</span><br/><span class="hl-2">  </span><span class="hl-5">defender</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">attacker</span><span class="hl-2">,</span><br/><span class="hl-2">  </span><span class="hl-5">technique</span><span class="hl-2">.</span><span class="hl-5">damage</span><br/><span class="hl-2">);</span><br/><span class="hl-0">// Returns: &#39;parry_deflect&#39;, &#39;block_success&#39;, or &#39;guard_break&#39;</span>
+</code><button type="button">Copy</button></pre>
+
+</div>
+<div class="tsd-tag-korean">
+<h4 class="tsd-anchor-link" id="korean-6">Korean<a href="#korean-6" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>방어행동처리</p>
+</div></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1547">systems/CombatSystem.ts:1547</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="processvitalpointhit"><code class="tsd-tag">Private</code><span>process<wbr/>Vital<wbr/>Point<wbr/>Hit</span><a href="#processvitalpointhit" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="processvitalpointhit-1"><span class="tsd-kind-call-signature">processVitalPointHit</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">vitalPointId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">reachMargin01</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.VitalPointHitResult.html" class="tsd-signature-type tsd-kind-interface">VitalPointHitResult</a><a href="#processvitalpointhit-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Resolve a targeted vital point attempt against real strike geometry.</p>
+<p>The strike's height is the FK-measured striker height of the technique's
+canonical clip at its hit peak (see StrikeProfile), scaled to the
+attacker's build. The target point's height comes from the anatomical
+body mapping on the defender's build. A vital hit can only land when
+the strike actually travels through the point's height band — quality
+falls off with band error, targeting difficulty, and reach margin.
+(This replaces a previous tautology that tested the point against its
+own position, guaranteeing a hit.)</p>
+<p>Grapple/control techniques skip the height band: once control is
+secured, joint/nerve targets depend on the lock, not strike height.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">vitalPointId</span>: <span class="tsd-signature-type">string</span></span></li>
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span></li>
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">reachMargin01</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/systems_vitalpoint.VitalPointHitResult.html" class="tsd-signature-type tsd-kind-interface">VitalPointHitResult</a></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1479">systems/CombatSystem.ts:1479</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="resolveattack"><span>resolve<wbr/>Attack</span><a href="#resolveattack" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="resolveattack-1"><span class="tsd-kind-call-signature">resolveAttack</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">targetedVitalPointId</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">animationContext</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">animationType</span><span class="tsd-signature-symbol">:</span> <a href="../enums/systems_animation.AnimationType.html" class="tsd-signature-type tsd-kind-enum">AnimationType</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">currentTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><a href="#resolveattack-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Fix: Update resolveAttack to match interface signature and add animation-aware hit detection</p>
+<p><strong>Korean</strong>: 공격 해결 (애니메이션 인식)</p>
+<p>Integrates animation timing and physical reach calculation for reality-based hit detection.
+Hits only register when:</p>
+<ol>
+<li>Animation is in hit window (extension phase)</li>
+<li>Attacker is within effective reach based on limb length and animation</li>
+<li>Existing accuracy and stance checks pass</li>
+</ol>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Attacking player state</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Defending player state</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span>
+<div class="tsd-comment tsd-typography"><p>Technique being executed</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">targetedVitalPointId</span>: <span class="tsd-signature-type">string</span></span>
+<div class="tsd-comment tsd-typography"><p>Optional specific vital point target</p>
+</div></li>
+<li><span><code class="tsd-tag">Optional</code><span class="tsd-kind-parameter">animationContext</span>: <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">animationType</span><span class="tsd-signature-symbol">:</span> <a href="../enums/systems_animation.AnimationType.html" class="tsd-signature-type tsd-kind-enum">AnimationType</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">currentTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span></span>
+<div class="tsd-comment tsd-typography"><p>Optional animation timing context for reality-based hit detection</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></h4><p>Combat result with hit/miss and damage information</p>
+<aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/blacktrigram.CombatSystemInterface.html">CombatSystemInterface</a>.<a href="../interfaces/blacktrigram.CombatSystemInterface.html#resolveattack">resolveAttack</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L319">systems/CombatSystem.ts:319</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="resolveblockoutcome"><code class="tsd-tag">Private</code><span>resolve<wbr/>Block<wbr/>Outcome</span><a href="#resolveblockoutcome" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="resolveblockoutcome-1"><span class="tsd-kind-call-signature">resolveBlockOutcome</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">technique</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;block_success&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;parry_deflect&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;guard_break&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span><a href="#resolveblockoutcome-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Resolve the defender's block outcome for an incoming strike, or null
+when the defender is not actively blocking (or cannot block).</p>
+<p>A &quot;guard_break&quot; outcome is reported but treated as unblocked by callers:
+the guard collapses and the strike lands at full effect.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">technique</span>: <a href="../interfaces/systems_vitalpoint.KoreanTechnique.html" class="tsd-signature-type tsd-kind-interface">KoreanTechnique</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">&quot;block_success&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;parry_deflect&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;guard_break&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L282">systems/CombatSystem.ts:282</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="updategrapplestate"><span>update<wbr/>Grapple<wbr/>State</span><a href="#updategrapplestate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="updategrapplestate-1"><span class="tsd-kind-call-signature">updateGrappleState</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">controller</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">target</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">deltaTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">currentTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">updatedController</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedTarget</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">}</span><a href="#updategrapplestate-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Update grapple state for players over time.</p>
+<p><strong>Korean</strong>: 잡기 상태 업데이트 (Update Grapple State)</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">controller</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Player maintaining control</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">target</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span>
+<div class="tsd-comment tsd-typography"><p>Player being controlled</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">deltaTime</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>Time elapsed in seconds</p>
+</div></li>
+<li><span><span class="tsd-kind-parameter">currentTime</span>: <span class="tsd-signature-type">number</span></span>
+<div class="tsd-comment tsd-typography"><p>Current game time in milliseconds</p>
+</div></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">updatedController</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedTarget</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">}</span></h4><p>Updated player states</p>
+<aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L709">systems/CombatSystem.ts:709</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="updateplayerstate"><span>update<wbr/>Player<wbr/>State</span><a href="#updateplayerstate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="updateplayerstate-1"><span class="tsd-kind-call-signature">updatePlayerState</span><span class="tsd-signature-symbol">(</span><span class="tsd-kind-parameter">player</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span> <span class="tsd-kind-parameter">deltaTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><a href="#updateplayerstate-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Update player state over time with effect management</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">player</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">deltaTime</span>: <span class="tsd-signature-type">number</span></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1324">systems/CombatSystem.ts:1324</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="applybasecombatresult"><code class="tsd-tag">Private</code> <code class="tsd-tag">Static</code><span>apply<wbr/>Base<wbr/>Combat<wbr/>Result</span><a href="#applybasecombatresult" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures tsd-is-private">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="applybasecombatresult-1"><span class="tsd-kind-call-signature">applyBaseCombatResult</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">result</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">attacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">defender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">updatedAttacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedDefender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">}</span><a href="#applybasecombatresult-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Base combat-result application: body-part damage, injury recording, and
+tracking-stat updates. The public instance applyCombatResult delegates
+here first, then layers pain/consciousness/balance effects on top.
+(Previously a public &quot;backwards compatibility&quot; static; it is an internal
+implementation detail now.)</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">result</span>: <a href="../interfaces/blacktrigram.CombatResult.html" class="tsd-signature-type tsd-kind-interface">CombatResult</a></span></li>
+<li><span><span class="tsd-kind-parameter">attacker</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li>
+<li><span><span class="tsd-kind-parameter">defender</span>: <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">updatedAttacker</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">updatedDefender</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/blacktrigram.PlayerState.html" class="tsd-signature-type tsd-kind-interface">PlayerState</a> <span class="tsd-signature-symbol">}</span></h4><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L1177">systems/CombatSystem.ts:1177</a></li></ul></aside></div></li></ul></section></section></details>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="balancesystem"><code class="tsd-tag">Private</code><span>balance<wbr/>System</span><a href="#balancesystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">balanceSystem</span><span class="tsd-signature-symbol">:</span> <a href="blacktrigram.BalanceSystem.html" class="tsd-signature-type tsd-kind-class">BalanceSystem</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L92">systems/CombatSystem.ts:92</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="basestatsbyplayer"><code class="tsd-tag">Private</code><span>base<wbr/>Stats<wbr/>By<wbr/>Player</span><a href="#basestatsbyplayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">baseStatsByPlayer</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span><br/>    <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-signature-symbol">{</span> <span class="tsd-kind-property">attackPower</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">defense</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">speed</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span> <span class="tsd-kind-property">technique</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span> <span class="tsd-signature-symbol">}</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L105">systems/CombatSystem.ts:105</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="collisiondetection"><code class="tsd-tag">Private</code><span>collision<wbr/>Detection</span><a href="#collisiondetection" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">collisionDetection</span><span class="tsd-signature-symbol">:</span> <a href="systems_physics.CollisionDetection.html" class="tsd-signature-type tsd-kind-class">CollisionDetection</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L94">systems/CombatSystem.ts:94</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="consciousnessstunnedplayers"><code class="tsd-tag">Private</code><span>consciousness<wbr/>Stunned<wbr/>Players</span><a href="#consciousnessstunnedplayers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">consciousnessStunnedPlayers</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Set</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L118">systems/CombatSystem.ts:118</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="consciousnesssystem"><code class="tsd-tag">Private</code><span>consciousness<wbr/>System</span><a href="#consciousnesssystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">consciousnessSystem</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">ConsciousnessSystem</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L91">systems/CombatSystem.ts:91</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="grapplesystem"><code class="tsd-tag">Private</code><span>grapple<wbr/>System</span><a href="#grapplesystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">grappleSystem</span><span class="tsd-signature-symbol">:</span> <a href="blacktrigram.GrappleSystem.html" class="tsd-signature-type tsd-kind-class">GrappleSystem</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L95">systems/CombatSystem.ts:95</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="knockbackphysics"><code class="tsd-tag">Private</code><span>knockback<wbr/>Physics</span><a href="#knockbackphysics" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">knockbackPhysics</span><span class="tsd-signature-symbol">:</span> <a href="systems_physics.KnockbackPhysics.html" class="tsd-signature-type tsd-kind-class">KnockbackPhysics</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L93">systems/CombatSystem.ts:93</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="lastheadtraumatime"><code class="tsd-tag">Private</code><span>last<wbr/>Head<wbr/>Trauma<wbr/>Time</span><a href="#lastheadtraumatime" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">lastHeadTraumaTime</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L100">systems/CombatSystem.ts:100</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="painstunnedplayers"><code class="tsd-tag">Private</code><span>pain<wbr/>Stunned<wbr/>Players</span><a href="#painstunnedplayers" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">painStunnedPlayers</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Set</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L117">systems/CombatSystem.ts:117</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="painsystem"><code class="tsd-tag">Private</code><span>pain<wbr/>System</span><a href="#painsystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">painSystem</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">PainResponseSystem</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L90">systems/CombatSystem.ts:90</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="severity_major_threshold"><code class="tsd-tag">Private</code> <code class="tsd-tag">Readonly</code><span>SEVERITY_<wbr/>MAJOR_<wbr/>THRESHOLD</span><a href="#severity_major_threshold" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">SEVERITY_MAJOR_THRESHOLD</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">30</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L121">systems/CombatSystem.ts:121</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="severity_moderate_threshold"><code class="tsd-tag">Private</code> <code class="tsd-tag">Readonly</code><span>SEVERITY_<wbr/>MODERATE_<wbr/>THRESHOLD</span><a href="#severity_moderate_threshold" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">SEVERITY_MODERATE_THRESHOLD</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">20</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L122">systems/CombatSystem.ts:122</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="shockpaineffects"><code class="tsd-tag">Private</code><span>shock<wbr/>Pain<wbr/>Effects</span><a href="#shockpaineffects" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">shockPainEffects</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Map</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <a href="../interfaces/blacktrigram.ShockPainEffect.html" class="tsd-signature-type tsd-kind-interface">ShockPainEffect</a><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L98">systems/CombatSystem.ts:98</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-protected">
+<h3 class="tsd-anchor-link" id="trigramsystem"><code class="tsd-tag">Protected</code><span>trigram<wbr/>System</span><a href="#trigramsystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">trigramSystem</span><span class="tsd-signature-symbol">:</span> <a href="blacktrigram.TrigramSystem.html" class="tsd-signature-type tsd-kind-class">TrigramSystem</a></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L89">systems/CombatSystem.ts:89</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member tsd-is-private">
+<h3 class="tsd-anchor-link" id="vitalpointsystem"><code class="tsd-tag">Private</code><span>vital<wbr/>Point<wbr/>System</span><a href="#vitalpointsystem" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">vitalPointSystem</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">VitalPointSystem</span></div><aside class="tsd-sources">
+<ul>
+<li>Defined in <a href="https://github.com/Hack23/blacktrigram/blob/main/src/systems/CombatSystem.ts#L88">systems/CombatSystem.ts:88</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>Settings</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-private" name="private" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Private</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-external" name="external" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>External</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>On This Page</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Constructors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Constructors</summary>
+<div><a href="#constructor"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Constructor"><use href="../assets/icons.svg#icon-512"></use></svg><span>constructor</span></a></div></details>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
+<div><a href="#applycombatresult"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>apply<wbr/>Combat<wbr/>Result</span></a><a href="#applyrecovery"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>apply<wbr/>Recovery</span></a><a href="#attemptgrappleescape"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>attempt<wbr/>Grapple<wbr/>Escape</span></a><a href="#calculatedamage"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>calculate<wbr/>Damage</span></a><a href="#calculateknockback" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>calculate<wbr/>Knockback</span></a><a href="#canexecutetechnique" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>can<wbr/>Execute<wbr/>Technique</span></a><a href="#capturebasestats" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>capture<wbr/>Base<wbr/>Stats</span></a><a href="#deriveeffectivestats" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>derive<wbr/>Effective<wbr/>Stats</span></a><a href="#dispose"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#getavailabletechniques"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Available<wbr/>Techniques</span></a><a href="#getbalancesystem"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Balance<wbr/>System</span></a><a href="#getbodyregionfromresult" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Body<wbr/>Region<wbr/>From<wbr/>Result</span></a><a href="#getconsciousnesssystem"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Consciousness<wbr/>System</span></a><a href="#getgrappletargetfromtechnique" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Grapple<wbr/>Target<wbr/>From<wbr/>Technique</span></a><a href="#getvitalpointcategory" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Vital<wbr/>Point<wbr/>Category</span></a><a href="#getvitalpointseverity" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Vital<wbr/>Point<wbr/>Severity</span></a><a href="#handlegrappletechnique"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>handle<wbr/>Grapple<wbr/>Technique</span></a><a href="#iseffectiveblock" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Effective<wbr/>Block</span></a><a href="#isheadtrauma" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Head<wbr/>Trauma</span></a><a href="#missresult" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>miss<wbr/>Result</span></a><a href="#processdefensiveaction" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>process<wbr/>Defensive<wbr/>Action</span></a><a href="#processvitalpointhit" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>process<wbr/>Vital<wbr/>Point<wbr/>Hit</span></a><a href="#resolveattack"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resolve<wbr/>Attack</span></a><a href="#resolveblockoutcome" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>resolve<wbr/>Block<wbr/>Outcome</span></a><a href="#updategrapplestate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>update<wbr/>Grapple<wbr/>State</span></a><a href="#updateplayerstate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>update<wbr/>Player<wbr/>State</span></a><a href="#applybasecombatresult" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>apply<wbr/>Base<wbr/>Combat<wbr/>Result</span></a></div></details>
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
+<div><a href="#balancesystem" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>balance<wbr/>System</span></a><a href="#basestatsbyplayer" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>base<wbr/>Stats<wbr/>By<wbr/>Player</span></a><a href="#collisiondetection" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>collision<wbr/>Detection</span></a><a href="#consciousnessstunnedplayers" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>consciousness<wbr/>Stunned<wbr/>Players</span></a><a href="#consciousnesssystem" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>consciousness<wbr/>System</span></a><a href="#grapplesystem" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>grapple<wbr/>System</span></a><a href="#knockbackphysics" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>knockback<wbr/>Physics</span></a><a href="#lastheadtraumatime" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>last<wbr/>Head<wbr/>Trauma<wbr/>Time</span></a><a href="#painstunnedplayers" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pain<wbr/>Stunned<wbr/>Players</span></a><a href="#painsystem" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>pain<wbr/>System</span></a><a href="#severity_major_threshold" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>SEVERITY_<wbr/>MAJOR_<wbr/>THRESHOLD</span></a><a href="#severity_moderate_threshold" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>SEVERITY_<wbr/>MODERATE_<wbr/>THRESHOLD</span></a><a href="#shockpaineffects" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>shock<wbr/>Pain<wbr/>Effects</span></a><a href="#trigramsystem" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>trigram<wbr/>System</span></a><a href="#vitalpointsystem" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>vital<wbr/>Point<wbr/>System</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/Hack23/blacktrigram/blob/main/ARCHITECTURE.md">🏛️ Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/SECURITY_ARCHITECTURE.md">🔒 Security Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/THREAT_MODEL.md">🛡️ Threat Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/DATA_MODEL.md">📊 Data Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/COMBAT_ARCHITECTURE.md">🎮 Combat Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FLOWCHART.md">🔄 Flowchart</a><a href="https://github.com/Hack23/blacktrigram/blob/main/STATEDIAGRAM.md">📈 State Diagram</a><a href="https://github.com/Hack23/blacktrigram/blob/main/MINDMAP.md">🧠 Mindmap</a><a href="https://github.com/Hack23/blacktrigram/blob/main/SWOT.md">💼 SWOT Analysis</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_ARCHITECTURE.md">🚀 Future Architecture</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_SECURITY_ARCHITECTURE.md">🔮 Future Security</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_THREAT_MODEL.md">🔮 Future Threat Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_DATA_MODEL.md">🔮 Future Data Model</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FUTURE_WORKFLOWS.md">🔮 Future Workflows</a><a href="https://github.com/Hack23/blacktrigram/blob/main/CRA-ASSESSMENT.md">📋 CRA Assessment</a><a href="https://github.com/Hack23/blacktrigram/blob/main/ISMS_REFERENCE_MAPPING.md">📚 ISMS Mapping</a><a href="https://github.com/Hack23/blacktrigram/blob/main/CONTROLS.md">🔐 Controls</a><a href="https://github.com/Hack23/blacktrigram/blob/main/FinancialSecurityPlan.md">💰 Financial Security</a><a href="https://github.com/Hack23/blacktrigram/blob/main/BCPPlan.md">📋 BCP Plan</a><a href="https://github.com/Hack23/blacktrigram/blob/main/End-of-Life-Strategy.md">🏁 End-of-Life Strategy</a><a href="https://github.com/Hack23/blacktrigram/blob/main/WORKFLOWS.md">📗 Workflows</a><a href="https://github.com/Hack23/blacktrigram/blob/main/ROADMAP.md">🗺️ Roadmap</a><a href="https://github.com/Hack23/ISMS-PUBLIC/blob/main/Secure_Development_Policy.md">📋 Secure Dev Policy</a><a href="https://github.com/Hack23/ISMS-PUBLIC/blob/main/Open_Source_Policy.md">📖 Open Source Policy</a><a href="https://blacktrigram.com/" class="tsd-nav-link">🏠 Live Game</a><a href="https://www.npmjs.com/package/blacktrigram" class="tsd-nav-link">📦 npm Package</a><a href="https://github.com/Hack23/blacktrigram" class="tsd-nav-link">📦 GitHub</a><a href="https://github.com/Hack23/ISMS-PUBLIC" class="tsd-nav-link">🛡️ ISMS</a></nav>
+<nav class="tsd-navigation"><a href="../modules.html">Black Trigram (흑괘) - Korean Martial Arts Combat Simulator API - v0.8.8</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>Loading...</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
+<div class="overlay"></div></body></html>
