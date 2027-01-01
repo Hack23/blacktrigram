@@ -10,6 +10,7 @@
 import "@testing-library/jest-dom";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PlayerArchetype } from "../../../../../types/common";
 import {
   TRAINING_MODE_LABELS,
   formatSessionDuration,
@@ -28,6 +29,8 @@ const defaultProps = {
   effectiveReach: 1.1,
   trainingMode: "basics" as const,
   onOpenModeSheet: vi.fn(),
+  selectedArchetype: PlayerArchetype.MUSA,
+  onOpenArchetypeSheet: vi.fn(),
 };
 
 describe("TrainingMobileStatusRail", () => {
@@ -186,6 +189,41 @@ describe("TrainingMobileStatusRail", () => {
       expect(formatSessionDuration(-5)).toBe("00:00");
       expect(formatSessionDuration(Number.NaN)).toBe("00:00");
       expect(formatSessionDuration(Number.POSITIVE_INFINITY)).toBe("00:00");
+    });
+  });
+  describe("archetype chip", () => {
+    it("shows the current archetype and opens the archetype sheet", () => {
+      const onOpenArchetypeSheet = vi.fn();
+      render(
+        <TrainingMobileStatusRail
+          {...defaultProps}
+          selectedArchetype={PlayerArchetype.AMSALJA}
+          onOpenArchetypeSheet={onOpenArchetypeSheet}
+        />,
+      );
+
+      const chip = screen.getByTestId("training-mobile-archetype-chip");
+      expect(chip).toHaveTextContent("암살자");
+      expect(chip).toHaveAttribute(
+        "aria-label",
+        "훈련 원형 변경: 암살자 | Change training archetype: Shadow Assassin",
+      );
+
+      fireEvent.click(chip);
+      expect(onOpenArchetypeSheet).toHaveBeenCalledTimes(1);
+    });
+
+    it("falls back to the raw id when the asset metadata is missing", () => {
+      render(
+        <TrainingMobileStatusRail
+          {...defaultProps}
+          selectedArchetype={"unknown" as PlayerArchetype}
+        />,
+      );
+
+      expect(
+        screen.getByTestId("training-mobile-archetype-chip"),
+      ).toHaveTextContent("unknown");
     });
   });
 });

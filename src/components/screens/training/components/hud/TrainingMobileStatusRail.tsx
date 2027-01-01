@@ -15,6 +15,8 @@
  */
 
 import React from "react";
+import { PlayerArchetype } from "../../../../../types/common";
+import { ARCHETYPE_ASSETS } from "../../../../../types/constants";
 import type { TrainingMode } from "../../hooks/useTrainingState";
 import {
   TRAINING_MODE_LABELS,
@@ -40,6 +42,10 @@ export interface TrainingMobileStatusRailProps {
   readonly trainingMode: TrainingMode;
   /** Opens the setup sheet on the mode tab. */
   readonly onOpenModeSheet: () => void;
+  /** Currently selected training archetype. */
+  readonly selectedArchetype: PlayerArchetype;
+  /** Opens the setup sheet on the archetype tab. */
+  readonly onOpenArchetypeSheet: () => void;
 }
 
 /**
@@ -56,6 +62,8 @@ export const TrainingMobileStatusRail: React.FC<
   effectiveReach,
   trainingMode,
   onOpenModeSheet,
+  selectedArchetype,
+  onOpenArchetypeSheet,
 }) => {
   const clampedDummy = Math.max(0, Math.min(100, dummyHealth));
   const mode = TRAINING_MODE_LABELS[trainingMode];
@@ -106,6 +114,24 @@ export const TrainingMobileStatusRail: React.FC<
         >
           <span className="trm-chip-label">모드</span>
           <span className="trm-chip-value">{mode.korean}</span>
+        </button>
+
+        <button
+          type="button"
+          className="trm-chip trm-chip--gold trm-focusable"
+          onClick={onOpenArchetypeSheet}
+          aria-label={`훈련 원형 변경: ${
+            ARCHETYPE_ASSETS[selectedArchetype]?.name_korean ?? selectedArchetype
+          } | Change training archetype: ${
+            ARCHETYPE_ASSETS[selectedArchetype]?.name_english ?? selectedArchetype
+          }`}
+          title="원형 | Archetype"
+          data-testid="training-mobile-archetype-chip"
+        >
+          <span className="trm-chip-label">원형</span>
+          <span className="trm-chip-value">
+            {ARCHETYPE_ASSETS[selectedArchetype]?.name_korean ?? selectedArchetype}
+          </span>
         </button>
 
         <span className="trm-chip" title="명중 | Hits">

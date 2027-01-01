@@ -28,12 +28,19 @@ import QuickSettings from "./QuickSettings";
 import { handleKeyboardNav } from "../../../../../utils/accessibility";
 import { createBilingualLabel } from "../../../../../types/AccessibilityTypes";
 import { PauseMenuButton } from "./PauseMenuButton";
+import { DifficultySelector } from "../../../../shared/ui/DifficultySelector";
+import type { DifficultyTier } from "../../../../../systems/ai/AdaptiveDifficulty";
 
 export interface PauseMenuProps {
   readonly onResume: () => void;
   readonly onRestart: () => void;
   readonly onReturnToMenu: () => void;
   readonly isMobile: boolean;
+  /** Current AI difficulty tier (shown on mobile, where the in-match
+   *  desktop selector is hidden). */
+  readonly difficulty?: DifficultyTier;
+  /** Changes the AI difficulty live from the pause menu. */
+  readonly onDifficultyChange?: (tier: DifficultyTier) => void;
 }
 
 interface MenuItem {
@@ -53,6 +60,8 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
   onRestart,
   onReturnToMenu,
   isMobile,
+  difficulty,
+  onDifficultyChange,
 }) => {
   const audio = useAudio();
   const theme = useKoreanTheme({ variant: "primary", size: "lg", isMobile });
@@ -182,7 +191,13 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          justifyContent: "center",
+          // Short landscape phones cannot centre a five-button menu plus a
+          // title without clipping the first item, so anchor to the top and
+          // allow the menu to scroll instead.
+          justifyContent: isMobile ? "flex-start" : "center",
+          overflowY: isMobile ? "auto" : "visible",
+          padding: isMobile ? "16px 12px" : 0,
+          boxSizing: "border-box",
           backgroundColor: themeColors.overlayBg,
           backdropFilter: "blur(8px)",
           zIndex: 1000,
@@ -194,17 +209,42 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           id="pause-title"
           data-testid="pause-title"
           style={{
-            fontSize: isMobile ? "48px" : "72px",
+            fontSize: isMobile ? "32px" : "72px",
             color: themeColors.accentGold,
             fontFamily: theme.fontFamily.KOREAN,
             fontWeight: "bold",
-            margin: `0 0 ${isMobile ? "40px" : "60px"} 0`,
+            margin: `0 0 ${isMobile ? "16px" : "60px"} 0`,
             textShadow: `0 0 30px ${themeColors.accentGoldGlow}`,
             textAlign: "center",
           }}
         >
           일시정지 | Paused
         </h1>
+
+        {/* Difficulty - desktop keeps its live in-match selector; on touch
+            devices this is the only way to change the AI tier mid-match. */}
+        {isMobile && onDifficultyChange && (
+          <div
+            data-testid="pause-difficulty"
+            style={{ marginBottom: isMobile ? "20px" : "28px" }}
+          >
+            <div
+              style={{
+                fontSize: "12px",
+                color: themeColors.textSecondary,
+                marginBottom: "8px",
+                textAlign: "center",
+              }}
+            >
+              난이도 조절 | Adjust difficulty
+            </div>
+            <DifficultySelector
+              value={difficulty ?? 3}
+              onChange={onDifficultyChange}
+              compact
+            />
+          </div>
+        )}
 
         {/* Menu Buttons */}
         <div
@@ -240,16 +280,26 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           id="pause-hint"
           data-testid="pause-hint"
           style={{
-            marginTop: isMobile ? "40px" : "60px",
+            marginTop: isMobile ? "16px" : "60px",
             fontSize: isMobile ? "12px" : "14px",
             color: themeColors.textSecondary,
             fontFamily: theme.fontFamily.KOREAN,
             textAlign: "center",
           }}
         >
-          ESC 키를 눌러 계속 | Press ESC to resume
-          <br />
-          ↑↓ 키로 이동 | Use ↑↓ to navigate
+          {isMobile ? (
+            <>
+              재개를 눌러 계속 | Tap Resume to continue
+              <br />
+              버튼을 눌러 메뉴를 선택하세요 | Tap a button to choose
+            </>
+          ) : (
+            <>
+              ESC 키를 눌러 계속 | Press ESC to resume
+              <br />
+              ↑↓ 키로 이동 | Use ↑↓ to navigate
+            </>
+          )}
         </div>
       </div>
 

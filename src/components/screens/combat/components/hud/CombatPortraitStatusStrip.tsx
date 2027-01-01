@@ -22,6 +22,7 @@
 
 import React, { useMemo } from "react";
 import { PlayerState } from "../../../../../systems";
+import { ARCHETYPE_ASSETS } from "../../../../../types/constants";
 import {
   BORDERS,
   FONT_SIZE_MULTIPLIERS,
@@ -83,6 +84,11 @@ const PlayerPill: React.FC<{
         )
       : 0;
 
+  const archetypeName =
+    ARCHETYPE_ASSETS[
+      player.archetype as keyof typeof ARCHETYPE_ASSETS
+    ]?.name_korean;
+
   const healthColor =
     healthPercent > 50
       ? KOREAN_COLORS.HEALTH_FULL
@@ -116,6 +122,7 @@ const PlayerPill: React.FC<{
         }}
       >
         {side === "left" ? "P1" : "P2"}
+        {archetypeName ? ` · ${archetypeName}` : ""}
       </div>
       {/* HP bar */}
       <div

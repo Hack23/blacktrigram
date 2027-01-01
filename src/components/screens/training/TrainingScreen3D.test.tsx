@@ -747,6 +747,7 @@ describe("TrainingScreen3D", () => {
       expect(screen.getByTestId("training-left-hud")).toBeInTheDocument();
       expect(screen.getByTestId("training-right-hud")).toBeInTheDocument();
       expect(screen.queryByTestId("training-mobile-hud")).not.toBeInTheDocument();
+      expect(screen.getByTestId("archetype-selection-buttons")).toBeInTheDocument();
     });
 
     it("should render correctly at mobile resolution", () => {
@@ -806,6 +807,32 @@ describe("TrainingScreen3D", () => {
       );
       // vital-point mode opens the overlay controls over the mobile HUD.
       expect(screen.getByTestId("vital-point-overlay-controls")).toBeInTheDocument();
+    });
+
+    it("opens the archetype picker from the mobile status rail", () => {
+      renderMobile();
+
+      const chip = screen.getByTestId("training-mobile-archetype-chip");
+      expect(chip).toHaveTextContent("무사");
+
+      fireEvent.click(chip);
+      expect(
+        screen.getByTestId("training-mobile-archetype-grid"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByTestId("training-mobile-tab-archetype"),
+      ).toHaveAttribute("aria-selected", "true");
+
+      fireEvent.click(
+        screen.getByTestId(`training-mobile-archetype-${PlayerArchetype.HACKER}`),
+      );
+
+      expect(
+        screen.queryByTestId("training-mobile-setup-sheet"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("training-mobile-archetype-chip")).toHaveTextContent(
+        "해커",
+      );
     });
 
     it("positions the vital point panel between the mobile HUD bands", () => {

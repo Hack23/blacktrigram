@@ -386,6 +386,8 @@ export const TrainingMobileHUD: React.FC<TrainingMobileHUDProps> = ({
           effectiveReach={effectiveReach}
           trainingMode={trainingMode}
           onOpenModeSheet={() => openSheet("mode")}
+          selectedArchetype={selectedArchetype}
+          onOpenArchetypeSheet={() => openSheet("archetype")}
         />
       </div>
 

@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { createMockPlayerState } from "../../../../../test/test-utils";
+import { PlayerArchetype } from "../../../../../types/common";
 import { CombatPortraitStatusStrip } from "./CombatPortraitStatusStrip";
 
 describe("CombatPortraitStatusStrip", () => {
@@ -97,5 +98,51 @@ describe("CombatPortraitStatusStrip", () => {
     expect(strip.style.position).toBe("absolute");
     // pointer-events none so it cannot block touches on the arena below it
     expect(strip.style.pointerEvents).toBe("none");
+  });
+  it("labels each fighter with the archetype name", () => {
+    const p1 = createMockPlayerState({
+      id: "p1",
+      archetype: PlayerArchetype.MUSA,
+    });
+    const p2 = createMockPlayerState({
+      id: "p2",
+      archetype: PlayerArchetype.AMSALJA,
+    });
+
+    const { getByTestId } = render(
+      <CombatPortraitStatusStrip
+        width={375}
+        height={812}
+        player1={p1}
+        player2={p2}
+        positionScale={1}
+        topOffset={60}
+      />,
+    );
+
+    expect(getByTestId("combat-portrait-p1")).toHaveTextContent("P1 · 무사");
+    expect(getByTestId("combat-portrait-p2")).toHaveTextContent("P2 · 암살자");
+  });
+
+  it("falls back to the plain side label without archetype metadata", () => {
+    const p1 = createMockPlayerState({
+      id: "p1",
+      archetype: "unknown" as PlayerArchetype,
+    });
+    const p2 = createMockPlayerState({ id: "p2" });
+
+    const { getByTestId } = render(
+      <CombatPortraitStatusStrip
+        width={375}
+        height={812}
+        player1={p1}
+        player2={p2}
+        positionScale={1}
+        topOffset={60}
+      />,
+    );
+
+    expect(getByTestId("combat-portrait-p1")).toHaveTextContent("P1");
+    expect(getByTestId("combat-portrait-p1")).not.toHaveTextContent("·");
   });
 });

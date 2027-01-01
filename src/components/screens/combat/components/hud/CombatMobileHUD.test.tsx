@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createMockPlayerState } from "../../../../../test/test-utils";
 import { getCombatMobileLayoutMetrics } from "../../../../../utils/combatMobileLayout";
@@ -51,6 +51,7 @@ function renderMobileHUD(
   width: number,
   height: number,
   stanceWheelExpanded = false,
+  overrides: Partial<React.ComponentProps<typeof CombatMobileHUD>> = {},
 ) {
   return render(
     <CombatMobileHUD
@@ -75,6 +76,9 @@ function renderMobileHUD(
       selectedIndex={0}
       cooldowns={new Map()}
       onTechniqueSelect={noop}
+      onPause={noop}
+      overlayVisible={false}
+      onToggleOverlay={noop}
       mobile={{
         onMove: noop,
         onAttack: noop,
@@ -87,6 +91,7 @@ function renderMobileHUD(
         stanceWheelExpanded,
         disabled: false,
       }}
+      {...overrides}
     />,
   );
 }
@@ -146,5 +151,61 @@ describe("CombatMobileHUD", () => {
     );
     expect(screen.getByTestId("mock-return-to-menu")).toBeInTheDocument();
     expect(screen.getByTestId("mock-volume-control")).toBeInTheDocument();
+  });
+  it("toggles the vital point overlay from the top bar", () => {
+    const onToggleOverlay = vi.fn();
+    renderMobileHUD(667, 375, false, {
+      onPause: noop,
+      overlayVisible: true,
+      onToggleOverlay,
+    });
+
+    const button = screen.getByTestId("combat-mobile-vital-points-button");
+    expect(button).toHaveAttribute(
+      "aria-label",
+      "급소 오버레이 | Vital point overlay",
+    );
+    expect(button).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(button);
+    expect(onToggleOverlay).toHaveBeenCalledTimes(1);
+  });
+
+  it("exposes a pause control for touch devices", () => {
+    const onPause = vi.fn();
+    renderMobileHUD(375, 667, false, { onPause, paused: false });
+
+    const pause = screen.getByTestId("combat-mobile-pause-button");
+    expect(pause).toHaveAttribute("aria-label", "일시정지 | Pause");
+    expect(pause).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(pause);
+    expect(onPause).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks the pause control pressed while the menu is open", () => {
+    renderMobileHUD(375, 667, false, { onPause: noop, paused: true });
+
+    expect(
+      screen.getByTestId("combat-mobile-pause-button"),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows the round score next to the round counter", () => {
+    renderMobileHUD(667, 375, false, {
+      onPause: noop,
+      score: { player1: 1, player2: 0 },
+    });
+
+    expect(screen.getByTestId("combat-mobile-round-line")).toHaveTextContent(
+      "라운드 1/3",
+    );
+    expect(screen.getByTestId("combat-mobile-score")).toHaveTextContent("1–0");
+  });
+
+  it("omits the score when no score is supplied", () => {
+    renderMobileHUD(667, 375);
+
+    expect(screen.queryByTestId("combat-mobile-score")).toBeNull();
   });
 });

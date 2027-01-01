@@ -517,6 +517,12 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     audio.playSFX("menu_select");
   }, [audio]);
 
+  /** Touch parity for the keyboard `V` overlay toggle. */
+  const handleToggleOverlay = useCallback(() => {
+    setOverlayVisible((previous) => !previous);
+    audio.playSFX("menu_select");
+  }, [audio]);
+
   const handleResume = useCallback(() => {
     setShowPauseMenu(false);
     audio.playSFX("menu_select");
@@ -2637,10 +2643,18 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             <>
               {/* Vital Point Overlay Controls - only visible when overlay is active */}
               <VitalPointOverlayControlsHtml
-                screenPosition={{
-                  top: `${arenaBounds.y}px`,
-                  left: `${layoutConstants.padding}px`,
-                }}
+                screenPosition={
+                  isMobile && mobileLayout
+                    ? {
+                        top: `${arenaBounds.y}px`,
+                        left: `${layoutConstants.padding}px`,
+                        bottom: `${mobileLayout.bottomBandHeight + 8}px`,
+                      }
+                    : {
+                        top: `${arenaBounds.y}px`,
+                        left: `${layoutConstants.padding}px`,
+                      }
+                }
                 visible={overlayVisible}
                 onVisibleChange={setOverlayVisible}
                 severityFilters={severityFilters}
@@ -2883,6 +2897,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
               cooldowns={cooldownsMap}
               onTechniqueSelect={techniqueSelection.selectTechnique}
               combatMessages={combatState.combatMessages}
+              score={matchScore}
+              paused={showPauseMenu}
+              onPause={handlePause}
+              overlayVisible={overlayVisible}
+              onToggleOverlay={handleToggleOverlay}
               mobile={{
                 onMove: handleMobileMove,
                 onAttack: handleMobileAttack,
@@ -2926,6 +2945,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
               onRestart={handleRestart}
               onReturnToMenu={onReturnToMenu}
               isMobile={isMobile}
+              difficulty={currentDifficultyTier}
+              onDifficultyChange={handleDifficultyChange}
             />
           )}
         </div>

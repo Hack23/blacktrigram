@@ -3,7 +3,7 @@
  * Tests the Three.js-based combat screen with 3D characters and effects
  */
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerState } from "../../../systems";
@@ -1327,6 +1327,69 @@ describe("CombatScreen3D unified control routing", () => {
 
     press("Escape");
     expect(screen.queryByTestId("pause-menu")).toBeNull();
+  });
+
+  describe("mobile HUD", () => {
+    const mountMobile = () => {
+      const players = [
+        createPlayerFromArchetype(PlayerArchetype.MUSA, 0),
+        createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1),
+      ];
+      render(
+        <CombatScreen3D
+          players={players}
+          onPlayerUpdate={vi.fn()}
+          currentRound={1}
+          timeRemaining={120}
+          isPaused={false}
+          onReturnToMenu={vi.fn()}
+          onGameEnd={vi.fn()}
+          width={375}
+          height={667}
+        />,
+      );
+      return players;
+    };
+
+    it("pauses from the mobile pause button and shows touch hints", () => {
+      mountMobile();
+
+      const pause = screen.getByTestId("combat-mobile-pause-button");
+      fireEvent.click(pause);
+
+      expect(screen.getByTestId("pause-menu")).toBeTruthy();
+      expect(screen.getByTestId("pause-hint")).toHaveTextContent(
+        "Tap Resume to continue",
+      );
+      expect(screen.getByTestId("pause-hint")).not.toHaveTextContent("ESC");
+      expect(screen.getByTestId("pause-difficulty")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("pause-resume-button"));
+      expect(screen.queryByTestId("pause-menu")).toBeNull();
+    });
+
+    it("toggles the vital point overlay from the top bar", () => {
+      mountMobile();
+
+      expect(screen.queryByTestId("vital-point-overlay-controls")).toBeNull();
+
+      fireEvent.click(screen.getByTestId("combat-mobile-vital-points-button"));
+
+      const panel = screen.getByTestId("vital-point-overlay-controls");
+      expect(panel).toBeInTheDocument();
+      // The panel is bounded between the status strip and the technique row.
+      expect(panel.style.top).toMatch(/px$/);
+      expect(panel.style.bottom).toMatch(/px$/);
+
+      fireEvent.click(screen.getByTestId("combat-mobile-vital-points-button"));
+      expect(screen.queryByTestId("vital-point-overlay-controls")).toBeNull();
+    });
+
+    it("shows the round score in the top bar", () => {
+      mountMobile();
+
+      expect(screen.getByTestId("combat-mobile-score")).toHaveTextContent("0–0");
+    });
   });
 
   it("toggles vital points overlay with V exactly once per press", () => {

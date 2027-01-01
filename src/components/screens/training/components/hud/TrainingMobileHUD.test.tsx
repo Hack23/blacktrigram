@@ -288,6 +288,29 @@ describe("TrainingMobileHUD", () => {
       expect(screen.getByTestId("mode-basics")).toBeInTheDocument();
     });
 
+    it("opens the archetype tab from the archetype chip", () => {
+      render(
+        <TrainingMobileHUD
+          {...defaultProps}
+          selectedArchetype={PlayerArchetype.HACKER}
+        />,
+      );
+
+      expect(
+        screen.getByTestId("training-mobile-archetype-chip"),
+      ).toHaveTextContent("해커");
+
+      fireEvent.click(screen.getByTestId("training-mobile-archetype-chip"));
+
+      expect(screen.getByTestId("training-mobile-setup-sheet")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("training-mobile-tab-archetype"),
+      ).toHaveAttribute("aria-selected", "true");
+      expect(
+        screen.getByTestId("training-mobile-archetype-grid"),
+      ).toBeInTheDocument();
+    });
+
     it("opens the anatomy panel from the anatomy button and closes again", () => {
       render(<TrainingMobileHUD {...defaultProps} />);
 
