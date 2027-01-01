@@ -63,8 +63,8 @@ export const FIGHTER_GEOMETRY_TIERS = {
     headRowSteps: 3,
     tubeRingSpacing: 0.016,
     tubeRingBlendStep: 0.06,
-    // Measured roster max (body + head + accents): 60,735 verts / 109,260
-    // tris at jeongbo_yowon. The cap keeps ~7% headroom as a regression
+    // Measured roster max (body + head + accents): 59,525 verts / 106,780
+    // tris at jeongbo_yowon. The cap keeps ~8% headroom as a regression
     // guard; the whole game can afford this at the current frame times.
     vertexBudget: 65_000,
     triangleBudget: 117_000,
@@ -78,7 +78,7 @@ export const FIGHTER_GEOMETRY_TIERS = {
     headRowSteps: 2,
     tubeRingSpacing: 0.026,
     tubeRingBlendStep: 0.1,
-    // Measured roster max: 28,012 verts / 47,268 tris at jeongbo_yowon.
+    // Measured roster max: 28,060 verts / 47,172 tris at jeongbo_yowon.
     vertexBudget: 30_000,
     triangleBudget: 51_000,
   },

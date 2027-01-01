@@ -107,6 +107,24 @@ const BOOT_SHAFT: Readonly<Record<PlayerArchetype, number>> = {
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: 0.17,
 };
 
+/**
+ * Trouser-cuff stitch placement, mirroring the hem stations in
+ * `fighterCostume` (`addLimbs`): hem rings at shaft+0.014 (radius
+ * 0.067/0.071×build, shin→foot blend 0.08) and shaft−0.028 (0.069/0.073,
+ * blend 0.12), centre z −0.024. The stitch interpolates those stations
+ * instead of restating its own garment.
+ */
+const CUFF_STITCH = {
+  lift: 0.005,
+  radius: [0.07, 0.074] as const,
+  blendTop: 0.1,
+  blendBottom: 0.11,
+  centerZ: -0.024,
+} as const;
+
+/** Sole centre along the foot (heel −0.08, toe 0.185 in `fighterCostume`). */
+const SOLE_CENTER_Z = 0.0525;
+
 const SIDES = [
   { suffix: "L", sign: -1 },
   { suffix: "R", sign: 1 },
@@ -120,8 +138,6 @@ const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
 /** Radial gap (m) between a glowing band and the garment it rims. */
 const ACCENT_CLEARANCE = 0.004;
-/** Ankle ring sits just above the boot shaft, over the pant cuff. */
-const ANKLE_RING_LIFT = 0.006;
 
 function createAccentMaterial(accent: number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
@@ -191,26 +207,75 @@ function plate(
 }
 
 /**
- * Thin lit strip around the outsole edge.
+ * Thin lit rim hugging the outsole outline.
  *
- * `detail()` scales a unit box, so `size` is a full extent: the old
- * 0.09×0.24 slab was narrower than the 0.10×0.265 m outsole and sat 4 mm
- * above its contact plane — completely buried inside the rubber. Widening
- * the slab past the sole leaves a continuous glowing rim at ground level.
+ * The old glowing sole was a rectangular box slab wider and longer than
+ * the boot: its square corners stuck out past the elliptical sole at the
+ * toe/heel diagonals and read as flat plates under the boots in the
+ * screenshots. This tube follows the sole's own ellipse (radii from the
+ * contact rings in `fighterCostume`, ~2–3 mm proud), so the light traces
+ * the outsole edge instead of frame around it.
  */
-function soleGlow(
+function soleRim(
   body: FighterMeshGeometry,
   suffix: string,
   build: number,
   accent: number,
 ): void {
-  plate(
-    body,
-    `foot_${suffix}`,
-    body.at(`foot_${suffix}`, 0, -FIGHTER_FOOT_SOLE_OFFSET_Y + 0.003, 0.05),
-    [0.12 * build, 0.006, 0.28],
-    accent,
-  );
+  const foot = `foot_${suffix}`;
+  const soleY = -FIGHTER_FOOT_SOLE_OFFSET_Y;
+  body.tube({
+    joints: [foot, foot],
+    axis: "y",
+    // Same 0.66 profile as the boot tube: a true ellipse rim sinks inside
+    // the boot's fatter superellipse diagonals and only surfaces at the
+    // poles, reading as disconnected dashes along the sole.
+    profile: 0.66,
+    color: accent,
+    rings: [
+      { center: body.at(foot, 0, soleY + 0.006, SOLE_CENTER_Z), radius: [0.0535 * build, 0.135], blend: 0 },
+      { center: body.at(foot, 0, soleY + 0.015, SOLE_CENTER_Z), radius: [0.054 * build, 0.136], blend: 0 },
+    ],
+  });
+}
+
+/**
+ * Glowing stitch line on the trouser cuff hem.
+ *
+ * This replaces the old ankle ring, which was bound 100% to the foot bone
+ * and sized just past the end of the trouser tube: when the ankle bent the
+ * ring pivoted with the foot while the cuff stayed with the shin, so the
+ * ring swung out behind the leg as a floating halo (the "foot indicator
+ * behind the leg" in the screenshots). The stitch instead interpolates the
+ * hem's own shin→foot blends (see {@link CUFF_STITCH}), so it bends with
+ * the cuff fabric it decorates and stays ~2.5 mm proud of the hem surface
+ * at every ankle angle.
+ */
+function cuffStitch(
+  body: FighterMeshGeometry,
+  suffix: string,
+  build: number,
+  accent: number,
+  shaft: number,
+): void {
+  const foot = `foot_${suffix}`;
+  body.tube({
+    joints: [`shin_${suffix}`, foot],
+    axis: "y",
+    color: accent,
+    rings: [
+      {
+        center: body.at(foot, 0, shaft + CUFF_STITCH.lift, CUFF_STITCH.centerZ),
+        radius: [CUFF_STITCH.radius[0] * build, CUFF_STITCH.radius[1] * build],
+        blend: CUFF_STITCH.blendTop,
+      },
+      {
+        center: body.at(foot, 0, shaft - 0.003, CUFF_STITCH.centerZ),
+        radius: [CUFF_STITCH.radius[0] * build + 0.0005, CUFF_STITCH.radius[1] * build + 0.0005],
+        blend: CUFF_STITCH.blendBottom,
+      },
+    ],
+  });
 }
 
 /**
@@ -313,12 +378,7 @@ function addSharedTrim(
   collarTrim(body, build, archetype, accent);
   for (const { suffix, sign } of SIDES) {
     band(body, `wrist_${suffix}`, [sign * 0.013, 0, 0], [0.038 * build, 0.041 * build], "x", accent);
-    // The pant cuff (`0.06/0.065 * build` in fighterCostume) is wider than
-    // the boot collar, so a ring sized from the boot alone vanished behind
-    // the leg. Size it from the cuff, on the cuff's own centre, and lift it
-    // just above the boot shaft: the whole ring now reads as one lit cuff.
-    band(body, `foot_${suffix}`, [0, BOOT_SHAFT[archetype] + ANKLE_RING_LIFT, -0.025],
-      [0.06 * build, 0.067 * build], "y", accent);
+    cuffStitch(body, suffix, build, accent, BOOT_SHAFT[archetype]);
   }
 }
 
@@ -343,15 +403,16 @@ function addAccentDetails(
       break;
     }
     case PlayerArchetype.AMSALJA: {
-      // Cyan eye slit, a lit hood rim and piping down the arms and legs.
+      // Cyan eye slit, a lit hood rim, arm piping and lit sole rims. The old
+      // thigh/shin light bars are gone: rigid boxes on a tapered, bending
+      // leg surfaced only in patches and read as floating dashes scattered
+      // on the trousers; the costume's outer seam cord carries the leg line.
       faceBand(body, build, 0.012, 0.012, 0.5, accent);
       hoodRim(body, accent);
       for (const { suffix, sign } of SIDES) {
         plate(body, `upper_arm_${suffix}`, body.at(`upper_arm_${suffix}`, sign * 0.06, 0.062 * build, 0), [0.11, 0.006, 0.006], accent);
         plate(body, `wrist_${suffix}`, body.at(`wrist_${suffix}`, -sign * 0.09, 0.05 * build, 0), [0.1, 0.006, 0.006], accent);
-        plate(body, `thigh_${suffix}`, body.at(`thigh_${suffix}`, sign * 0.1 * build, -0.02, 0), [0.006, 0.24, 0.006], accent);
-        plate(body, `shin_${suffix}`, body.at(`shin_${suffix}`, sign * 0.075 * build, -0.09, 0), [0.006, 0.12, 0.006], accent);
-        soleGlow(body, suffix, build, accent);
+        soleRim(body, suffix, build, accent);
       }
       break;
     }
@@ -366,7 +427,7 @@ function addAccentDetails(
         plate(body, "head", body.at("head", sign * 0.0806 * headScale(build), 0.009, -0.001), [0.004, 0.012, 0.014], accent);
       }
       for (const { suffix } of SIDES) {
-        soleGlow(body, suffix, build, accent);
+        soleRim(body, suffix, build, accent);
       }
       break;
     }
@@ -381,7 +442,11 @@ function addAccentDetails(
       break;
     }
     case PlayerArchetype.JOJIK_POKRYEOKBAE: {
-      // Red knuckle studs, collar spikes, a studded belt and glowing toe caps.
+      // Red knuckle studs, collar spikes and a studded belt. (A glowing toe
+      // shell was tried here and removed: a scaled sphere cannot follow the
+      // toe-box curve down, so it read as a flat disc sitting on the toe —
+      // and the box plate it replaced was buried inside the toe cap, so the
+      // toe never carried glow in the shipped look anyway.)
       for (const { suffix, sign } of SIDES) {
         for (let index = 0; index < 4; index++) {
           plate(body, `hand_${suffix}`, body.at(`hand_${suffix}`, sign * 0.052, 0.013 * build, (1.5 - index) * 0.0185), [0.013, 0.009, 0.01], accent);
@@ -402,11 +467,6 @@ function addAccentDetails(
       }
       for (let index = 0; index < 5; index++) {
         plate(body, "pelvis", body.at("pelvis", (index - 2) * 0.032 * build, -0.05, 0.128 * build), [0.016, 0.022, 0.008], accent);
-      }
-      for (const { suffix } of SIDES) {
-        // A hair larger than the armoured toe cap so the glow reads as a
-        // shell around it instead of hiding inside it.
-        plate(body, `foot_${suffix}`, body.at(`foot_${suffix}`, 0, 0.03, 0.133), [0.052 * build, 0.028, 0.058], accent);
       }
       break;
     }

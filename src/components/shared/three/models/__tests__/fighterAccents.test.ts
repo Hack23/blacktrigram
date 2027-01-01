@@ -113,7 +113,10 @@ describe("fighter accents", () => {
   });
 
   it("deforms with the shared skeleton so trim follows the pose", () => {
-    const { rig, mesh } = create(PlayerArchetype.MUSA);
+    // Hacker carries the foot-bound lit sole rim; Musa's old foot-bound
+    // ankle ring is gone (it detached from the shin in a stance), so the
+    // foot-weight probe needs an archetype whose trim rides the foot bone.
+    const { rig, mesh } = create(PlayerArchetype.HACKER);
     try {
       const accents = getFighterAccents(mesh)!;
       const skinIndex = accents.geometry.getAttribute("skinIndex");
