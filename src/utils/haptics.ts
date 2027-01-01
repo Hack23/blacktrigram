@@ -12,7 +12,7 @@
 /**
  * Haptic intensity levels for different interactions
  */
-type HapticIntensity = 'light' | 'medium' | 'heavy';
+export type HapticIntensity = 'light' | 'medium' | 'heavy';
 
 /**
  * Vibration patterns for different haptic intensities
@@ -41,7 +41,7 @@ const HAPTIC_PATTERNS: Record<HapticIntensity, number[]> = {
  * }
  * ```
  */
-function isHapticSupported(): boolean {
+export function isHapticSupported(): boolean {
   return typeof navigator !== 'undefined' && 'vibrate' in navigator;
 }
 
@@ -76,7 +76,19 @@ export function triggerHaptic(intensity: HapticIntensity): void {
     return;
   }
 
-  const pattern = HAPTIC_PATTERNS[intensity];
-  navigator.vibrate(pattern);
+  // Guard against untyped JS callers passing an unknown intensity and pass
+  // a copy so the shared pattern array can never be mutated by the callee.
+  const pattern: readonly number[] | undefined = HAPTIC_PATTERNS[intensity];
+  if (!pattern) {
+    return;
+  }
+
+  try {
+    navigator.vibrate([...pattern]);
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('Haptic feedback failed:', error);
+    }
+  }
 }
 

@@ -24,6 +24,25 @@ import { KOREAN_STANCE_BIOMECHANICS } from "../builders/MartialArtsConstants";
  * Defined at module level to avoid recreation at 60fps
  * @korean 자세생체역학매핑
  */
+/** Clamp a number into the inclusive [min, max] range. Non-finite input falls back to `fallback`. */
+const clampNumber = (
+  value: number,
+  min: number,
+  max: number,
+  fallback: number,
+): number => {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+};
+
+/** Sanitize a frame delta (seconds): non-finite/negative deltas mean "no time passed". */
+const sanitizeDelta = (delta: number): number =>
+  Number.isFinite(delta) && delta > 0 ? delta : 0;
+
+/** Interpolation factor for a speed (per-second) over `delta`, always within [0, 1]. */
+const interpolationFactor = (speed: number, delta: number): number =>
+  clampNumber(speed * sanitizeDelta(delta), 0, 1, 0);
+
 const STANCE_TO_BIOMECH_KEY = {
   geon: "GEON_HEAVEN",
   tae: "TAE_LAKE",
@@ -191,21 +210,27 @@ export const getMuscleTensionForStance = (
  * ```typescript
  * const jabMuscles = getMuscleActivationForTechnique("jab");
  * // Returns: Map {
- * //   "SHOULDER_R" => 0.7,
- * //   "BICEP_R" => 1.0,
- * //   "TRICEP_R" => 0.8,
- * //   "CORE" => 0.5
+ * //   "SHOULDER_R" => 0.8,
+ * //   "TRICEP_R" => 1.0,   // primary mover (arm extension)
+ * //   "BICEP_R" => 0.3,    // antagonist stabilizer
+ * //   "CORE" => 0.5,
+ * //   "PECTORALS" => 0.5
  * // }
  * ```
  *
+ * Unknown, empty, or non-string technique names (possible from untyped JS
+ * callers) fall back to the default minimal `CORE` activation instead of
+ * throwing, so animation code can never crash on a bad technique name.
+ *
  * @korean 기법근육활성화가져오기
  */
-const getMuscleActivationForTechnique = (
+export const getMuscleActivationForTechnique = (
   technique: string,
 ): MuscleActivationMap => {
   const activations = new Map<MuscleGroupName, number>();
 
-  switch (technique.toLowerCase()) {
+  const normalized = typeof technique === "string" ? technique.toLowerCase() : "";
+  switch (normalized) {
     // Punching techniques - 주먹 기술
     case "jab":
     case "정권": // Front jab
@@ -380,15 +405,21 @@ export class MuscleActivationManager {
   private activations: Map<MuscleGroupName, MuscleActivationState>;
   private config: MuscleSystemConfig;
   private scratchMap: Map<string, number>; // Reusable map for state sync to avoid allocations
+  private disposed = false;
 
   /**
    * Create a new muscle activation manager
    *
-   * @param config - Optional configuration (uses defaults if not provided)
+   * @param config - Optional configuration (uses defaults if not provided).
+   *   Numeric fields are sanitized: non-finite values fall back to the
+   *   defaults above, speeds are clamped to be non-negative, and the
+   *   exhaustion threshold is clamped to the 0-100 stamina range. This
+   *   prevents a bad config (e.g. from untyped JS callers) from poisoning
+   *   every tension value with NaN.
    * @korean 생성자
    */
   constructor(config: Partial<MuscleSystemConfig> = {}) {
-    this.config = {
+    const merged: MuscleSystemConfig = {
       maxFrameTime: 3,
       muscleCount: 20,
       useInstancing: false,
@@ -400,6 +431,20 @@ export class MuscleActivationManager {
       relaxationSpeed: 3.0,
       shakingTensionThreshold: 0.3,
       ...config,
+    };
+    this.config = {
+      ...merged,
+      maxFrameTime: clampNumber(merged.maxFrameTime, 0, Number.MAX_SAFE_INTEGER, 3),
+      muscleCount: Math.round(
+        clampNumber(merged.muscleCount, 0, Number.MAX_SAFE_INTEGER, 20),
+      ),
+      relaxationDelay: clampNumber(merged.relaxationDelay, 0, Number.MAX_SAFE_INTEGER, 0.3),
+      exhaustionThreshold: clampNumber(merged.exhaustionThreshold, 0, 100, 20),
+      shakeFrequency: clampNumber(merged.shakeFrequency, 0, Number.MAX_SAFE_INTEGER, 20),
+      shakeAmplitude: clampNumber(merged.shakeAmplitude, 0, Number.MAX_SAFE_INTEGER, 0.02),
+      activationSpeed: clampNumber(merged.activationSpeed, 0, Number.MAX_SAFE_INTEGER, 5.0),
+      relaxationSpeed: clampNumber(merged.relaxationSpeed, 0, Number.MAX_SAFE_INTEGER, 3.0),
+      shakingTensionThreshold: clampNumber(merged.shakingTensionThreshold, 0, 1, 0.3),
     };
 
     // Initialize all muscle groups to relaxed state
@@ -449,29 +494,33 @@ export class MuscleActivationManager {
    * @korean 업데이트
    */
   update(technique: string, stamina: number, delta: number): void {
+    if (this.disposed) return;
     const targetActivations = getMuscleActivationForTechnique(technique);
-    const isExhausted = stamina < this.config.exhaustionThreshold;
+    // Clamp stamina into the documented 0-100 range first: values above 100
+    // previously amplified targets above 1.0 (e.g. TRICEP_R jab → 1.5).
+    const safeStamina = clampNumber(stamina, 0, 100, 0);
+    const isExhausted = safeStamina < this.config.exhaustionThreshold;
+    // Minimum 30% effectiveness even when exhausted.
+    const staminaFactor = Math.max(0.3, safeStamina / 100);
+    // Clamp the interpolation factor: a long frame (tab switch, GC pause)
+    // must snap to the target, never overshoot it or drive tension negative.
+    const t = interpolationFactor(this.config.activationSpeed, delta);
 
     // Update each muscle group
     this.activations.forEach((state, muscleGroup) => {
       const targetTension = targetActivations.get(muscleGroup) ?? 0;
+      const adjustedTarget = clampNumber(targetTension * staminaFactor, 0, 1, 0);
 
-      // Adjust tension based on stamina (exhaustion reduces muscle effectiveness)
-      const staminaFactor = Math.max(0.3, stamina / 100); // Minimum 30% even when exhausted
-      const adjustedTarget = targetTension * staminaFactor;
-
-      // Smooth transition to target tension using lerp
-      const lerp = (start: number, end: number, t: number) =>
-        start + (end - start) * t;
-      const newTension = lerp(
+      const newTension = clampNumber(
+        state.tension + (adjustedTarget - state.tension) * t,
+        0,
+        1,
         state.tension,
-        adjustedTarget,
-        this.config.activationSpeed * delta,
       );
 
-      // Update shaking state for exhaustion
+      // Shaking reflects the tension actually reached this frame.
       const isShaking =
-        isExhausted && state.tension > this.config.shakingTensionThreshold;
+        isExhausted && newTension > this.config.shakingTensionThreshold;
 
       // Update state directly for performance
       state.tension = newTension;
@@ -490,18 +539,45 @@ export class MuscleActivationManager {
    * @korean 근육이완
    */
   relaxAllMuscles(delta: number): void {
+    if (this.disposed) return;
+    // Clamped factor: a long frame relaxes fully to 0, never below it.
+    const t = interpolationFactor(this.config.relaxationSpeed, delta);
     this.activations.forEach((state) => {
-      // Use configured relaxation speed (slower than activation for realism)
-      const lerp = (start: number, end: number, t: number) =>
-        start + (end - start) * t;
-      const newTension = lerp(
-        state.tension,
-        0,
-        this.config.relaxationSpeed * delta,
-      );
-
-      state.tension = newTension;
+      state.tension = clampNumber(state.tension * (1 - t), 0, 1, 0);
       state.targetTension = 0;
+      state.isShaking = false;
+    });
+  }
+
+  /**
+   * Smoothly move tensions toward an explicit target map.
+   *
+   * Muscles present in `targets` move toward their target value; every other
+   * muscle relaxes toward 0 (previously, idle/stance rendering only updated
+   * stance muscles, leaving punch/kick muscles frozen at stale tension).
+   * Targets and the interpolation factor are clamped, so tension always
+   * stays within [0, 1] for any delta/target input.
+   *
+   * @param targets - Muscle group → target tension (0-1)
+   * @param delta - Time since last frame in seconds
+   *
+   * @korean 목표긴장도적용
+   */
+  updateTensionsToward(
+    targets: ReadonlyMap<MuscleGroupName, number>,
+    delta: number,
+  ): void {
+    if (this.disposed) return;
+    const t = interpolationFactor(this.config.activationSpeed, delta);
+    this.activations.forEach((state, muscleGroup) => {
+      const target = clampNumber(targets.get(muscleGroup) ?? 0, 0, 1, 0);
+      state.tension = clampNumber(
+        state.tension + (target - state.tension) * t,
+        0,
+        1,
+        state.tension,
+      );
+      state.targetTension = target;
       state.isShaking = false;
     });
   }
@@ -578,10 +654,15 @@ export class MuscleActivationManager {
    *
    * Clears all internal state and references to prevent memory leaks.
    * Should be called when the system is no longer needed (e.g., component unmount).
+   * Idempotent: calling it twice is a no-op. Afterwards `update`,
+   * `relaxAllMuscles`, and `updateTensionsToward` are no-ops and tension
+   * getters report the relaxed state instead of resurrecting cleared state.
    *
    * @korean 근육시스템해제
    */
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.activations.clear();
     this.scratchMap.clear();
   }

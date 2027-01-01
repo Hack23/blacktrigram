@@ -23,7 +23,7 @@ import * as THREE from "three";
 /**
  * Fabric texture configuration
  */
-interface FabricTextureConfig {
+export interface FabricTextureConfig {
   /** Base color for the fabric */
   readonly baseColor: string;
   /** Weave pattern density (higher = finer weave) */
@@ -90,26 +90,100 @@ export const FABRIC_PRESETS: Record<string, Partial<FabricTextureConfig>> = {
   },
 };
 
+/** Grey used when a fabric base color cannot be parsed as hex. */
+const FALLBACK_RGB = { r: 128, g: 128, b: 128 } as const;
+
 /**
- * Convert hex color to RGB components
+ * Convert a hex color (#rgb, #rrggbb, with or without '#') to RGB components.
+ * Returns null for anything that is not a valid hex color so callers can
+ * fall back consistently instead of mixing a grey thread color with the
+ * original (invalid) CSS color as the canvas fill.
  */
-const hexToRgb = (hex: string): { r: number; g: number; b: number } => {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+export const hexToRgb = (
+  hex: string,
+): { r: number; g: number; b: number } | null => {
+  if (typeof hex !== "string") return null;
+  const trimmed = hex.trim();
+
+  const short = /^#?([a-f\d])([a-f\d])([a-f\d])$/i.exec(trimmed);
+  if (short) {
+    return {
+      r: parseInt(short[1] + short[1], 16),
+      g: parseInt(short[2] + short[2], 16),
+      b: parseInt(short[3] + short[3], 16),
+    };
+  }
+
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(trimmed);
   return result
     ? {
         r: parseInt(result[1], 16),
         g: parseInt(result[2], 16),
         b: parseInt(result[3], 16),
       }
-    : { r: 128, g: 128, b: 128 };
+    : null;
 };
 
 /**
- * Simple seeded random for reproducible textures
+ * Normalize any base color input to a lowercase `#rrggbb` string, falling
+ * back to mid-grey for unparseable input. Using the normalized value for
+ * both the canvas fill and the thread calculations keeps them consistent
+ * (previously an invalid color filled with the browser-default black while
+ * threads were drawn in grey).
  */
-const seededRandom = (seed: number): number => {
+export const sanitizeFabricColor = (baseColor: string): string => {
+  const rgb = hexToRgb(baseColor) ?? FALLBACK_RGB;
+  const component = (value: number): string =>
+    value.toString(16).padStart(2, "0");
+  return `#${component(rgb.r)}${component(rgb.g)}${component(rgb.b)}`;
+};
+
+/**
+ * Simple seeded random for reproducible textures, always in [0, 1).
+ * Non-finite seeds return 0 rather than poisoning downstream color math.
+ */
+export const seededRandom = (seed: number): number => {
+  if (!Number.isFinite(seed)) return 0;
   const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
+};
+
+/** Round + clamp an integer-ish config value, falling back when non-finite. */
+const clampInt = (
+  value: number,
+  min: number,
+  max: number,
+  fallback: number,
+): number => {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+};
+
+/**
+ * Merge a preset/custom partial config with safe defaults and clamp every
+ * numeric field to its sane range. Guards against degenerate canvases
+ * (0/negative resolution or weave density → infinite thread width and
+ * runaway loops) and absurd allocations (e.g. resolution 99999) from
+ * untyped callers or saved content.
+ */
+export const normalizeFabricConfig = (
+  baseColor: string,
+  preset?: Partial<FabricTextureConfig> | string,
+): FabricTextureConfig => {
+  const presetConfig =
+    typeof preset === "string" ? FABRIC_PRESETS[preset] : preset;
+
+  const threadVariation = presetConfig?.threadVariation ?? 0.15;
+  return {
+    baseColor: sanitizeFabricColor(baseColor),
+    weaveDensity: clampInt(presetConfig?.weaveDensity ?? 32, 1, 128, 32),
+    resolution: clampInt(presetConfig?.resolution ?? 256, 16, 1024, 256),
+    threadVariation: Number.isFinite(threadVariation)
+      ? Math.min(1, Math.max(0, threadVariation))
+      : 0.15,
+    generateNormalMap: presetConfig?.generateNormalMap ?? true,
+    generateRoughnessMap: presetConfig?.generateRoughnessMap ?? true,
+  };
 };
 
 /**
@@ -183,10 +257,11 @@ const generateFabricColorMap = (
     return createFallbackTexture();
   }
 
-  const rgb = hexToRgb(baseColor);
+  const rgb = hexToRgb(baseColor) ?? FALLBACK_RGB;
 
-  // Fill base color
-  ctx.fillStyle = baseColor;
+  // Fill base color (normalized so invalid input falls back to the same
+  // grey used for the thread calculations instead of canvas-default black)
+  ctx.fillStyle = sanitizeFabricColor(baseColor);
   ctx.fillRect(0, 0, resolution, resolution);
 
   // Create weave pattern
@@ -417,18 +492,9 @@ export const generateFabricTextureSet = (
   baseColor: string,
   preset: keyof typeof FABRIC_PRESETS | Partial<FabricTextureConfig> = "dobok",
 ): FabricTextureSet => {
-  // Merge preset with defaults
-  const presetConfig =
-    typeof preset === "string" ? FABRIC_PRESETS[preset] : preset;
-
-  const config: FabricTextureConfig = {
-    baseColor,
-    weaveDensity: presetConfig?.weaveDensity ?? 32,
-    resolution: presetConfig?.resolution ?? 256,
-    threadVariation: presetConfig?.threadVariation ?? 0.15,
-    generateNormalMap: presetConfig?.generateNormalMap ?? true,
-    generateRoughnessMap: presetConfig?.generateRoughnessMap ?? true,
-  };
+  // Merge preset with defaults and clamp everything to sane ranges
+  // (unknown preset names and degenerate numbers included).
+  const config = normalizeFabricConfig(baseColor, preset);
 
   // Generate textures
   const colorMap = generateFabricColorMap(config);
@@ -439,8 +505,12 @@ export const generateFabricTextureSet = (
     ? generateFabricRoughnessMap(config)
     : undefined;
 
-  // Cleanup function
+  // Cleanup function (idempotent: repeated unmount/dispose calls in React
+  // StrictMode double-invoke effects, and disposing twice is pointless).
+  let disposed = false;
   const dispose = () => {
+    if (disposed) return;
+    disposed = true;
     colorMap.dispose();
     normalMap?.dispose();
     roughnessMap?.dispose();

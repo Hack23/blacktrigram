@@ -56,3 +56,39 @@ describe('haptics', () => {
   });
 
 });
+
+describe('haptics hardening (legacy module)', () => {
+  let vibrateSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vibrateSpy = vi.fn();
+    Object.defineProperty(navigator, 'vibrate', {
+      writable: true,
+      configurable: true,
+      value: vibrateSpy,
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('ignores an unknown intensity from an untyped caller instead of throwing', () => {
+    expect(() => triggerHaptic('extreme' as never)).not.toThrow();
+    expect(vibrateSpy).not.toHaveBeenCalled();
+  });
+
+  it('swallows errors thrown by navigator.vibrate', () => {
+    vibrateSpy.mockImplementation(() => { throw new TypeError('not allowed'); });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => triggerHaptic('heavy')).not.toThrow();
+  });
+
+  it('passes a copy of the pattern, not the shared array', () => {
+    triggerHaptic('light');
+    const passed = vibrateSpy.mock.calls[0][0] as number[];
+    passed.push(999);
+    triggerHaptic('light');
+    expect(vibrateSpy.mock.calls[1][0]).toEqual([10]);
+  });
+});

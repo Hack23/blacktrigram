@@ -52,6 +52,19 @@ export function createPlayerFromArchetype(
   position?: Position,
 ): PlayerState {
   const archetypeData = PLAYER_ARCHETYPES_DATA[archetype];
+  if (!archetypeData) {
+    // Fail fast with a readable message instead of a cryptic
+    // "Cannot read properties of undefined" deep inside player creation.
+    throw new Error(
+      `createPlayerFromArchetype: unknown archetype "${String(archetype)}". ` +
+        `Valid archetypes: ${Object.keys(PLAYER_ARCHETYPES_DATA).join(", ")}`,
+    );
+  }
+  if (!Number.isInteger(playerIndex) || playerIndex < 0) {
+    throw new RangeError(
+      `createPlayerFromArchetype: playerIndex must be a non-negative integer, got ${String(playerIndex)}`,
+    );
+  }
 
   const basePosition: Position = position ? { ...position } : {
     x: playerIndex === 0 ? 300 : 500,
@@ -63,8 +76,11 @@ export function createPlayerFromArchetype(
     name: archetypeData.name,
     archetype,
 
-    // Physical attributes loaded from archetype defaults
-    physicalAttributes: getArchetypePhysicalAttributes(archetype),
+    // Physical attributes loaded from archetype defaults.
+    // Copy the shared archetype profile: handing out the singleton would
+    // let any system mutating player.physicalAttributes corrupt every
+    // future player of this archetype.
+    physicalAttributes: { ...getArchetypePhysicalAttributes(archetype) },
 
     // Combat stats
     health: archetypeData.baseHealth,
@@ -146,7 +162,8 @@ export function getArchetypeAssets(archetype: PlayerArchetype): {
   readonly name_english: string;
   readonly textureKey: string;
 } {
-  const archetypeId = archetype.toLowerCase();
+  const archetypeId =
+    typeof archetype === "string" ? archetype.toLowerCase() : "";
   const asset = ARCHETYPE_ASSETS[archetypeId as keyof typeof ARCHETYPE_ASSETS];
 
   if (!asset) {
@@ -158,7 +175,7 @@ export function getArchetypeAssets(archetype: PlayerArchetype): {
       themeId: "intro_theme",
       name_korean: "알 수 없음",
       name_english: "Unknown",
-      textureKey: archetype,
+      textureKey: typeof archetype === "string" ? archetype : "unknown",
     };
   }
 

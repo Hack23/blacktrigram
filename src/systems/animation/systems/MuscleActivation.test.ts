@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { TrigramStance } from "@/types/common";
 import type { MuscleGroupName } from "@/types/muscle";
 import {
+  getMuscleActivationForTechnique,
   getMuscleTensionForStance,
   MuscleActivationManager,
 } from "./MuscleActivation";
@@ -622,6 +623,289 @@ describe("getMuscleTensionForStance", () => {
           expect(tension).toBeLessThanOrEqual(1.0);
         });
       });
+    });
+  });
+});
+
+describe("getMuscleActivationForTechnique", () => {
+  // Every documented technique (English + Korean alias) and its primary movers.
+  const techniqueCases: Array<{
+    technique: string;
+    expected: Array<[MuscleGroupName, number]>;
+  }> = [
+    { technique: "jab", expected: [["SHOULDER_R", 0.8], ["TRICEP_R", 1.0], ["BICEP_R", 0.3], ["CORE", 0.5], ["PECTORALS", 0.5]] },
+    { technique: "정권", expected: [["TRICEP_R", 1.0], ["CORE", 0.5]] },
+    { technique: "cross", expected: [["SHOULDER_L", 0.9], ["TRICEP_L", 1.0], ["CORE", 0.8], ["OBLIQUES", 0.8]] },
+    { technique: "역권", expected: [["TRICEP_L", 1.0], ["PECTORALS", 0.7]] },
+    { technique: "hook", expected: [["SHOULDER_R", 1.0], ["FOREARM_R", 0.8], ["OBLIQUES", 0.9]] },
+    { technique: "갈고리주먹", expected: [["BICEP_R", 0.8], ["CORE", 0.8]] },
+    { technique: "uppercut", expected: [["SHOULDER_R", 0.95], ["ABS", 0.8], ["QUAD_R", 0.7], ["GLUTE_R", 0.6]] },
+    { technique: "올려치기", expected: [["BICEP_R", 0.9], ["TRICEP_R", 0.5]] },
+    { technique: "front_kick", expected: [["QUAD_R", 1.0], ["GLUTE_R", 0.9], ["CALF_L", 0.5], ["ABS", 0.7]] },
+    { technique: "앞차기", expected: [["CALF_R", 0.7], ["QUAD_L", 0.4]] },
+    { technique: "roundhouse_kick", expected: [["HAMSTRING_R", 0.8], ["GLUTE_R", 0.95], ["QUAD_L", 0.5]] },
+    { technique: "dollyeochagi", expected: [["OBLIQUES", 0.9], ["CORE", 0.8]] },
+    { technique: "돌려차기", expected: [["QUAD_R", 1.0]] },
+    { technique: "side_kick", expected: [["GLUTE_R", 1.0], ["HAMSTRING_R", 0.85], ["CALF_R", 0.8]] },
+    { technique: "옆차기", expected: [["QUAD_R", 1.0], ["OBLIQUES", 0.8]] },
+    { technique: "back_kick", expected: [["HAMSTRING_R", 0.95], ["QUAD_R", 0.8], ["ABS", 0.8]] },
+    { technique: "뒤차기", expected: [["GLUTE_R", 1.0]] },
+    { technique: "axe_kick", expected: [["HAMSTRING_R", 1.0], ["QUAD_R", 0.9], ["GLUTE_R", 0.85]] },
+    { technique: "내려차기", expected: [["CORE", 0.8]] },
+    { technique: "block", expected: [["SHOULDER_L", 0.9], ["SHOULDER_R", 0.9], ["FOREARM_R", 0.8], ["ABS", 0.7]] },
+    { technique: "makgi", expected: [["BICEP_L", 0.7], ["BICEP_R", 0.7], ["CORE", 0.8]] },
+    { technique: "막기", expected: [["FOREARM_L", 0.8]] },
+    { technique: "parry", expected: [["SHOULDER_R", 0.6], ["FOREARM_R", 0.7], ["CORE", 0.5]] },
+    { technique: "흘려막기", expected: [["SHOULDER_R", 0.6]] },
+    { technique: "elbow_strike", expected: [["SHOULDER_R", 1.0], ["TRICEP_R", 0.95], ["OBLIQUES", 0.8]] },
+    { technique: "팔꿈치치기", expected: [["FOREARM_R", 0.9], ["CORE", 0.85]] },
+    { technique: "knee_strike", expected: [["QUAD_R", 1.0], ["HAMSTRING_R", 0.9], ["ABS", 0.85]] },
+    { technique: "무릎치기", expected: [["GLUTE_R", 0.85], ["CORE", 0.9]] },
+    { technique: "grab", expected: [["FOREARM_L", 0.9], ["FOREARM_R", 0.9], ["BICEP_R", 0.7]] },
+    { technique: "잡기", expected: [["BICEP_L", 0.7], ["CORE", 0.6]] },
+    { technique: "stance_change", expected: [["CORE", 0.7], ["QUAD_L", 0.5], ["CALF_R", 0.5], ["ABS", 0.6]] },
+    { technique: "자세전환", expected: [["QUAD_R", 0.5], ["CALF_L", 0.5]] },
+  ];
+
+  it.each(techniqueCases)(
+    "maps $technique to its documented muscle tensions",
+    ({ technique, expected }) => {
+      const activations = getMuscleActivationForTechnique(technique);
+      for (const [muscle, tension] of expected) {
+        expect(activations.get(muscle), `${technique} ${muscle}`).toBe(tension);
+      }
+      // All documented tensions stay inside the valid 0-1 range.
+      activations.forEach((tension) => {
+        expect(tension).toBeGreaterThanOrEqual(0);
+        expect(tension).toBeLessThanOrEqual(1);
+      });
+    },
+  );
+
+  it("is case-insensitive for English technique names", () => {
+    expect(getMuscleActivationForTechnique("JAB")).toEqual(
+      getMuscleActivationForTechnique("jab"),
+    );
+    expect(getMuscleActivationForTechnique("Front_Kick").get("QUAD_R")).toBe(1.0);
+  });
+
+  it("returns only the default CORE activation for unknown techniques", () => {
+    const activations = getMuscleActivationForTechnique("spinning_backflip");
+    expect(activations.size).toBe(1);
+    expect(activations.get("CORE")).toBe(0.3);
+  });
+
+  it.each(["", "   "])("treats empty technique %j as the default", (technique) => {
+    expect(getMuscleActivationForTechnique(technique).get("CORE")).toBe(0.3);
+  });
+
+  it("does not throw for non-string technique input from untyped callers", () => {
+    for (const bad of [undefined, null, 42, {}] as unknown[]) {
+      expect(() =>
+        getMuscleActivationForTechnique(bad as string),
+      ).not.toThrow();
+      expect(
+        getMuscleActivationForTechnique(bad as string).get("CORE"),
+      ).toBe(0.3);
+    }
+  });
+
+  it("returns a fresh map per call (callers may mutate it safely)", () => {
+    const first = getMuscleActivationForTechnique("jab");
+    first.set("CORE", 999);
+    expect(getMuscleActivationForTechnique("jab").get("CORE")).toBe(0.5);
+  });
+});
+
+describe("MuscleActivationManager numeric robustness", () => {
+  let manager: MuscleActivationManager;
+
+  beforeEach(() => {
+    manager = new MuscleActivationManager();
+  });
+
+  const settle = (technique: string, stamina: number, frames = 60) => {
+    for (let i = 0; i < frames; i++) manager.update(technique, stamina, 0.016);
+  };
+
+  it("never lets tension exceed 1.0 when stamina is above 100", () => {
+    settle("jab", 150, 200);
+    expect(manager.getTension("TRICEP_R")).toBeLessThanOrEqual(1.0);
+    expect(manager.getTension("TRICEP_R")).toBeCloseTo(1.0, 2);
+  });
+
+  it("treats stamina above 100 exactly like 100", () => {
+    settle("jab", 150);
+    const over = manager.getTension("TRICEP_R");
+    manager.reset();
+    settle("jab", 100);
+    expect(manager.getTension("TRICEP_R")).toBeCloseTo(over, 10);
+  });
+
+  it("does not overshoot the target on a very long frame", () => {
+    manager.update("jab", 100, 5); // 5s frame: old code lerped by 25x
+    expect(manager.getTension("TRICEP_R")).toBeLessThanOrEqual(1.0);
+    expect(manager.getTension("TRICEP_R")).toBeGreaterThan(0.99);
+  });
+
+  it("never drives tension negative when relaxing over a very long frame", () => {
+    settle("jab", 100);
+    manager.relaxAllMuscles(5);
+    manager.getAllActivations().forEach((state) => {
+      expect(state.tension).toBeGreaterThanOrEqual(0);
+    });
+    expect(manager.getTension("TRICEP_R")).toBe(0);
+  });
+
+  it("ignores negative and non-finite deltas instead of poisoning tension with NaN", () => {
+    settle("jab", 100, 5);
+    const before = manager.getTension("TRICEP_R");
+    for (const badDelta of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => manager.update("jab", 100, badDelta)).not.toThrow();
+      expect(manager.getTension("TRICEP_R")).toBe(before);
+      expect(Number.isFinite(manager.getTension("TRICEP_R"))).toBe(true);
+    }
+    manager.relaxAllMuscles(Number.NaN);
+    expect(Number.isFinite(manager.getTension("TRICEP_R"))).toBe(true);
+  });
+
+  it("ignores non-finite stamina instead of poisoning tension with NaN", () => {
+    expect(() => manager.update("jab", Number.NaN, 0.016)).not.toThrow();
+    // NaN stamina is treated as 0 → minimum 30% effectiveness factor.
+    settle("jab", Number.NaN, 60);
+    expect(manager.getTension("TRICEP_R")).toBeGreaterThan(0);
+    expect(manager.getTension("TRICEP_R")).toBeLessThanOrEqual(0.3);
+  });
+
+  it("keeps every tension within [0, 1] through a wild input sequence", () => {
+    const techniques = ["jab", "front_kick", "cross", "", "block"];
+    const deltas = [0, 0.016, 0.5, 5, -1, Number.NaN];
+    const staminas = [0, 50, 100, 150, -20, Number.NaN];
+    for (let i = 0; i < 120; i++) {
+      manager.update(
+        techniques[i % techniques.length],
+        staminas[i % staminas.length],
+        deltas[i % deltas.length],
+      );
+      if (i % 7 === 0) manager.relaxAllMuscles(deltas[i % deltas.length]);
+      manager.getAllActivations().forEach((state) => {
+        expect(state.tension).toBeGreaterThanOrEqual(0);
+        expect(state.tension).toBeLessThanOrEqual(1);
+        expect(Number.isFinite(state.tension)).toBe(true);
+      });
+    }
+  });
+
+  it("sanitizes invalid constructor config instead of propagating NaN speeds", () => {
+    const broken = new MuscleActivationManager({
+      activationSpeed: Number.NaN,
+      relaxationSpeed: -3,
+      exhaustionThreshold: 500,
+    });
+    for (let i = 0; i < 30; i++) broken.update("jab", 100, 0.016);
+    const tension = broken.getTension("TRICEP_R");
+    expect(Number.isFinite(tension)).toBe(true);
+    expect(tension).toBeGreaterThan(0);
+    expect(tension).toBeLessThanOrEqual(1);
+  });
+
+  it("reports shaking from the tension reached this frame, and stops at/below the threshold", () => {
+    // Snap (huge delta → clamped factor 1) to the exhausted target
+    // 1.0 * 0.3 = 0.3: exactly at the shaking threshold, so no shaking.
+    // (Approaching 0.3 asymptotically from above would legitimately keep
+    // shaking while tension remains > 0.3.)
+    settle("jab", 100);
+    manager.update("jab", 0, 5);
+    expect(manager.getTension("TRICEP_R")).toBeCloseTo(0.3, 10);
+    expect(manager.isShaking("TRICEP_R")).toBe(false);
+
+    // With a lower shaking threshold, the same exhausted tension shakes.
+    const sensitive = new MuscleActivationManager({
+      shakingTensionThreshold: 0.2,
+    });
+    sensitive.update("jab", 0, 5);
+    expect(sensitive.getTension("TRICEP_R")).toBeCloseTo(0.3, 10);
+    expect(sensitive.isShaking("TRICEP_R")).toBe(true);
+  });
+});
+
+describe("MuscleActivationManager.updateTensionsToward", () => {
+  let manager: MuscleActivationManager;
+
+  beforeEach(() => {
+    manager = new MuscleActivationManager();
+  });
+
+  it("moves targeted muscles toward their targets and relaxes the rest to 0", () => {
+    for (let i = 0; i < 60; i++) manager.update("front_kick", 100, 0.016);
+    expect(manager.getTension("QUAD_R")).toBeGreaterThan(0.9);
+
+    const targets = new Map<MuscleGroupName, number>([["CORE", 0.4]]);
+    for (let i = 0; i < 120; i++) manager.updateTensionsToward(targets, 0.016);
+
+    expect(manager.getTension("CORE")).toBeCloseTo(0.4, 3);
+    // Previously-frozen non-stance muscles now decay to rest.
+    expect(manager.getTension("QUAD_R")).toBeLessThan(0.01);
+    expect(manager.getTension("CORE")).toBeGreaterThanOrEqual(0);
+  });
+
+  it("clamps out-of-range targets and long frames", () => {
+    const targets = new Map<MuscleGroupName, number>([
+      ["QUAD_R", 5],
+      ["QUAD_L", -2],
+    ]);
+    manager.updateTensionsToward(targets, 10);
+    expect(manager.getTension("QUAD_R")).toBe(1);
+    expect(manager.getTension("QUAD_L")).toBe(0);
+    expect(manager.getAllActivations().get("QUAD_R")?.targetTension).toBe(1);
+  });
+
+  it("clears shaking when applying explicit targets", () => {
+    for (let i = 0; i < 60; i++) manager.update("jab", 100, 0.016);
+    for (let i = 0; i < 60; i++) manager.update("jab", 10, 0.016);
+    manager.updateTensionsToward(new Map(), 0.016);
+    manager.getAllActivations().forEach((state) => {
+      expect(state.isShaking).toBe(false);
+    });
+  });
+});
+
+describe("MuscleActivationManager.dispose", () => {
+  it("is idempotent and makes updates no-ops afterwards", () => {
+    const manager = new MuscleActivationManager();
+    for (let i = 0; i < 10; i++) manager.update("jab", 100, 0.016);
+    expect(manager.getTension("TRICEP_R")).toBeGreaterThan(0);
+
+    manager.dispose();
+    expect(() => manager.dispose()).not.toThrow();
+
+    expect(manager.getAllActivations().size).toBe(0);
+    expect(manager.getTension("TRICEP_R")).toBe(0);
+    expect(manager.isShaking("TRICEP_R")).toBe(false);
+
+    expect(() => manager.update("jab", 100, 0.016)).not.toThrow();
+    expect(() => manager.relaxAllMuscles(0.016)).not.toThrow();
+    expect(() =>
+      manager.updateTensionsToward(new Map([["CORE", 1]]), 0.016),
+    ).not.toThrow();
+    expect(manager.getTension("CORE")).toBe(0);
+    expect(manager.getScratchMapForSync().size).toBe(0);
+  });
+});
+
+describe("getMuscleTensionForStance robustness", () => {
+  it("returns conservative defaults for an unknown stance from untyped callers", () => {
+    const activations = getMuscleTensionForStance(
+      "not-a-stance" as TrigramStance,
+    );
+    expect(activations.size).toBe(8);
+    expect(activations.get("QUAD_L")).toBe(0.2);
+    expect(activations.get("QUAD_R")).toBe(0.2);
+    expect(activations.get("CALF_L")).toBe(0.1);
+    expect(activations.get("GLUTE_R")).toBe(0.1);
+    activations.forEach((tension) => {
+      expect(tension).toBeGreaterThanOrEqual(0);
+      expect(tension).toBeLessThanOrEqual(1);
     });
   });
 });

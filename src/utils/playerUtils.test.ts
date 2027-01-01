@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PLAYER_ARCHETYPES_DATA } from "../systems";
 import { CombatState, PlayerArchetype, TrigramStance } from "../types";
-import { createPlayerFromArchetype } from "./playerUtils";
+import { ARCHETYPE_ASSETS } from "../types/constants";
+import { getArchetypePhysicalAttributes } from "../data/archetypePhysicalAttributes";
+import { createPlayerFromArchetype, getArchetypeAssets } from "./playerUtils";
 
 describe("playerUtils", () => {
   describe("createPlayerFromArchetype", () => {
@@ -114,4 +116,134 @@ describe("playerUtils", () => {
     });
   });
 
+});
+
+describe("createPlayerFromArchetype hardening", () => {
+  it("creates a valid player for every archetype", () => {
+    for (const archetype of Object.values(PlayerArchetype)) {
+      const data = PLAYER_ARCHETYPES_DATA[archetype];
+      const player = createPlayerFromArchetype(archetype, 0);
+      expect(player.archetype).toBe(archetype);
+      expect(player.name).toBe(data.name);
+      expect(player.health).toBe(data.baseHealth);
+      expect(player.maxHealth).toBe(data.baseHealth);
+      expect(player.ki).toBe(data.baseKi);
+      expect(player.stamina).toBe(data.baseStamina);
+      expect(player.currentStance).toBe(data.coreStance);
+      expect(player.physicalAttributes).toEqual(
+        getArchetypePhysicalAttributes(archetype),
+      );
+    }
+  });
+
+  it("gives each player an independent physicalAttributes copy", () => {
+    const first = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    const second = createPlayerFromArchetype(PlayerArchetype.MUSA, 1);
+
+    expect(first.physicalAttributes).not.toBe(second.physicalAttributes);
+    expect(first.physicalAttributes).not.toBe(
+      getArchetypePhysicalAttributes(PlayerArchetype.MUSA),
+    );
+
+    // Mutating one player must not corrupt the shared archetype profile
+    // or any player created afterwards. (PlayerState types these fields
+    // readonly, so cast to simulate a system that mutates in place.)
+    const mutableFirst = first.physicalAttributes as
+      | { weight: number }
+      | undefined;
+    expect(mutableFirst).toBeDefined();
+    if (!mutableFirst) return;
+    mutableFirst.weight = 9999;
+    expect(second.physicalAttributes?.weight).not.toBe(9999);
+    expect(
+      getArchetypePhysicalAttributes(PlayerArchetype.MUSA).weight,
+    ).not.toBe(9999);
+    expect(
+      createPlayerFromArchetype(PlayerArchetype.MUSA, 0).physicalAttributes
+        ?.weight,
+    ).not.toBe(9999);
+  });
+
+  it("gives each player independent body-part health maps", () => {
+    const first = createPlayerFromArchetype(PlayerArchetype.MUSA, 0);
+    const second = createPlayerFromArchetype(PlayerArchetype.MUSA, 1);
+    expect(first.bodyPartHealth).not.toBe(second.bodyPartHealth);
+    const mutableFirst = first as unknown as {
+      bodyPartHealth: Record<string, number>;
+    };
+    mutableFirst.bodyPartHealth = {
+      ...mutableFirst.bodyPartHealth,
+      head: 1,
+    };
+    expect(second.bodyPartHealth?.head).toBe(100);
+  });
+
+  it("assigns orthodox to player 0 and southpaw to later players", () => {
+    expect(createPlayerFromArchetype(PlayerArchetype.MUSA, 0).stanceSide).toBe(
+      "orthodox",
+    );
+    expect(createPlayerFromArchetype(PlayerArchetype.MUSA, 1).stanceSide).toBe(
+      "southpaw",
+    );
+    expect(createPlayerFromArchetype(PlayerArchetype.MUSA, 2).stanceSide).toBe(
+      "southpaw",
+    );
+    expect(createPlayerFromArchetype(PlayerArchetype.MUSA, 2).id).toBe(
+      "player_3",
+    );
+  });
+
+  it("throws a descriptive error for an unknown archetype", () => {
+    expect(() =>
+      createPlayerFromArchetype("wizard" as PlayerArchetype, 0),
+    ).toThrow(/unknown archetype "wizard"/);
+  });
+
+  it.each([-1, 1.5, Number.NaN])(
+    "throws a RangeError for invalid playerIndex %s",
+    (playerIndex) => {
+      expect(() =>
+        createPlayerFromArchetype(PlayerArchetype.MUSA, playerIndex),
+      ).toThrow(RangeError);
+    },
+  );
+});
+
+describe("getArchetypeAssets", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns the registered assets for every known archetype", () => {
+    for (const archetype of Object.values(PlayerArchetype)) {
+      const assets = getArchetypeAssets(archetype);
+      expect(assets).toBe(
+        ARCHETYPE_ASSETS[archetype as keyof typeof ARCHETYPE_ASSETS],
+      );
+      expect(assets.themeId).toBeTruthy();
+      expect(assets.image).toContain(archetype);
+    }
+  });
+
+  it("falls back to the unknown-archetype asset set (with a warning) for unknown ids", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const assets = getArchetypeAssets("wizard" as PlayerArchetype);
+    expect(assets.id).toBe("unknown");
+    expect(assets.name_english).toBe("Unknown");
+    expect(assets.name_korean).toBe("알 수 없음");
+    expect(assets.themeId).toBe("intro_theme");
+    expect(assets.textureKey).toBe("wizard");
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("wizard"),
+    );
+  });
+
+  it("falls back instead of throwing for non-string input from untyped callers", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const bad of [undefined, null, 42] as unknown[]) {
+      const assets = getArchetypeAssets(bad as PlayerArchetype);
+      expect(assets.id).toBe("unknown");
+      expect(assets.textureKey).toBe("unknown");
+    }
+  });
 });
