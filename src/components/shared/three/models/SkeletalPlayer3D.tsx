@@ -36,57 +36,17 @@ import type { SkeletalRig } from "../../../../types/skeletal";
 import { toHexColor } from "../../../../utils/colorHelpers";
 import { FIGHTER_MAX_GROUND_CORRECTION_METERS } from "../../../../utils/characterScaling";
 import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
+import { getStanceColor, getTrigramSymbol } from "../../../../utils/stanceHelpers";
 import BoneRenderer from "../anatomy/BoneRenderer";
 import PlayerStateIndicators from "../effects/PlayerStateIndicators";
 import { FighterContactShadow } from "./FighterContactShadow";
 import { SkeletalRigContext } from "./SkeletalRigContext";
+import { getAccentEnergy, getFighterAccents } from "./fighterAccents";
 import { applyFighterCostumeXray, createFighterCostume, disposeFighterCostume, getBootSupportHeight, getFighterCostumeXrayOpacity, updateFighterCostume } from "./fighterCostume";
 import { useFighterAppearance } from "./useFighterAppearance";
 
 const TURN_DAMPING = 12;
 const MAX_BOOT_CORRECTION_METERS = FIGHTER_MAX_GROUND_CORRECTION_METERS;
-
-/**
- * Get stance-specific color from Korean theming
- *
- * @param stance - Current trigram stance
- * @returns Hex color number
- * @korean 자세색상가져오기
- */
-const getStanceColor = (stance: string): number => {
-  const stanceColors: Record<string, number> = {
-    geon: KOREAN_COLORS.TRIGRAM_GEON_PRIMARY,
-    tae: KOREAN_COLORS.TRIGRAM_TAE_PRIMARY,
-    li: KOREAN_COLORS.TRIGRAM_LI_PRIMARY,
-    jin: KOREAN_COLORS.TRIGRAM_JIN_PRIMARY,
-    son: KOREAN_COLORS.TRIGRAM_SON_PRIMARY,
-    gam: KOREAN_COLORS.TRIGRAM_GAM_PRIMARY,
-    gan: KOREAN_COLORS.TRIGRAM_GAN_PRIMARY,
-    gon: KOREAN_COLORS.TRIGRAM_GON_PRIMARY,
-  };
-  return stanceColors[stance] ?? KOREAN_COLORS.PRIMARY_CYAN;
-};
-
-/**
- * Get trigram symbol for stance
- *
- * @param stance - Current trigram stance
- * @returns Unicode trigram symbol
- * @korean 팔괘기호가져오기
- */
-const getTrigramSymbol = (stance: string): string => {
-  const symbols: Record<string, string> = {
-    geon: "☰",
-    tae: "☱",
-    li: "☲",
-    jin: "☳",
-    son: "☴",
-    gam: "☵",
-    gan: "☶",
-    gon: "☷",
-  };
-  return symbols[stance] ?? "☰";
-};
 
 /**
  * SkeletalPlayer3D Component
@@ -217,6 +177,14 @@ export const SkeletalPlayer3D: React.FC<
     if (!costume || !anatomyActive) return undefined;
     return applyFighterCostumeXray(costume, getFighterCostumeXrayOpacity(anatomyOpacity));
   }, [costume, anatomyActive, anatomyOpacity]);
+  // The accent trim is the fighter's state light: charged Ki burns brighter,
+  // wounds dim it and a stunned fighter drops to an ember.
+  useEffect(() => {
+    const accents = costume ? getFighterAccents(costume) : undefined;
+    if (accents) {
+      accents.material.emissiveIntensity = getAccentEnergy({ ki, isStunned, health, maxHealth });
+    }
+  }, [costume, ki, isStunned, health, maxHealth]);
 
   const legGeometry = useMemo(
     () => getLegGeometryForAttributes(physicalAttributes),

@@ -7,6 +7,7 @@ import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
 import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
 import { FIGHTER_COSTUME_BUILD } from "../../../../data/archetypePhysicalAttributes";
 import type { FighterWeave } from "./fighterAtlas";
+import { ARCHETYPE_ACCENT_COLORS, createFighterAccents, getFighterAccents, type FighterAccentMesh } from "./fighterAccents";
 import { createFighterHead, getFighterHead, headScale, skullSurfacePoint, type FighterCostume } from "./fighterHead";
 import { bindFighterRig, FIGHTER_FINGERS, FINGER_SEGMENTS, FighterMeshGeometry, getFighterGeometryTier, type ShellRow } from "./fighterMeshGeometry";
 
@@ -65,23 +66,23 @@ const CLOTH = {
 const COSTUMES: Readonly<Record<PlayerArchetype, Costume>> = {
   [PlayerArchetype.MUSA]: {
     jacket: fabric(CLOTH.musaJacket, "tech"), panels: fabric(CLOTH.musaPanels, "armor"),
-    pants: fabric(CLOTH.musaPants, "tech"), accent: COLORS.ACCENT_GOLD, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.MUSA], hem: 0.09,
+    pants: fabric(CLOTH.musaPants, "tech"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.MUSA], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.MUSA], hem: 0.09,
   },
   [PlayerArchetype.AMSALJA]: {
     jacket: fabric(CLOTH.amsaljaJacket, "cloth"), panels: fabric(CLOTH.amsaljaPanels, "leather"),
-    pants: fabric(CLOTH.amsaljaPants, "cloth"), accent: COLORS.ACCENT_CYAN, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.AMSALJA], hem: 0.13,
+    pants: fabric(CLOTH.amsaljaPants, "cloth"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.AMSALJA], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.AMSALJA], hem: 0.13,
   },
   [PlayerArchetype.HACKER]: {
     jacket: fabric(CLOTH.hackerJacket, "tech"), panels: fabric(CLOTH.hackerPanels, "armor"),
-    pants: fabric(CLOTH.hackerPants, "tech"), accent: COLORS.ACCENT_CYAN, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.HACKER], hem: 0.07,
+    pants: fabric(CLOTH.hackerPants, "tech"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.HACKER], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.HACKER], hem: 0.07,
   },
   [PlayerArchetype.JEONGBO_YOWON]: {
     jacket: fabric(CLOTH.jeongboJacket, "cloth"), panels: fabric(CLOTH.jeongboPanels, "cloth"),
-    pants: fabric(CLOTH.jeongboPants, "cloth"), accent: COLORS.TEXT_SECONDARY, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JEONGBO_YOWON], hem: 0.15,
+    pants: fabric(CLOTH.jeongboPants, "cloth"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.JEONGBO_YOWON], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JEONGBO_YOWON], hem: 0.15,
   },
   [PlayerArchetype.JOJIK_POKRYEOKBAE]: {
     jacket: fabric(CLOTH.jojikJacket, "leather"), panels: fabric(CLOTH.jojikPanels, "leather"),
-    pants: fabric(CLOTH.jojikPants, "cloth"), accent: COLORS.ACCENT_RED, build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JOJIK_POKRYEOKBAE], hem: 0.08,
+    pants: fabric(CLOTH.jojikPants, "cloth"), accent: ARCHETYPE_ACCENT_COLORS[PlayerArchetype.JOJIK_POKRYEOKBAE], build: FIGHTER_COSTUME_BUILD[PlayerArchetype.JOJIK_POKRYEOKBAE], hem: 0.08,
   },
 };
 
@@ -700,6 +701,7 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.add(createFighterHead(bind, mesh.skeleton, archetype, COSTUMES[archetype].build, mobile));
+    mesh.add(createFighterAccents(bind, mesh.skeleton, archetype, COSTUMES[archetype].build, mobile));
     return mesh;
   } finally {
     shape.dispose();
@@ -725,6 +727,25 @@ export function getFighterCostumeXrayOpacity(anatomyOpacity: number): number {
   return THREE.MathUtils.clamp(0.42 - 0.26 * overlay, 0.16, 0.38);
 }
 
+/** The costume's own render parts: body, sculpted head and emissive accents. */
+export interface FighterCostumeParts {
+  readonly body: FighterCostume;
+  readonly head: FighterCostume | undefined;
+  readonly accents: FighterAccentMesh | undefined;
+}
+
+/**
+ * Every skinned part of a costume. Shared by the x-ray fade and disposal so a
+ * new part cannot be added without being faded and released too.
+ */
+export function getFighterCostumeParts(costume: FighterCostume): FighterCostumeParts {
+  return {
+    body: costume,
+    head: getFighterHead(costume),
+    accents: getFighterAccents(costume),
+  };
+}
+
 /**
  * Make the rendered costume translucent while an anatomical overlay is active.
  * The returned cleanup restores the exact material state, including when the
@@ -734,7 +755,7 @@ export function applyFighterCostumeXray(
   costume: FighterCostume,
   opacity = 0.16,
 ): () => void {
-  const parts = [costume, getFighterHead(costume)].filter(
+  const parts = Object.values(getFighterCostumeParts(costume)).filter(
     (part): part is FighterCostume => part !== undefined,
   );
   const original = parts.map((part) => ({
@@ -762,9 +783,9 @@ export function applyFighterCostumeXray(
   };
 }
 
-/** Releases body, head and skeleton. Streamed textures belong to their hook. */
+/** Releases body, head, accents and skeleton. Streamed textures belong to their hook. */
 export function disposeFighterCostume(costume: FighterCostume): void {
-  for (const part of [costume, getFighterHead(costume)]) {
+  for (const part of Object.values(getFighterCostumeParts(costume))) {
     part?.geometry.dispose();
     part?.material.dispose();
   }
