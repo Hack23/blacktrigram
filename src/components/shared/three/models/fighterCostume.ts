@@ -715,10 +715,9 @@ function addHeadgear(body: FighterMeshGeometry, shape: THREE.BufferGeometry, arc
           target.set(origin.x + point.x, origin.y + point.y, origin.z + point.z);
         },
         uv: (row, column) => [column / (columns - 1), row / (rows.length - 1)],
-        color: (row, column, target) => {
+        color: (row, _column, target) => {
           const { color, shade } = rows[row];
           target.setHex(color).multiplyScalar(shade);
-          void column;
         },
       });
       // Ear modules: an armoured cup on the head's own width at ear height plus

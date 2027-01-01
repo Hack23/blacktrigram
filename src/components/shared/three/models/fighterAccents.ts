@@ -326,13 +326,15 @@ function collarTrim(
 ): void {
   const rows = collarProfile(archetype, build, neckGap(body));
   const top = rows[0];
-  // `collarProfile` returns all its rows or none: no collar, no trim.
+  // `collarProfile` returns all five rows or none: no collar, no trim.
   if (!top) return;
+  const lower = rows[1];
   const neck = body.at("neck");
   const columns = 23;
-  // Row 0 follows the collar's top edge, row 1 folds 7 mm down its face, so the
-  // trim reads as the turned edge of the collar rather than a floating arc.
-  const lower = rows[1];
+  // Row 0 follows the collar's top edge, row 1 folds 9 mm down its face, so
+  // the trim reads as the turned edge of the collar rather than a floating
+  // arc. `collarProfile` always authors its turned edge, so `lower` is there
+  // whenever `top` is.
   const rings = [
     { y: top.y, width: top.radius[0] + ACCENT_CLEARANCE, depth: top.radius[1] + ACCENT_CLEARANCE },
     { y: lower.y, width: lower.radius[0] + ACCENT_CLEARANCE + 0.001, depth: lower.radius[1] + ACCENT_CLEARANCE },
@@ -462,7 +464,13 @@ function visorRim(body: FighterMeshGeometry, build: number, accent: number): voi
   });
 }
 
-/** Torso garment for a fighter, resolved from the same rings the costume uses. */
+/**
+ * Torso garment for a fighter, resolved from the same rings the costume uses.
+ *
+ * The collar-seat tint is omitted: this layer only resolves positions, so the
+ * section it needs is identical whether or not that ring carries the panel
+ * colour.
+ */
 function torsoGarment(body: FighterMeshGeometry, archetype: PlayerArchetype): TorsoGarment {
   return createTorsoGarment(
     (name, x, y, z) => body.at(name, x, y, z),
@@ -592,12 +600,10 @@ function addAccentDetails(
           plate(body, `hand_${suffix}`, body.at(`hand_${suffix}`, sign * 0.052, 0.013 * build, (1.5 - index) * 0.0185), [0.013, 0.009, 0.01], accent);
         }
       }
-      // Spikes ride the collar's rim, skipping the front opening so none of
-      // them floats in the gap above the sternum. Their radius and height come
-      // from the collar profile itself: the old 8.8 cm ring was wider than the
-      // collar and left five studs hanging around the neck.
-      // Spikes ride the collar rim, skipping the front opening: the points come
-      // from `collarRimPoints`, which reads the garment's own collar rows.
+      // Spikes ride the collar's own rim, skipping the front opening so none of
+      // them floats in the gap above the sternum: `collarRimPoints` reads the
+      // same collar rows the cloth is built from. The old fixed 8.8 cm ring was
+      // wider than the collar and left five studs hanging around the neck.
       for (const point of collarRimPoints(archetype, build, neckGap(body), 5)) {
         plate(body, "neck", body.at("neck", point.x, point.y, point.z), [0.012, 0.014, 0.012], accent);
       }

@@ -9,9 +9,7 @@
  * @korean 급소표시기계산
  */
 
-import {
-  getVitalPointSeverityColor,
-} from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { getVitalPointSeverityColor } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import type { VitalPoint } from "../../../../systems/vitalpoint/types";
 import { KOREAN_COLORS } from "../../../../types/constants";
 import { VitalPointSeverity } from "../../../../types/common";
@@ -31,7 +29,7 @@ export function filterVitalPoints(
   options: {
     readonly severityFilter?: readonly VitalPointSeverity[];
     readonly regionFilter?: BodyRegionFilter;
-    readonly searchQuery?: string;
+    readonly searchQuery?: string | undefined;
   },
 ): VitalPoint[] {
   let visible = [...points];
@@ -105,3 +103,30 @@ export function vitalPointPulse(
   return 1 + Math.sin(elapsed * speed) * amplitude;
 }
 
+/**
+ * Advance one marker's meshes for a frame of the clock.
+ *
+ * The core breathes around 1.0 at the amplitude its severity and hot state
+ * earn, and a hot marker's targeting ring spins. Both meshes are optional: a
+ * marker can be mounted before its children are attached, and a missing node
+ * is not an error.
+ *
+ * @korean 급소표시기진행
+ */
+export function advanceVitalPointMarker(
+  elapsed: number,
+  options: {
+    readonly severity: VitalPointSeverity;
+    readonly hot: boolean;
+    readonly core: { scale: { setScalar: (value: number) => void } } | null;
+    readonly ring: { rotation: { z: number } } | null;
+  },
+): void {
+  options.core?.scale.setScalar(
+    vitalPointPulse(elapsed, { severity: options.severity, hot: options.hot }),
+  );
+  if (options.ring && options.hot) options.ring.rotation.z += RING_SPIN_PER_FRAME;
+}
+
+/** Radians the targeting ring turns per frame while its marker is hot. */
+export const RING_SPIN_PER_FRAME = 0.04;

@@ -22,9 +22,9 @@ import {
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import type { VitalPointAttachment } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
 import {
+  advanceVitalPointMarker,
   filterVitalPoints,
   vitalPointMarkerColor,
-  vitalPointPulse,
 } from "./vitalPointMarker";
 import { BoneAttachedGroup } from "../models/BoneAttachedGroup";
 import { useSkeletalRigContext } from "../models/SkeletalRigContext";
@@ -134,21 +134,12 @@ const VitalPointMarker: React.FC<VitalPointMarkerProps> = ({
 
   useFrame((state) => {
     if (!animated && !selected && !hovered) return;
-
-    // Gentle breathing pulse around 1.0 — never compounds with `scale`
-    // (marker radius already includes the scale multiplier).
-    const pulse = vitalPointPulse(state.clock.elapsedTime, {
+    advanceVitalPointMarker(state.clock.elapsedTime, {
       severity: vitalPoint.severity,
       hot: selected || hovered,
+      core: coreRef.current,
+      ring: ringRef.current,
     });
-
-    if (coreRef.current) {
-      coreRef.current.scale.setScalar(pulse);
-    }
-
-    if (ringRef.current && (selected || hovered)) {
-      ringRef.current.rotation.z += 0.04;
-    }
   });
 
   const color = useMemo(

@@ -2,8 +2,8 @@
  * Tests for VitalPointMarkers3D component
  */
 
-import { render } from "@testing-library/react";
-import { Canvas } from "@react-three/fiber";
+import { fireEvent, render } from "@testing-library/react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { describe, expect, it, vi } from "vitest";
 import { Suspense } from "react";
 import * as THREE from "three";
@@ -20,12 +20,56 @@ import {
   getVitalPointMarkerRadius,
   getVitalPointSeverityColor,
 } from "../../../../systems/vitalpoint/VitalPointBodyMapping";
+import { KOREAN_COLORS } from "../../../../types/constants";
 import { PlayerArchetype, VitalPointSeverity } from "../../../../types/common";
 import { createScaledHumanoidRig } from "../../../../systems/animation/builders/SkeletonRig";
 import { createFighterCostume, disposeFighterCostume } from "../models/fighterCostume";
 import { getFighterHead } from "../models/fighterHead";
+import { SkeletalRigContext } from "../models/SkeletalRigContext";
+import {
+  RING_SPIN_PER_FRAME,
+  vitalPointPulse,
+} from "./vitalPointMarker";
 import type { BodyRegionFilter } from "./VitalPointMarkers3D";
 import VitalPointMarkers3D from "./VitalPointMarkers3D";
+
+// The marker tree is React Three Fiber. Stubbing the fiber loop and the drei
+// overlay lets the component's own filtering, colour, sizing, hover and
+// selection logic run for real: `useFrame` is inert in a DOM test and
+// `createPortal` just returns its group, so the markers render as elements with
+// their geometry and material props readable.
+vi.mock("@react-three/fiber", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@react-three/fiber")>();
+  return {
+    ...actual,
+    useFrame: vi.fn(),
+    // A portal into a bone needs a live renderer; returning the group keeps the
+    // marker elements readable in the DOM.
+    createPortal: (node: React.ReactNode) => node,
+  };
+});
+
+vi.mock("@react-three/drei", () => ({
+  Html: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="html-label">{children}</div>
+  ),
+}));
+
+const HEAD_POINT = KOREAN_VITAL_POINTS.find((point) => point.id === "head_temple")!;
+
+/** The wrapper element a marker with this vital point id renders into. */
+function markerOf(container: HTMLElement, id: string): HTMLElement {
+  const found = container.querySelector<HTMLElement>(`[name="vital-point-attachment-${id}"]`);
+  if (!found) throw new Error(`No marker rendered for ${id}`);
+  return found;
+}
+
+/** The glowing core sphere inside a marker. */
+function coreOf(marker: HTMLElement): HTMLElement {
+  const core = marker.querySelector<HTMLElement>("mesh");
+  if (!core) throw new Error("Marker has no core mesh");
+  return core;
+}
 
 describe("VitalPointMarkers3D", () => {
   it("should be defined and importable", () => {
@@ -397,5 +441,213 @@ describe("VitalPointMarkers3D", () => {
       // Canvas still mounts but no marker groups are created
       expect(container).toBeTruthy();
     });
+  });
+});
+
+describe("VitalPointMarkers3D markers", () => {
+  it("renders one marker per point, and none while hidden", () => {
+    const { container, unmount } = render(<VitalPointMarkers3D />);
+    expect(container.querySelectorAll("mesh").length).toBe(KOREAN_VITAL_POINTS.length * 2);
+    unmount();
+    const hidden = render(<VitalPointMarkers3D visible={false} />);
+    expect(hidden.container.querySelectorAll("mesh").length).toBe(0);
+  });
+
+  it("narrows the markers to the region, severity and search it was given", () => {
+    const { container } = render(
+      <VitalPointMarkers3D
+        regionFilter="head"
+        severityFilter={[VitalPointSeverity.CRITICAL]}
+      />,
+    );
+    const expected = KOREAN_VITAL_POINTS.filter(
+      (point) => point.id.startsWith("head_") && point.severity === VitalPointSeverity.CRITICAL,
+    );
+    expect(expected.length).toBeGreaterThan(0);
+    expect(container.querySelectorAll("mesh").length).toBe(expected.length * 2);
+    // The filter is the component's own, not a copy: every rendered marker is
+    // one of the points that pass it.
+    for (const point of expected) {
+      expect(markerOf(container, point.id)).toBeTruthy();
+    }
+  });
+
+  it("searches every field of a vital point", () => {
+    for (const query of [HEAD_POINT.names.korean, HEAD_POINT.names.english, HEAD_POINT.names.romanized]) {
+      const { container, unmount } = render(<VitalPointMarkers3D searchQuery={query} />);
+      expect(container.querySelectorAll("mesh").length, query).toBeGreaterThan(0);
+      expect(markerOf(container, HEAD_POINT.id), query).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it("colours a marker by its severity and lights it gold or cyan when hot", () => {
+    const severity = getVitalPointSeverityColor(HEAD_POINT.severity);
+    const { container, unmount } = render(<VitalPointMarkers3D regionFilter="all" />);
+    const idle = coreOf(markerOf(container, HEAD_POINT.id));
+    const material = idle.querySelector("meshstandardmaterial")!;
+    expect(Number(material.getAttribute("color"))).toBe(severity);
+    expect(Number(material.getAttribute("emissiveintensity"))).toBeCloseTo(0.55, 6);
+    unmount();
+
+    const selected = render(<VitalPointMarkers3D selectedPoint={HEAD_POINT.id} />);
+    const gold = coreOf(markerOf(selected.container, HEAD_POINT.id)).querySelector("meshstandardmaterial")!;
+    expect(Number(gold.getAttribute("color"))).toBe(KOREAN_COLORS.ACCENT_GOLD);
+    expect(Number(gold.getAttribute("emissiveintensity"))).toBeCloseTo(1.2, 6);
+  });
+
+  it("reports hover, clears it again, and reports clicks", () => {
+    const onPointHover = vi.fn();
+    const onPointClick = vi.fn();
+    const { container } = render(
+      <VitalPointMarkers3D
+        selectedPoint={HEAD_POINT.id}
+        onPointHover={onPointHover}
+        onPointClick={onPointClick}
+      />,
+    );
+    const core = coreOf(markerOf(container, HEAD_POINT.id));
+    fireEvent.pointerOver(core);
+    expect(onPointHover).toHaveBeenLastCalledWith(HEAD_POINT.id);
+    fireEvent.pointerOut(core);
+    expect(onPointHover).toHaveBeenLastCalledWith(null);
+    fireEvent.click(core);
+    expect(onPointClick).toHaveBeenCalledWith(HEAD_POINT.id);
+  });
+
+  it("keeps hovering a marker alive for its frame pulse and ring spin", () => {
+    // Hover alone — no selection, animation off — is enough to heat a marker.
+    vi.mocked(useFrame).mockClear();
+    const { container } = render(
+      <VitalPointMarkers3D searchQuery="head_temple" animated={false} />,
+    );
+    const marker = markerOf(container, "head_temple");
+    const core = coreOf(marker);
+    const ring = marker.querySelectorAll("mesh")[1];
+    const scales: number[] = [];
+    const rotation = { z: 0 };
+    Object.assign(core, { scale: { setScalar: (value: number) => scales.push(value) } });
+    Object.assign(ring, { rotation });
+
+    fireEvent.pointerOver(core);
+    for (const [callback] of vi.mocked(useFrame).mock.calls) {
+      (callback as (state: { clock: { elapsedTime: number } }) => void)({
+        clock: { elapsedTime: 0.9 },
+      });
+    }
+
+    expect(scales).toEqual([
+      vitalPointPulse(0.9, { severity: HEAD_POINT.severity, hot: true }),
+    ]);
+    expect(rotation.z).toBeCloseTo(RING_SPIN_PER_FRAME, 9);
+  });
+
+  it("reveals its label with both names when selected, unless labels are off", () => {
+    const selected = render(<VitalPointMarkers3D selectedPoint={HEAD_POINT.id} />);
+    const label = selected.container.querySelector("[data-testid='html-label']");
+    expect(label?.textContent).toContain(HEAD_POINT.names.korean);
+    expect(label?.textContent).toContain(HEAD_POINT.names.english);
+    selected.unmount();
+
+    const none = render(<VitalPointMarkers3D selectedPoint={HEAD_POINT.id} showLabels={false} />);
+    expect(none.container.querySelector("[data-testid='html-label']")).toBeNull();
+  });
+
+  it("sizes the marker from the severity radius and the scale multiplier", () => {
+    const { container } = render(
+      <VitalPointMarkers3D scale={1.6} physicalAttributes={MUSA_PHYSICAL} regionFilter="head" />,
+    );
+    const core = coreOf(markerOf(container, HEAD_POINT.id));
+    const expected = getVitalPointMarkerRadius(HEAD_POINT.severity, {
+      scale: 1.6,
+      physicalAttributes: MUSA_PHYSICAL,
+    });
+    const geometry = core.querySelector("spheregeometry")!;
+    expect(Number(geometry.getAttribute("args")!.split(",")[0])).toBeCloseTo(expected, 6);
+  });
+});
+
+describe("VitalPointMarkers3D frame loop", () => {
+  it("pulses the core and spins the ring of a selected marker", () => {
+    // One marker only, so the frame callbacks that get registered belong to that
+    // marker. The refs hold the DOM stand-in elements in this renderer, so the
+    // two properties the frame touches are attached here; the callback reads its
+    // refs per frame, exactly as it would with real THREE meshes.
+    vi.mocked(useFrame).mockClear();
+    const { container } = render(
+      <VitalPointMarkers3D searchQuery="head_temple" selectedPoint="head_temple" />,
+    );
+    const marker = markerOf(container, "head_temple");
+    const core = coreOf(marker);
+    const ring = marker.querySelectorAll("mesh")[1] as HTMLElement;
+    const scales: number[] = [];
+    const rotation = { z: 0 };
+    Object.assign(core, { scale: { setScalar: (value: number) => scales.push(value) } });
+    Object.assign(ring, { rotation });
+
+    const callbacks = vi.mocked(useFrame).mock.calls.map(([callback]) => callback);
+    expect(callbacks.length).toBeGreaterThan(0);
+    for (const callback of callbacks) {
+      (callback as (state: { clock: { elapsedTime: number } }) => void)({
+        clock: { elapsedTime: 0.4 },
+      });
+    }
+
+    expect(scales).toHaveLength(1);
+    expect(scales[0]).toBeCloseTo(
+      vitalPointPulse(0.4, { severity: HEAD_POINT.severity, hot: true }),
+      9,
+    );
+    expect(rotation.z).toBeCloseTo(RING_SPIN_PER_FRAME, 9);
+  });
+
+  it("skips the frame work for an idle, non-animated marker", () => {
+    // Every marker registers its own frame callback; with animation off and
+    // nothing selected or hovered it must return without touching its meshes.
+    // (The meshes rendered here are DOM stand-ins, so touching them would
+    // throw, which is exactly what this guard is protecting against.)
+    const { container } = render(
+      <VitalPointMarkers3D regionFilter="head" animated={false} />,
+    );
+    expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
+    const callbacks = vi.mocked(useFrame).mock.calls.map(([callback]) => callback);
+    expect(callbacks.length).toBeGreaterThan(0);
+    for (const callback of callbacks) {
+      expect(() =>
+        (callback as (state: { clock: { elapsedTime: number } }) => void)({
+          clock: { elapsedTime: 1.5 },
+        }),
+      ).not.toThrow();
+    }
+  });
+});
+
+describe("VitalPointMarkers3D inside a fighter", () => {
+  it("drops its own position and follows the enclosing rig", () => {
+    const rig = createScaledHumanoidRig(MUSA_PHYSICAL);
+    const costume = createFighterCostume(rig, PlayerArchetype.MUSA, true);
+    try {
+      // Outside the context the overlay is placed at the position prop.
+      const standalone = render(<VitalPointMarkers3D position={[3, 0, 0]} regionFilter="head" />);
+      const placedRoot = standalone.container.querySelector("[position]");
+      expect(placedRoot?.getAttribute("position")).toBe("3,0,0");
+      standalone.unmount();
+
+      // Inside SkeletalPlayer3D the live rig drives bone-attached tracking, so
+      // the overlay sits at the origin and inherits the fighter's transform.
+      const attached = render(
+        <SkeletalRigContext.Provider
+          value={{ rig, physicalAttributes: MUSA_PHYSICAL, skeleton: costume.skeleton, archetype: PlayerArchetype.MUSA }}
+        >
+          <VitalPointMarkers3D position={[3, 0, 0]} regionFilter="head" />
+        </SkeletalRigContext.Provider>,
+      );
+      const attachedRoot = attached.container.querySelector("[position]");
+      expect(attachedRoot?.getAttribute("position")).toBe("0,0,0");
+      // The archetype from the context is the one the markers resolve against.
+      expect(attachedRoot?.querySelectorAll("mesh").length).toBeGreaterThan(0);
+    } finally {
+      disposeFighterCostume(costume);
+    }
   });
 });

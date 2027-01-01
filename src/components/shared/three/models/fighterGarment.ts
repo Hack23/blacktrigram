@@ -120,9 +120,10 @@ export function sectionPointAtX(
   target = new THREE.Vector3(),
 ): THREE.Vector3 {
   const ring = sectionRadii(section, y);
-  // A garment ring always has a positive half width (`sectionRadii` throws on
-  // an empty section and every authored ring has a radius), so the offset is
-  // clamped to the section rather than guarded against a degenerate width.
+  // Every authored ring has a positive half width, so `halfWidth` cannot be
+  // zero and the division is safe. `reach` is capped at 1, which is what keeps
+  // an offset wider than the garment on its front centre line instead of
+  // turning the superellipse inversion complex.
   const halfWidth = ring.rx + proud;
   const reach = Math.min(1, Math.abs(x) / halfWidth);
   let depth = 0;

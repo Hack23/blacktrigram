@@ -12,12 +12,19 @@ import { getVitalPointSeverityColor } from "../../../../systems/vitalpoint/Vital
 import { KOREAN_COLORS } from "../../../../types/constants";
 import { VitalPointSeverity } from "../../../../types/common";
 import {
+  advanceVitalPointMarker,
   filterVitalPoints,
+  RING_SPIN_PER_FRAME,
   vitalPointMarkerColor,
   vitalPointPulse,
 } from "./vitalPointMarker";
 
 const everything = { severityFilter: undefined, regionFilter: "all", searchQuery: "" } as const;
+
+/** Search every field of one point against its own value. */
+function searchable(point: (typeof KOREAN_VITAL_POINTS)[number]): string {
+  return `${point.names.korean}|${point.names.english}|${point.names.romanized}|${point.id}`.toLowerCase();
+}
 
 describe("filterVitalPoints", () => {
   it("returns every point when nothing is filtered", () => {
@@ -61,11 +68,21 @@ describe("filterVitalPoints", () => {
 
   it("searches Korean, English, romanised names and ids, case-insensitively", () => {
     const target = KOREAN_VITAL_POINTS.find(
-      (p) => p.names.romanized.length > 4 && p.names.korean.length > 1 && p.names.english.length > 4,
+      (p) =>
+        p.names.romanized.length > 4 &&
+        p.names.korean.length > 1 &&
+        p.names.english.length > 4 &&
+        p.names.english.toLowerCase() !== p.id.toLowerCase(),
     )!;
     for (const query of [target.names.korean, target.names.english, target.names.romanized, target.id]) {
       const found = filterVitalPoints(KOREAN_VITAL_POINTS, { searchQuery: query.toUpperCase() });
+      // Every hit really contains the query, and the point searched for is among
+      // them: a filter that ignored the query would return all 70.
       expect(found.map((p) => p.id), query).toContain(target.id);
+      expect(found.length).toBeLessThan(KOREAN_VITAL_POINTS.length);
+      for (const point of found) {
+        expect(searchable(point), `${query} -> ${point.id}`).toContain(query.toLowerCase());
+      }
     }
   });
 
@@ -141,5 +158,40 @@ describe("vitalPointPulse", () => {
     for (const severity of [VitalPointSeverity.MINOR, VitalPointSeverity.MODERATE, VitalPointSeverity.MAJOR]) {
       expect(vitalPointPulse(Math.PI / 2 / 2.1, { severity, hot: false })).toBeCloseTo(1.04, 6);
     }
+  });
+});
+
+describe("advanceVitalPointMarker", () => {
+  const core = () => {
+    const scales: number[] = [];
+    return { scales, mesh: { scale: { setScalar: (value: number) => scales.push(value) } } };
+  };
+  const ring = () => {
+    const mesh = { rotation: { z: 0 } };
+    return { mesh };
+  };
+
+  it("sets the core scale to the pulse for its severity and hot state", () => {
+    const { scales, mesh } = core();
+    const severity = VitalPointSeverity.MAJOR;
+    advanceVitalPointMarker(0.7, { severity, hot: false, core: mesh, ring: null });
+    expect(scales).toHaveLength(1);
+    expect(scales[0]).toBeCloseTo(vitalPointPulse(0.7, { severity, hot: false }), 9);
+  });
+
+  it("spins the targeting ring only while the marker is hot", () => {
+    const { mesh } = ring();
+    advanceVitalPointMarker(1.2, { severity: VitalPointSeverity.MINOR, hot: false, core: null, ring: mesh });
+    expect(mesh.rotation.z).toBe(0);
+    advanceVitalPointMarker(1.2, { severity: VitalPointSeverity.MINOR, hot: true, core: null, ring: mesh });
+    expect(mesh.rotation.z).toBeCloseTo(RING_SPIN_PER_FRAME, 9);
+    advanceVitalPointMarker(2.4, { severity: VitalPointSeverity.MINOR, hot: true, core: null, ring: mesh });
+    expect(mesh.rotation.z).toBeCloseTo(RING_SPIN_PER_FRAME * 2, 9);
+  });
+
+  it("tolerates a marker whose meshes are not attached yet", () => {
+    expect(() =>
+      advanceVitalPointMarker(0.5, { severity: VitalPointSeverity.LETHAL, hot: true, core: null, ring: null }),
+    ).not.toThrow();
   });
 });

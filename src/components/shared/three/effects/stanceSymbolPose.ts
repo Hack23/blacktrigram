@@ -8,9 +8,7 @@
  * @korean 자세기호동작
  */
 
-/**
- * Animation constants for stance symbol
- */
+/** Rotation speed (rad/s), bob amplitude (m) and bob frequency (rad/s). */
 const ANIMATION_CONSTANTS = {
   ROTATION_SPEED: 0.5,
   BOB_AMPLITUDE: 0.1,
@@ -20,9 +18,10 @@ const ANIMATION_CONSTANTS = {
 /**
  * Rotation and height of the symbol at a given clock time.
  *
- * Kept out of the frame callback so the motion is a plain function of time:
- * the symbol turns at half a radian per second and bobs a decimetre around the
- * height it was given, in phase with the pulse animation.
+ * A plain function of time: the symbol turns at half a radian per second and
+ * bobs a decimetre around the height it was given, on a period of π seconds.
+ * The stylesheet pulse over the symbol is independent of this, so the two do
+ * not have to be kept in step.
  *
  * @korean 자세기호자세
  */

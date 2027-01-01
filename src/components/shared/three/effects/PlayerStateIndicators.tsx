@@ -16,47 +16,19 @@ import type { PlayerStateIndicatorsProps, BalanceState } from "../../../../types
 import { toHexColor } from "../../../../utils/colorHelpers";
 
 /**
- * Get color for balance state
- * 
- * @param balance - Current balance state
- * @returns CSS color string
- * @korean 균형색상가져오기
+ * Colour and Korean wording of each balance state.
+ *
+ * `BalanceState` is a closed union, so a `Record` keyed by it is checked for
+ * exhaustiveness at compile time: adding a state without a colour and a word
+ * fails the build instead of silently rendering the ready state for it.
+ *
+ * @korean 균형표시
  */
-const getBalanceColor = (balance: BalanceState): string => {
-  switch (balance) {
-    case "READY":
-      return "#00cc44"; // Green - ready for combat
-    case "SHAKEN":
-      return "#ffcc00"; // Yellow - slightly compromised
-    case "VULNERABLE":
-      return "#ff8800"; // Orange - significantly exposed
-    case "HELPLESS":
-      return "#cc0000"; // Red - complete vulnerability
-    default:
-      return "#00cc44";
-  }
-};
-
-/**
- * Get Korean text for balance state
- * 
- * @param balance - Current balance state
- * @returns Korean text
- * @korean 균형한글가져오기
- */
-const getBalanceText = (balance: BalanceState): string => {
-  switch (balance) {
-    case "READY":
-      return "준비완료";
-    case "SHAKEN":
-      return "동요상태";
-    case "VULNERABLE":
-      return "취약상태";
-    case "HELPLESS":
-      return "무력상태";
-    default:
-      return "준비완료";
-  }
+const BALANCE_DISPLAY: Readonly<Record<BalanceState, { readonly color: string; readonly label: string }>> = {
+  READY: { color: "#00cc44", label: "준비완료" },
+  SHAKEN: { color: "#ffcc00", label: "동요상태" },
+  VULNERABLE: { color: "#ff8800", label: "취약상태" },
+  HELPLESS: { color: "#cc0000", label: "무력상태" },
 };
 
 /**
@@ -125,8 +97,8 @@ export const PlayerStateIndicators: React.FC<PlayerStateIndicatorsProps> = ({
     return "#ff0000"; // Red
   }, [healthPercent]);
 
-  const balanceColor = useMemo(() => getBalanceColor(balance), [balance]);
-  const balanceTextKorean = useMemo(() => getBalanceText(balance), [balance]);
+  const balanceColor = BALANCE_DISPLAY[balance].color;
+  const balanceTextKorean = BALANCE_DISPLAY[balance].label;
 
   return (
     <Html

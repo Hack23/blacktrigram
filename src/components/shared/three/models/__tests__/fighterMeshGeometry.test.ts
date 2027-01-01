@@ -1,10 +1,10 @@
-import { Color, Euler, SphereGeometry, Vector3 } from "three";
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, SphereGeometry, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { getArchetypePhysicalAttributes } from "../../../../../data/archetypePhysicalAttributes";
 import { createScaledHumanoidRig } from "../../../../../systems/animation";
 import { PlayerArchetype } from "../../../../../types/common";
 import type { Bone, SkeletalRig } from "../../../../../types/skeletal";
-import { bindFighterRig, FighterMeshGeometry } from "../fighterMeshGeometry";
+import { bindFighterRig, FighterMeshGeometry, type ShellRow } from "../fighterMeshGeometry";
 
 /**
  * A rig with the given named bones. A bone's second tuple entry names its
@@ -98,6 +98,14 @@ describe("FighterMeshGeometry guards", () => {
 
 describe("FighterMeshGeometry surfaces", () => {
   it("refuses to finish a mesh with no surfaces to merge", () => {
+    const mesh = new FighterMeshGeometry(new Map(), new Map(), 12);
+    // Finishing an empty build is a bug, not an empty garment: the caller
+    // expects a skinned geometry and would render nothing at all. The message
+    // names the cause instead of leaking three's `geometries[0]` TypeError.
+    expect(() => mesh.finish()).toThrow(/no surfaces to merge/);
+  });
+
+  it("names the mismatch when two surfaces cannot share one draw", () => {
     const rig = createScaledHumanoidRig(getArchetypePhysicalAttributes(PlayerArchetype.MUSA));
     const { bones, positions } = bindFighterRig(rig);
     const mesh = new FighterMeshGeometry(
@@ -105,9 +113,21 @@ describe("FighterMeshGeometry surfaces", () => {
       positions,
       12,
     );
-    // Finishing an empty build is a bug, not an empty garment: the caller
-    // expects a skinned geometry and would render nothing at all.
-    expect(() => mesh.finish()).toThrow();
+    const sphere = new SphereGeometry(1, 6, 4);
+    mesh.detail({
+      joint: "spine_lower", geometry: sphere, at: mesh.at("spine_lower"),
+      size: [0.05, 0.05, 0.05], color: 0x8b1a1a, weave: "cloth",
+    });
+    // A source geometry with no normals: `mergeGeometries` needs every surface
+    // to carry the same attributes, so the merge reports the mismatch.
+    const bare = new BufferGeometry();
+    bare.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+    bare.setAttribute("uv", new Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
+    mesh.detail({
+      joint: "spine_lower", geometry: bare, at: mesh.at("spine_lower"),
+      size: [0.05, 0.05, 0.05], color: 0x8b1a1a, weave: "cloth",
+    });
+    expect(() => mesh.finish()).toThrow(/incompatible attributes/);
   });
 
   it("builds a closed shell whose inner face is darker than its outer", () => {
@@ -118,9 +138,11 @@ describe("FighterMeshGeometry surfaces", () => {
       positions,
       8,
     );
-    const rows = [
-      { center: mesh.at("spine_lower", 0, 0.0), radius: [0.15, 0.12] as const, shade: 0.9 },
-      { center: mesh.at("spine_lower", 0, 0.2), radius: [0.14, 0.11] as const },
+    // `opening` is the half-angle of the gap at the front; 0 closes the
+    // garment, which is what a shell wrapping the torso does.
+    const rows: ShellRow[] = [
+      { center: mesh.at("spine_lower", 0, 0.0), radius: [0.15, 0.12], opening: 0, shade: 0.9 },
+      { center: mesh.at("spine_lower", 0, 0.2), radius: [0.14, 0.11], opening: 0 },
     ];
     mesh.shell({ joints: ["spine_lower", "spine_lower"], rows, color: 0x8899aa });
     const geometry = mesh.finish();
@@ -164,19 +186,32 @@ describe("FighterMeshGeometry surfaces", () => {
       color: 0x8b1a1a,
       weave: "cloth",
       rings: [
-        { center: mesh.at("spine_lower", 0, 0.0), radius: [0.1, 0.08] },
-        { center: mesh.at("spine_lower", 0, 0.2), radius: [0.09, 0.07] },
+        { center: mesh.at("spine_lower", 0, 0.0), radius: [0.1, 0.08], blend: 0 },
+        { center: mesh.at("spine_lower", 0, 0.2), radius: [0.09, 0.07], blend: 0 },
       ],
     });
     const geometry = mesh.finish();
-    const attributes = Object.keys(geometry.attributes).sort();
-    expect(attributes).toContain("position");
-    expect(attributes).toContain("color");
-    expect(attributes).toContain("skinIndex");
-    expect(attributes).toContain("skinWeight");
-    expect(geometry.getAttribute("position").count).toBeGreaterThan(0);
-    expect(geometry.getAttribute("position").count).toBe(geometry.getAttribute("color").count);
+    // The four attributes the skinned material and shader need, and only those
+    // the builder writes: a stray attribute would change the merge contract.
+    expect(Object.keys(geometry.attributes).sort()).toEqual([
+      "color", "normal", "position", "skinIndex", "skinWeight", "uv",
+    ]);
+    const position = geometry.getAttribute("position");
+    expect(position.count).toBeGreaterThan(0);
+    // Every per-vertex attribute has to match the position count or the draw
+    // reads past the end of the shorter buffer.
+    for (const name of ["color", "skinIndex", "skinWeight", "uv"]) {
+      expect(geometry.getAttribute(name).count, name).toBe(position.count);
+    }
+    // Both parts ride the one joint they were authored against, fully weighted:
+    // a stray index would skin the piece to the wrong bone and leave it behind.
+    const spine = bones.findIndex((bone) => bone.name === "spine_lower");
+    expect(spine).toBeGreaterThanOrEqual(0);
+    for (let vertex = 0; vertex < position.count; vertex++) {
+      expect(geometry.getAttribute("skinIndex").getX(vertex)).toBe(spine);
+      expect(geometry.getAttribute("skinWeight").getX(vertex)).toBe(1);
+    }
     // Surfaces are handed over, so a second finish cannot double the costume.
-    expect(() => mesh.finish()).toThrow();
+    expect(() => mesh.finish()).toThrow(/no surfaces to merge/);
   });
 });

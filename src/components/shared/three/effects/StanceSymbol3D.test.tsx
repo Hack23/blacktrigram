@@ -9,6 +9,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import * as THREE from "three";
 import { TrigramStance } from "../../../../types/common";
 import {
   getStanceColorHex,
@@ -21,11 +22,39 @@ import { stanceSymbolPose } from "./stanceSymbolPose";
 /** Frame callbacks registered by the component, driven by the tests. */
 const frames: ((state: { clock: { elapsedTime: number } }) => void)[] = [];
 
+/**
+ * The component's `<group>` is a fiber element, not a DOM node, so the mock
+ * hands it back as a plain element whose props the tests can read. That is
+ * enough to drive the frame callback against a real THREE.Group and check the
+ * transform it writes.
+ */
+const groupProps: { ref?: { current: THREE.Group | null } }[] = [];
+
 vi.mock("@react-three/fiber", () => ({
   useFrame: (callback: (state: { clock: { elapsedTime: number } }) => void) => {
     frames.push(callback);
   },
 }));
+
+/** Record the props of every `group` element JSX creates. */
+function captureGroups(render: (...args: never[]) => unknown) {
+  return (type: unknown, props: unknown, ...rest: unknown[]) => {
+    if (type === "group" && props && typeof props === "object" && "ref" in props) {
+      groupProps.push(props as (typeof groupProps)[number]);
+    }
+    return render(type as never, props as never, ...(rest as never[]));
+  };
+}
+
+vi.mock("react/jsx-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react/jsx-runtime")>();
+  return { ...actual, jsx: captureGroups(actual.jsx), jsxs: captureGroups(actual.jsxs) };
+});
+
+vi.mock("react/jsx-dev-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react/jsx-dev-runtime")>();
+  return { ...actual, jsxDEV: captureGroups(actual.jsxDEV) };
+});
 
 vi.mock("@react-three/drei", () => ({
   Html: ({ children }: { children: React.ReactNode }) => <div data-testid="html">{children}</div>,
@@ -69,12 +98,33 @@ describe("StanceSymbol3D", () => {
     expect(screen.getByTestId("stance-korean-name").style.fontSize).toBe("8px");
   });
 
+  it("writes the pose onto its group each frame", () => {
+    frames.length = 0;
+    const { unmount } = render(<StanceSymbol3D stance={TrigramStance.LI} heightOffset={2.5} />);
+    expect(frames).toHaveLength(1);
+    const group = new THREE.Group();
+    const props = groupProps.at(-1);
+    expect(props?.ref, "the component must hold a ref to its group").toBeDefined();
+    props!.ref!.current = group;
+    frames[0]({ clock: { elapsedTime: Math.PI / 4 } });
+    // Quarter of a bob period in: the symbol has turned and is at its highest.
+    expect(group.rotation.y).toBeCloseTo((Math.PI / 4) * 0.5, 6);
+    expect(group.position.y).toBeCloseTo(2.6, 6);
+    frames[0]({ clock: { elapsedTime: (3 * Math.PI) / 4 } });
+    expect(group.position.y).toBeCloseTo(2.4, 6);
+    unmount();
+  });
+
   it("leaves the symbol's transform alone when animation is off", () => {
     frames.length = 0;
-    render(<StanceSymbol3D stance={TrigramStance.LI} animated={false} />);
+    const { unmount } = render(<StanceSymbol3D stance={TrigramStance.LI} animated={false} />);
     expect(frames).toHaveLength(1);
-    // The callback is a no-op while animation is off, whatever the clock says.
-    expect(() => frames[0]({ clock: { elapsedTime: 3 } })).not.toThrow();
+    const group = new THREE.Group();
+    groupProps.at(-1)!.ref!.current = group;
+    frames[0]({ clock: { elapsedTime: 3 } });
+    expect(group.rotation.y).toBe(0);
+    expect(group.position.y).toBe(0);
+    unmount();
   });
 
   it("pulses the symbol through a stylesheet animation", () => {

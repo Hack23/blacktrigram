@@ -126,12 +126,12 @@ describe("garment sections", () => {
     expect(() => sectionRadii(createGarmentSection([], 1), 1)).toThrow(/no rings/i);
   });
 
-  it("resolves a zero-height span without dividing by zero", () => {
-    // A tube may author two rings at the same height (a folded edge, a collar
-    // turn-back). The section has to pick one instead of returning NaN and
-    // dragging every detail on it into the void.
-    // The fold sits between two real rings, so the pair is reached as an upper
-    // ring rather than swallowed by the bottom clamp.
+  it("resolves a folded edge, where two rings share one height", () => {
+    // A tube may author two rings at the same height (a collar turn-back, the
+    // hem lip). `sectionRadii` walks up to the *first* ring at or above `y`, so
+    // the pair never becomes a zero-length span: the fold is reached from the
+    // segment below it. The overlap is resolved by whichever ring sorts first,
+    // and the result must stay finite and inside the authored range.
     const folded = createGarmentSection(
       [
         { center: new THREE.Vector3(0, 1.0, 0), radius: [0.16, 0.1] as const },
@@ -141,11 +141,17 @@ describe("garment sections", () => {
       ],
       0.82,
     );
-    const at = sectionRadii(folded, 1.2);
-    expect(Number.isFinite(at.rx)).toBe(true);
-    expect(Number.isFinite(at.ry)).toBe(true);
-    expect(at.rx).toBeGreaterThan(0.15);
-    expect(at.ry).toBeGreaterThan(0.09);
+    expect(folded.rings).toHaveLength(4);
+    for (const y of [1.0, 1.1, 1.2, 1.3, 1.4]) {
+      const at = sectionRadii(folded, y);
+      expect(Number.isFinite(at.rx), `rx at ${y}`).toBe(true);
+      expect(Number.isFinite(at.ry), `ry at ${y}`).toBe(true);
+      expect(at.rx, `rx at ${y}`).toBeGreaterThanOrEqual(0.15);
+      expect(at.rx, `rx at ${y}`).toBeLessThanOrEqual(0.18);
+    }
+    // Just above the fold the section has already moved on toward the top ring,
+    // which is what stops a detail placed above the lip from sticking out.
+    expect(sectionRadii(folded, 1.21).rx).toBeLessThan(sectionRadii(folded, 1.2).rx);
   });
 
   it("places a front detail on the superellipse the tube renders", () => {
