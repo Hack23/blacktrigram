@@ -59,9 +59,12 @@ const SKULL = [
 const HAIR: Readonly<Record<PlayerArchetype, { readonly volume: number; readonly crest: number; readonly color: number }>> = {
   [PlayerArchetype.MUSA]: { volume: 0, crest: 0, color: COLORS.UI_BACKGROUND_MEDIUM },
   [PlayerArchetype.AMSALJA]: { volume: 0, crest: 0, color: COLORS.UI_BACKGROUND_DARK },
-  [PlayerArchetype.HACKER]: { volume: 0.008, crest: 0.014, color: COLORS.UI_BACKGROUND_LIGHT },
-  [PlayerArchetype.JEONGBO_YOWON]: { volume: 0.006, crest: 0.009, color: COLORS.UI_BACKGROUND_MEDIUM },
-  [PlayerArchetype.JOJIK_POKRYEOKBAE]: { volume: 0.005, crest: 0.02, color: COLORS.UI_BACKGROUND_MEDIUM },
+  // Crests follow the hair in the portrait-matched skin bakes: slicked-back
+  // hair sits almost flat on the crown, so a tall crest would push the
+  // headgear off the sculpt.
+  [PlayerArchetype.HACKER]: { volume: 0.008, crest: 0.009, color: COLORS.UI_BACKGROUND_LIGHT },
+  [PlayerArchetype.JEONGBO_YOWON]: { volume: 0.006, crest: 0.008, color: COLORS.UI_BACKGROUND_MEDIUM },
+  [PlayerArchetype.JOJIK_POKRYEOKBAE]: { volume: 0.005, crest: 0.01, color: COLORS.UI_BACKGROUND_MEDIUM },
 };
 
 /** Broad fighters get a slightly wider head without cartoonish proportions. */
@@ -79,16 +82,37 @@ const bump = (value: number, center: number, width: number) => Math.exp(-(((valu
 const reach = (value: number, radius: number) => Math.sign(value) * Math.abs(value) ** SKULL_PROFILE * radius;
 const { smoothstep } = THREE.MathUtils;
 
-/** Outward relief for nose, eye sockets, lips, cheeks and ears. */
+/**
+ * Outward relief for the sculpted face, in meters.
+ *
+ * The centres are expressed in the same angular/height coordinates as the
+ * baked skins: the eyes sit at ±0.42 rad (u ≈ 0.38 / 0.62), the ears at
+ * ±1.98 rad (u ≈ 0.14 / 0.86), and the nose at 0. Adding relief at those
+ * positions makes the photographic features sit on real geometry instead of
+ * floating on a smooth egg — brow, nose tip/alae, lips, chin, cheekbones and
+ * the concha of each ear.
+ */
 function faceRelief(angle: number, y: number): number {
   const side = Math.abs(angle);
   const bridge = smoothstep(y, -0.036, -0.026) * (1 - smoothstep(y, -0.02, 0.026));
   return (
-    0.021 * bridge * bump(side, 0, 0.17) -
+    // Nose: bridge, tip and the two alae.
+    0.021 * bridge * bump(side, 0, 0.17) +
+    0.006 * bump(side, 0, 0.13) * bump(y, -0.033, 0.009) +
+    0.004 * bump(side, 0.13, 0.06) * bump(y, -0.037, 0.008) -
+    // Eye sockets and the brow ridge above them.
     0.006 * bump(side, 0.42, 0.17) * bump(y, 0.0115, 0.011) +
-    0.0035 * bump(side, 0, 0.26) * bump(y, -0.058, 0.009) +
-    0.003 * bump(side, 0.75, 0.25) * bump(y, -0.012, 0.018) +
-    0.012 * bump(side, 1.98, 0.2) * bump(y, 0.002, 0.022)
+    0.0045 * bump(side, 0.42, 0.2) * bump(y, 0.03, 0.008) +
+    // Philtrum, lips and chin.
+    0.0035 * bump(side, 0, 0.26) * bump(y, -0.058, 0.009) -
+    0.0015 * bump(side, 0, 0.18) * bump(y, -0.066, 0.004) +
+    0.004 * bump(side, 0, 0.32) * bump(y, -0.086, 0.012) +
+    // Cheekbones and hollows under them.
+    0.003 * bump(side, 0.75, 0.25) * bump(y, -0.012, 0.018) -
+    0.0025 * bump(side, 0.78, 0.2) * bump(y, -0.052, 0.014) +
+    // Ear: outer helix plus the recessed concha.
+    0.012 * bump(side, 1.98, 0.2) * bump(y, 0.002, 0.022) -
+    0.003 * bump(side, 1.98, 0.1) * bump(y, 0.002, 0.012)
   );
 }
 
@@ -106,7 +130,11 @@ function skullRow(y: number): readonly [number, number, number] {
     const lower: readonly [number, number, number, number] = SKULL[i];
     if (y >= lower[0]) {
       const span = upper[0] - lower[0];
-      const t = span > 0 ? (upper[0] - y) / span : 0;
+      // `y` is measured upwards from the lower row: at the upper row the
+      // profile must reach `upper`, not `lower`. The reversed fraction used
+      // to mirror every segment and left a visible crease at each authored
+      // row (forehead, cheek, jaw) under rim lighting.
+      const t = span > 0 ? (y - lower[0]) / span : 0;
       return [
         lower[1] + (upper[1] - lower[1]) * t,
         lower[2] + (upper[2] - lower[2]) * t,
@@ -135,10 +163,12 @@ export function skullSurfacePoint(
   const cos = Math.cos(angle);
   const depth = reach(cos, cos > 0 ? front : back);
   const relief = faceRelief(angle, y) + offset;
+  // Scale both cross-section axes: scaling only x made headgear built with
+  // this helper drift off the skull on broad/narrow builds.
   return target.set(
     (reach(sin, width) + sin * relief) * scale,
     y,
-    depth + cos * relief,
+    (depth + cos * relief) * scale,
   );
 }
 
@@ -150,20 +180,29 @@ export function createFighterHead(
   build: number,
   mobile: boolean,
 ): StandardSkinnedMesh {
-  const columns = getFighterGeometryTier(mobile).headColumns;
+  const tier = getFighterGeometryTier(mobile);
+  const columns = tier.headColumns;
   const surface = new FighterMeshGeometry(bind.indices, bind.positions, columns);
   const skin = getArchetypeSkinTone(archetype);
   const hair = HAIR[archetype];
   const hairColor = new THREE.Color(hair.color);
   const scale = headScale(build);
   const origin = surface.at("head");
-  // Interpolate one midpoint row between every pair of sculpted profile
-  // rows. The profile stays the authored piecewise-linear sculpt (sampled
-  // through `skullRow`), but the denser rows shrink the vertical facets on
-  // forehead/jaw/neck and give computeVertexNormals a smoother gradient.
-  const rowYs = SKULL.flatMap((row, index) =>
-    index === 0 ? [row[0]] : [(SKULL[index - 1][0] + row[0]) / 2, row[0]],
-  );
+  // Interpolate rows between every pair of sculpted profile rows. The
+  // profile stays the authored piecewise-linear sculpt (sampled through
+  // `skullRow`), but denser rows shrink the vertical facets on the
+  // forehead/jaw/neck and give computeVertexNormals a smooth gradient, which
+  // is what keeps the photographic face from looking faceted under rim light.
+  const steps = tier.headRowSteps;
+  const rowYs = SKULL.flatMap((row, index) => {
+    if (index === 0) return [row[0]];
+    const previous = SKULL[index - 1][0];
+    return [
+      ...Array.from({ length: steps }, (_, step) =>
+        previous + ((row[0] - previous) * (step + 1)) / (steps + 1)),
+      row[0],
+    ];
+  });
   surface.grid({
     joints: ["neck", "head"],
     rows: rowYs.length,
@@ -182,7 +221,7 @@ export function createFighterHead(
       target.set(
         origin.x + (reach(sin, width) + sin * relief) * scale,
         origin.y + y + (hair.volume + crest) * smoothstep(y, 0.07, 0.114),
-        origin.z + depth + cos * relief,
+        origin.z + (depth + cos * relief) * scale,
       );
     },
     uv: (row, column) => [
@@ -195,8 +234,12 @@ export function createFighterHead(
       target.setHex(skin).lerp(hairColor, hairCoverage(headAngle(column / (columns - 1)), rowYs[row]));
     },
   });
+  // Skin is dielectric and fairly matte; the streamed ORM map later varies
+  // roughness per pore/feature and the normal map adds sub-millimetre relief
+  // that the 65-column sculpt cannot carry on its own.
   const head = new THREE.SkinnedMesh(surface.finish(), new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.62, metalness: 0,
+    vertexColors: true, roughness: 0.58, metalness: 0,
+    normalScale: new THREE.Vector2(0.6, 0.6), aoMapIntensity: 0.85,
   }));
   head.name = HEAD_NAME;
   head.bind(skeleton, new THREE.Matrix4());

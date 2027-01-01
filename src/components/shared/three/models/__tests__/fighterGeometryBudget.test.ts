@@ -4,8 +4,9 @@
  * Every costume part is built from shared primitives, so detail added to
  * hands and footwear shows up directly in the vertex count. These caps
  * pin the per-fighter budget **including the sculpted head mesh** (the
- * previous version counted only the body and silently hid ~760-940
- * vertices per fighter). Budgets come from the tier constants in
+ * previous version counted only the body and silently hid the whole head
+ * mesh; it is now 7,209 verts on desktop and 3,819 on mobile). Budgets
+ * come from the tier constants in
  * `fighterMeshGeometry` — the single source of truth — so raising a
  * tier's resolution without revisiting its budget fails here.
  *
@@ -63,6 +64,22 @@ describe("fighter geometry budget", () => {
       });
     }
   }
+
+  it("keeps the raised detail floor that the realistic roster needs", () => {
+    const desktop = getFighterGeometryTier(false);
+    const mobile = getFighterGeometryTier(true);
+    // Faceting at these limits is invisible at training-camera distance;
+    // lowering any of them reintroduces the polygonal limbs and faces.
+    expect(desktop.tubeSides).toBeGreaterThanOrEqual(44);
+    expect(desktop.headColumns).toBeGreaterThanOrEqual(81);
+    expect(desktop.headRowSteps).toBeGreaterThanOrEqual(3);
+    expect(desktop.tubeRingSpacing).toBeLessThanOrEqual(0.016);
+    expect(desktop.tubeRingBlendStep).toBeLessThanOrEqual(0.06);
+    expect(desktop.detailSphere[0]).toBeGreaterThanOrEqual(32);
+    expect(mobile.tubeSides).toBeGreaterThanOrEqual(28);
+    expect(mobile.headColumns).toBeGreaterThanOrEqual(57);
+    expect(mobile.tubeRingSpacing).toBeLessThanOrEqual(0.026);
+  });
 
   it("keeps the mobile tier meaningfully cheaper than desktop", () => {
     const desktop = getFighterGeometryTier(false);
