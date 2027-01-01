@@ -17,6 +17,14 @@ import { TrigramTransitionCost, TrigramTransitionRule } from "./types";
  * Calculates costs, paths, and validation for transitions between trigram stances.
  * Integrates with the animation system's stance transition matrix.
  *
+ * Note: this is the single cost model within this class
+ * (`generateTransitionRule` delegates to `calculateCost`), but production
+ * stance switching does not deduct these costs. Both the human
+ * (`useCombatActions`) and AI (`CombatScreen3D`) handlers route through
+ * `BalanceSystem.startStanceTransition`, which is ki/stamina-free by
+ * design. Treat these numbers as a documented reference model, not live
+ * economy rules.
+ *
  * @category Trigram System
  * @korean 자세전환계산기
  */

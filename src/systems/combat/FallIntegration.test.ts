@@ -5,6 +5,8 @@
  * technique (useCombatActions). Its contract worth pinning:
  *  - consciousness falls take priority over balance falls;
  *  - balance falls use the attack angle when supplied, else the stance bias;
+ *  - world angles are interpreted relative to the supplied defender facing
+ *    (default 0 = legacy facing-relative angles), forwarded to both systems;
  *  - the returned animation state matches FALL_TYPE_TO_ANIMATION;
  *  - getFallTypeName covers every FallType with bilingual names.
  */
@@ -14,7 +16,11 @@ import { AnimationState, type FallType } from "../animation/core/types";
 import { TrigramStance } from "@/types/common";
 import type { CombatSystem } from "../CombatSystem";
 import type { PlayerState } from "../player";
-import { checkForFall, getFallTypeName } from "./FallIntegration";
+import {
+  checkForFall,
+  computeFallAngles,
+  getFallTypeName,
+} from "./FallIntegration";
 
 const player = { currentStance: TrigramStance.GON } as unknown as PlayerState;
 
@@ -89,7 +95,7 @@ describe("checkForFall", () => {
       animationState: AnimationState.FALL_SIDE_RIGHT,
       reason: "consciousness",
     });
-    expect(consciousness.determineFallType).toHaveBeenCalledWith(player, 1.1);
+    expect(consciousness.determineFallType).toHaveBeenCalledWith(player, 1.1, 0);
     // Balance is never consulted for the fall direction once consciousness wins.
     expect(balance.shouldTriggerFall).not.toHaveBeenCalled();
   });
@@ -108,14 +114,14 @@ describe("checkForFall", () => {
       animationState: AnimationState.FALL_FORWARD,
       reason: "balance",
     });
-    expect(balance.determineFallType).toHaveBeenCalledWith(player, 2.4, "mid");
+    expect(balance.determineFallType).toHaveBeenCalledWith(player, 2.4, "mid", 0);
     expect(balance.determineFallTypeFromStance).not.toHaveBeenCalled();
   });
 
   it("uses the stance-based fall type when no attack angle is supplied", () => {
-    // This is the path the combat screen takes today: it calls checkForFall
-    // with both angles undefined ("not tracked yet"), so balance falls are
-    // stance-biased and consciousness falls default inside ConsciousnessSystem.
+    // No attack angle (e.g. computeFallAngles could not derive one because
+    // the fighter positions coincide): balance falls are stance-biased and
+    // consciousness falls default inside ConsciousnessSystem.
     const { system, balance } = createCombatSystem({
       ...baseMocks,
       balanceFall: true,
@@ -144,7 +150,56 @@ describe("checkForFall", () => {
     expect(consciousness.determineFallType).toHaveBeenCalledWith(
       player,
       undefined,
+      0,
     );
+  });
+
+  it("forwards the defender facing to both fall systems", () => {
+    const conscious = createCombatSystem({
+      ...baseMocks,
+      consciousnessFall: true,
+    });
+    checkForFall(player, conscious.system, 2.0, 1.0, 0.7);
+    expect(conscious.consciousness.determineFallType).toHaveBeenCalledWith(
+      player,
+      2.0,
+      0.7,
+    );
+
+    const balanced = createCombatSystem({ ...baseMocks, balanceFall: true });
+    checkForFall(player, balanced.system, undefined, 1.0, 0.7);
+    expect(balanced.balance.determineFallType).toHaveBeenCalledWith(
+      player,
+      1.0,
+      "mid",
+      0.7,
+    );
+  });
+});
+
+describe("computeFallAngles", () => {
+  it("derives the defender→attacker bearing and the matching facing", () => {
+    // Attacker straight ahead (+Y): bearing 0.
+    expect(computeFallAngles({ x: 0, y: 0 }, { x: 0, y: 2 })).toEqual({
+      attackAngle: 0,
+      playerFacing: 0,
+    });
+    // Attacker east (+X): atan2(dx, dy) = π/2; west (-X): −π/2.
+    expect(computeFallAngles({ x: 1, y: 1 }, { x: 4, y: 1 })).toEqual({
+      attackAngle: Math.PI / 2,
+      playerFacing: Math.PI / 2,
+    });
+    expect(computeFallAngles({ x: 0, y: 0 }, { x: -2, y: 0 })).toEqual({
+      attackAngle: -Math.PI / 2,
+      playerFacing: -Math.PI / 2,
+    });
+  });
+
+  it("returns no angle when the positions coincide", () => {
+    expect(computeFallAngles({ x: 1, y: 2 }, { x: 1, y: 2 })).toEqual({
+      attackAngle: undefined,
+      playerFacing: 0,
+    });
   });
 });
 

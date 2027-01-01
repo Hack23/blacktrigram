@@ -301,6 +301,10 @@ export class TrigramSystem {
    * - **Archetype Modifier**: 0.8x for favored stances, 1.0x otherwise
    * - **Same Stance**: Zero cost
    *
+   * Advisory only: production stance-switch handlers do not deduct this
+   * cost (switches are ki/stamina-free; see `BalanceSystem`). The AI
+   * DecisionTree consults this model when evaluating stance changes.
+   *
    * @param from - Starting stance
    * @param to - Target stance
    * @param player - Optional player for archetype modifiers

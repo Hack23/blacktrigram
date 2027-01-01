@@ -1341,6 +1341,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
       // Route through BalanceSystem (same vulnerability/rapid-change
       // tracking as the human stance switch in useCombatActions).
+      // Also intentionally ki/stamina-free; any DecisionTree affordability
+      // evaluation is advisory only and nothing is deducted here.
       const transitioned = balanceSystem.startStanceTransition(
         aiPlayer,
         stance,

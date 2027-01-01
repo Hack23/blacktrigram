@@ -73,6 +73,23 @@ describe("BalanceSystem - Fall Integration", () => {
       expect(fallType).toBe("forward");
     });
 
+    it("should interpret the attack angle relative to the defender facing", () => {
+      const player = createTestPlayer(15);
+      // World rear bearing (π) but defender also faces π: relative angle 0
+      // (frontal), so the fall is backward, not forward.
+      expect(system.determineFallType(player, Math.PI, "mid", Math.PI)).toBe(
+        "backward",
+      );
+      // Side world bearing (π/2) with facing π/2: frontal again.
+      expect(
+        system.determineFallType(player, Math.PI / 2, "mid", Math.PI / 2),
+      ).toBe("backward");
+      // Facing away from the source (world 0 vs facing π): relative π = rear.
+      expect(system.determineFallType(player, 0, "mid", Math.PI)).toBe(
+        "forward",
+      );
+    });
+
     it("should return side fall from lateral attack", () => {
       const player = createTestPlayer(15);
       const fallTypeLeft = system.determineFallType(
