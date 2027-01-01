@@ -9,10 +9,9 @@
  * @korean 얼굴3D테스트
  */
 
-import { Canvas } from "@react-three/fiber";
-import { render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FacialExpression,
   type FacialDamageState,
@@ -46,13 +45,6 @@ const createDefaultDamage = (
   ...overrides,
 });
 
-/**
- * Helper to render Three.js components in test environment
- */
-const renderInCanvas = (component: React.ReactElement) => {
-  return render(<Canvas>{component}</Canvas>);
-};
-
 /** Default head rotation for tests */
 const defaultHeadRotation = new THREE.Euler(0, 0, 0);
 
@@ -60,9 +52,10 @@ const defaultHeadRotation = new THREE.Euler(0, 0, 0);
 const defaultOpponentPosition = new THREE.Vector3(0, 0, -5);
 
 describe("Face3D Component", () => {
+  afterEach(() => cleanup());
   describe("Rendering", () => {
     it("should render without crashing", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -72,11 +65,11 @@ describe("Face3D Component", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with neutral expression", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -85,11 +78,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with focused expression", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.FOCUSED}
           opponentPosition={defaultOpponentPosition}
@@ -98,11 +91,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with pained expression", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.PAINED}
           opponentPosition={defaultOpponentPosition}
@@ -111,13 +104,13 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
   });
 
   describe("Look Direction", () => {
     it("should handle forward opponent position", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={new THREE.Vector3(0, 0, -5)}
@@ -126,11 +119,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should handle left opponent position", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={new THREE.Vector3(-5, 0, 0)}
@@ -139,11 +132,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should handle right opponent position", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={new THREE.Vector3(5, 0, 0)}
@@ -152,11 +145,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should handle upward opponent position", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={new THREE.Vector3(0, 5, 0)}
@@ -165,13 +158,13 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
   });
 
   describe("Damage Visualization", () => {
     it("should render with left eye swelling", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -180,11 +173,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with right eye swelling", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -193,11 +186,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with mouth bleeding", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -206,11 +199,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with face bruising", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -222,11 +215,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with multiple damage types", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -240,11 +233,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with maximum damage values", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -263,13 +256,13 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
   });
 
   describe("PBR Material Properties", () => {
     it("should render with skin color prop", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -279,11 +272,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render with different skin color", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
@@ -293,91 +286,90 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
   });
 
   describe("Material Memoization", () => {
-    it("should memoize nose material based on skinColor", () => {
-      const { rerender } = render(
-        <Canvas>
-          <Face3D
-            expression={FacialExpression.NEUTRAL}
-            opponentPosition={defaultOpponentPosition}
-            headRotation={defaultHeadRotation}
-            damage={createDefaultDamage()}
-            skinColor={0xffd0b0}
-          />
-        </Canvas>,
-      );
-
-      // Rerender with same props should reuse material
-      rerender(
-        <Canvas>
-          <Face3D
-            expression={FacialExpression.NEUTRAL}
-            opponentPosition={defaultOpponentPosition}
-            headRotation={defaultHeadRotation}
-            damage={createDefaultDamage()}
-            skinColor={0xffd0b0}
-          />
-        </Canvas>,
-      );
-
-      expect(true).toBe(true); // Material should be reused (memoized)
-    });
-
-    it("should recreate nose material when skinColor changes", () => {
-      const { rerender } = render(
-        <Canvas>
-          <Face3D
-            expression={FacialExpression.NEUTRAL}
-            opponentPosition={defaultOpponentPosition}
-            headRotation={defaultHeadRotation}
-            damage={createDefaultDamage()}
-            skinColor={0xffd0b0}
-          />
-        </Canvas>,
-      );
-
-      // Rerender with different skinColor should create new material
-      rerender(
-        <Canvas>
-          <Face3D
-            expression={FacialExpression.NEUTRAL}
-            opponentPosition={defaultOpponentPosition}
-            headRotation={defaultHeadRotation}
-            damage={createDefaultDamage()}
-            skinColor={0xffe0c0}
-          />
-        </Canvas>,
-      );
-
-      expect(true).toBe(true); // New material should be created
-    });
-  });
-
-  describe("Material Disposal", () => {
-    it("should have useEffect cleanup for material disposal", () => {
-      // Test verifies the component can be mounted and unmounted without errors
-      // The useEffect cleanup in Face3D ensures headMaterial and earMaterial are disposed
-      const { unmount } = renderInCanvas(
+    // NOTE: THREE module namespaces are not spyable in ESM, so material
+    // construction counts cannot be asserted directly. These tests pin the
+    // observable contract instead: rerenders with same/changed skinColor
+    // keep the same mesh structure and never crash (exercising both the
+    // memo-hit and memo-miss paths in Face3D's useMemo dependencies).
+    it("rerenders stably when skinColor is unchanged", () => {
+      const { container, rerender } = render(
         <Face3D
           expression={FacialExpression.NEUTRAL}
           opponentPosition={defaultOpponentPosition}
           headRotation={defaultHeadRotation}
           damage={createDefaultDamage()}
+          skinColor={0xffd0b0}
         />,
       );
+      const meshCount = container.querySelectorAll("mesh").length;
+      expect(meshCount).toBeGreaterThan(0);
 
-      // Should unmount cleanly with material disposal
-      expect(() => unmount()).not.toThrow();
+      rerender(
+        <Face3D
+          expression={FacialExpression.NEUTRAL}
+          opponentPosition={defaultOpponentPosition}
+          headRotation={defaultHeadRotation}
+          damage={createDefaultDamage()}
+          skinColor={0xffd0b0}
+        />,
+      );
+      expect(container.querySelectorAll("mesh").length).toBe(meshCount);
+    });
+
+    it("recreates materials and rerenders cleanly when skinColor changes", () => {
+      const { container, rerender } = render(
+        <Face3D
+          expression={FacialExpression.NEUTRAL}
+          opponentPosition={defaultOpponentPosition}
+          headRotation={defaultHeadRotation}
+          damage={createDefaultDamage()}
+          skinColor={0xffd0b0}
+        />,
+      );
+      const meshCount = container.querySelectorAll("mesh").length;
+
+      rerender(
+        <Face3D
+          expression={FacialExpression.NEUTRAL}
+          opponentPosition={defaultOpponentPosition}
+          headRotation={defaultHeadRotation}
+          damage={createDefaultDamage()}
+          skinColor={0xffe0c0}
+        />,
+      );
+      expect(container.querySelectorAll("mesh").length).toBe(meshCount);
+    });
+  });
+
+  describe("Material Disposal", () => {
+    it("disposes PBR materials on unmount", () => {
+      const disposeSpy = vi.spyOn(THREE.MeshPhysicalMaterial.prototype, "dispose");
+      try {
+        const { unmount } = render(
+          <Face3D
+            expression={FacialExpression.NEUTRAL}
+            opponentPosition={defaultOpponentPosition}
+            headRotation={defaultHeadRotation}
+            damage={createDefaultDamage()}
+          />,
+        );
+        disposeSpy.mockClear();
+        unmount();
+        expect(disposeSpy).toHaveBeenCalled();
+      } finally {
+        disposeSpy.mockRestore();
+      }
     });
   });
 
   describe("Combined Expression and Damage", () => {
     it("should render focused expression with damage", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.FOCUSED}
           opponentPosition={defaultOpponentPosition}
@@ -391,11 +383,11 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
 
     it("should render pained expression with eye swelling", () => {
-      const { container } = renderInCanvas(
+      const { container } = render(
         <Face3D
           expression={FacialExpression.PAINED}
           opponentPosition={defaultOpponentPosition}
@@ -407,7 +399,7 @@ describe("Face3D Component", () => {
         />,
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
     });
   });
 });
@@ -516,7 +508,7 @@ describe("Face3D robustness (rendered)", () => {
   it("renders without NaN geometry warnings for non-finite opponent positions", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(() =>
-      renderInCanvas(
+      render(
         <Face3D
           expression={FacialExpression.FOCUSED}
           damage={createDefaultDamage()}
@@ -530,7 +522,7 @@ describe("Face3D robustness (rendered)", () => {
 
   it("renders with out-of-range damage intensities without crashing", () => {
     expect(() =>
-      renderInCanvas(
+      render(
         <Face3D
           expression={"confused" as FacialExpression}
           damage={createDefaultDamage({
@@ -553,7 +545,7 @@ describe("Face3D expression/damage matrix (rendered)", () => {
   it("renders every facial expression without crashing", () => {
     for (const expression of allExpressions) {
       expect(() =>
-        renderInCanvas(
+        render(
           <Face3D
             expression={expression}
             damage={createDefaultDamage({
@@ -577,7 +569,7 @@ describe("Face3D expression/damage matrix (rendered)", () => {
   it("renders with damage visuals disabled and eye tracking disabled", () => {
     for (const expression of allExpressions) {
       expect(() =>
-        renderInCanvas(
+        render(
           <Face3D
             expression={expression}
             damage={createDefaultDamage({ mouthBleeding: 1, noseBleeding: 1 })}
@@ -593,7 +585,7 @@ describe("Face3D expression/damage matrix (rendered)", () => {
 
   it("renders extreme damage states (full swelling/bruising/bleeding)", () => {
     expect(() =>
-      renderInCanvas(
+      render(
         <Face3D
           expression={FacialExpression.PAINED}
           damage={createDefaultDamage({
