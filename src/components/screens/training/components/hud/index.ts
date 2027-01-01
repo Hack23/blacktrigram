@@ -9,29 +9,16 @@
 
 export {
   TrainingBottomHUD,
-  type TrainingBottomHUDProps,
 } from "./TrainingBottomHUD";
-export { TrainingLeftHUD, type TrainingLeftHUDProps } from "./TrainingLeftHUD";
+export { TrainingLeftHUD } from "./TrainingLeftHUD";
 export {
   TrainingRightHUD,
-  type TrainingRightHUDProps,
 } from "./TrainingRightHUD";
-export { TrainingTopHUD, type TrainingTopHUDProps } from "./TrainingTopHUD";
+export { TrainingTopHUD } from "./TrainingTopHUD";
 export {
   TrainingMobileHUD,
-  type TrainingMobileHUDProps,
-  type TrainingMobileHUDStats,
 } from "./TrainingMobileHUD";
-export {
-  TrainingMobileTopBar,
-  type TrainingMobileTopBarProps,
-} from "./TrainingMobileTopBar";
-export {
-  TrainingMobileStatusRail,
-  type TrainingMobileStatusRailProps,
-} from "./TrainingMobileStatusRail";
-export {
-  TrainingMobileSetupSheet,
-  type TrainingMobileSetupSheetProps,
-  type TrainingSetupTab,
+
+export type {
+  TrainingSetupTab,
 } from "./TrainingMobileSetupSheet";

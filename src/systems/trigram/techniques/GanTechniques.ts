@@ -358,24 +358,3 @@ export const GAN_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     rootingEffect: true, // Strong rooting for grapple lock
   },
 ] as const;
-
-/**
- * Get GAN techniques count
- */
-export const GAN_TECHNIQUE_COUNT = GAN_TECHNIQUES.length;
-
-/**
- * Get GAN technique by ID
- */
-export function getGanTechniqueById(id: string): TrigramStanceTechnique | undefined {
-  return GAN_TECHNIQUES.find((t) => t.id === id);
-}
-
-/**
- * Get all GAN techniques by attack type
- */
-export function getGanTechniquesByType(
-  type: CombatAttackType
-): readonly TrigramStanceTechnique[] {
-  return GAN_TECHNIQUES.filter((t) => t.type === type);
-}

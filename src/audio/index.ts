@@ -4,8 +4,8 @@
  */
 
 export * from "./AudioAssetRegistry";
-export * from "./AudioManager";
-export * from "./AudioProvider";
+
+export { useAudio, AudioProvider } from "./AudioProvider";
 export * from "./types";
 export * from "./AudioCache";
 

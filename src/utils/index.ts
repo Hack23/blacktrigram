@@ -9,7 +9,7 @@ export * from "./colorUtils";
 export * from "./combatInputResolver";
 export * from "./controlMapping";
 export * from "./colorHelpers";
-export * from "./deviceDetection";
+export { detectPlatform, shouldUseMobileControls, clearPlatformCache } from "./deviceDetection";
 export * from "./playerUtils";
 export * from "./player3DHelpers";
 export * from "./htmlOverlayHelpers";

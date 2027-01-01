@@ -87,12 +87,10 @@ export {
 
 export { KOREAN_COLORS as default } from "./colors";
 
-export { ANIMATION_DURATIONS } from "./animations";
-
 /**
  * Archetype-specific technique damage bonuses
  * Maps archetype to technique ID to bonus multiplier
- * 
+ *
  * @category Combat System
  * @korean 원형별 기술 보너스
  */
@@ -118,7 +116,7 @@ export { ANIMATION_DURATIONS } from "./animations";
 /**
  * Performance rating thresholds for match results
  * Calculated based on combat effectiveness metrics
- * 
+ *
  * @category Combat Performance
  * @korean 전투 성능 등급
  */
@@ -176,7 +174,7 @@ export type PerformanceRatingKey = keyof typeof PERFORMANCE_RATING_THRESHOLDS;
 /**
  * Archetype asset mapping for visual and audio integration
  * Maps each player archetype to its visual assets, theme music, and metadata
- * 
+ *
  * @category Player Archetypes
  * @korean 플레이어 원형 에셋
  */
@@ -230,10 +228,10 @@ export const ARCHETYPE_ASSETS = {
 
 /**
  * Background images for archetype-related screens
- * 
+ *
  * Note: Directory name "archetyples" is intentionally spelled this way to match
  * the actual directory structure in /public/assets/visual/bg/
- * 
+ *
  * @category Visual Assets
  * @korean 원형 배경 이미지
  */
@@ -245,7 +243,7 @@ export const ARCHETYPE_BACKGROUNDS = {
 
 /**
  * Fallback image path for when archetype images fail to load
- * 
+ *
  * @category Visual Assets
  * @korean 대체 이미지 경로
  */
@@ -254,7 +252,7 @@ export const FALLBACK_ARCHETYPE_IMAGE = "/assets/visual/logo/black-trigram-256.p
 /**
  * Round announcement timing constants
  * Controls the display duration and transitions for round announcements
- * 
+ *
  * @category Combat UI
  * @korean 라운드 발표 타이밍
  */

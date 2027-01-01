@@ -2,12 +2,13 @@
  * Technique-Animation Mapping Validation Test
  * 
  * Ensures proper 1-1 mapping between TechniqueId and AnimationId
- * and validates proper use of AnimationCategory (type) vs AnimationId (unique identifier)
+ * and validates category sharing (AnimationCategory-style type) vs AnimationId
+ * (unique identifier). Categories are free-form strings on technique data;
+ * the former AnimationCategory enum was dead code and has been removed.
  */
 
 import { describe, expect, it } from 'vitest';
 import { getAllTechniques } from '../techniques';
-import { AnimationCategory } from '../../animation/AnimationCategory';
 
 describe('Technique-Animation Mapping Architecture', () => {
   const techniques = getAllTechniques();
@@ -81,16 +82,4 @@ describe('Technique-Animation Mapping Architecture', () => {
     expect(missing.length).toBeLessThan(techniques.length * 0.5); // <50% missing
   });
 
-  it('should use proper AnimationCategory enum values', () => {
-    const validCategories = new Set(Object.values(AnimationCategory));
-    const invalidCategories: string[] = [];
-    
-    techniques.forEach(tech => {
-      if (tech.animationCategory && !validCategories.has(tech.animationCategory as AnimationCategory)) {
-        invalidCategories.push(`${tech.id}: invalid category "${tech.animationCategory}"`);
-      }
-    });
-
-    expect(invalidCategories).toHaveLength(0);
-  });
 });

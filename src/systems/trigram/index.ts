@@ -4,45 +4,25 @@
  */
 
 export * from "./KoreanCulture";
-export * from "./KoreanTechniques";
-export * from "./StanceManager";
-export * from "./TransitionCalculator";
-export * from "./TrigramCalculator";
-export * from "./types";
+export {
+  KoreanTechniquesSystem,
+  DARK_OPS_TECHNIQUES,
+  TRIGRAM_TECHNIQUES,
+  DARK_OPS_ARCHETYPE_BONUSES,
+} from "./KoreanTechniques";
+export { StanceManager } from "./StanceManager";
+
+export { STANCE_ADVANTAGE_MULTIPLIER, TrigramCalculator, STANCE_COUNTER_MAP } from "./TrigramCalculator";
+export { TRIGRAM_DATA, TRIGRAM_STANCES_ORDER } from "./types";
+export type { StanceLaterality, TrigramTransitionCost } from "./types";
 
 // Export modular techniques selectively to avoid conflicts
 export {
-  // Configuration (not duplicated elsewhere)
-  // Dark Ops helpers
-  DARK_OPS_TECHNIQUE_COUNT,
-  // Stance technique arrays
-  GAM_TECHNIQUES,
-  // Stance-specific helpers
-  GAM_TECHNIQUE_COUNT,
   GAN_TECHNIQUES,
-  GAN_TECHNIQUE_COUNT,
   GEON_TECHNIQUES,
   GON_TECHNIQUES,
-  GON_TECHNIQUE_COUNT,
   JIN_TECHNIQUES,
   LI_TECHNIQUES,
   SON_TECHNIQUES,
-  SON_TECHNIQUE_COUNT,
   TAE_TECHNIQUES,
-  // Helper functions from techniques module
-  getAllTechniques,
-  getDarkOpsArchetypeBonus,
-  getDarkOpsTechniqueById,
-  getDarkOpsTechniquesByUnit,
-  getGamTechniqueById,
-  getGamTechniquesByType,
-  getGanTechniqueById,
-  getGanTechniquesByType,
-  getGonTechniqueById,
-  getGonTechniquesByType,
-  getSonTechniqueById,
-  getSonTechniquesByType,
-  getTechniqueById,
-  getTechniqueCountByStance,
-  getTotalTechniqueCount,
 } from "./techniques/index";

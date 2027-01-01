@@ -19,8 +19,7 @@ import {
   resolveTechniqueAnimation,
 } from "./AnimationRegistry";
 import { DEFAULT_TECHNIQUE_DURATION_SECONDS } from "./types";
-import { getAnimationHitTiming } from "./AnimationHitTiming";
-import { validateRecoveryPhase } from "./RecoveryPhaseEnhancer";
+import { findPeakKeyframe, getAnimationHitTiming } from "./AnimationHitTiming";
 import {
   CANONICAL_COMBAT_ANIMATIONS,
   CANONICAL_TECHNIQUE_ID_ANIMATIONS,
@@ -28,7 +27,27 @@ import {
   NON_COMBAT_ANIMATION_TYPES,
 } from "../catalogs/StanceAttackAnimations";
 import { BoneName } from "@/types/skeletal";
+import type { SkeletalAnimation } from "@/types/skeletal";
 import { KICK_STYLE_INFO, getKickStyle } from "@/data/kickStyles";
+
+
+/**
+ * Recovery duration (ms) of a clip: last keyframe time minus the peak-hit
+ * keyframe time. Mirrors the computation the deleted RecoveryPhaseEnhancer
+ * performed; the canonical registry clips all carry declared hit timing,
+ * with a third-to-last-keyframe fallback for unmapped clips.
+ */
+const getRecoveryDurationMs = (animation: SkeletalAnimation): number => {
+  const peakTime = getAnimationHitTiming(
+    animation.name as AnimationType,
+  )?.hitWindow.peakTime;
+  const peak =
+    peakTime !== undefined
+      ? findPeakKeyframe(animation.keyframes, peakTime)
+      : animation.keyframes[animation.keyframes.length - 3];
+  const last = animation.keyframes[animation.keyframes.length - 1];
+  return (last.time - (peak?.time ?? last.time)) * 1000;
+};
 
 describe("AnimationRegistry", () => {
   // ═══════════════════════════════════════════════════════════════════════════
@@ -243,7 +262,9 @@ describe("Canonical IK combat & technique animations", () => {
           expect(clip!.keyframes[i].time).toBeGreaterThan(clip!.keyframes[i - 1].time);
         }
       }
-      expect(validateRecoveryPhase(byType!).isValid).toBe(true);
+      const recMs = getRecoveryDurationMs(byType!);
+      expect(recMs).toBeGreaterThanOrEqual(150);
+      expect(recMs).toBeLessThanOrEqual(250);
     }
 
     for (const at of NON_COMBAT_ANIMATION_TYPES) {
@@ -255,7 +276,7 @@ describe("Canonical IK combat & technique animations", () => {
 
   it("preserves canonical recovery timings (elbow 160ms < jab 200ms < cross 220ms, knee 190ms)", () => {
     const rec = (at: AnimationType) =>
-      validateRecoveryPhase(getAnimationByType(at)!).recoveryDuration;
+      getRecoveryDurationMs(getAnimationByType(at)!);
     expect(rec(AnimationType.CROSS)).toBeCloseTo(220, 5);
     expect(rec(AnimationType.ELBOW_STRIKE)).toBeCloseTo(160, 5);
     expect(rec(AnimationType.KNEE_STRIKE)).toBeCloseTo(190, 5);

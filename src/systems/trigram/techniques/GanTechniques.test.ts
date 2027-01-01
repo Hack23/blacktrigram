@@ -14,15 +14,11 @@ import { describe, expect, it } from "vitest";
 import { CombatAttackType, TrigramStance } from "../../../types/common";
 import {
   GAN_TECHNIQUES,
-  GAN_TECHNIQUE_COUNT,
-  getGanTechniqueById,
-  getGanTechniquesByType,
 } from "./GanTechniques";
 
 describe("GanTechniques", () => {
   describe("Technique Count", () => {
     it("should have 6 techniques", () => {
-      expect(GAN_TECHNIQUE_COUNT).toBe(6);
       expect(GAN_TECHNIQUES.length).toBe(6);
     });
 
@@ -120,7 +116,7 @@ describe("GanTechniques", () => {
     });
 
     it("should have fastest response on immovable_stance", () => {
-      const immovableStance = getGanTechniqueById("gan_immovable_stance");
+      const immovableStance = GAN_TECHNIQUES.find((t) => t.id === "gan_immovable_stance");
       expect(immovableStance).toBeDefined();
       // Updated from 250ms to 350ms after 40% timing increase for visibility
       expect(immovableStance!.executionTime).toBe(350);
@@ -151,44 +147,18 @@ describe("GanTechniques", () => {
 
   describe("Technique Distribution", () => {
     it("should have 3 BLOCK techniques", () => {
-      const blockTechniques = getGanTechniquesByType(CombatAttackType.BLOCK);
+      const blockTechniques = GAN_TECHNIQUES.filter((t) => t.type === CombatAttackType.BLOCK);
       expect(blockTechniques.length).toBe(3);
     });
 
     it("should have 2 COUNTER_ATTACK techniques", () => {
-      const counterTechniques = getGanTechniquesByType(
-        CombatAttackType.COUNTER_ATTACK
-      );
+      const counterTechniques = GAN_TECHNIQUES.filter((t) => t.type === CombatAttackType.COUNTER_ATTACK);
       expect(counterTechniques.length).toBe(2);
     });
 
     it("should have 1 GRAPPLE technique", () => {
-      const grappleTechniques = getGanTechniquesByType(
-        CombatAttackType.GRAPPLE
-      );
+      const grappleTechniques = GAN_TECHNIQUES.filter((t) => t.type === CombatAttackType.GRAPPLE);
       expect(grappleTechniques.length).toBe(1);
-    });
-  });
-
-  describe("Technique Retrieval Functions", () => {
-    it("should retrieve technique by ID", () => {
-      const technique = getGanTechniqueById("gan_rock_defense");
-      expect(technique).toBeDefined();
-      expect(technique!.id).toBe("gan_rock_defense");
-      expect(technique!.name.korean).toBe("반석방어");
-    });
-
-    it("should return undefined for invalid ID", () => {
-      const technique = getGanTechniqueById("invalid_gan_technique");
-      expect(technique).toBeUndefined();
-    });
-
-    it("should retrieve techniques by type", () => {
-      const blockTechniques = getGanTechniquesByType(CombatAttackType.BLOCK);
-      expect(blockTechniques.length).toBeGreaterThan(0);
-      blockTechniques.forEach((technique) => {
-        expect(technique.type).toBe(CombatAttackType.BLOCK);
-      });
     });
   });
 
@@ -215,7 +185,7 @@ describe("GanTechniques", () => {
     });
 
     it("should have highest damage reduction on immovable_stance", () => {
-      const immovableStance = getGanTechniqueById("gan_immovable_stance");
+      const immovableStance = GAN_TECHNIQUES.find((t) => t.id === "gan_immovable_stance");
       expect(immovableStance).toBeDefined();
       expect(immovableStance!.damageReduction).toBe(0.75);
 
@@ -228,7 +198,7 @@ describe("GanTechniques", () => {
     });
 
     it("should have highest stability on immovable_stance", () => {
-      const immovableStance = getGanTechniqueById("gan_immovable_stance");
+      const immovableStance = GAN_TECHNIQUES.find((t) => t.id === "gan_immovable_stance");
       expect(immovableStance).toBeDefined();
       expect(immovableStance!.stabilityBonus).toBe(1.8);
 

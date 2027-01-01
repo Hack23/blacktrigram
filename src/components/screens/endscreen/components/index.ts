@@ -8,18 +8,18 @@ export { VictoryAnimation3D } from "./VictoryAnimation3D";
 export { DefeatAnimation3D } from "./DefeatAnimation3D";
 
 export { WinnerDisplay } from "./WinnerDisplayOverlayHtml";
-export type { WinnerDisplayProps } from "./WinnerDisplayOverlayHtml";
 
 export { MatchStatisticsDisplay } from "./MatchStatisticsDisplayOverlayHtml";
-export type { MatchStatisticsDisplayProps } from "./MatchStatisticsDisplayOverlayHtml";
 
 export { PerformanceRating } from "./PerformanceRatingOverlayHtml";
-export type { PerformanceRatingProps } from "./PerformanceRatingOverlayHtml";
 
 export { PerformanceBreakdown } from "./PerformanceBreakdownOverlayHtml";
-export type { PerformanceBreakdownProps } from "./PerformanceBreakdownOverlayHtml";
 
 export { NavigationButtons } from "./NavigationButtonsOverlayHtml";
-export type { NavigationButtonsProps } from "./NavigationButtonsOverlayHtml";
 
-export * from "./animations";
+export {
+  slideUpAnimation,
+  scaleInAnimation,
+  pulseAnimation,
+  fadeInAnimation,
+} from "./animations";

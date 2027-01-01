@@ -307,26 +307,3 @@ export const SON_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     pressureStacks: 2, // Applies 2 pressure stacks on hit
   },
 ] as const;
-
-/**
- * Get SON techniques count
- */
-export const SON_TECHNIQUE_COUNT = SON_TECHNIQUES.length;
-
-/**
- * Get SON technique by ID
- */
-export function getSonTechniqueById(
-  id: string,
-): TrigramStanceTechnique | undefined {
-  return SON_TECHNIQUES.find((t) => t.id === id);
-}
-
-/**
- * Get all SON techniques by attack type
- */
-export function getSonTechniquesByType(
-  type: CombatAttackType,
-): readonly TrigramStanceTechnique[] {
-  return SON_TECHNIQUES.filter((t) => t.type === type);
-}

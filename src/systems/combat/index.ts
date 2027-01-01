@@ -3,13 +3,20 @@
  * @category Combat System
  */
 
-export * from "./types";
-export * from "./typeGuards";
-export * from "./ConsciousnessSystem";
-export * from "./PainResponseSystem";
-export * from "./BalanceSystem";
+export type { MatchStatistics, CombatSystemInterface, CombatResult } from "./types";
+
+export type { ShockPainEffect } from "./PainResponseSystem";
+export { BalanceSystem } from "./BalanceSystem";
+export type { BalancePlayerState } from "./BalanceSystem";
 export * from "./painConsciousnessUtils";
-export * from "./GrappleSystem";
+export { DEFAULT_GRAPPLE_CONFIG, GrappleSystem } from "./GrappleSystem";
 export * from "./LimbExposureSystem";
-export * from "./BreakingStatusEffects";
-export * from "./matchStats";
+
+export {
+  calculateCombatEffectiveness,
+  calculateCategoryScores,
+  calculatePerformanceScore,
+  getPerformanceRating,
+  buildMatchStatistics,
+  PERFECT_STRIKE_QUALITY_THRESHOLD,
+} from "./matchStats";

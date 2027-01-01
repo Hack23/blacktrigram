@@ -435,26 +435,3 @@ export const GON_TECHNIQUES: readonly ExtendedGonTechnique[] = [
     takedownType: "sacrifice", // Sacrifice throw classification
   },
 ] as const;
-
-/**
- * Get GON techniques count
- */
-export const GON_TECHNIQUE_COUNT = GON_TECHNIQUES.length;
-
-/**
- * Get GON technique by ID
- */
-export function getGonTechniqueById(
-  id: string,
-): ExtendedGonTechnique | undefined {
-  return GON_TECHNIQUES.find((t) => t.id === id);
-}
-
-/**
- * Get all GON techniques by attack type
- */
-export function getGonTechniquesByType(
-  type: CombatAttackType,
-): readonly ExtendedGonTechnique[] {
-  return GON_TECHNIQUES.filter((t) => t.type === type);
-}

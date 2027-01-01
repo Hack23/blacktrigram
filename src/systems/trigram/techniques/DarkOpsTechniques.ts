@@ -22,21 +22,6 @@ import {
 import { AnimationType } from "../../animation";
 
 // =====================================================
-// DARK OPS UNIT DEFINITIONS
-// =====================================================
-
-/**
- * Dark Ops unit specializations (암흑작전 부대 특화)
- */
-export const DARK_OPS_UNITS = {
-  DARK_OPERATIONS: "암흑작전부대", // Dark Operations Unit - Silent Infiltration
-  SHADOW_COMMANDO: "암흑특공대", // Shadow Commando Brigade - Demolition Tactics
-  NIGHTFALL_SQUADRON: "심야작전부대", // Nightfall Squadron - Night Operations
-  BLACK_OPS_TASK_FORCE: "블랙옵스부대", // Black Ops Task Force - Cyber-Enhanced
-  DEEP_SEA_UNIT: "심해침투부대", // Deep Sea Unit - Amphibious Combat
-} as const;
-
-// =====================================================
 // DARK OPS TECHNIQUES
 // =====================================================
 
@@ -677,57 +662,3 @@ export const DARK_OPS_ARCHETYPE_BONUSES: Record<PlayerArchetype, number> = {
 // =====================================================
 // HELPER FUNCTIONS
 // =====================================================
-
-/**
- * Get Dark Ops techniques count
- */
-export const DARK_OPS_TECHNIQUE_COUNT = DARK_OPS_TECHNIQUES.length;
-
-/**
- * Get Dark Ops technique by ID
- */
-export function getDarkOpsTechniqueById(
-  id: string,
-): KoreanTechnique | undefined {
-  return DARK_OPS_TECHNIQUES.find((t) => t.id === id);
-}
-
-/**
- * Get all Dark Ops techniques for a specific unit
- */
-export function getDarkOpsTechniquesByUnit(
-  unitType: keyof typeof DARK_OPS_UNITS,
-): readonly KoreanTechnique[] {
-  // Map technique IDs to units based on prefix patterns
-  const unitPrefixMap: Record<string, string[]> = {
-    DARK_OPERATIONS: ["darkops_silent_carotid", "darkops_jaw_dislocation"],
-    SHADOW_COMMANDO: [
-      "darkops_liver_disruption",
-      "darkops_kidney_strike",
-      "darkops_achilles_sever",
-    ],
-    NIGHTFALL_SQUADRON: [
-      "darkops_throat_strike",
-      "darkops_solar_plexus_paralyze",
-      "darkops_ear_strike",
-    ],
-    BLACK_OPS_TASK_FORCE: [
-      "darkops_nerve_paralysis",
-      "darkops_brachial_plexus_strike",
-      "darkops_femoral_nerve_strike",
-      "darkops_temple_strike",
-      "darkops_eye_gouge",
-    ],
-    DEEP_SEA_UNIT: ["darkops_rear_choke", "darkops_spinal_strike"],
-  };
-
-  const techniqueIds = unitPrefixMap[unitType] ?? [];
-  return DARK_OPS_TECHNIQUES.filter((t) => techniqueIds.includes(t.id));
-}
-
-/**
- * Get archetype effectiveness multiplier for Dark Ops
- */
-export function getDarkOpsArchetypeBonus(archetype: PlayerArchetype): number {
-  return DARK_OPS_ARCHETYPE_BONUSES[archetype] ?? 1.0;
-}
