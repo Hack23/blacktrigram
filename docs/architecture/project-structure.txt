@@ -800,8 +800,10 @@ src/components/shared/three/models/SkeletalPlayer3D.guard-visual.test.tsx
 src/components/shared/three/models/SkeletalPlayer3D.tsx
 src/components/shared/three/models/SkeletalRigContext.tsx
 src/components/shared/three/models/__tests__/combat-integration.test.tsx
+src/components/shared/three/models/__tests__/fighterAccentPlacement.test.ts
 src/components/shared/three/models/__tests__/fighterAccents.test.ts
 src/components/shared/three/models/__tests__/fighterAppearance.test.ts
+src/components/shared/three/models/__tests__/fighterAssetCopies.test.ts
 src/components/shared/three/models/__tests__/fighterCostume.test.ts
 src/components/shared/three/models/__tests__/fighterGeometryBudget.test.ts
 src/components/shared/three/models/__tests__/skeletal-animation.test.tsx
