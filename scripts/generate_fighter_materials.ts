@@ -1,20 +1,25 @@
 /**
- * Fighter material atlas — `tech` weave generator
+ * Fighter material atlas — `cloth`, `tech` and `leather` weave generator
  *
- * Rewrites the `tech` column of materials_{color,normal,orm}.webp with a
- * flat tactical fabric: a fine plain weave, a ripstop reinforcement grid
- * and stitched webbing rows. The previous column was puffer quilting —
- * padded pillows and bulky buckles that read as a costume rather than
- * cloth, and fought the "realistic fighter" direction of the roster.
+ * Rewrites three columns of materials_{color,normal,orm}.webp with
+ * physically-scaled fabric:
  *
- * The other four columns (cloth, leather, armor, skin) pass through
- * untouched apart from one quality-97 re-encode of the whole image. The
- * script always reads from the pristine masters in `scripts/atlas/` and
- * skips files whose bytes already match, so repeated runs never degrade
- * the columns it does not own. Outputs are written to both the source of
- * truth (public/) and the gh-pages copy (docs/), matching the existing
- * asset layout. To revise cloth/leather/armor/skin, re-export the masters
- * first, then re-run this script.
+ *  - `tech`: flat tactical fabric — fine plain weave, ripstop grid and
+ *    stitched webbing rows (was puffer quilting: padded pillows and bulky
+ *    buckles that read as a costume rather than cloth).
+ *  - `cloth`: fine twill weave with low-amplitude cloth drape (was a giant
+ *    0.9 m chevron wrinkle repeated four times around every limb, which
+ *    made the entire roster look like corrugated dolls in the screenshots).
+ *  - `leather`: fine pebbled grain with sparse soft creases (was deep
+ *    diagonal folds that read as crumpled foil on jackets and gloves).
+ *
+ * `armor` and `skin` pass through untouched apart from one quality-92
+ * re-encode of the whole image. The script always reads from the pristine
+ * masters in `scripts/atlas/` and skips files whose bytes already match, so
+ * repeated runs never degrade the columns it does not own. Outputs are
+ * written to both the source of truth (public/) and the gh-pages copy
+ * (docs/), matching the existing asset layout. To revise armor/skin,
+ * re-export the masters first, then re-run this script.
  *
  * Scale: the column repeats vertically every FIGHTER_TILE_METERS (0.9 m)
  * over 768 px, i.e. ≈ 853 px/m — so a 3 px weave is a ~3.5 mm thread and
@@ -24,7 +29,7 @@
  *
  * Usage:
  *  npx tsx scripts/generate_fighter_materials.ts
- *  npm run gen:materials:tech
+ *  npm run gen:materials:weaves  (alias: gen:materials:tech)
  */
 
 import { readFile, writeFile } from "fs/promises";
@@ -42,10 +47,14 @@ const ASSET_DIRS = [
 
 const MAPS = ["color", "normal", "orm"] as const;
 type MapKind = (typeof MAPS)[number];
+/** Keep the three atlases inside the per-image performance budget where possible. */
+const QUALITY: Readonly<Record<MapKind, number>> = { color: 92, normal: 88, orm: 92 };
 
 /** Atlas columns: cloth, tech, leather, armor, skin. */
 const WEAVE_COUNT = 5;
+const CLOTH_COLUMN = 0;
 const TECH_COLUMN = 1;
+const LEATHER_COLUMN = 2;
 
 // ── Physical layout (px, at ≈ 853 px/m for the 0.9 m vertical repeat) ────────
 /** Plain-weave thread pitch. */
@@ -231,7 +240,113 @@ function buildTechColumn(kind: MapKind, width: number, height: number): Buffer {
   return out;
 }
 
-/** Decode one atlas, replace the tech column, and write every copy. */
+/** One procedural weave shared by color, normal and ORM columns. */
+interface WeaveField {
+  /** Height field in arbitrary units; sampled with wrapped coordinates. */
+  readonly height: (x: number, y: number, width: number, heightRows: number) => number;
+  /** Neutral-gray albedo (0..255) before the top-lit bake. */
+  readonly color: (x: number, y: number, h: number) => number;
+  /** [occlusion, roughness, metalness] in 0..255. */
+  readonly orm: (x: number, y: number, h: number) => readonly [number, number, number];
+  readonly normalStrength: number;
+  readonly bakeStrength: number;
+}
+
+/** Deterministic value noise in [0, 1] — no randomness, tiles at any period. */
+function grain(x: number, y: number): number {
+  const wave = (a: number, b: number) => Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+  return wave(x, y) - Math.floor(wave(x, y));
+}
+
+/** Wrapped x (the shader mirrors inside a column), clamped y. */
+function wrap(value: number, size: number): number {
+  return ((value % size) + size) % size;
+}
+
+/** Cloth: plain weave + twill diagonals + very soft, metre-scale drape. */
+const CLOTH_FIELD: WeaveField = {
+  normalStrength: 1.6,
+  bakeStrength: 7,
+  height: (x, y, width, heightRows) => {
+    const xs = wrap(x, width);
+    const ys = wrap(y, heightRows);
+    const twill = Math.sin((2 * Math.PI * (xs + ys)) / 8);
+    // Fold amplitude is ~1/20 of the old chevron: visible as cloth, not as
+    // a repeated V stamped around every sleeve and trouser leg.
+    const drape =
+      0.35 * Math.sin((2 * Math.PI * xs) / 48) * Math.sin((2 * Math.PI * ys) / 96) +
+      0.18 * Math.sin((2 * Math.PI * ys) / 192 + (2 * Math.PI * xs) / 256);
+    return 0.75 * weaveThread(xs, ys) + 0.3 * twill + drape + 0.12 * (grain(xs / 2 | 0, ys / 2 | 0) - 0.5);
+  },
+  color: (x, y, h) => 198 + 6 * weaveThread(x, y) + 3 * Math.sin((2 * Math.PI * (x + y)) / 8) + 2 * h,
+  orm: (_x, _y, h) => [246 - Math.max(0, -6 * h), 202 + Math.max(0, 6 * h), 0],
+};
+
+/** Leather: pebbled grain, shallow creases, slightly glossier than cloth. */
+const LEATHER_FIELD: WeaveField = {
+  normalStrength: 1.9,
+  bakeStrength: 8,
+  height: (x, y, width, heightRows) => {
+    const xs = wrap(x, width);
+    const ys = wrap(y, heightRows);
+    const cellX = Math.floor(xs / 5);
+    const cellY = Math.floor(ys / 5);
+    // Rounded pebbles: distance from a jittered cell centre.
+    const jitterX = 0.3 + 0.4 * grain(cellX, cellY);
+    const jitterY = 0.3 + 0.4 * grain(cellY, cellX);
+    const px = (xs % 5) / 5 - jitterX;
+    const py = (ys % 5) / 5 - jitterY;
+    const pebble = 1 - smoothstep(Math.hypot(px, py) / 0.55);
+    const crease = 0.5 * Math.sin((2 * Math.PI * xs) / 96 + Math.sin((2 * Math.PI * ys) / 192)) *
+      Math.sin((2 * Math.PI * ys) / 192);
+    return 0.9 * pebble + 0.35 * crease + 0.18 * (grain(cellX + 11, cellY + 7) - 0.5);
+  },
+  color: (x, y, h) => 192 + 5 * h + 3 * (grain(Math.floor(x / 5), Math.floor(y / 5)) - 0.5),
+  orm: (_x, _y, h) => [246 - Math.max(0, -7 * h), 178 + Math.max(0, 8 * h), 0],
+};
+
+/** Rasterize one weave field into one map's column. */
+function buildWeaveColumn(
+  kind: MapKind,
+  width: number,
+  height: number,
+  field: WeaveField,
+): Buffer {
+  const out = Buffer.alloc(width * height * 3);
+  const heightAt = (x: number, y: number): number => field.height(x, y, width, height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const h = heightAt(x, y);
+      const i = (y * width + x) * 3;
+      if (kind === "normal") {
+        const hx = (heightAt(x + 1, y) - heightAt(x - 1, y)) / 2;
+        const hy = (heightAt(x, y + 1) - heightAt(x, y - 1)) / 2;
+        const nx = -hx * field.normalStrength;
+        const ny = -hy * field.normalStrength;
+        const len = Math.hypot(nx, ny, 1);
+        out[i] = clampByte(255 * ((nx / len) * 0.5 + 0.5));
+        out[i + 1] = clampByte(255 * ((ny / len) * 0.5 + 0.5));
+        out[i + 2] = clampByte(255 * ((1 / len) * 0.5 + 0.5));
+        continue;
+      }
+      if (kind === "color") {
+        const shade = (field.bakeStrength * (heightAt(x, y + 1) - heightAt(x, y - 1))) / 2;
+        const grey = clampByte(field.color(x, y, h) + shade);
+        out[i] = grey;
+        out[i + 1] = grey;
+        out[i + 2] = grey;
+        continue;
+      }
+      const [occlusion, roughness, metalness] = field.orm(x, y, h);
+      out[i] = clampByte(occlusion);
+      out[i + 1] = clampByte(roughness);
+      out[i + 2] = clampByte(metalness);
+    }
+  }
+  return out;
+}
+
+/** Decode one atlas, replace the owned columns, and write every copy. */
 async function patchMap(kind: MapKind): Promise<void> {
   const name = `materials_${kind}.webp`;
   const source = await readFile(join(MASTER_DIR, name));
@@ -248,24 +363,30 @@ async function patchMap(kind: MapKind): Promise<void> {
   }
 
   const columnWidth = info.width / WEAVE_COUNT;
-  const column = buildTechColumn(kind, columnWidth, info.height);
+  const columns: readonly (readonly [index: number, pixels: Buffer])[] = [
+    [CLOTH_COLUMN, buildWeaveColumn(kind, columnWidth, info.height, CLOTH_FIELD)],
+    [TECH_COLUMN, buildTechColumn(kind, columnWidth, info.height)],
+    [LEATHER_COLUMN, buildWeaveColumn(kind, columnWidth, info.height, LEATHER_FIELD)],
+  ];
 
   const patched = Buffer.from(data);
-  for (let y = 0; y < info.height; y++) {
-    column.copy(
-      patched,
-      (y * info.width + TECH_COLUMN * columnWidth) * 3,
-      y * columnWidth * 3,
-      (y + 1) * columnWidth * 3,
-    );
+  for (const [index, pixels] of columns) {
+    for (let y = 0; y < info.height; y++) {
+      pixels.copy(
+        patched,
+        (y * info.width + index * columnWidth) * 3,
+        y * columnWidth * 3,
+        (y + 1) * columnWidth * 3,
+      );
+    }
   }
 
-  // Quality 97 keeps the untouched columns visually identical (worst-case
+  // Quality 92 keeps the untouched columns visually identical (worst-case
   // drift of a few 8-bit levels) while the file stays close to the original.
   const encoded = await sharp(patched, {
     raw: { width: info.width, height: info.height, channels: 3 },
   })
-    .webp({ quality: 97 })
+    .webp({ quality: QUALITY[kind] })
     .toBuffer();
 
   let written = 0;
@@ -279,7 +400,7 @@ async function patchMap(kind: MapKind): Promise<void> {
   console.log(
     written === 0
       ? `= ${name}: already current`
-      : `✓ ${name}: tech column ${columnWidth}×${info.height} → ${written}/${ASSET_DIRS.length} copies (${encoded.length} bytes)`,
+      : `✓ ${name}: cloth/tech/leather ${columnWidth}×${info.height} → ${written}/${ASSET_DIRS.length} copies (${encoded.length} bytes)`,
   );
 }
 

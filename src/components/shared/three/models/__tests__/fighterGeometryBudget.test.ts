@@ -64,6 +64,22 @@ describe("fighter geometry budget", () => {
     }
   }
 
+  it("keeps the raised detail floor that the realistic roster needs", () => {
+    const desktop = getFighterGeometryTier(false);
+    const mobile = getFighterGeometryTier(true);
+    // Faceting at these limits is invisible at training-camera distance;
+    // lowering any of them reintroduces the polygonal limbs and faces.
+    expect(desktop.tubeSides).toBeGreaterThanOrEqual(32);
+    expect(desktop.headColumns).toBeGreaterThanOrEqual(65);
+    expect(desktop.headRowSteps).toBeGreaterThanOrEqual(2);
+    expect(desktop.tubeRingSpacing).toBeLessThanOrEqual(0.022);
+    expect(desktop.tubeRingBlendStep).toBeLessThanOrEqual(0.08);
+    expect(desktop.detailSphere[0]).toBeGreaterThanOrEqual(24);
+    expect(mobile.tubeSides).toBeGreaterThanOrEqual(20);
+    expect(mobile.headColumns).toBeGreaterThanOrEqual(41);
+    expect(mobile.tubeRingSpacing).toBeLessThanOrEqual(0.035);
+  });
+
   it("keeps the mobile tier meaningfully cheaper than desktop", () => {
     const desktop = getFighterGeometryTier(false);
     const mobile = getFighterGeometryTier(true);

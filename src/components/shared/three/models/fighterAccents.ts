@@ -96,7 +96,7 @@ const COLLAR_STYLE: Readonly<
 };
 
 /** Hood face-opening radius and gap, mirroring the assassin hood shell. */
-const AMSALJA_HOOD = { y: 0.03, inner: 0.106, outer: 0.126, opening: 0.74 } as const;
+const AMSALJA_HOOD = { y: 0.03, inner: 0.094, outer: 0.11, opening: 0.95 } as const;
 
 /** Boot shaft height per archetype, mirroring the footwear in `fighterCostume`. */
 const BOOT_SHAFT: Readonly<Record<PlayerArchetype, number>> = {

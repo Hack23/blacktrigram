@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { act, renderHook } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,11 +9,12 @@ import { BodyRegion, PlayerArchetype } from "../../../../../types/common";
 import { InjuryType, type Injury } from "../../../../../types/injury";
 import { FIGHTER_WEAVES, fighterAtlasU } from "../fighterAtlas";
 import { createFighterCostume, disposeFighterCostume } from "../fighterCostume";
-import { getFighterHead, headAngle, type FighterCostume } from "../fighterHead";
+import { getFighterHead, headAngle, skullSurfacePoint, type FighterCostume } from "../fighterHead";
 import { getFighterGeometryTier } from "../fighterMeshGeometry";
 import { paintFighterInjuries } from "../fighterInjuries";
 import {
   applyFighterTextures,
+  FIGHTER_HEAD_RELIEF_TEXTURES,
   FIGHTER_HEAD_TEXTURES,
   FIGHTER_MATERIAL_TEXTURES,
   useFighterAppearance,
@@ -97,6 +100,36 @@ describe("fighter head", () => {
     expect(headAngle(1)).toBeCloseTo(Math.PI);
     expect(headAngle(0)).toBeCloseTo(-Math.PI);
     expect(headAngle(0.6)).toBeLessThan(0.2 * Math.PI);
+    // The baked skins put eyes at u≈0.38/0.62 and ears at u≈0.14/0.86;
+    // the sculpt's relief bumps must sit at those same angles.
+    expect(Math.abs(headAngle(0.38))).toBeCloseTo(0.42, 1);
+    expect(Math.abs(headAngle(0.14))).toBeCloseTo(1.98, 1);
+  });
+
+  it("scales both skull axes so headgear built on it never drifts", () => {
+    for (const angle of [0, 0.42, 1.98, Math.PI]) {
+      const plain = skullSurfacePoint(-0.01, angle, 1);
+      const broad = skullSurfacePoint(-0.01, angle, 1.16);
+      expect(broad.x).toBeCloseTo(plain.x * 1.16, 6);
+      expect(broad.z).toBeCloseTo(plain.z * 1.16, 6);
+      expect(broad.y).toBe(plain.y);
+    }
+  });
+});
+
+describe("fighter head relief assets", () => {
+  it.each(roster)("ships a portrait-matched skin and its relief maps for %s", (archetype) => {
+    const paths = [
+      FIGHTER_HEAD_TEXTURES[archetype],
+      FIGHTER_HEAD_RELIEF_TEXTURES[archetype].normal,
+      FIGHTER_HEAD_RELIEF_TEXTURES[archetype].surface,
+    ];
+    for (const path of paths) {
+      expect(path.startsWith("/assets/visual/fighters/")).toBe(true);
+      // Both the app source and the gh-pages copy must stay in sync.
+      expect(existsSync(join(process.cwd(), "public", path)), path).toBe(true);
+      expect(existsSync(join(process.cwd(), "docs", path)), path).toBe(true);
+    }
   });
 });
 
@@ -105,11 +138,19 @@ describe("fighter textures", () => {
     const costume = create(PlayerArchetype.HACKER);
     try {
       const map = new THREE.Texture();
-      applyFighterTextures(costume, { color: map, normal: null, surface: null, head: null });
+      applyFighterTextures(costume, {
+        color: map, normal: null, surface: null, head: null, headNormal: map, headSurface: map,
+      });
       expect(costume.material.map).toBe(map);
       expect(costume.material.roughness).toBeLessThan(1);
-      expect(headOf(costume).material.map).toBeNull();
-      applyFighterTextures(costume, { color: null, normal: null, surface: null, head: null });
+      const head = headOf(costume);
+      expect(head.material.map).toBeNull();
+      // Relief must never emboss an unloaded face over the plain fallback.
+      expect(head.material.normalMap).toBeNull();
+      expect(head.material.roughnessMap).toBeNull();
+      applyFighterTextures(costume, {
+        color: null, normal: null, surface: null, head: null, headNormal: null, headSurface: null,
+      });
       expect(costume.material.color.r).toBe(1);
     } finally {
       disposeFighterCostume(costume);
@@ -130,15 +171,44 @@ describe("fighter textures", () => {
     it("loads all maps on desktop and skips relief on mobile", () => {
       const has = (paths: string[], path: string) => paths.some((url) => url.endsWith(path));
       const desktop = requested(false);
-      for (const path of [...Object.values(FIGHTER_MATERIAL_TEXTURES), FIGHTER_HEAD_TEXTURES.musa]) {
-        expect(has(desktop.paths, path)).toBe(true);
+      const musaRelief = FIGHTER_HEAD_RELIEF_TEXTURES.musa;
+      for (const path of [
+        ...Object.values(FIGHTER_MATERIAL_TEXTURES),
+        FIGHTER_HEAD_TEXTURES.musa,
+        musaRelief.normal,
+        musaRelief.surface,
+      ]) {
+        expect(has(desktop.paths, path), path).toBe(true);
       }
+      expect(desktop.paths).toHaveLength(6);
       desktop.close();
       vi.restoreAllMocks();
       const mobile = requested(true);
       expect(mobile.paths).toHaveLength(2);
       expect(has(mobile.paths, FIGHTER_MATERIAL_TEXTURES.normal)).toBe(false);
+      expect(has(mobile.paths, musaRelief.normal)).toBe(false);
       mobile.close();
+    });
+
+    it("shades the photographic face with its own normal and ORM maps", () => {
+      const { load, costume, close } = requested(false);
+      const face = new THREE.Texture();
+      const relief = new THREE.Texture();
+      const call = (path: string, texture: THREE.Texture) =>
+        load.mock.calls.find(([url]) => String(url).endsWith(path))?.[1]?.(texture as THREE.Texture<HTMLImageElement>);
+      act(() => {
+        call(FIGHTER_HEAD_TEXTURES.musa, face);
+        call(FIGHTER_HEAD_RELIEF_TEXTURES.musa.normal, relief);
+        call(FIGHTER_HEAD_RELIEF_TEXTURES.musa.surface, relief);
+      });
+      const head = headOf(costume).material;
+      expect(head.map).toBe(face);
+      expect(head.normalMap).toBe(relief);
+      expect(head.roughnessMap).toBe(relief);
+      expect(head.aoMap).toBe(relief);
+      expect(head.roughness).toBe(1);
+      expect(head.metalness).toBe(0);
+      close();
     });
 
     it("shows the photographic face untinted once it arrives", () => {
