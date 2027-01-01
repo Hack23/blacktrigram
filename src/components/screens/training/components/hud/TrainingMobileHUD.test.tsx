@@ -27,17 +27,32 @@ vi.mock("../../../../shared/mobile", () => ({
   StanceWheelPure: ({
     expanded,
     onToggle,
+    onStanceChange,
   }: {
     expanded: boolean;
     onToggle: () => void;
+    onStanceChange: (index: number) => void;
   }) => (
-    <button
-      type="button"
-      data-testid={expanded ? "mock-stance-wheel-expanded" : "mock-stance-wheel"}
-      onClick={onToggle}
-    >
-      stance
-    </button>
+    <div>
+      <button
+        type="button"
+        data-testid={
+          expanded ? "mock-stance-wheel-expanded" : "mock-stance-wheel"
+        }
+        onClick={onToggle}
+      >
+        stance
+      </button>
+      <button
+        type="button"
+        data-testid={
+          expanded ? "mock-stance-select-expanded" : "mock-stance-select"
+        }
+        onClick={() => onStanceChange(3)}
+      >
+        select stance
+      </button>
+    </div>
   ),
   GestureRecognizerPure: () => <div data-testid="mock-gesture-recognizer" />,
 }));
@@ -310,6 +325,73 @@ describe("TrainingMobileHUD", () => {
     });
   });
 
+  describe("sheet interactions", () => {
+    it("closes the anatomy panel when the anatomy button is pressed again", () => {
+      render(<TrainingMobileHUD {...defaultProps} />);
+
+      const toggle = screen.getByTestId("training-toggle-anatomy");
+      fireEvent.click(toggle);
+      expect(screen.getByTestId("anatomy-controls-html")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("training-toggle-anatomy"));
+      expect(
+        screen.queryByTestId("training-mobile-setup-sheet"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId("anatomy-controls-html"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("applies a mode change and closes the sheet", () => {
+      const onModeChange = vi.fn();
+      render(
+        <TrainingMobileHUD {...defaultProps} onModeChange={onModeChange} />,
+      );
+
+      fireEvent.click(screen.getByTestId("training-mobile-mode-chip"));
+      fireEvent.click(screen.getByTestId("mode-combo_practice"));
+
+      expect(onModeChange).toHaveBeenCalledWith("combo_practice");
+      expect(
+        screen.queryByTestId("training-mobile-setup-sheet"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("applies an archetype change with a selection sound", () => {
+      const onArchetypeSelect = vi.fn();
+      const onPlaySFX = vi.fn();
+      render(
+        <TrainingMobileHUD
+          {...defaultProps}
+          onArchetypeSelect={onArchetypeSelect}
+          onPlaySFX={onPlaySFX}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("training-toggle-setup"));
+      fireEvent.click(screen.getByTestId("training-mobile-tab-archetype"));
+      fireEvent.click(
+        screen.getByTestId(`training-mobile-archetype-${PlayerArchetype.HACKER}`),
+      );
+
+      expect(onArchetypeSelect).toHaveBeenCalledWith(PlayerArchetype.HACKER);
+      expect(onPlaySFX).toHaveBeenCalledWith("menu_select");
+      expect(
+        screen.queryByTestId("training-mobile-setup-sheet"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("closes the sheet from the backdrop", () => {
+      render(<TrainingMobileHUD {...defaultProps} />);
+
+      fireEvent.click(screen.getByTestId("training-mobile-mode-chip"));
+      fireEvent.click(screen.getByTestId("training-mobile-setup-backdrop"));
+      expect(
+        screen.queryByTestId("training-mobile-setup-sheet"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("stance and feedback", () => {
     it("replaces the technique bar with the compact stance grid", () => {
       render(<TrainingMobileHUD {...defaultProps} stanceWheelExpanded />);
@@ -323,6 +405,83 @@ describe("TrainingMobileHUD", () => {
       expect(
         screen.getByTestId("mock-stance-wheel-expanded"),
       ).toBeInTheDocument();
+    });
+
+    it("changes stance and collapses the expanded grid", () => {
+      const onStanceChange = vi.fn();
+      const onToggleStanceWheel = vi.fn();
+      render(
+        <TrainingMobileHUD
+          {...defaultProps}
+          stanceWheelExpanded
+          onStanceChange={onStanceChange}
+          onToggleStanceWheel={onToggleStanceWheel}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("mock-stance-select-expanded"));
+      expect(onStanceChange).toHaveBeenCalledWith(3);
+      expect(onToggleStanceWheel).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the grid open when a stance is picked while collapsed", () => {
+      const onStanceChange = vi.fn();
+      const onToggleStanceWheel = vi.fn();
+      render(
+        <TrainingMobileHUD
+          {...defaultProps}
+          onStanceChange={onStanceChange}
+          onToggleStanceWheel={onToggleStanceWheel}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("mock-stance-select"));
+      expect(onStanceChange).toHaveBeenCalledWith(3);
+      expect(onToggleStanceWheel).not.toHaveBeenCalled();
+    });
+
+    it("toggles the grid from the collapsed stance control", () => {
+      const onToggleStanceWheel = vi.fn();
+      render(
+        <TrainingMobileHUD
+          {...defaultProps}
+          onToggleStanceWheel={onToggleStanceWheel}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId("mock-stance-wheel"));
+      expect(onToggleStanceWheel).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers an explicit close control for the expanded grid", () => {
+      const onToggleStanceWheel = vi.fn();
+      render(
+        <TrainingMobileHUD
+          {...defaultProps}
+          stanceWheelExpanded
+          onToggleStanceWheel={onToggleStanceWheel}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "자세 휠 닫기 | Close stance wheel" }),
+      );
+      expect(onToggleStanceWheel).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the feedback toast while the session is idle", () => {
+      render(
+        <TrainingMobileHUD
+          {...defaultProps}
+          isTraining={false}
+          showFeedback
+          feedbackMessage="대기 | Idle"
+        />,
+      );
+
+      expect(
+        screen.queryByTestId("training-mobile-feedback"),
+      ).not.toBeInTheDocument();
     });
 
     it("shows the training feedback toast above the band", () => {

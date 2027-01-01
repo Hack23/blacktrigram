@@ -78,6 +78,51 @@ describe("getTrainingMobileLayoutMetrics", () => {
     expect(layout.arenaHeight).toBeGreaterThanOrEqual(0);
   });
 
+  it("never floats the controls in portrait", () => {
+    const layout = getTrainingMobileLayoutMetrics(375, 667);
+
+    expect(layout.controlsInBand).toBe(false);
+    expect(layout.floatingControlsBottom).toBeGreaterThan(layout.bandHeight);
+    // The portrait band only holds technique cards, so the control row carries
+    // the whole thumb cluster height.
+    expect(layout.bandHeight).toBeLessThan(layout.controls.controlsHeight);
+  });
+
+  it("floats the controls on a typical landscape phone", () => {
+    const layout = getTrainingMobileLayoutMetrics(780, 380);
+
+    expect(layout.isPortrait).toBe(false);
+    expect(layout.controlsInBand).toBe(false);
+    expect(
+      layout.floatingControlsBottom + layout.controls.controlsHeight,
+    ).toBeLessThanOrEqual(380 - layout.hudTopInset);
+  });
+
+  it("keeps every measurement as whole pixels", () => {
+    const layout = getTrainingMobileLayoutMetrics(915, 412);
+
+    for (const value of [
+      layout.topBarHeight,
+      layout.statusHeight,
+      layout.techniqueHeight,
+      layout.techniqueRowHeight,
+      layout.bandHeight,
+      layout.bottomBandHeight,
+      layout.sidePadding,
+      layout.hudTopInset,
+      layout.hudBottomInset,
+      layout.arenaHeight,
+      layout.floatingControlsBottom,
+    ]) {
+      expect(Number.isInteger(value)).toBe(true);
+    }
+  });
+
+  it("caps the side padding on very wide viewports", () => {
+    expect(getTrainingMobileLayoutMetrics(2560, 1080).sidePadding).toBe(14);
+    expect(getTrainingMobileLayoutMetrics(380, 700).sidePadding).toBeGreaterThanOrEqual(6);
+  });
+
   it("falls back to safe geometry for invalid viewport values", () => {
     const layout = getTrainingMobileLayoutMetrics(
       Number.NaN,

@@ -65,6 +65,12 @@ vi.mock("@react-three/drei", () => ({
   PerspectiveCamera: () => null,
 }));
 
+// The vital-point markers use real bone matrices; the mocked canvas has no rig.
+vi.mock("../../shared/three", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../shared/three")>()),
+  VitalPointMarkers3D: () => <div data-testid="vital-point-markers-3d" />,
+}));
+
 // Mock @react-three/postprocessing
 vi.mock("@react-three/postprocessing", () => ({
   EffectComposer: ({ children }: { children: React.ReactNode }) => (
@@ -726,6 +732,23 @@ describe("TrainingScreen3D", () => {
       expect(screen.queryByTestId("effect-composer")).not.toBeInTheDocument();
     });
 
+    it("renders the desktop HUD set on a wide viewport", () => {
+      render(
+        <TrainingScreen3D
+          onPlayerUpdate={mockOnPlayerUpdate}
+          onReturnToMenu={mockOnReturnToMenu}
+          width={1440}
+          height={900}
+        />,
+      );
+
+      expect(screen.getByTestId("training-top-hud")).toBeInTheDocument();
+      expect(screen.getByTestId("training-bottom-hud")).toBeInTheDocument();
+      expect(screen.getByTestId("training-left-hud")).toBeInTheDocument();
+      expect(screen.getByTestId("training-right-hud")).toBeInTheDocument();
+      expect(screen.queryByTestId("training-mobile-hud")).not.toBeInTheDocument();
+    });
+
     it("should render correctly at mobile resolution", () => {
       const { container } = render(
         <TrainingScreen3D
@@ -739,6 +762,123 @@ describe("TrainingScreen3D", () => {
       expect(container).toBeTruthy();
       expect(screen.getByTestId("training-screen-3d")).toBeInTheDocument();
       expect(screen.queryByTestId("effect-composer")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Mobile HUD integration", () => {
+    const renderMobile = () =>
+      render(
+        <TrainingScreen3D
+          onPlayerUpdate={mockOnPlayerUpdate}
+          onReturnToMenu={mockOnReturnToMenu}
+          width={375}
+          height={667}
+        />,
+      );
+
+    it("starts and stops a session from the mobile toolbar", () => {
+      renderMobile();
+
+      // The screen auto-starts the session on mount.
+      expect(
+        screen.getByTestId("training-mobile-status-pill"),
+      ).toHaveAttribute("data-active", "true");
+
+      fireEvent.click(screen.getByTestId("training-toggle-button"));
+      expect(
+        screen.getByTestId("training-mobile-status-pill"),
+      ).toHaveAttribute("data-active", "false");
+
+      fireEvent.click(screen.getByTestId("training-toggle-button"));
+      expect(
+        screen.getByTestId("training-mobile-status-pill"),
+      ).toHaveAttribute("data-active", "true");
+    });
+
+    it("switches the training mode from the mobile setup sheet", () => {
+      renderMobile();
+
+      fireEvent.click(screen.getByTestId("training-mobile-mode-chip"));
+      fireEvent.click(screen.getByTestId("mode-vital_point"));
+
+      expect(screen.getByTestId("training-mobile-mode-chip")).toHaveTextContent(
+        "급소",
+      );
+      // vital-point mode opens the overlay controls over the mobile HUD.
+      expect(screen.getByTestId("vital-point-overlay-controls")).toBeInTheDocument();
+    });
+
+    it("positions the vital point panel between the mobile HUD bands", () => {
+      renderMobile();
+
+      fireEvent.click(screen.getByTestId("training-toggle-targets"));
+
+      const layout = getTrainingMobileLayoutMetrics(375, 667);
+      const panel = screen.getByTestId("vital-point-overlay-controls");
+      expect(panel.style.top).toBe(`${layout.hudTopInset + 4}px`);
+      expect(panel.style.bottom).toBe(`${layout.bottomBandHeight + 4}px`);
+    });
+
+    it("selects an archetype from the mobile setup sheet", () => {
+      renderMobile();
+
+      fireEvent.click(screen.getByTestId("training-toggle-setup"));
+      fireEvent.click(screen.getByTestId("training-mobile-tab-archetype"));
+      fireEvent.click(
+        screen.getByTestId(`training-mobile-archetype-${PlayerArchetype.AMSALJA}`),
+      );
+
+      expect(
+        screen.queryByTestId("training-mobile-setup-sheet"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByTestId("training-mobile-hud")).toBeInTheDocument();
+    });
+
+    it("toggles anatomy layers from the mobile sheet", () => {
+      renderMobile();
+
+      fireEvent.click(screen.getByTestId("training-toggle-anatomy"));
+      expect(screen.getByTestId("anatomy-controls-html")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId("anatomy-layer-skeleton"));
+      fireEvent.change(screen.getByLabelText("Anatomy opacity"), {
+        target: { value: "0.4" },
+      });
+      fireEvent.click(screen.getByTestId("anatomy-show-all"));
+      fireEvent.click(screen.getByTestId("anatomy-hide-all"));
+
+      expect(screen.getByTestId("anatomy-controls-html")).toBeInTheDocument();
+    });
+
+    it("opens the compact stance grid and changes stance", () => {
+      renderMobile();
+
+      const toggle = screen.getByTestId("stance-wheel-pure-toggle");
+      fireEvent.pointerDown(toggle, { pointerId: 1, clientX: 0, clientY: 0 });
+      fireEvent.mouseDown(toggle, { clientX: 0, clientY: 0 });
+      expect(screen.getByTestId("stance-wheel-pure-expanded")).toBeInTheDocument();
+
+      const stanceButton = screen.getByTestId("stance-button-pure-3");
+      fireEvent.pointerDown(stanceButton, { pointerId: 2, clientX: 0, clientY: 0 });
+      fireEvent.mouseDown(stanceButton, { clientX: 0, clientY: 0 });
+
+      // The grid collapses once a stance is picked.
+      expect(
+        screen.queryByTestId("stance-wheel-pure-expanded"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("forwards the mobile action buttons to the training session", () => {
+      renderMobile();
+
+      fireEvent.mouseDown(screen.getByTestId("mobile-attack-button"));
+      fireEvent.mouseUp(screen.getByTestId("mobile-attack-button"));
+      fireEvent.mouseDown(screen.getByTestId("mobile-block-button"));
+      fireEvent.mouseUp(screen.getByTestId("mobile-block-button"));
+      fireEvent.mouseDown(screen.getByTestId("mobile-switch-side-button"));
+      fireEvent.mouseUp(screen.getByTestId("mobile-switch-side-button"));
+
+      expect(screen.getByTestId("training-mobile-hud")).toBeInTheDocument();
     });
   });
 });
