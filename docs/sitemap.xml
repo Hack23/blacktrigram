@@ -10211,6 +10211,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://blacktrigram.com/coverage/components/shared/three/models/fighterAccents.ts.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://blacktrigram.com/coverage/components/shared/three/models/fighterAtlas.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -12234,6 +12240,12 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/models/BoneAttachedGroup.tsx.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/models/fighterAccents.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -17099,6 +17111,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/models/fighterAccents.ts.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/models/fighterAtlas.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -19122,6 +19140,12 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/models/BoneAttachedGroup.tsx.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/models/fighterAccents.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -22723,79 +22747,79 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011002.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020702.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011010.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020712.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011057.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020802.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011126.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020832.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011201.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020909.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011221.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020931.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011240.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020947.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011243.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_020952.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011300.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_021013.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011309.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_021024.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011313.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_021029.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011328.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_021046.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_011348.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_021110.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
