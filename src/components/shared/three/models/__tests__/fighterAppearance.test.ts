@@ -106,6 +106,21 @@ describe("fighter head", () => {
     expect(Math.abs(headAngle(0.14))).toBeCloseTo(1.98, 1);
   });
 
+  it("interpolates the sculpted skull profile in the right direction", () => {
+    // At the back of the head (π) there is no facial relief, so z directly
+    // samples the authored back-depth row. The profile must reach each
+    // row's value *at* that row, and must not jump across it.
+    const back = (y: number): number => -skullSurfacePoint(y, Math.PI, 1).z;
+    expect(back(0.104)).toBeCloseTo(0.062, 3); // crown
+    expect(back(0.0285)).toBeCloseTo(0.086, 3); // temple: widest row
+    expect(back(-0.103)).toBeCloseTo(0.055, 3); // jaw
+    for (const row of [0.104, 0.066, 0.0285, -0.048, -0.103]) {
+      expect(back(row + 1e-4), `crease above ${row}`).toBeCloseTo(back(row - 1e-4), 3);
+    }
+    // A mirrored segment would put the crown's narrow radius at the temple.
+    expect(back(0.0285)).toBeGreaterThan(back(0.104) + 0.015);
+  });
+
   it("scales both skull axes so headgear built on it never drifts", () => {
     for (const angle of [0, 0.42, 1.98, Math.PI]) {
       const plain = skullSurfacePoint(-0.01, angle, 1);
