@@ -98,7 +98,7 @@ export interface AIPersonality {
  *
  * @korean 원형별 행동 프로필
  */
-export const ARCHETYPE_BEHAVIORS: Record<PlayerArchetype, ArchetypeBehavior> = {
+ const ARCHETYPE_BEHAVIORS: Record<PlayerArchetype, ArchetypeBehavior> = {
   [PlayerArchetype.MUSA]: {
     preferredStances: [
       TrigramStance.GEON,

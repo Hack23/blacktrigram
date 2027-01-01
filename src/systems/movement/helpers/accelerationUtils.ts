@@ -17,20 +17,6 @@ import {
 /**
  * Step distance thresholds for foot laterality alternation
  * 발 측면성 교대를 위한 걸음 거리 임계값
- */
-export const STEP_DISTANCE_THRESHOLDS = {
-  /**
-   * Average step length when walking (meters)
-   * 걷기 시 평균 걸음 길이
-   */
-  WALK: 0.7,
-
-  /**
-   * Average step length when running (meters)
-   * 달리기 시 평균 걸음 길이
-   */
-  RUN: 1.0,
-} as const;
 
 /**
  * Constants for acceleration-based running (defaults for non-archetype usage)

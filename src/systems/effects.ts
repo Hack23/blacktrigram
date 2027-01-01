@@ -19,21 +19,6 @@ export enum HitEffectType {
   HIT = "hit",
 }
 
-/** Additional hit effect variants for status effects */
-export enum HitEffectEnum {
-  STUN = "stun",
-  WEAKNESS = "weakness",
-  STAMINA_DRAIN = "stamina_drain",
-  VULNERABILITY = "vulnerability",
-  BLEEDING = "bleeding",
-  BUFF = "buff",
-  DEBUFF = "debuff",
-  PARALYSIS = "paralysis",
-  POISON = "poison",
-  BURN = "burn",
-  FREEZE = "freeze",
-  CONFUSION = "confusion",
-}
 
 /** Effect intensity levels for status effects */
 export enum EffectIntensity {

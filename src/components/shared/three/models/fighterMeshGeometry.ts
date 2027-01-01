@@ -48,7 +48,7 @@ export interface FighterGeometryTier {
   readonly triangleBudget: number;
 }
 
-export const FIGHTER_GEOMETRY_TIERS = {
+ const FIGHTER_GEOMETRY_TIERS = {
   desktop: {
     // Second detail pass: the first raised tier ran comfortably inside the
     // frame budget, so the whole game can afford another step up. 44-sided
@@ -109,10 +109,10 @@ export const FINGER_SEGMENTS = [
  * sits at the wrist joint; the palm then runs about 6 cm to the knuckles and
  * the middle finger another ~8 cm, giving the ~10.5 % stature of a real hand.
  */
-export const MCP_OFFSET = 0.055;
+ const MCP_OFFSET = 0.055;
 
 /** Half the palm breadth at the knuckles: 2 cm between each finger. */
-export const FINGER_SPACING = 0.02;
+ const FINGER_SPACING = 0.02;
 
 /**
  * Thumb bones: metacarpal base at the palm's radial corner, then the tip.
@@ -122,7 +122,7 @@ export const FINGER_SPACING = 0.02;
  * never mirrored: mirroring it put each thumb on the little-finger side and
  * on top of the index knuckle.
  */
-export const THUMB_BIND = {
+ const THUMB_BIND = {
   base: { x: 0.018, y: -0.008, z: 0.028 },
   tip: { x: 0.03, y: -0.002, z: 0.013 },
 } as const;

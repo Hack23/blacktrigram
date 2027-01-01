@@ -86,7 +86,7 @@ export interface VitalPointMappingOptions {
 }
 
 /** Compose a bone's world matrix in a custom rig whose root is at identity. */
-export function getRigBoneWorldMatrix(
+function getRigBoneWorldMatrix(
   rig: SkeletalRig,
   boneName: BoneName,
 ): THREE.Matrix4 {

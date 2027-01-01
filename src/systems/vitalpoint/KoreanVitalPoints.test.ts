@@ -6,6 +6,7 @@ import {
   getVitalPointById,
   getVitalPointsStats,
 } from "./KoreanVitalPoints";
+import { VITAL_POINTS_DATA } from "./VitalPointsData";
 
 describe("KoreanVitalPoints", () => {
   describe("KOREAN_VITAL_POINTS data - Complete 70-Point System", () => {
@@ -325,5 +326,26 @@ describe("KoreanVitalPoints", () => {
         expect(avgCriticalDamage).toBeGreaterThanOrEqual(avgMajorDamage);
       }
     });
+  });
+});
+
+describe("KoreanVitalPoints alias and prefix edge cases", () => {
+  it("KOREAN_VITAL_POINTS is the identical dataset object as VITAL_POINTS_DATA", () => {
+    expect(KOREAN_VITAL_POINTS).toBe(VITAL_POINTS_DATA);
+  });
+
+  it("returns an empty list for unknown region prefixes", () => {
+    expect(getVitalPointsByRegion("nonexistent_")).toEqual([]);
+  });
+
+  it("the empty prefix matches every point (startsWith semantics)", () => {
+    expect(getVitalPointsByRegion("")).toHaveLength(KOREAN_VITAL_POINTS.length);
+  });
+
+  it("partitions arms and legs by side with exact counts", () => {
+    expect(getVitalPointsByRegion("arm_left_")).toHaveLength(8);
+    expect(getVitalPointsByRegion("arm_right_")).toHaveLength(9);
+    expect(getVitalPointsByRegion("leg_left_")).toHaveLength(8);
+    expect(getVitalPointsByRegion("leg_right_")).toHaveLength(9);
   });
 });

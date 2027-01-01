@@ -149,7 +149,7 @@ export const DEFENSE_STYLE_INFO: Readonly<Record<DefenseStyle, DefenseStyleInfo>
 };
 
 /** Defence style of a combat animation key (generic `AnimationType` names). */
-export const DEFENSE_STYLE_BY_ANIMATION_KEY: Readonly<
+const DEFENSE_STYLE_BY_ANIMATION_KEY: Readonly<
   Record<string, DefenseStyle>
 > = {
   block: DefenseStyle.MIDDLE_BLOCK,

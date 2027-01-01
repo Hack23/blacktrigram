@@ -89,7 +89,7 @@ const CLOTH = {
   frame: 0x39424c,
 } as const;
 
-export const COSTUMES: Readonly<Record<PlayerArchetype, Costume>> = {
+ const COSTUMES: Readonly<Record<PlayerArchetype, Costume>> = {
   [PlayerArchetype.MUSA]: {
     jacket: fabric(CLOTH.musaJacket, "tech"), panels: fabric(CLOTH.musaPanels, "armor"),
     // Trousers use the cloth weave, not tech: the tech column's webbing rows

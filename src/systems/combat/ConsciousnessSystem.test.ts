@@ -483,6 +483,19 @@ describe("ConsciousnessSystem", () => {
       expect(consciousnessSystem.determineFallType(testPlayer)).toBe("backward");
     });
 
+    it("should interpret the impact angle relative to the defender facing", () => {
+      const testPlayer = { ...player, consciousness: 5 };
+
+      // World rear bearing (π) but defender faces π too: frontal → backward
+      expect(consciousnessSystem.determineFallType(testPlayer, Math.PI, Math.PI)).toBe("backward");
+
+      // World frontal bearing (0) with defender facing π/2: relative −π/2 → side_left
+      expect(consciousnessSystem.determineFallType(testPlayer, 0, Math.PI / 2)).toBe("side_left");
+
+      // Facing away from the source (world 0 vs facing π): relative −π → rear → forward
+      expect(consciousnessSystem.determineFallType(testPlayer, 0, Math.PI)).toBe("forward");
+    });
+
     it("should handle consciousness level boundary transitions correctly", () => {
       // Test exact boundary values
       expect(consciousnessSystem.getLevel(100)).toBe(ConsciousnessLevel.COMBAT_ALERT);

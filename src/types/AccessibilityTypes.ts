@@ -68,20 +68,6 @@ export type AriaCurrent =
 /**
  * Keyboard key codes for navigation
  */
-export enum KeyCode {
-  ENTER = 'Enter',
-  SPACE = ' ',
-  ESCAPE = 'Escape',
-  TAB = 'Tab',
-  ARROW_UP = 'ArrowUp',
-  ARROW_DOWN = 'ArrowDown',
-  ARROW_LEFT = 'ArrowLeft',
-  ARROW_RIGHT = 'ArrowRight',
-  HOME = 'Home',
-  END = 'End',
-  PAGE_UP = 'PageUp',
-  PAGE_DOWN = 'PageDown',
-}
 
 /**
  * Keyboard navigation actions
@@ -246,7 +232,7 @@ export interface AccessibilityValidation {
 /**
  * WCAG compliance level
  */
-export enum WCAGLevel {
+ enum WCAGLevel {
   A = 'A',
   AA = 'AA',
   AAA = 'AAA',

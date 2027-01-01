@@ -37,7 +37,7 @@ export const STANCE_COUNTER_MAP: Record<TrigramStance, TrigramStance> = {
 export const STANCE_ADVANTAGE_MULTIPLIER = 1.2;
 
 /** Effectiveness when the defender's stance counters the attacker's stance. */
-export const STANCE_DISADVANTAGE_MULTIPLIER = 0.8;
+ const STANCE_DISADVANTAGE_MULTIPLIER = 0.8;
 
 /**
  * Stance effectiveness matrix derived from {@link STANCE_COUNTER_MAP}:

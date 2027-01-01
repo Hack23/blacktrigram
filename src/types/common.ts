@@ -214,7 +214,7 @@ export interface KoreanEntity {
  * @category UI
  * @korean 글자크기
  */
-export enum KoreanTextSize {
+ enum KoreanTextSize {
   /** Extra small: 10px */
   XSMALL = "xsmall",
   /** Tiny: 12px */
@@ -244,7 +244,7 @@ export enum KoreanTextSize {
  * @category UI
  * @korean 글자무게
  */
-export enum KoreanTextWeight {
+ enum KoreanTextWeight {
   /** Light weight: 300 */
   LIGHT = "light",
   /** Normal weight: 400 */

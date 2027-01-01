@@ -29,7 +29,7 @@ import { PLAYER_ARCHETYPES_DATA } from "./types";
 // Single source of truth lives in TrigramCalculator (STANCE_COUNTER_MAP);
 // the effectiveness matrix is derived from it, so counters, effectiveness,
 // and this export can never disagree again.
-export const STANCE_COUNTERS: Record<TrigramStance, TrigramStance> =
+ const STANCE_COUNTERS: Record<TrigramStance, TrigramStance> =
   STANCE_COUNTER_MAP;
 
 /**
@@ -300,6 +300,10 @@ export class TrigramSystem {
    * - **Base Time**: 500ms per difficulty point
    * - **Archetype Modifier**: 0.8x for favored stances, 1.0x otherwise
    * - **Same Stance**: Zero cost
+   *
+   * Advisory only: production stance-switch handlers do not deduct this
+   * cost (switches are ki/stamina-free; see `BalanceSystem`). The AI
+   * DecisionTree consults this model when evaluating stance changes.
    *
    * @param from - Starting stance
    * @param to - Target stance

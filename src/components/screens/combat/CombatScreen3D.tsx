@@ -98,6 +98,8 @@ import {
 } from "../../shared/three/effects/ActionFeedback";
 import { DamageNumbers } from "../../shared/three/effects/DamageNumbers";
 import HitEffects3D from "../../shared/three/effects/HitEffects3D";
+import { GrapplingIndicator3D } from "../../shared/three/effects/GrapplingIndicator3D";
+import { VulnerabilityWindowHUD } from "../../shared/three/ui/VulnerabilityWindowHUD";
 import { VitalPointMarkers3D } from "../../shared/three/effects/VitalPointMarkers3D";
 import { StanceChangeIndicator } from "../../shared/three/indicators/StanceChangeIndicator";
 import { ArenaPostProcessing } from "../../shared/three/scene/ArenaPostProcessing";
@@ -1341,6 +1343,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
       // Route through BalanceSystem (same vulnerability/rapid-change
       // tracking as the human stance switch in useCombatActions).
+      // Also intentionally ki/stamina-free; any DecisionTree affordability
+      // evaluation is advisory only and nothing is deducted here.
       const transitioned = balanceSystem.startStanceTransition(
         aiPlayer,
         stance,
@@ -2635,6 +2639,47 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
             enabled={true}
             isMobile={isMobile}
           />
+
+          {/* Counter-opportunity window: surfaces the opponent's limb-exposure
+              window (the same window CombatSystem uses for its damage
+              multiplier) so the player can time counters. Previously this
+              mechanic was invisible during live play. */}
+          <VulnerabilityWindowHUD
+            technique={validPlayers[1].currentTechnique ?? undefined}
+            techniqueStartedAt={validPlayers[1].currentTechniqueStartedAt}
+            isMobile={isMobile}
+          />
+
+          {/* Grapple grip meters + struggle particles (grip state and escape
+              hint were previously invisible during live grappling) */}
+          {validPlayers[0].grappleControl && (
+            <GrapplingIndicator3D
+              grappleControl={validPlayers[0].grappleControl}
+              characterPosition={{
+                x: player1Position3D[0],
+                y: player1Position3D[1],
+                z: player1Position3D[2],
+              }}
+              isController={
+                validPlayers[0].grappleControl.controllerId === validPlayers[0].id
+              }
+              isMobile={isMobile}
+            />
+          )}
+          {validPlayers[1].grappleControl && (
+            <GrapplingIndicator3D
+              grappleControl={validPlayers[1].grappleControl}
+              characterPosition={{
+                x: player2Position3D[0],
+                y: player2Position3D[1],
+                z: player2Position3D[2],
+              }}
+              isController={
+                validPlayers[1].grappleControl.controllerId === validPlayers[1].id
+              }
+              isMobile={isMobile}
+            />
+          )}
 
           {/* Vital Point Overlay - markers render inside each fighter (see
               Player3DWithTransitions children) so they bone-track; only the

@@ -291,7 +291,7 @@ export interface MatchStatisticsInput {
 /**
  * Build a player's match statistics from their live engine state.
  */
-export function createPlayerMatchStats(
+ function createPlayerMatchStats(
   player: PlayerState,
   options: {
     readonly isWinner: boolean;

@@ -129,10 +129,6 @@ export const KOREAN_TECHNIQUE_ANIMATION_MAP: Readonly<
   "darkops_eye_gouge": AnimationType.EYE_GOUGE,
 };
 
-/** Ordered list of all 66 Korean technique IDs. */
-export const KOREAN_TECHNIQUE_IDS: readonly string[] = Object.keys(
-  KOREAN_TECHNIQUE_ANIMATION_MAP,
-);
 
 /**
  * Maps TechniqueId to AnimationType for movement physics
@@ -209,7 +205,7 @@ export function getAnimationTypeForTechnique(
  * @returns The AnimationType for movement physics
  * @korean 공격애니메이션타입에서애니메이션타입가져오기
  */
-export function getAnimationTypeFromAttackAnimation(
+function getAnimationTypeFromAttackAnimation(
   attackAnimationType: AttackAnimationType
 ): AnimationType {
   return ATTACK_ANIMATION_TO_MOVEMENT_TYPE[attackAnimationType];

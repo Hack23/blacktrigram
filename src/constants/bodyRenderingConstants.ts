@@ -30,8 +30,6 @@
  * Reduced from 0.16 which was too puffy/bubble-like.
  *
  * @korean 기본뼈반지름비율
- */
-export const BASE_BONE_RADIUS_RATIO = 0.1;
 
 /**
  * Minimum bone thickness multiplier.
@@ -41,7 +39,7 @@ export const BASE_BONE_RADIUS_RATIO = 0.1;
  *
  * @korean 최소뼈두께배수
  */
-export const MIN_BONE_THICKNESS_MULTIPLIER = 0.75;
+const MIN_BONE_THICKNESS_MULTIPLIER = 0.75;
 
 /**
  * Maximum bone thickness multiplier.
@@ -50,7 +48,7 @@ export const MIN_BONE_THICKNESS_MULTIPLIER = 0.75;
  *
  * @korean 최대뼈두께배수
  */
-export const MAX_BONE_THICKNESS_MULTIPLIER = 1.3;
+const MAX_BONE_THICKNESS_MULTIPLIER = 1.3;
 
 /**
  * Visual amplification for bone thickness differences.
@@ -60,7 +58,7 @@ export const MAX_BONE_THICKNESS_MULTIPLIER = 1.3;
  *
  * @korean 뼈두께시각적증폭
  */
-export const BONE_THICKNESS_AMPLIFICATION = 1.5;
+const BONE_THICKNESS_AMPLIFICATION = 1.5;
 
 /**
  * Reference muscle mass for bone thickness calculation (kg).
@@ -74,21 +72,21 @@ export const REFERENCE_MUSCLE_MASS = 35;
  *
  * @korean 기준지방량
  */
-export const REFERENCE_FAT_MASS = 12;
+const REFERENCE_FAT_MASS = 12;
 
 /**
  * Muscle contribution percentage to bone thickness.
  *
  * @korean 근육기여율
  */
-export const MUSCLE_THICKNESS_CONTRIBUTION = 0.7;
+const MUSCLE_THICKNESS_CONTRIBUTION = 0.7;
 
 /**
  * Fat contribution percentage to bone thickness.
  *
  * @korean 지방기여율
  */
-export const FAT_THICKNESS_CONTRIBUTION = 0.3;
+const FAT_THICKNESS_CONTRIBUTION = 0.3;
 
 // ============================================================================
 // MUSCLE RENDERING CONSTANTS (근육 렌더링)
@@ -145,8 +143,6 @@ export const MIN_MUSCLE_SCALE = 0.82;
  * How much muscles visually contract during attacks/blocks.
  *
  * @korean 근육수축강도
- */
-export const MUSCLE_CONTRACTION_INTENSITY = 0.15;
 
 // ============================================================================
 // SKELETON SCALING CONSTANTS (골격 스케일링)
@@ -166,15 +162,11 @@ export const VISUAL_AMPLIFICATION_FACTOR = 1.2;
  * Height scaling amplification (kept subtle for realism).
  *
  * @korean 키증폭계수
- */
-export const HEIGHT_AMPLIFICATION = 1.5;
 
 /**
  * Shoulder width amplification for silhouette distinction.
  *
  * @korean 어깨증폭계수
- */
-export const SHOULDER_AMPLIFICATION = 1.15;
 
 // ============================================================================
 // REFERENCE PHYSICAL ATTRIBUTES (기준 신체 속성)
@@ -186,23 +178,6 @@ export const SHOULDER_AMPLIFICATION = 1.15;
  * Used as baseline for all scaling calculations.
  *
  * @korean 기준신체속성
- */
-export const REFERENCE_ATTRIBUTES = {
-  weight: 75, // kg
-  totalHeight: 178, // cm
-  legLength: 95, // cm
-  armLength: 75, // cm
-  torsoLength: 58, // cm
-  headSize: 22, // cm
-  neckLength: 10, // cm
-  shoulderWidth: 43, // cm
-  muscleMass: 35, // kg
-  fatMass: 12, // kg
-  age: 30,
-  walkSpeed: 1.8, // m/s (canonical BASE_WALK_SPEED_MPS)
-  runSpeed: 3.42, // m/s (reference archetype run pace)
-  acceleration: 30.0, // m/s² (BASE_MOVEMENT_ACCELERATION)
-} as const;
 
 // ============================================================================
 // ANATOMICAL PROPORTION RATIOS (해부학적 비율)
@@ -241,19 +216,6 @@ export const BODY_PROPORTIONS = {
  * These modify proportions for authentic Korean body types.
  *
  * @korean 한국인체형비율
- */
-export const KOREAN_ANATOMY_ADJUSTMENTS = {
-  /** Slightly shorter torso relative to Western proportions */
-  TORSO_ADJUSTMENT: 0.98,
-  /** Proportionally longer legs for height */
-  LEG_ADJUSTMENT: 1.02,
-  /** Narrower shoulder width relative to height */
-  SHOULDER_ADJUSTMENT: 0.97,
-  /** More compact hip structure */
-  HIP_ADJUSTMENT: 0.95,
-  /** Flatter chest profile */
-  CHEST_DEPTH_ADJUSTMENT: 0.92,
-} as const;
 
 // ============================================================================
 // CLOTHING RENDERING CONSTANTS (의복 렌더링)
@@ -265,22 +227,16 @@ export const KOREAN_ANATOMY_ADJUSTMENTS = {
  * Gap between body and clothing geometry for natural appearance.
  *
  * @korean 의복기본오프셋
- */
-export const CLOTHING_OFFSET = 0.01; // 1cm gap
 
 /**
  * Clothing thickness (affects layering).
  *
  * @korean 의복두께
- */
-export const CLOTHING_THICKNESS = 0.005; // 5mm
 
 /**
  * Clothing drape factor for loose garments.
  *
  * @korean 의복드레이프계수
- */
-export const CLOTHING_DRAPE_FACTOR = 1.1;
 
 // ============================================================================
 // FOOT RENDERING CONSTANTS (발 렌더링)
@@ -290,22 +246,16 @@ export const CLOTHING_DRAPE_FACTOR = 1.1;
  * Base foot length in meters (for average 180cm person).
  *
  * @korean 기본발길이
- */
-export const BASE_FOOT_LENGTH = 0.26; // 26cm
 
 /**
  * Foot width ratio relative to length.
  *
  * @korean 발너비비율
- */
-export const FOOT_WIDTH_RATIO = 0.385; // ~10cm for 26cm foot
 
 /**
  * Foot height ratio at ankle.
  *
  * @korean 발높이비율
- */
-export const FOOT_HEIGHT_RATIO = 0.308; // ~8cm for 26cm foot
 
 // ============================================================================
 // HAND RENDERING CONSTANTS (손 렌더링)
@@ -315,22 +265,16 @@ export const FOOT_HEIGHT_RATIO = 0.308; // ~8cm for 26cm foot
  * Base palm width in meters.
  *
  * @korean 기본손바닥너비
- */
-export const BASE_PALM_WIDTH = 0.085; // 8.5cm
 
 /**
  * Palm length as ratio of palm width.
  *
  * @korean 손바닥길이비율
- */
-export const PALM_LENGTH_RATIO = 1.12; // ~9.5cm
 
 /**
  * Palm thickness as ratio of width.
  *
  * @korean 손바닥두께비율
- */
-export const PALM_THICKNESS_RATIO = 0.294; // ~2.5cm
 
 // ============================================================================
 // HELPER FUNCTIONS (도우미 함수)
@@ -371,20 +315,6 @@ export function calculateBoneThickness(
  * @param muscleMass - Muscle mass in kg
  * @returns Scale factor (0.5 - 2.0+)
  * @korean 근육크기계산
- */
-export function calculateMuscleScale(muscleMass: number): number {
-  const massRatio = muscleMass / REFERENCE_MUSCLE_MASS;
-  const deviation = massRatio - 1.0;
-
-  const exponentialDeviation =
-    Math.sign(deviation) *
-    Math.pow(Math.abs(deviation), MUSCLE_AMPLIFICATION_EXPONENT);
-
-  return Math.max(
-    MIN_MUSCLE_SCALE,
-    1.0 + exponentialDeviation * MUSCLE_AMPLIFICATION_BASE,
-  );
-}
 
 /**
  * Apply visual amplification to a scaling factor.

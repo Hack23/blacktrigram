@@ -85,7 +85,7 @@ export interface BalancePlayerState extends PlayerState {
  *
  * **Korean**: 균형 수준
  */
-export enum BalanceLevel {
+ enum BalanceLevel {
   /** Stable footing (80-100) */
   STABLE = "stable",
   /** Unsteady but controlled (50-79) */
@@ -527,6 +527,10 @@ export class BalanceSystem {
    * @param player - Current player state
    * @param attackAngle - Angle of attack in radians (0 = from front)
    * @param attackHeight - Attack height: 'high', 'mid', or 'low'
+   * @param playerFacing - Defender's world facing yaw (same convention as
+   *   `attackAngle`); defaults to 0, i.e. `attackAngle` is already
+   *   facing-relative. Production passes the defender's real facing derived
+   *   from fighter positions (see FallIntegration.computeFallAngles).
    * @returns Fall type to use for animation
    *
    * @example
@@ -553,12 +557,10 @@ export class BalanceSystem {
   determineFallType(
     _player: PlayerState,
     attackAngle: number,
-    attackHeight: "high" | "mid" | "low" = "mid"
+    attackHeight: "high" | "mid" | "low" = "mid",
+    playerFacing: number = 0
   ): FallType {
-    // Get player facing angle from position or default to 0
-    const playerFacing = 0; // Default facing forward
-
-    // Use attack direction to determine fall
+    // Use attack direction relative to the defender's facing to determine fall
     return determineFallDirection(attackAngle, playerFacing, attackHeight);
   }
 
@@ -764,6 +766,13 @@ export class BalanceSystem {
    *
    * When a player changes stance, they become vulnerable for 0.5s with
    * a 1.5x damage multiplier. This creates tactical depth around stance changes.
+   *
+   * Stance switches are intentionally ki/stamina-free: there is no
+   * affordability check or deduction here (product decision). The cost
+   * calculators elsewhere (`TransitionCalculator`, `TrigramSystem`) are
+   * advisory/reference models and are not consulted on the production path;
+   * the only costs of switching are this vulnerability window and the
+   * rapid-change penalty tracked below.
    *
    * @param player - Current player state
    * @param newStance - Target stance to transition to

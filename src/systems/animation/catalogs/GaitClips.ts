@@ -104,7 +104,7 @@ function gaitReachSink(
  * (4 × stride / duration) is identical in every direction while the cadence
  * quickens sideways, like a fighter's lateral shuffle.
  */
-export function gaitDirectionScale(direction: MoveDirection): number {
+ function gaitDirectionScale(direction: MoveDirection): number {
   return 1 - 0.5 * Math.abs(MOVE_DIRECTION_VECTORS[direction].x);
 }
 

@@ -255,7 +255,7 @@ export function resolveBoundKey(event: InputKeyEvent): string {
 }
 
 /** Return true when the event originated from a text-entry element. */
-export function isTypingTarget(target: EventTarget | null | undefined): boolean {
+function isTypingTarget(target: EventTarget | null | undefined): boolean {
   if (typeof HTMLElement === "undefined" || !(target instanceof HTMLElement)) {
     return false;
   }

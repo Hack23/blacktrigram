@@ -430,7 +430,7 @@ export interface RecoveryConfig {
  *
  * @korean 기상설정맵
  */
-export const RECOVERY_CONFIGS: Record<RecoveryAnimationType, RecoveryConfig> = {
+ const RECOVERY_CONFIGS: Record<RecoveryAnimationType, RecoveryConfig> = {
   prone_standup: {
     type: "prone_standup",
     staminaCost: 0,

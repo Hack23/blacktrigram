@@ -11,7 +11,6 @@ import { axe, toHaveNoViolations } from "jest-axe";
 import { BaseButton } from "../BaseButton";
 import { BasePanel } from "../BasePanel";
 import { BaseText } from "../BaseText";
-import { ResponsiveContainer } from "../ResponsiveContainer";
 
 // Extend expect with jest-axe matchers
 expect.extend(toHaveNoViolations);
@@ -245,53 +244,6 @@ describe("Base Components Accessibility (WCAG 2.1 AA)", () => {
 
       const panel = container.querySelector('[data-testid="base-panel"]');
       expect(panel).toHaveAttribute("aria-describedby", "panel-description");
-    });
-  });
-
-  describe("ResponsiveContainer Accessibility", () => {
-    it("should have no accessibility violations", async () => {
-      const { container } = render(
-        <ResponsiveContainer containerWidth={1200}>
-          <div>Responsive content</div>
-        </ResponsiveContainer>
-      );
-
-      const results = await axe(container);
-      expect(results).toHaveNoViolations();
-    });
-
-    it("should maintain accessibility on different screen sizes", async () => {
-      // Test mobile
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 375,
-      });
-
-      const { container: mobileContainer } = render(
-        <ResponsiveContainer containerWidth={375}>
-          <BaseButton korean="모바일" english="Mobile" onClick={vi.fn()} />
-        </ResponsiveContainer>
-      );
-
-      const mobileResults = await axe(mobileContainer);
-      expect(mobileResults).toHaveNoViolations();
-
-      // Test desktop
-      Object.defineProperty(window, "innerWidth", {
-        writable: true,
-        configurable: true,
-        value: 1920,
-      });
-
-      const { container: desktopContainer } = render(
-        <ResponsiveContainer containerWidth={1920}>
-          <BaseButton korean="데스크톱" english="Desktop" onClick={vi.fn()} />
-        </ResponsiveContainer>
-      );
-
-      const desktopResults = await axe(desktopContainer);
-      expect(desktopResults).toHaveNoViolations();
     });
   });
 

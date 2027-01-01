@@ -187,7 +187,7 @@ export function getStepSpec(
  *
  * @korean 자세별보폭
  */
-export const STANCE_STEP_RANGE: Readonly<Record<TrigramStance, number>> = {
+const STANCE_STEP_RANGE: Readonly<Record<TrigramStance, number>> = {
   [TrigramStance.GEON]: 1.0,
   [TrigramStance.TAE]: 1.05,
   [TrigramStance.LI]: 1.1,

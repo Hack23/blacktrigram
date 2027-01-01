@@ -40,10 +40,6 @@ export enum FacialExpression {
  * 
  * @category Facial Animation
  * @korean 표정이름
- */
-export const FACIAL_EXPRESSION_NAMES: Record<
-  FacialExpression,
-  { korean: string; english: string; romanized: string }
 > = {
   [FacialExpression.NEUTRAL]: {
     korean: "평온",
@@ -166,7 +162,7 @@ export const MOUTH_OPENNESS: Record<FacialExpression, number> = {
  * @category Facial Animation
  * @korean 머리움직임타입
  */
-export enum HeadMovementType {
+enum HeadMovementType {
   /** Head snaps back when hit */
   RECOIL = "recoil",
   /** Slight nod forward during attack */
@@ -246,26 +242,12 @@ export const DEFAULT_FACIAL_DAMAGE: FacialDamageState = {
  * 
  * @category Facial Animation
  * @korean 기본표정상태
- */
-export const DEFAULT_EXPRESSION_STATE: ExpressionState = {
-  expression: FacialExpression.NEUTRAL,
-  intensity: 1.0,
-  transitionTime: 0.2,
-};
 
 /**
  * Default eye tracking state
  * 
  * @category Facial Animation
  * @korean 기본눈추적상태
- */
-export const DEFAULT_EYE_TRACKING: EyeTrackingState = {
-  targetPosition: new THREE.Vector3(0, 1.9, 5), // Looking forward
-  lookDirection: new THREE.Vector3(0, 0, 1), // Forward
-  pupilOffset: { x: 0, y: 0 },
-  trackingSpeed: 0.1,
-  enabled: true,
-};
 
 /**
  * Face3D component props

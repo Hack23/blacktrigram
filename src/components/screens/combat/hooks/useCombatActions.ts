@@ -49,6 +49,7 @@ import { inferBodyRegionFromCombatResult } from "@/systems/bodypart/BodyPartDama
 import { clampToArenaBounds, type PhysicsArenaBounds } from "@/types/PhysicsTypes";
 import {
   checkForFall,
+  computeFallAngles,
   getFallTypeName,
 } from "@/systems/combat/FallIntegration";
 import type { CombatResult } from "@/systems/combat/types";
@@ -78,8 +79,6 @@ const HIT_Y_VARIATION_RANGE = 0.4;
  */
 const balanceSystem = new BalanceSystem();
 
-export const SCREEN_SHAKE_FRAME_INTERVAL_MS = 50;
-export const SCREEN_SHAKE_FRAME_COUNT = 5;
 
 /**
  * Clears every timeout in a tracked set and empties the set afterwards.
@@ -668,11 +667,18 @@ export function useCombatActions(
           }
 
           if (config.playerAnimations?.player2) {
+            // Player 1 (attacker) → player 2 (defender): derive the world
+            // source bearing and defender facing from current positions.
+            const fallAngles = computeFallAngles(
+              latestPositions[1],
+              latestPositions[0]
+            );
             const fallCheck = checkForFall(
               updatedDefender,
               combatSystem,
-              undefined, // lastImpactAngle not tracked yet
-              undefined, // attackAngle not tracked yet
+              fallAngles.attackAngle,
+              fallAngles.attackAngle,
+              fallAngles.playerFacing
             );
 
             if (
@@ -786,9 +792,8 @@ export function useCombatActions(
     const { validPlayers } = latestActionStateRef.current;
     const target = validPlayers[0];
     if (
-      !target ||
-      target.combatState !== CombatState.GRAPPLED ||
-      !target.grappleControl
+      target?.combatState !== CombatState.GRAPPLED ||
+      !target?.grappleControl
     ) {
       return false;
     }
@@ -819,6 +824,8 @@ export function useCombatActions(
       // Route through BalanceSystem so the change opens the 500ms
       // transition vulnerability window and rapid stance swapping accrues
       // the rapid-change penalty (previously overwritten directly).
+      // Switches are intentionally ki/stamina-free (no deduction); see
+      // BalanceSystem.startStanceTransition.
       const currentPlayer = latestActionStateRef.current.validPlayers[0];
       if (
         currentPlayer?.combatState === CombatState.GRAPPLED ||
@@ -1131,11 +1138,18 @@ export function useCombatActions(
           }
 
           if (config.playerAnimations?.player1) {
+            // AI (attacker, index 1) → player 1 (defender): derive the world
+            // source bearing and defender facing from current positions.
+            const fallAngles = computeFallAngles(
+              latestPositions[0],
+              latestPositions[1]
+            );
             const fallCheck = checkForFall(
               updatedDefender,
               combatSystem,
-              undefined, // lastImpactAngle not tracked yet
-              undefined, // attackAngle not tracked yet
+              fallAngles.attackAngle,
+              fallAngles.attackAngle,
+              fallAngles.playerFacing
             );
 
             if (
@@ -1364,11 +1378,18 @@ export function useCombatActions(
           }
 
           if (config.playerAnimations?.player1) {
+            // AI special (attacker, index 1) → player 1 (defender): derive
+            // the world source bearing and defender facing from positions.
+            const fallAngles = computeFallAngles(
+              latestPositions[0],
+              latestPositions[1]
+            );
             const fallCheck = checkForFall(
               updatedDefender,
               combatSystem,
-              undefined, // lastImpactAngle not tracked yet
-              undefined, // attackAngle not tracked yet
+              fallAngles.attackAngle,
+              fallAngles.attackAngle,
+              fallAngles.playerFacing
             );
 
             if (

@@ -17,26 +17,26 @@ import { TrigramTransitionCost, TrigramTransitionRule } from "./types";
  * Calculates costs, paths, and validation for transitions between trigram stances.
  * Integrates with the animation system's stance transition matrix.
  *
+ * Note: this is the single cost model within this class
+ * (`generateTransitionRule` delegates to `calculateCost`), but production
+ * stance switching does not deduct these costs. Both the human
+ * (`useCombatActions`) and AI (`CombatScreen3D`) handlers route through
+ * `BalanceSystem.startStanceTransition`, which is ki/stamina-free by
+ * design. Treat these numbers as a documented reference model, not live
+ * economy rules.
+ *
  * @category Trigram System
  * @korean 자세전환계산기
  */
 export class TransitionCalculator {
-  private calculateBaseCost(
-    from: TrigramStance,
-    to: TrigramStance
-  ): TrigramTransitionCost {
-    if (from === to) {
-      return { ki: 0, stamina: 0, timeMilliseconds: 0 };
-    }
-
-    return { ki: 10, stamina: 15, timeMilliseconds: 500 };
-  }
-
   generateTransitionRule(
     from: TrigramStance,
     to: TrigramStance
   ): TrigramTransitionRule {
-    const cost = this.calculateBaseCost(from, to);
+    // Single cost model: rules must agree with calculateCost. (Previously
+    // this used a separate flat {ki: 10, stamina: 15, time: 500} model with
+    // the ki/stamina values swapped relative to calculateCost.)
+    const cost = TransitionCalculator.calculateCost(from, to);
 
     return {
       from,
@@ -80,9 +80,12 @@ export class TransitionCalculator {
     const baseCost = { ki: 15, stamina: 10, timeMilliseconds: timeMs };
     const modifier = this.getAdjacencyModifier(from, to);
 
+    // Round to the nearest integer so costs match the documented example
+    // (adjacent GEON→TAE: ki 11, stamina 7, 600ms) instead of flooring
+    // 10.5 ki down to 10.
     return {
-      ki: Math.floor(baseCost.ki * modifier),
-      stamina: Math.floor(baseCost.stamina * modifier),
+      ki: Math.round(baseCost.ki * modifier),
+      stamina: Math.round(baseCost.stamina * modifier),
       timeMilliseconds: timeMs, // Use actual transition duration
     };
   }

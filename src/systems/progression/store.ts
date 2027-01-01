@@ -39,10 +39,10 @@ import type {
 export const PROGRESSION_STORAGE_KEY = "blacktrigram_progression";
 
 /** Current schema version of the persisted profile. */
-export const PROGRESSION_PROFILE_VERSION = 1;
+const PROGRESSION_PROFILE_VERSION = 1;
 
 /** Maximum number of history entries retained (newest first). */
-export const MAX_HISTORY_ENTRIES = 50;
+const MAX_HISTORY_ENTRIES = 50;
 
 /**
  * Empty career profile (level 1, no fights).
@@ -393,20 +393,6 @@ export function saveProgressionProfile(
     return true;
   } catch {
     return false;
-  }
-}
-
-/**
- * Clear the persisted profile (used by tests / "reset career").
- */
-export function clearProgressionProfile(
-  storage: ProgressionStorage | null = resolveDefaultStorage(),
-): void {
-  if (!storage) return;
-  try {
-    storage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(createEmptyProfile()));
-  } catch {
-    // Storage unavailable — nothing to clear.
   }
 }
 

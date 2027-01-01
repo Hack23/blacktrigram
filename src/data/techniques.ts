@@ -655,24 +655,6 @@ function convertKoreanToTechnique(koreanTech: KoreanTechnique): Technique {
   };
 }
 
-/**
- * Complete authored catalog. The ten-slot compatibility adapter remains
- * available for older callers; screens select range-viable moves without it.
- */
-export function getTechniqueCatalog(
-  stance: TrigramStance,
-  archetype: PlayerArchetype,
-): readonly Technique[] {
-  const shared = KoreanTechniquesSystem.getAllAvailableTechniques(stance, archetype)
-    .map(convertKoreanToTechnique);
-  const seen = new Set<string>();
-  return [...shared, ...getTechniquesForArchetype(archetype)].filter((technique) => {
-    if (seen.has(technique.id)) return false;
-    seen.add(technique.id);
-    return !technique.requiredStance || technique.requiredStance === stance;
-  });
-}
-
 export const MAX_TECHNIQUES_PER_LOADOUT = 10;
 
 export function isArchetypeExclusiveTechnique(techniqueId: string): boolean {

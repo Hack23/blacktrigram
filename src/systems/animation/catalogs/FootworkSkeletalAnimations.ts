@@ -384,7 +384,7 @@ export const FOOTWORK_SLIDE_RIGHT_ANIMATION: SkeletalAnimation =
  *
  * @korean 스위치스텝애니메이션
  */
-export const FOOTWORK_SWITCH_STEP_ANIMATION: SkeletalAnimation =
+ const FOOTWORK_SWITCH_STEP_ANIMATION: SkeletalAnimation =
   MartialArtsAnimationBuilder.create("footwork_switch_step", "스위치 스텝")
     .asMovement(0.28)
     // Initial stance - left foot forward

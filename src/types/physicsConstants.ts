@@ -102,33 +102,6 @@ export const BASE_RUN_SPEED_MPS: number = 3.6;
 export const BASE_MOVEMENT_ACCELERATION = 30.0 as const;
 
 /**
- * Reference pixels-per-meter ratio for scale calculations.
- *
- * **Korean**: 참조 미터-픽셀 변환
- *
- * This is the REFERENCE ratio used for calculating scale factors.
- * The actual pixels-per-meter varies by device resolution:
- * - Calculate actual ratio: `arenaWidthPixels / arenaWidthMeters`
- * - Calculate scale: `actualRatio / REFERENCE_PIXELS_PER_METER`
- *
- * **Do NOT use this for direct coordinate conversion.**
- * Use `bounds.width / bounds.worldWidthMeters` instead.
- *
- * @example
- * ```typescript
- * // Calculate actual pixels per meter from arena bounds
- * const actualPixelsPerMeter = bounds.width / bounds.worldWidthMeters;
- *
- * // Calculate scale relative to reference
- * const scale = actualPixelsPerMeter / REFERENCE_PIXELS_PER_METER;
- * ```
- *
- * @category Coordinate Constants
- * @korean 참조픽셀미터비율
- */
-export const REFERENCE_PIXELS_PER_METER = 100 as const;
-
-/**
  * Legacy conversion factor from meters to pixels.
  *
  * **Korean**: 미터-픽셀 변환 인자 (구형)
@@ -139,11 +112,6 @@ export const REFERENCE_PIXELS_PER_METER = 100 as const;
  * `METERS_TO_PIXELS_SCALE` from `blacktrigram/types` and will be removed in a
  * future major release.
  *
- * @category Coordinate Constants
- * @korean 미터-픽셀변환 (구형)
- */
-export const METERS_TO_PIXELS_SCALE = REFERENCE_PIXELS_PER_METER;
-
 /**
  * Conversion factor from meters to training scene units.
  *
@@ -162,11 +130,6 @@ export const METERS_TO_PIXELS_SCALE = REFERENCE_PIXELS_PER_METER;
  * const reachInUnits = reachInMeters * METERS_TO_TRAINING_UNITS;
  * ```
  *
- * @category Coordinate Constants
- * @korean 미터훈련비율
- */
-export const METERS_TO_TRAINING_UNITS = 1.0 as const;
-
 /**
  * Default body radius for hit distance calculation (training dummy).
  *
@@ -213,25 +176,10 @@ export const DEFAULT_BODY_RADIUS_METERS = 0.23 as const;
  *
  * @category Physics Constants
  * @korean 몸체반경별칭
- */
-export const BODY_RADIUS_METERS = DEFAULT_BODY_RADIUS_METERS;
 
 /**
  * Standard arena sizes in meters (4:3 aspect ratio).
  *
- */
-export const ARENA_SIZE_METERS = {
-  /** Small screens (< 768px): 6m × 4.5m */
-  SMALL: 6,
-  /** Medium screens (768-1199px): 8m × 6m */
-  MEDIUM: 8,
-  /** Large screens (1200-1919px): 10m × 7.5m */
-  LARGE: 10,
-  /** XLarge screens (1920-2559px): 12m × 9m */
-  XLARGE: 12,
-  /** Ultra screens (≥ 2560px): 14m × 10.5m */
-  ULTRA: 14,
-} as const;
 
 /**
  * Combat ranges in METERS for physics-first system.
@@ -241,19 +189,6 @@ export const ARENA_SIZE_METERS = {
  * These values define combat distance thresholds for AI decision-making
  * and hit detection. Use these instead of pixel-based COMBAT_RANGES.
  *
- */
-export const COMBAT_RANGES_METERS = {
-  /** Melee range: very close, grappling distance (0.5m) */
-  MELEE: 0.5,
-  /** Close range: punching/elbow distance (0.8m) */
-  CLOSE: 0.8,
-  /** Medium range: kicking distance (1.2m) */
-  MEDIUM: 1.2,
-  /** Long range: max attack distance (2.0m) */
-  LONG: 2.0,
-  /** Maximum range: engagement distance (3.0m) */
-  MAX: 3.0,
-} as const;
 
 /**
  * AI movement constants in METERS for physics-first system.
@@ -274,41 +209,4 @@ export const AI_MOVEMENT_METERS = {
   FLANK_OFFSET_BASE: 0.4,
   /** Flanking offset random range (0.2m) */
   FLANK_OFFSET_RANDOM: 0.2,
-} as const;
-
-/**
- * Player starting positions as PERCENTAGES of arena dimensions.
- *
- * **Korean**: 시작위치비율 (Starting Position Ratios)
- *
- * Use these ratios with arena dimensions to calculate starting positions:
- * - playerStartX = arenaX + (arenaWidth * PLAYER_START_POSITIONS.PLAYER1_X)
- *
- */
-export const PLAYER_START_POSITIONS = {
-  /** Player 1 starts at 25% from left edge */
-  PLAYER1_X: 0.25,
-  /** Player 2 starts at 75% from left edge */
-  PLAYER2_X: 0.75,
-  /** Both players start at 50% depth (center vertically) */
-  CENTER_Y: 0.5,
-} as const;
-
-/**
- * AI personality optimal ranges in METERS.
- *
- * **Korean**: AI성격최적범위미터 (AI Personality Optimal Ranges in Meters)
- *
- */
-export const AI_OPTIMAL_RANGE_METERS = {
-  /** Musa - Traditional warrior: close quarters */
-  MUSA: 0.5,
-  /** Amsalja - Shadow assassin: stealth melee */
-  AMSALJA: 0.4,
-  /** Hacker - Cyber warrior: mid-range analysis */
-  HACKER: 1.2,
-  /** Jeongbo Yowon - Intelligence operative: tactical mid-range */
-  JEONGBO_YOWON: 0.8,
-  /** Jojik Pokryeokbae - Organized crime: brutal close combat */
-  JOJIK: 0.6,
 } as const;

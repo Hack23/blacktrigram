@@ -563,7 +563,12 @@ export class ConsciousnessSystem {
    * - 전방기절 (Jeonbang Gijeol): Forward knockout
    *
    * @param player - Current player state
-   * @param lastImpactAngle - Angle of last hit (optional)
+   * @param lastImpactAngle - Angle of last hit (optional), as a world source
+   *   bearing in the same yaw convention as `playerFacing`
+   * @param playerFacing - Defender's world facing yaw; defaults to 0, i.e.
+   *   `lastImpactAngle` is already facing-relative. Production passes the
+   *   defender's real facing derived from fighter positions (see
+   *   FallIntegration.computeFallAngles).
    * @returns Fall type to use for animation
    *
    * @example
@@ -582,10 +587,19 @@ export class ConsciousnessSystem {
    *
    * @korean 의식상실낙법결정
    */
-  determineFallType(_player: PlayerState, lastImpactAngle?: number): FallType {
+  determineFallType(
+    _player: PlayerState,
+    lastImpactAngle?: number,
+    playerFacing: number = 0
+  ): FallType {
     // If we have impact angle, use simple direction logic
     if (lastImpactAngle !== undefined) {
-      const normalizedAngle = Math.abs(lastImpactAngle);
+      // Interpret the source bearing relative to the defender's facing,
+      // normalized to [-π, π] (0 = frontal, ±π = rear).
+      let relativeAngle = lastImpactAngle - playerFacing;
+      while (relativeAngle > Math.PI) relativeAngle -= 2 * Math.PI;
+      while (relativeAngle < -Math.PI) relativeAngle += 2 * Math.PI;
+      const normalizedAngle = Math.abs(relativeAngle);
 
       // Front impact (0° ±45°) causes backward fall
       if (normalizedAngle < Math.PI / 4) {
@@ -599,11 +613,11 @@ export class ConsciousnessSystem {
       }
 
       // Side impacts: at this point normalizedAngle is in (π/4, 3π/4),
-      // so lastImpactAngle cannot be 0 or ±π.
-      if (lastImpactAngle < 0) {
+      // so relativeAngle cannot be 0 or ±π.
+      if (relativeAngle < 0) {
         return "side_left";
       }
-      if (lastImpactAngle > 0) {
+      if (relativeAngle > 0) {
         return "side_right";
       }
 

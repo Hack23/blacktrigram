@@ -47,18 +47,6 @@ export enum HandPoseType {
  *
  * @korean 손가락
  */
-export enum FingerType {
-  /** 엄지 - Thumb */
-  THUMB = "thumb",
-  /** 검지 - Index finger */
-  INDEX = "index",
-  /** 중지 - Middle finger */
-  MIDDLE = "middle",
-  /** 약지 - Ring finger */
-  RING = "ring",
-  /** 새끼 - Pinky finger */
-  PINKY = "pinky",
-}
 
 /**
  * Finger curl amount (0 = fully extended, 1 = fully curled)

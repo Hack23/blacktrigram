@@ -35,25 +35,3 @@ export function resolveTechniqueLabel(idOrName: string): string {
 
   return idOrName;
 }
-
-/**
- * Resolve the first `limit` executed techniques to readable names,
- * de-duplicated by display name while preserving execution order.
- */
-export function resolveTechniqueLabels(
-  techniques: readonly string[],
-  limit = 5,
-): readonly string[] {
-  const seen = new Set<string>();
-  const labels: string[] = [];
-
-  for (const technique of techniques) {
-    const label = resolveTechniqueLabel(technique);
-    if (seen.has(label)) continue;
-    seen.add(label);
-    labels.push(label);
-    if (labels.length >= limit) break;
-  }
-
-  return labels;
-}
