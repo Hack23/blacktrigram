@@ -50,36 +50,37 @@ export interface FighterGeometryTier {
 
 export const FIGHTER_GEOMETRY_TIERS = {
   desktop: {
-    // 32-sided tubes and a 65-column / 67-row skull put the silhouette past
-    // the point where facets read at training-camera distance. Cheaper parts
-    // (fingers, knuckles) scale with the same ratio instead of staying at
-    // their old low-poly resolution, so a close-up fist still looks round.
-    tubeSides: 32,
-    detailSphere: [24, 18],
-    smallSphere: [16, 11],
-    nubSphere: [12, 8],
-    headColumns: 65,
-    headRowSteps: 2,
-    tubeRingSpacing: 0.022,
-    tubeRingBlendStep: 0.08,
-    // Measured roster max (body + head + accents): 34,543 verts / 61,144
-    // tris at jeongbo_yowon. ~6% headroom keeps the cap a real regression
-    // guard instead of a formality.
-    vertexBudget: 36_500,
-    triangleBudget: 64_500,
+    // Second detail pass: the first raised tier ran comfortably inside the
+    // frame budget, so the whole game can afford another step up. 44-sided
+    // tubes and an 81-column / 89-row skull keep facets below a pixel at
+    // training-camera distance, and the small primitives (fingers, nubs)
+    // scale with the same ratio so a close-up fist still reads round.
+    tubeSides: 44,
+    detailSphere: [32, 24],
+    smallSphere: [20, 14],
+    nubSphere: [16, 10],
+    headColumns: 81,
+    headRowSteps: 3,
+    tubeRingSpacing: 0.016,
+    tubeRingBlendStep: 0.06,
+    // Measured roster max (body + head + accents): 60,735 verts / 109,260
+    // tris at jeongbo_yowon. The cap keeps ~7% headroom as a regression
+    // guard; the whole game can afford this at the current frame times.
+    vertexBudget: 65_000,
+    triangleBudget: 117_000,
   },
   mobile: {
-    tubeSides: 20,
-    detailSphere: [16, 12],
-    smallSphere: [12, 8],
-    nubSphere: [8, 6],
-    headColumns: 41,
-    headRowSteps: 1,
-    tubeRingSpacing: 0.035,
-    tubeRingBlendStep: 0.13,
-    // Measured roster max: 16,287 verts / 27,024 tris at jeongbo_yowon.
-    vertexBudget: 17_500,
-    triangleBudget: 29_000,
+    tubeSides: 28,
+    detailSphere: [20, 15],
+    smallSphere: [14, 10],
+    nubSphere: [10, 7],
+    headColumns: 57,
+    headRowSteps: 2,
+    tubeRingSpacing: 0.026,
+    tubeRingBlendStep: 0.1,
+    // Measured roster max: 28,012 verts / 47,268 tris at jeongbo_yowon.
+    vertexBudget: 30_000,
+    triangleBudget: 51_000,
   },
 } as const satisfies Record<"desktop" | "mobile", FighterGeometryTier>;
 
@@ -241,10 +242,10 @@ export class FighterMeshGeometry {
     // sharing one bone pair can interpolate with two influences; pair
     // changes keep their authored adjacency, which is already clustered
     // around the joint.
-    // Raise the ceiling with the tiers: at 0.022 m spacing a 0.3 m limb
-    // segment needs 14 rings, and clamping it at 6 would create long flat
-    // stretches right where a bent elbow needs the most samples.
-    const MAX_RING_SUBDIVISIONS = 16;
+    // Keep the ceiling above the finest tier's needs: at 0.016 m spacing a
+    // 0.3 m limb segment needs 19 rings, and clamping it would create long
+    // flat stretches right where a bent elbow needs the most samples.
+    const MAX_RING_SUBDIVISIONS = 24;
     interface ExpandedRing {
       readonly center: THREE.Vector3;
       readonly radius: Pair;

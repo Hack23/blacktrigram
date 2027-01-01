@@ -313,6 +313,26 @@ function addHand(
   // Thumb metacarpal and tip ride their own bones for the wrap over a fist.
   body.detail({ joint: thumb, geometry: shapes.sphere, at: body.at(thumb, sign * 0.011, -0.001, 0), size: [0.013, 0.012, 0.012], ...style.thumb });
   body.detail({ joint: thumbTip, geometry: shapes.sphere, at: body.at(thumbTip, sign * 0.008, 0, 0), size: [0.014, 0.011, 0.011], ...style.thumb });
+  const bare = style.tip.weave === "skin";
+  const nail = new THREE.Color(style.tip.color).lerp(new THREE.Color(0xf0d2c8), 0.4).getHex();
+  const seam = CLOTH.gloveCharcoal;
+  // Extensor tendons on the back of the hand: four shallow ridges from the
+  // wrist to each knuckle, so a closed fist has anatomy instead of a slab.
+  FIGHTER_FINGERS.forEach((_, index) => {
+    body.detail({
+      joint: hand, geometry: shapes.box,
+      at: body.at(hand, sign * 0.03, 0.0138 * build, (1.5 - index) * 0.0185),
+      size: [0.042, 0.0022, 0.0045],
+      color: bare ? new THREE.Color(style.back.color).multiplyScalar(0.82).getHex() : seam,
+      weave: bare ? "skin" : "cloth",
+    });
+  });
+  if (bare) {
+    // Thumb nail sits on the thumb's own tip bone, so it wraps with the fist.
+    body.detail({ joint: thumbTip, geometry: shapes.box,
+      at: body.at(thumbTip, sign * 0.012, 0.0105, 0), size: [0.012, 0.002, 0.009],
+      color: nail, weave: "skin" });
+  }
   FIGHTER_FINGERS.forEach((finger, index) => {
     const { total, proximal } = FINGER_SEGMENTS[index];
     const knuckle = `${finger}_${suffix}`;
@@ -320,6 +340,25 @@ function addHand(
     body.detail({ joint: knuckle, geometry: shapes.small, at: body.at(knuckle, sign * (proximal * 0.5 + 0.003)), size: [proximal * 0.5 + 0.004, 0.0085, 0.0078], ...style.back });
     const distal = total - proximal;
     body.detail({ joint, geometry: shapes.small, at: body.at(joint, sign * (distal * 0.5 + 0.002)), size: [distal * 0.5 + 0.004, 0.008, 0.0074], ...style.tip });
+    // A crease at the distal joint reads as a real hinge when the fist curls.
+    body.detail({ joint, geometry: shapes.box,
+      at: body.at(joint, sign * 0.002, 0.0074, 0), size: [0.004, 0.0016, 0.012],
+      color: bare ? seam : CLOTH.hardwareDark, weave: bare ? "skin" : "cloth" });
+    if (bare) {
+      // Fingernail: a thin dorsal plate on the distal phalanx, plus its
+      // cuticle shadow. Gives the bare-handed archetypes a recognisable hand.
+      body.detail({ joint, geometry: shapes.box,
+        at: body.at(joint, sign * (distal * 0.6), 0.0084, 0),
+        size: [distal * 0.52, 0.0018, 0.0095], color: nail, weave: "skin" });
+      body.detail({ joint, geometry: shapes.box,
+        at: body.at(joint, sign * (distal * 0.3), 0.0084, 0),
+        size: [0.0025, 0.0016, 0.009], color: seam, weave: "skin" });
+    } else {
+      // Gloves and wraps get a stitched seam down the finger instead.
+      body.detail({ joint: knuckle, geometry: shapes.box,
+        at: body.at(knuckle, sign * (proximal * 0.55), 0.009, 0),
+        size: [proximal * 0.8, 0.0016, 0.002], color: seam, weave: "cloth" });
+    }
   });
 }
 
@@ -689,6 +728,77 @@ function addTailoring(body: FighterMeshGeometry, box: THREE.BufferGeometry, arch
     size: [0.052, 0.019, 0.014], color: accent, roll: 0.15 });
 }
 
+/**
+ * Garment construction on the torso: stitched seams, a centre placket,
+ * pocket flaps, a yoke and belt loops.
+ *
+ * The jacket was a single smooth tube, which is what made the chest look
+ * simplified no matter how many radial sides it had. Real clothing reads
+ * through raised seams and layered panels catching the light, so these are
+ * geometry on the jacket's own front depth (`chest`), not extra texture.
+ */
+function addTorsoDetail(body: FighterMeshGeometry, box: THREE.BufferGeometry, archetype: PlayerArchetype): void {
+  const { accent, panels, build } = COSTUMES[archetype];
+  const chest = 0.108 * build;
+  const front = chest + 0.004;
+  const seam = CLOTH.gloveCharcoal;
+  const SEAM_SIDES = 8;
+  // Two vertical princess seams shape the chest and waist.
+  for (const { sign } of SIDES) {
+    body.tube({
+      joints: ["spine_middle", "spine_upper"], axis: "y", sides: SEAM_SIDES,
+      color: seam, weave: "cloth",
+      rings: [
+        { center: body.at("spine_upper", sign * 0.062 * build, -0.17, front * 0.98), radius: [0.003, 0.003], blend: 0.25 },
+        { center: body.at("spine_upper", sign * 0.082 * build, -0.09, front), radius: [0.0035, 0.003], blend: 0.6 },
+        { center: body.at("spine_upper", sign * 0.095 * build, -0.01, front * 0.94), radius: [0.0035, 0.003], blend: 1 },
+        { center: body.at("spine_upper", sign * 0.105 * build, 0.035, front * 0.72), radius: [0.003, 0.003], blend: 1 },
+      ],
+    });
+    // Flap of a chest pocket, angled with the jacket front.
+    body.detail({
+      joint: "spine_upper", geometry: box,
+      at: body.at("spine_upper", sign * 0.1 * build, -0.132, front + 0.004),
+      size: [0.062, 0.02, 0.012], color: panels.color, weave: "leather",
+      rotation: [0.12, 0, sign * -0.08],
+    });
+    body.detail({
+      joint: "spine_upper", geometry: box,
+      at: body.at("spine_upper", sign * 0.1 * build, -0.145, front + 0.011),
+      size: [0.01, 0.008, 0.004], color: accent, weave: "armor",
+    });
+  }
+  // Horizontal yoke seam across the upper chest (axis x: rings march sideways).
+  body.tube({
+    joints: ["spine_upper", "spine_upper"], axis: "x", sides: SEAM_SIDES,
+    color: seam, weave: "cloth",
+    rings: [
+      { center: body.at("spine_upper", -0.13 * build, -0.055, front * 0.9), radius: [0.003, 0.003], blend: 0 },
+      { center: body.at("spine_upper", -0.06 * build, -0.055, front * 0.99), radius: [0.003, 0.003], blend: 0 },
+      { center: body.at("spine_upper", 0, -0.055, front + 0.002), radius: [0.003, 0.003], blend: 0 },
+      { center: body.at("spine_upper", 0.06 * build, -0.055, front * 0.99), radius: [0.003, 0.003], blend: 0 },
+      { center: body.at("spine_upper", 0.13 * build, -0.055, front * 0.9), radius: [0.003, 0.003], blend: 0 },
+    ],
+  });
+  // Centre closure: a placket with evenly spaced teeth/buttons.
+  for (let row = 0; row < 7; row++) {
+    body.detail({
+      joint: row < 3 ? "spine_middle" : "spine_upper", geometry: box,
+      at: body.at("spine_upper", 0, -0.185 + row * 0.032, front + 0.004),
+      size: [0.014, 0.011, 0.006],
+      color: row % 2 === 0 ? seam : CLOTH.hardwareSteel, weave: "armor",
+    });
+  }
+  // Belt loops keep the sash attached to the jacket instead of floating.
+  for (let index = 0; index < 4; index++) {
+    body.detail({
+      joint: "pelvis", geometry: box,
+      at: body.at("pelvis", (index - 1.5) * 0.058 * build, -0.03, 0.122 * build),
+      size: [0.012, 0.05, 0.012], color: seam, weave: "leather",
+    });
+  }
+}
+
 /** Generates the roster costume in bind space and binds it to the existing pose rig. */
 export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetype, mobile: boolean): FighterCostume {
   const tier = getFighterGeometryTier(mobile);
@@ -720,6 +830,7 @@ export function createFighterCostume(rig: SkeletalRig, archetype: PlayerArchetyp
     addHeadgear(body, shape, archetype);
     addCollar(body, box, archetype);
     addTailoring(body, box, archetype);
+    addTorsoDetail(body, box, archetype);
     const mesh = new THREE.SkinnedMesh(body.finish(), new THREE.MeshStandardMaterial({
       vertexColors: true, roughness: 0.72, metalness: 0.06,
     }));

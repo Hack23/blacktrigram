@@ -21,7 +21,7 @@ import { ARCHETYPE_CLOTHING } from "../../../../data/archetypeClothing";
 import { PlayerArchetype } from "../../../../types/common";
 import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
 import { headScale, skullSurfacePoint, type FighterCostume } from "./fighterHead";
-import { bindFighterRig, FighterMeshGeometry } from "./fighterMeshGeometry";
+import { bindFighterRig, FighterMeshGeometry, getFighterGeometryTier } from "./fighterMeshGeometry";
 
 const ACCENT_NAME = "fighter-accents";
 
@@ -118,6 +118,11 @@ type Pair = readonly [number, number];
 /** Shared unit cube; `detail()` clones it, so one instance serves every part. */
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
+/** Radial gap (m) between a glowing band and the garment it rims. */
+const ACCENT_CLEARANCE = 0.004;
+/** Ankle ring sits just above the boot shaft, over the pant cuff. */
+const ANKLE_RING_LIFT = 0.006;
+
 function createAccentMaterial(accent: number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     color: 0x0b0e14,
@@ -143,15 +148,22 @@ function band(
 ): void {
   const step = axis === "x" ? 0.008 : 0.009;
   const [x, y, z] = offset;
+  // An emissive band has to stand outside the garment it rims. The old 0.94
+  // taper pulled the closing ring *inside* the cloth, so the front half of
+  // every cuff disappeared behind the leg/arm and only the far side glowed.
+  // A 4 mm clearance plus a nearly untapered closing ring keeps the whole
+  // ring visible from any camera angle without reading as a floating halo.
+  const proud: Pair = [radius[0] + ACCENT_CLEARANCE, radius[1] + ACCENT_CLEARANCE];
+  const closed: Pair = [proud[0] * 0.99, proud[1] * 0.99];
   body.tube({
     joints: [joint, joint],
     axis,
     color: accent,
     rings: [
-      { center: body.at(joint, x - (axis === "x" ? step : 0), y - (axis === "y" ? step : 0), z), radius, blend: 0 },
+      { center: body.at(joint, x - (axis === "x" ? step : 0), y - (axis === "y" ? step : 0), z), radius: proud, blend: 0 },
       {
         center: body.at(joint, x + (axis === "x" ? step : 0), y + (axis === "y" ? step : 0), z),
-        radius: [radius[0] * 0.94, radius[1] * 0.94],
+        radius: closed,
         blend: 0,
       },
     ],
@@ -176,6 +188,29 @@ function plate(
     weave: "armor",
     rotation,
   });
+}
+
+/**
+ * Thin lit strip around the outsole edge.
+ *
+ * `detail()` scales a unit box, so `size` is a full extent: the old
+ * 0.09×0.24 slab was narrower than the 0.10×0.265 m outsole and sat 4 mm
+ * above its contact plane — completely buried inside the rubber. Widening
+ * the slab past the sole leaves a continuous glowing rim at ground level.
+ */
+function soleGlow(
+  body: FighterMeshGeometry,
+  suffix: string,
+  build: number,
+  accent: number,
+): void {
+  plate(
+    body,
+    `foot_${suffix}`,
+    body.at(`foot_${suffix}`, 0, -FIGHTER_FOOT_SOLE_OFFSET_Y + 0.003, 0.05),
+    [0.12 * build, 0.006, 0.28],
+    accent,
+  );
 }
 
 /**
@@ -278,7 +313,12 @@ function addSharedTrim(
   collarTrim(body, build, archetype, accent);
   for (const { suffix, sign } of SIDES) {
     band(body, `wrist_${suffix}`, [sign * 0.013, 0, 0], [0.038 * build, 0.041 * build], "x", accent);
-    band(body, `foot_${suffix}`, [0, BOOT_SHAFT[archetype], -0.023], [0.058 * build, 0.062 * build], "y", accent);
+    // The pant cuff (`0.06/0.065 * build` in fighterCostume) is wider than
+    // the boot collar, so a ring sized from the boot alone vanished behind
+    // the leg. Size it from the cuff, on the cuff's own centre, and lift it
+    // just above the boot shaft: the whole ring now reads as one lit cuff.
+    band(body, `foot_${suffix}`, [0, BOOT_SHAFT[archetype] + ANKLE_RING_LIFT, -0.025],
+      [0.06 * build, 0.067 * build], "y", accent);
   }
 }
 
@@ -293,7 +333,9 @@ function addAccentDetails(
     case PlayerArchetype.MUSA: {
       // Gold pauldron rims, a diamond chest emblem and a glowing belt buckle.
       for (const { suffix, sign } of SIDES) {
-        band(body, `upper_arm_${suffix}`, [sign * 0.117, 0, 0], [0.053 * build, 0.051 * build], "x", accent);
+        // The pauldron dome is widest under the rim; a band sized from the
+        // rim's own radius hid inside it, so use the shell's outer radius.
+        band(body, `upper_arm_${suffix}`, [sign * 0.117, 0, 0], [0.064 * build, 0.061 * build], "x", accent);
       }
       const chest = 0.12 * build;
       plate(body, "spine_upper", body.at("spine_upper", 0, -0.075, chest), [0.03, 0.03, 0.008], accent, [0, 0, Math.PI / 4]);
@@ -309,7 +351,7 @@ function addAccentDetails(
         plate(body, `wrist_${suffix}`, body.at(`wrist_${suffix}`, -sign * 0.09, 0.05 * build, 0), [0.1, 0.006, 0.006], accent);
         plate(body, `thigh_${suffix}`, body.at(`thigh_${suffix}`, sign * 0.1 * build, -0.02, 0), [0.006, 0.24, 0.006], accent);
         plate(body, `shin_${suffix}`, body.at(`shin_${suffix}`, sign * 0.075 * build, -0.09, 0), [0.006, 0.12, 0.006], accent);
-        plate(body, `foot_${suffix}`, body.at(`foot_${suffix}`, 0, -FIGHTER_FOOT_SOLE_OFFSET_Y + 0.004, 0.05), [0.09 * build, 0.005, 0.24], accent);
+        soleGlow(body, suffix, build, accent);
       }
       break;
     }
@@ -324,7 +366,7 @@ function addAccentDetails(
         plate(body, "head", body.at("head", sign * 0.0806 * headScale(build), 0.009, -0.001), [0.004, 0.012, 0.014], accent);
       }
       for (const { suffix } of SIDES) {
-        plate(body, `foot_${suffix}`, body.at(`foot_${suffix}`, 0, -FIGHTER_FOOT_SOLE_OFFSET_Y + 0.004, 0.05), [0.09 * build, 0.005, 0.24], accent);
+        soleGlow(body, suffix, build, accent);
       }
       break;
     }
@@ -382,9 +424,18 @@ export function createFighterAccents(
   build: number,
   mobile: boolean,
 ): FighterAccentMesh {
-  // Trim is thin: six sides on mobile and eight on desktop keep the layer
-  // cheap without visible faceting at training-camera distance.
-  const body = new FighterMeshGeometry(bind.indices, bind.positions, mobile ? 6 : 8);
+  // Trim is thin, but an 6/8-sided glowing ring reads as an octagon around
+  // a 44/28-sided limb — and its flat faces catch the bloom unevenly. Give
+  // the accent layer its own share of the raised budget and the tier's ring
+  // subdivision settings so cuffs stay round in every pose.
+  const tier = getFighterGeometryTier(mobile);
+  const body = new FighterMeshGeometry(
+    bind.indices,
+    bind.positions,
+    mobile ? 12 : 20,
+    tier.tubeRingSpacing,
+    tier.tubeRingBlendStep,
+  );
   const accent = ARCHETYPE_ACCENT_COLORS[archetype];
   addSharedTrim(body, archetype, build, accent);
   addAccentDetails(body, archetype, build, accent);

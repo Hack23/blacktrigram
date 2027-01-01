@@ -413,3 +413,73 @@ describe("canonical combat costume FK grounding & elbow mechanics", () => {
     }
   });
 });
+
+/** Roster members whose fingertips are bare and therefore carry nails. */
+const BARE_HANDS = new Set([
+  PlayerArchetype.HACKER,
+  PlayerArchetype.JEONGBO_YOWON,
+  PlayerArchetype.JOJIK_POKRYEOKBAE,
+]);
+
+describe("fighter surface detail", () => {
+  const roster = Object.values(PlayerArchetype);
+
+  /** Distinct vertex tints in a window — a proxy for layered garment parts. */
+  const sample = (mesh: ReturnType<typeof createCostume>["mesh"], minY: number, maxY: number, front: number) => {
+    const position = mesh.geometry.getAttribute("position");
+    const color = mesh.geometry.getAttribute("color");
+    const vertex = new Vector3();
+    const tints = new Set<string>();
+    let count = 0;
+    for (let i = 0; i < position.count; i++) {
+      vertex.fromBufferAttribute(position, i);
+      if (vertex.y <= minY || vertex.y >= maxY || vertex.z <= front || Math.abs(vertex.x) >= 0.2) continue;
+      count++;
+      tints.add([color.getX(i), color.getY(i), color.getZ(i)].map((v) => v.toFixed(3)).join(","));
+    }
+    return { count, tints: tints.size };
+  };
+
+  it.each([false, true])("layers seams, a placket, pockets and loops on every chest (mobile: %s)", (mobile) => {
+    for (const archetype of roster) {
+      const { mesh, dispose } = createCostume(archetype, mobile);
+      try {
+        // The jacket front used to be a single smooth tube: one hue and no
+        // raised construction. Stitched seams, pocket flaps, yoke, closure
+        // teeth and belt loops now put several distinct tints on the torso.
+        const chest = sample(mesh, 1.28, 1.54, 0.085);
+        expect(chest.tints, `${archetype} chest tints`).toBeGreaterThanOrEqual(6);
+        expect(chest.count, `${archetype} chest vertices`).toBeGreaterThan(mobile ? 900 : 1700);
+      } finally {
+        dispose();
+      }
+    }
+  });
+
+  it.each([false, true])("gives the distal phalanges nails, creases or seams (mobile: %s)", (mobile) => {
+    for (const archetype of roster) {
+      const { mesh, dispose } = createCostume(archetype, mobile);
+      try {
+        const position = mesh.geometry.getAttribute("position");
+        const color = mesh.geometry.getAttribute("color");
+        const joints = mesh.geometry.getAttribute("skinIndex");
+        const bones = mesh.skeleton.bones;
+        const tints = new Set<string>();
+        let count = 0;
+        for (let i = 0; i < position.count; i++) {
+          const name = bones[joints.getX(i)]?.name ?? "";
+          if (!/2_[LR]$/.test(name)) continue;
+          count++;
+          tints.add([color.getX(i), color.getY(i), color.getZ(i)].map((v) => v.toFixed(3)).join(","));
+        }
+        expect(count, `${archetype} fingertip vertices`).toBeGreaterThan(2000);
+        // Bare hands: skin + nail + joint crease. Gloves/wraps: fabric + seam.
+        expect(tints.size, `${archetype} fingertip tints`).toBeGreaterThanOrEqual(
+          BARE_HANDS.has(archetype) ? 3 : 2,
+        );
+      } finally {
+        dispose();
+      }
+    }
+  });
+});
