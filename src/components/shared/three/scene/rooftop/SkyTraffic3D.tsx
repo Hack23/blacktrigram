@@ -6,7 +6,7 @@
  */
 
 import { useFrame } from "@react-three/fiber";
-import React, { useMemo, useRef } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { KOREAN_COLORS } from "../../../../../types/constants/colors";
 
@@ -33,7 +33,7 @@ function getLane(index: number) {
 
 export const SkyTraffic3D: React.FC<SkyTraffic3DProps> = ({ count, paused = false }) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const isPlaced = useRef(false);
+  const elapsed = useRef(0);
   const lanes = useMemo(() => Array.from({ length: count }, (_, index) => getLane(index)), [count]);
   const transform = useMemo(() => new THREE.Object3D(), []);
   const colors = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(
@@ -41,10 +41,9 @@ export const SkyTraffic3D: React.FC<SkyTraffic3DProps> = ({ count, paused = fals
       new THREE.Color(speed > 0 ? KOREAN_COLORS.ACCENT_GOLD : KOREAN_COLORS.PRIMARY_RED).toArray()),
   ), 3), [lanes]);
 
-  useFrame(({ clock }) => {
+  const place = useCallback((time: number) => {
     const mesh = meshRef.current;
-    if (!mesh || (paused && isPlaced.current)) return;
-    const time = paused ? 0 : clock.elapsedTime;
+    if (!mesh) return;
     lanes.forEach(({ y, z, speed, phase }, index) => {
       const travelled = THREE.MathUtils.euclideanModulo(phase + time * speed, LANE_LENGTH);
       transform.position.set(travelled - LANE_LENGTH / 2, y, z);
@@ -52,7 +51,20 @@ export const SkyTraffic3D: React.FC<SkyTraffic3DProps> = ({ count, paused = fals
       mesh.setMatrixAt(index, transform.matrix);
     });
     mesh.instanceMatrix.needsUpdate = true;
-    isPlaced.current = true;
+  }, [lanes, transform]);
+
+  // Place the first frame immediately, including when paused or when the
+  // quality tier changes the instance count. A paused traffic system then
+  // resumes from its current position instead of jumping to the clock.
+  useLayoutEffect(() => {
+    elapsed.current = 0;
+    place(0);
+  }, [place]);
+
+  useFrame((_, delta) => {
+    if (paused) return;
+    elapsed.current += Math.min(delta, 0.1);
+    place(elapsed.current);
   });
 
   return (

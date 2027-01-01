@@ -34,6 +34,15 @@ export function createRainGeometry(count: number, spread: number): THREE.BufferG
   return geometry;
 }
 
+/** Release both GPU objects owned by a rain system in one place. */
+export function disposeRainResources(
+  geometry: THREE.BufferGeometry,
+  material: THREE.Material,
+): void {
+  geometry.dispose();
+  material.dispose();
+}
+
 export function createRainMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { uFall: { value: 0 } },

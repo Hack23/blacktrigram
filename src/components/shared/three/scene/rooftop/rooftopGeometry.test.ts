@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
-import { createRainGeometry, createRainMaterial, RAIN_HEIGHT } from "./rain";
+import { describe, expect, it, vi } from "vitest";
+import { createRainGeometry, createRainMaterial, disposeRainResources, RAIN_HEIGHT } from "./rain";
 import {
   createGiwaRoofGeometry,
   createLanternGeometry,
@@ -73,7 +73,20 @@ describe("rooftop geometry", () => {
     expect(max.x).toBeGreaterThan(9);
     expect(min.y).toBeGreaterThanOrEqual(0);
     expect(max.y).toBeLessThanOrEqual(RAIN_HEIGHT);
-    expect(createRainMaterial().depthWrite).toBe(false);
+    const material = createRainMaterial();
+    expect(material.depthWrite).toBe(false);
+    material.dispose();
+  });
+
+  it("releases rain geometry and material together", () => {
+    const geometry = createRainGeometry(10, 20);
+    const material = createRainMaterial();
+    const disposeGeometry = vi.spyOn(geometry, "dispose");
+    const disposeMaterial = vi.spyOn(material, "dispose");
+
+    disposeRainResources(geometry, material);
+    expect(disposeGeometry).toHaveBeenCalledTimes(1);
+    expect(disposeMaterial).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -103,6 +116,15 @@ describe("wet floor", () => {
   it("skips reflections on weak GPUs", () => {
     const { material } = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false });
     expect(material.defines).not.toHaveProperty("WET_REFLECTIONS");
+  });
+
+  it("separates shader programs when reflection defines change", () => {
+    const reflective = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: true });
+    const plain = createWetFloorMaterial({ signs, worldWidth: 10, worldDepth: 7.5, reflections: false });
+    const fewerSigns = createWetFloorMaterial({ signs: signs.slice(0, 2), worldWidth: 10, worldDepth: 7.5, reflections: true });
+
+    expect(reflective.material.customProgramCacheKey()).not.toBe(plain.material.customProgramCacheKey());
+    expect(reflective.material.customProgramCacheKey()).not.toBe(fewerSigns.material.customProgramCacheKey());
   });
 
   it("swaps the fallback color for the textures when they arrive", () => {

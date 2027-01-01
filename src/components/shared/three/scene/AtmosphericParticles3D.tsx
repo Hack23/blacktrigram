@@ -10,7 +10,7 @@
 import { useFrame } from "@react-three/fiber";
 import React, { useEffect, useMemo, useRef } from "react";
 import type * as THREE from "three";
-import { createRainGeometry, createRainMaterial, RAIN_HEIGHT } from "./rooftop/rain";
+import { createRainGeometry, createRainMaterial, disposeRainResources, RAIN_HEIGHT } from "./rooftop/rain";
 
 export interface AtmosphericParticles3DProps {
   /** Number of rain streaks. Defaults to 500 */
@@ -28,8 +28,7 @@ export const AtmosphericParticles3D: React.FC<AtmosphericParticles3DProps> = ({
 }) => {
   const geometry = useMemo(() => createRainGeometry(count, spread), [count, spread]);
   const material = useMemo(() => createRainMaterial(), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => () => disposeRainResources(geometry, material), [geometry, material]);
 
   const rainRef = useRef<THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderMaterial>>(null);
 

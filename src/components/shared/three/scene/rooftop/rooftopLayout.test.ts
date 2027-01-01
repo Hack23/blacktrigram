@@ -76,6 +76,17 @@ describe("rooftop layout", () => {
     expect(getSign(createRooftopLayout(10, 7.5, "training").signs, "discipline").text).toBe("수련");
   });
 
+  it("applies an archetype palette to signs and the surrounding neon", () => {
+    const signage = { primaryColor: 0x123456, accentColor: 0x654321 };
+    const layout = createRooftopLayout(10, 7.5, "combat", signage);
+
+    expect(getSign(layout.signs, "dojang").color).toBe(signage.primaryColor);
+    expect(getSign(layout.signs, "discipline").color).toBe(signage.primaryColor);
+    expect(getSign(layout.signs, "underground").color).toBe(signage.accentColor);
+    expect(layout.neon.some(({ color }) => color === signage.primaryColor)).toBe(true);
+    expect(layout.neon.some(({ color }) => color === signage.accentColor)).toBe(true);
+  });
+
   it("curves the eaves up toward both ends only", () => {
     expect(getEaveLift(0)).toBe(0);
     expect(getEaveLift(-1)).toBeCloseTo(GATE_EAVE_LIFT);

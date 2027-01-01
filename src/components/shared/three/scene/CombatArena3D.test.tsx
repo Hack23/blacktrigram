@@ -6,10 +6,11 @@ import { createRoot, extend, type ReconcilerRoot } from "@react-three/fiber";
 import { act } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TrigramStance } from "../../../../types/common";
+import { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants/colors";
 import { CombatArena3D, type CombatArena3DProps } from "./CombatArena3D";
 import { ARENA_QUALITY } from "./rooftop/arenaQuality";
+import { getDojangTheme } from "./rooftop/archetypeDojangThemes";
 import { getTrigramBars } from "./rooftop/trigramFloorLayout";
 
 extend(THREE as unknown as Parameters<typeof extend>[0]);
@@ -46,6 +47,20 @@ describe("CombatArena3D", () => {
     for (const name of ["seoul-skyline", "rooftop-deck", "trigram-bars", "taegeuk", "gate-roof", "stairwell-bulkhead", "neon-sign-dojang"]) {
       expect(find<THREE.Mesh>(name).isMesh, name).toBe(true);
     }
+  });
+
+  it("applies the opponent's location theme to the atmosphere and arena metadata", async () => {
+    const opponentArchetype = PlayerArchetype.HACKER;
+    const theme = getDojangTheme(opponentArchetype);
+    await show({ opponentArchetype });
+
+    expect(scene.fog).toBeInstanceOf(THREE.Fog);
+    expect((scene.fog as THREE.Fog).color.getHex()).toBe(theme.hazeColor);
+    expect(find<THREE.Group>("rooftop-dojang").userData).toMatchObject({
+      dojangArchetype: opponentArchetype,
+      location: theme.nameEnglish,
+      motto: theme.signage.mottoEnglish,
+    });
   });
 
   it("stays within a small draw call budget", async () => {

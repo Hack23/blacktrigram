@@ -72,8 +72,8 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
 }) => {
   const theme = useMemo(() => getDojangTheme(opponentArchetype), [opponentArchetype]);
   const layout = useMemo(
-    () => createRooftopLayout(worldWidth, worldDepth, discipline),
-    [worldWidth, worldDepth, discipline],
+    () => createRooftopLayout(worldWidth, worldDepth, discipline, theme.signage),
+    [worldWidth, worldDepth, discipline, theme.signage],
   );
   const geometry = useMemo(() => ({
     solids: createStructureGeometry(layout.solids),
@@ -105,7 +105,14 @@ export const RooftopDojang3D: React.FC<RooftopDojang3DProps> = ({
   }, [floor, floorTexture, skylineTexture]);
 
   return (
-    <group name="rooftop-dojang" userData={{ dojangArchetype: theme.archetype }}>
+    <group
+      name="rooftop-dojang"
+      userData={{
+        dojangArchetype: theme.archetype,
+        location: theme.nameEnglish,
+        motto: theme.signage.mottoEnglish,
+      }}
+    >
       <mesh name="seoul-skyline" geometry={geometry.skyline} frustumCulled={false}>
         <meshBasicMaterial
           key={skylineTexture ? "image" : "haze"}

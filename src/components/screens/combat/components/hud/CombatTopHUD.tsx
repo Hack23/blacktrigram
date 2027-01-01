@@ -15,6 +15,8 @@
 
 import React from "react";
 import { UseCombatTimerReturn } from "../../../../../hooks/useCombatTimer";
+import type { PlayerArchetype, TrigramStance } from "../../../../../types/common";
+import { ArenaLocationBadge } from "../../../../shared/three/ui/ArenaLocationBadge";
 import { COMBAT_TOP_HUD_HEIGHT_PERCENT } from "../../../../../types/constants/layout";
 import {
   BORDERS,
@@ -56,6 +58,10 @@ export interface CombatTopHUDProps {
   readonly onReturnToMenu: () => void;
   /** Whether the game is paused */
   readonly isPaused: boolean;
+  /** Opponent archetype used to label the active dojang. */
+  readonly opponentArchetype?: PlayerArchetype;
+  /** Player stance mirrored by the arena floor and this readout. */
+  readonly activeStance?: TrigramStance;
 }
 
 /**
@@ -75,6 +81,8 @@ export const CombatTopHUD: React.FC<CombatTopHUDProps> = ({
   showTimer,
   onReturnToMenu,
   isPaused: _isPaused, // Reserved for future pause indicator
+  opponentArchetype,
+  activeStance,
 }) => {
   const showMobileControls = shouldShowMobileControls(width, isMobile);
 
@@ -132,18 +140,27 @@ export const CombatTopHUD: React.FC<CombatTopHUDProps> = ({
         }}
         data-testid="combat-top-hud-left-section"
       >
-        {/* Title */}
-        <div
-          style={{
-            fontSize: `${layout.titleSize}px`,
-            fontWeight: 600,
-            fontFamily: TYPOGRAPHY.heading2.fontFamily,
-            color: HIERARCHY.gold.color,
-            textShadow: HUD_STYLE.accentGlow,
-          }}
-        >
-          전투 | Combat
-        </div>
+        {/* The arena identity replaces the generic title during a match. */}
+        {opponentArchetype ? (
+          <ArenaLocationBadge
+            archetype={opponentArchetype}
+            discipline="combat"
+            stance={activeStance}
+            compact
+          />
+        ) : (
+          <div
+            style={{
+              fontSize: `${layout.titleSize}px`,
+              fontWeight: 600,
+              fontFamily: TYPOGRAPHY.heading2.fontFamily,
+              color: HIERARCHY.gold.color,
+              textShadow: HUD_STYLE.accentGlow,
+            }}
+          >
+            전투 | Combat
+          </div>
+        )}
 
         {/* Round indicator */}
         <div

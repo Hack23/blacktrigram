@@ -350,6 +350,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const currentDifficultyTierRef = useRef<DifficultyTier>(initialDifficulty ?? DifficultyTier.INTERMEDIATE);
   /** Guards against delivering the match-end payload more than once. */
   const matchEndEmittedRef = useRef(false);
+  /** Keeps effect keys unique even when several hits share a timestamp. */
+  const hitEffectIdRef = useRef(0);
 
   const contextLossCountRef = useRef(0);
   // Set once any round-end path (timer, prop time, KO) fires so duplicate
@@ -1378,8 +1380,9 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
 
   const addHitEffect = useCallback(
     (type: HitEffectType, position: Position, intensity: number = 1) => {
+      hitEffectIdRef.current += 1;
       const effect = createHitEffect(
-        `effect_${Date.now()}`,
+        `effect_${Date.now()}_${hitEffectIdRef.current}`,
         type,
         position,
         intensity,
@@ -2779,6 +2782,8 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
               }
               onReturnToMenu={onReturnToMenu}
               isPaused={isPaused || showPauseMenu}
+              opponentArchetype={validPlayers[1].archetype}
+              activeStance={validPlayers[0].currentStance}
             />
           )}
 

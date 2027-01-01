@@ -91,21 +91,27 @@ export const CombatArena3D: React.FC<CombatArena3DProps> = ({
     );
 
   return (
-    <group name="combat-arena">
-      {lightingElement}
-      <RooftopDojang3D
-        worldWidth={worldWidthMeters}
-        worldDepth={worldDepthMeters}
-        quality={quality}
-        discipline={discipline}
-        activeStance={activeStance}
-        reducedMotion={reducedMotion}
-        opponentArchetype={opponentArchetype}
-      />
-      {theme.hasRain && quality.rainDrops > 0 && !reducedMotion && (
-        <AtmosphericParticles3D count={quality.rainDrops} />
-      )}
-    </group>
+    <>
+      {/* Fog is attached at the scene root, not the arena group, so it affects
+          every fighter and prop consistently as the camera moves. The far
+          plane stays beyond the skyline instead of erasing the panorama. */}
+      <fog attach="fog" args={[theme.hazeColor, 35, 220]} />
+      <group name="combat-arena">
+        {lightingElement}
+        <RooftopDojang3D
+          worldWidth={worldWidthMeters}
+          worldDepth={worldDepthMeters}
+          quality={quality}
+          discipline={discipline}
+          activeStance={activeStance}
+          reducedMotion={reducedMotion}
+          opponentArchetype={opponentArchetype}
+        />
+        {theme.hasRain && quality.rainDrops > 0 && !reducedMotion && (
+          <AtmosphericParticles3D count={quality.rainDrops} />
+        )}
+      </group>
+    </>
   );
 };
 

@@ -27,6 +27,9 @@ export type { ArchetypeCardProps } from "./ui/ArchetypeCard";
 export { ProgressBar } from "./ui/ProgressBar";
 export type { ProgressBarProps, ProgressBarType } from "./ui/ProgressBar";
 
+export { ArenaLocationBadge } from "./ui/ArenaLocationBadge";
+export type { ArenaLocationBadgeProps } from "./ui/ArenaLocationBadge";
+
 export type { BodyRegionFilter } from "./ui/VitalPointOverlayControlsHtml";
 
 export { default as VitalPointMarkers3D } from "./effects/VitalPointMarkers3D";

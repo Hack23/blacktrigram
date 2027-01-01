@@ -133,7 +133,13 @@ export function createWetFloorMaterial({
       .replace("#include <color_fragment>", FRAGMENT_COLOR)
       .replace("#include <emissivemap_fragment>", FRAGMENT_LIGHT);
   };
-  material.customProgramCacheKey = () => "wet-dojang-floor";
+  // Three.js caches programs by this key. Include every define that changes
+  // the generated GLSL; otherwise two arenas with different sign counts or
+  // reflection quality can incorrectly share a compiled program.
+  const programCacheKey = reflections && signs.length > 0
+    ? `wet-dojang-floor:reflections:signs-${signs.length}`
+    : "wet-dojang-floor:plain";
+  material.customProgramCacheKey = () => programCacheKey;
 
   return {
     material,
