@@ -10,6 +10,7 @@
  * @korean 자세기호3D
  */
 
+import { stanceSymbolPose } from "./stanceSymbolPose";
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import React, { useMemo, useRef } from "react";
@@ -38,14 +39,6 @@ export interface StanceSymbol3DProps {
   readonly showName?: boolean;
 }
 
-/**
- * Animation constants for stance symbol
- */
-const ANIMATION_CONSTANTS = {
-  ROTATION_SPEED: 0.5,
-  BOB_AMPLITUDE: 0.1,
-  BOB_FREQUENCY: 2,
-} as const;
 
 /**
  * StanceSymbol3D Component
@@ -82,16 +75,12 @@ export const StanceSymbol3D: React.FC<StanceSymbol3DProps> = ({
   const colorHex = useMemo(() => getStanceColorHex(stance), [stance]);
 
   useFrame((state) => {
-    if (!animated || !groupRef.current) return;
+    const group = groupRef.current;
+    if (!animated || !group) return;
 
-    const time = state.clock.elapsedTime;
-
-    groupRef.current.rotation.y = time * ANIMATION_CONSTANTS.ROTATION_SPEED;
-
-    groupRef.current.position.y =
-      heightOffset +
-      Math.sin(time * ANIMATION_CONSTANTS.BOB_FREQUENCY) *
-        ANIMATION_CONSTANTS.BOB_AMPLITUDE;
+    const pose = stanceSymbolPose(state.clock.elapsedTime, heightOffset);
+    group.rotation.y = pose.rotationY;
+    group.position.y = pose.y;
   });
 
   return (

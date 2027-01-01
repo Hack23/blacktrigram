@@ -63,8 +63,8 @@ export const FIGHTER_GEOMETRY_TIERS = {
     headRowSteps: 3,
     tubeRingSpacing: 0.016,
     tubeRingBlendStep: 0.06,
-    // Measured roster max (body + head + accents): 59,525 verts / 106,780
-    // tris at jeongbo_yowon. The cap keeps ~8% headroom as a regression
+    // Measured roster max (body + head + accents): 61,603 verts / 110,792
+    // tris at jeongbo_yowon. The cap keeps ~5% headroom as a regression
     // guard; the whole game can afford this at the current frame times.
     vertexBudget: 65_000,
     triangleBudget: 117_000,
@@ -78,7 +78,8 @@ export const FIGHTER_GEOMETRY_TIERS = {
     headRowSteps: 2,
     tubeRingSpacing: 0.026,
     tubeRingBlendStep: 0.1,
-    // Measured roster max: 28,060 verts / 47,172 tris at jeongbo_yowon.
+    // Measured roster max (body + head + accents): 28,972 verts / 48,912
+    // tris at jeongbo_yowon.
     vertexBudget: 30_000,
     triangleBudget: 51_000,
   },
@@ -180,6 +181,12 @@ export class FighterMeshGeometry {
   ) {}
 
   /** Position a costume detail relative to a named joint in bind space. */
+  /**
+   * A fresh vector `(x, y, z)` metres from a `joint` bind position.
+   *
+   * Every call allocates a new vector, so the result is safe to mutate —
+   * callers that loop reuse their own scratch vector instead.
+   */
   at(name: string, x = 0, y = 0, z = 0): THREE.Vector3 {
     const origin = this.bindPositions.get(name);
     if (!origin) throw new Error(`Missing fighter bind joint: ${name}`);
@@ -480,6 +487,10 @@ export class FighterMeshGeometry {
 
   /** Merge surfaces into one draw and release all construction geometry. */
   finish(): THREE.BufferGeometry {
+    // Merging nothing is a bug, not an empty garment: the caller expects a
+    // skinned geometry and would render nothing at all. `mergeGeometries`
+    // reads `geometries[0]` unguarded and would throw a bare TypeError here.
+    if (this.surfaces.length === 0) throw new Error("Fighter costume has no surfaces to merge");
     const merged = mergeGeometries(this.surfaces);
     this.surfaces.forEach((surface) => surface.dispose());
     this.surfaces.length = 0;

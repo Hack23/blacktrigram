@@ -129,12 +129,11 @@ function skullRow(y: number): readonly [number, number, number] {
   for (let i = 1; i < SKULL.length; i++) {
     const lower: readonly [number, number, number, number] = SKULL[i];
     if (y >= lower[0]) {
-      const span = upper[0] - lower[0];
       // `y` is measured upwards from the lower row: at the upper row the
       // profile must reach `upper`, not `lower`. The reversed fraction used
       // to mirror every segment and left a visible crease at each authored
       // row (forehead, cheek, jaw) under rim lighting.
-      const t = span > 0 ? (y - lower[0]) / span : 0;
+      const t = (y - lower[0]) / (upper[0] - lower[0]);
       return [
         lower[1] + (upper[1] - lower[1]) * t,
         lower[2] + (upper[2] - lower[2]) * t,
@@ -145,6 +144,31 @@ function skullRow(y: number): readonly [number, number, number] {
   }
   return [SKULL[SKULL.length - 1][1], SKULL[SKULL.length - 1][2], SKULL[SKULL.length - 1][3]];
 }
+
+/** Half width plus front/back depth of the skull at height `y`, scaled. */
+export interface SkullSection {
+  /** Half width of the skull (m). */
+  readonly width: number;
+  /** Depth from the head centre to the face surface (m). */
+  readonly front: number;
+  /** Depth from the head centre to the back of the skull (m). */
+  readonly back: number;
+}
+
+/**
+ * Skull half width and depths at height `y` for a head of the given scale.
+ *
+ * Headgear (helmet, hood) is a garment over the skull, so it has to be built
+ * from the same profile the face is sculpted from. Sampling the profile here
+ * keeps a hood from reading as a wide cylinder over a narrow skull.
+ */
+export function skullSection(y: number, scale = 1): SkullSection {
+  const [width, front, back] = skullRow(y);
+  return { width: width * scale, front: front * scale, back: back * scale };
+}
+
+/** Jawline height in head-sculpt space, where a collar must stop. */
+export const JAW_OFFSET = -0.103;
 
 /**
  * Point on the sculpted head at height `y` and angle (0 = nose, ±π = back),

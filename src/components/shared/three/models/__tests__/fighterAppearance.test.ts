@@ -172,6 +172,58 @@ describe("fighter textures", () => {
     }
   });
 
+  it("reads its own roughness when no surface map arrives", () => {
+    const costume = create(PlayerArchetype.AMSALJA);
+    try {
+      const color = new THREE.Texture();
+      applyFighterTextures(costume, {
+        color, normal: null, surface: null, head: null, headNormal: null, headSurface: null,
+      });
+      // A surface map scales the factors; without one they are the whole story,
+      // so the cloth must not go fully rough and metallic.
+      expect(costume.material.roughness).toBeLessThan(1);
+      expect(costume.material.metalness).toBeLessThan(0.5);
+      expect(costume.material.normalMap).toBeNull();
+      expect(costume.material.aoMap).toBeNull();
+      // The atlas is sRGB-authored, so it is gained up to read as-is.
+      expect(costume.material.color.r).toBeGreaterThan(1);
+      // Re-applying a real surface map switches to scaling mode.
+      applyFighterTextures(costume, {
+        color, normal: color, surface: color, head: null, headNormal: null, headSurface: null,
+      });
+      expect(costume.material.roughness).toBe(1);
+      expect(costume.material.metalness).toBeCloseTo(0.6, 6);
+      expect(costume.material.aoMap).toBe(color);
+    } finally {
+      disposeFighterCostume(costume);
+    }
+  });
+
+  it("paints a costume that carries no sculpted head instead of throwing", () => {
+    const costume = create(PlayerArchetype.AMSALJA);
+    try {
+      // A body-only build (an LOD, or a test double) has no head child. The
+      // body still has to take its textures.
+      const head = getFighterHead(costume)!;
+      expect(head).toBeDefined();
+      costume.remove(head);
+      try {
+        expect(getFighterHead(costume)).toBeUndefined();
+        const map = new THREE.Texture();
+        expect(() =>
+          applyFighterTextures(costume, {
+            color: map, normal: map, surface: map, head: map, headNormal: map, headSurface: map,
+          }),
+        ).not.toThrow();
+        expect(costume.material.map).toBe(map);
+      } finally {
+        costume.add(head);
+      }
+    } finally {
+      disposeFighterCostume(costume);
+    }
+  });
+
   describe("streaming", () => {
     afterEach(() => { vi.restoreAllMocks(); });
 

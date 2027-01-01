@@ -20,7 +20,19 @@ import * as THREE from "three";
 import { ARCHETYPE_CLOTHING } from "../../../../data/archetypeClothing";
 import { PlayerArchetype } from "../../../../types/common";
 import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
-import { headScale, skullSurfacePoint, type FighterCostume } from "./fighterHead";
+import { headScale, skullSection, skullSurfacePoint, type FighterCostume } from "./fighterHead";
+import {
+  COSTUME_HEMS,
+  collarProfile,
+  collarRimPoints,
+  hackerVisorBottom,
+  HACKER_VISOR,
+  helmetBrowProfile,
+  HOOD_RIM_ROW,
+  hoodProfile,
+  VISOR_SLIT,
+} from "./fighterHeadgear";
+import { createTorsoGarment, garmentRadii, sectionPointAtX, type TorsoGarment } from "./fighterGarment";
 import { bindFighterRig, FighterMeshGeometry, getFighterGeometryTier } from "./fighterMeshGeometry";
 
 const ACCENT_NAME = "fighter-accents";
@@ -80,24 +92,6 @@ export function getAccentEnergy({
   return ACCENT_EMISSIVE_INTENSITY * (0.8 + 0.5 * charge - 0.25 * wound);
 }
 
-/**
- * Collar rim per archetype: height above the neck, front opening and flare.
- * Mirrors `addCollar` in `fighterCostume` so the glow follows the garment
- * instead of crossing the open front as a floating ring.
- */
-const COLLAR_STYLE: Readonly<
-  Record<PlayerArchetype, { readonly height: number; readonly opening: number; readonly flare: number }>
-> = {
-  [PlayerArchetype.MUSA]: { height: 0.07, opening: 0.35, flare: 0.004 },
-  [PlayerArchetype.AMSALJA]: { height: 0, opening: 0, flare: 0 },
-  [PlayerArchetype.HACKER]: { height: 0.118, opening: 0.62, flare: 0.03 },
-  [PlayerArchetype.JEONGBO_YOWON]: { height: 0.07, opening: 0.75, flare: 0.006 },
-  [PlayerArchetype.JOJIK_POKRYEOKBAE]: { height: 0.095, opening: 0.7, flare: 0.026 },
-};
-
-/** Hood face-opening radius and gap, mirroring the assassin hood shell. */
-const AMSALJA_HOOD = { y: 0.03, inner: 0.094, outer: 0.11, opening: 0.95 } as const;
-
 /** Boot shaft height per archetype, mirroring the footwear in `fighterCostume`. */
 const BOOT_SHAFT: Readonly<Record<PlayerArchetype, number>> = {
   [PlayerArchetype.MUSA]: 0.185,
@@ -138,6 +132,8 @@ const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
 /** Radial gap (m) between a glowing band and the garment it rims. */
 const ACCENT_CLEARANCE = 0.004;
+/** Half the width of an emissive band, in metres. */
+const BAND_HALF_WIDTH = 0.008;
 
 function createAccentMaterial(accent: number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
@@ -153,16 +149,18 @@ function createAccentMaterial(accent: number): THREE.MeshStandardMaterial {
   });
 }
 
-/** Short glowing band wrapped around a limb. */
+/**
+ * Short glowing band wrapped around a limb. Bands ride arm and wrist bones,
+ * which run along x, so the band is a pair of rings 8 mm either side of the
+ * offset it is centred on.
+ */
 function band(
   body: FighterMeshGeometry,
   joint: string,
   offset: Offset,
   radius: Pair,
-  axis: "x" | "y",
   accent: number,
 ): void {
-  const step = axis === "x" ? 0.008 : 0.009;
   const [x, y, z] = offset;
   // An emissive band has to stand outside the garment it rims. The old 0.94
   // taper pulled the closing ring *inside* the cloth, so the front half of
@@ -171,18 +169,16 @@ function band(
   // ring visible from any camera angle without reading as a floating halo.
   const proud: Pair = [radius[0] + ACCENT_CLEARANCE, radius[1] + ACCENT_CLEARANCE];
   const closed: Pair = [proud[0] * 0.99, proud[1] * 0.99];
+  const ring = (sign: 1 | -1, pair: Pair) => ({
+    center: body.at(joint, x + sign * BAND_HALF_WIDTH, y, z),
+    radius: pair,
+    blend: 0,
+  });
   body.tube({
     joints: [joint, joint],
-    axis,
+    axis: "x",
     color: accent,
-    rings: [
-      { center: body.at(joint, x - (axis === "x" ? step : 0), y - (axis === "y" ? step : 0), z), radius: proud, blend: 0 },
-      {
-        center: body.at(joint, x + (axis === "x" ? step : 0), y + (axis === "y" ? step : 0), z),
-        radius: closed,
-        blend: 0,
-      },
-    ],
+    rings: [ring(-1, proud), ring(1, closed)],
   });
 }
 
@@ -292,7 +288,7 @@ function faceBand(
 ): void {
   const face = headScale(build);
   const head = body.at("head");
-  const columns = 11;
+  const columns = 13;
   body.grid({
     joints: ["head", "head"],
     rows: 2,
@@ -301,7 +297,166 @@ function faceBand(
     point: (row, column, target) => {
       const angle = -angleSpan + (column / (columns - 1)) * angleSpan * 2;
       const y = yCenter + (row === 0 ? height / 2 : -height / 2);
-      const point = skullSurfacePoint(y, angle, face, 0.006);
+      const point = skullSurfacePoint(y, angle, face, 0.004);
+      target.set(head.x + point.x, head.y + point.y, head.z + point.z);
+    },
+    uv: (row, column) => [column / (columns - 1), row],
+    color: (_row, _column, target) => target.setHex(accent),
+  });
+}
+
+/** Distance from the neck joint up to the head joint, as the costume sees it. */
+function neckGap(body: FighterMeshGeometry): number {
+  return body.at("head").y - body.at("neck").y;
+}
+
+/**
+ * Glowing rim of the standing collar, tracing its turned top edge.
+ *
+ * The rim used to be drawn on a 6.3 cm ring of its own while the garment had
+ * its own opening and height, matching neither: it crossed the throat as a hoop
+ * and cut through the chin of the tallest collars. It is now built from the
+ * same `collarProfile` rows the cloth uses, so the light *is* the collar's edge.
+ */
+function collarTrim(
+  body: FighterMeshGeometry,
+  build: number,
+  archetype: PlayerArchetype,
+  accent: number,
+): void {
+  const rows = collarProfile(archetype, build, neckGap(body));
+  const top = rows[0];
+  // `collarProfile` returns all five rows or none: no collar, no trim.
+  if (!top) return;
+  const lower = rows[1];
+  const neck = body.at("neck");
+  const columns = 23;
+  // Row 0 follows the collar's top edge, row 1 folds 9 mm down its face, so
+  // the trim reads as the turned edge of the collar rather than a floating
+  // arc. `collarProfile` always authors its turned edge, so `lower` is there
+  // whenever `top` is.
+  const rings = [
+    { y: top.y, width: top.radius[0] + ACCENT_CLEARANCE, depth: top.radius[1] + ACCENT_CLEARANCE },
+    { y: lower.y, width: lower.radius[0] + ACCENT_CLEARANCE + 0.001, depth: lower.radius[1] + ACCENT_CLEARANCE },
+  ];
+  body.grid({
+    joints: ["neck", "neck"],
+    rows: 2,
+    columns,
+    blend: () => 0,
+    point: (row, column, target) => {
+      const angle = top.opening - 0.03 + (column / (columns - 1)) * (Math.PI * 2 - 2 * (top.opening - 0.03));
+      const ring = rings[row];
+      target.set(
+        neck.x + Math.sin(angle) * ring.width,
+        neck.y + ring.y,
+        neck.z + top.z + Math.cos(angle) * ring.depth,
+      );
+    },
+    uv: (row, column) => [column / (columns - 1), row],
+    color: (_row, _column, target) => target.setHex(accent),
+  });
+}
+
+/**
+ * Glowing rim around the assassin hood's face opening.
+ *
+ * Resolved from the same `hoodProfile` rows the cloth shell is built from, so
+ * the light traces the opening the hood actually has instead of a fixed-radius
+ * ring that sliced a line across the forehead and around the back of the head.
+ */
+function hoodRim(body: FighterMeshGeometry, build: number, accent: number): void {
+  const head = body.at("head");
+  const rows = hoodProfile(build);
+  const row = rows[HOOD_RIM_ROW];
+  const columns = 27;
+  // A 2 mm seam riding the hood surface just inside the opening.
+  const proud = 0.003;
+  body.grid({
+    joints: ["head", "head"],
+    rows: 2,
+    columns,
+    blend: () => 0,
+    point: (r, column, target) => {
+      // The rim is an arc across the face opening, not a ring around the head:
+      // the opening is the gap the hood leaves in front, so the seam runs from
+      // one edge of it to the other (the old ring wrapped the back of the skull
+      // and sliced a lit circle through the hood).
+      const angle = (column / (columns - 1) - 0.5) * 2 * row.opening;
+      // Row 0 is the hood edge; row 1 steps 5 mm down the opening, reading as a
+      // lit seam rather than a floating arc.
+      const y = r === 0 ? row.y : row.y - 0.005;
+      const width = row.radius[0] + proud;
+      const depth = row.radius[1] + proud;
+      target.set(
+        head.x + Math.sin(angle) * width,
+        head.y + y,
+        head.z + row.z + Math.cos(angle) * depth,
+      );
+    },
+    uv: (r, column) => [column / (columns - 1), r],
+    color: (_row, _column, target) => target.setHex(accent),
+  });
+}
+
+/**
+ * Glowing rim around the helmet's brow band.
+ *
+ * The helmet dome and its cheek band are built on the skull's own sections; the
+ * optic and ear-strip glow used to be placed on the old fixed 10-12 cm dome and
+ * floated off the temple on the slim-build fighters. Reading the brow band's
+ * own ring keeps the light seated on the shell.
+ */
+function helmetRim(body: FighterMeshGeometry, build: number, accent: number): void {
+  const head = body.at("head");
+  // The band's eye-level ring is its widest and least shaded row.
+  const brow = helmetBrowProfile(build)[1];
+  const columns = 17;
+  const span = 1.25;
+  body.grid({
+    joints: ["head", "head"],
+    rows: 2,
+    columns,
+    blend: () => 0,
+    point: (row, column, target) => {
+      const angle = -span + (column / (columns - 1)) * span * 2;
+      const y = brow.y + (row === 0 ? 0.004 : -0.004);
+      const width = brow.radius[0] + ACCENT_CLEARANCE + 0.004;
+      const depth = brow.radius[1] + ACCENT_CLEARANCE + 0.004;
+      target.set(
+        head.x + Math.sin(angle) * width,
+        head.y + y,
+        head.z + brow.z + Math.cos(angle) * depth,
+      );
+    },
+    uv: (row, column) => [column / (columns - 1), row],
+    color: (_row, _column, target) => target.setHex(accent),
+  });
+}
+
+/**
+ * Purple rim light of the hacker visor.
+ *
+ * Traces the *lower edge* of the shared visor frame (`HACKER_VISOR`), so the
+ * glow is the lens rim. The old implementation drew a horizontal bar at eye
+ * level across a span unrelated to the lens, which is why the purple light
+ * covered the face instead of edging the glasses.
+ */
+function visorRim(body: FighterMeshGeometry, build: number, accent: number): void {
+  const face = headScale(build);
+  const head = body.at("head");
+  const columns = HACKER_VISOR.columns;
+  const point = new THREE.Vector3();
+  body.grid({
+    joints: ["head", "head"],
+    rows: 2,
+    columns,
+    blend: () => 0,
+    point: (row, column, target) => {
+      const angle = -HACKER_VISOR.span + (column / (columns - 1)) * HACKER_VISOR.span * 2;
+      // Row 0 rides the lens' lower edge, row 1 steps 4 mm up the lens.
+      const y = hackerVisorBottom(angle) + (row === 0 ? 0.0005 : 0.0045);
+      skullSurfacePoint(y, angle, face, 0.0082 - row * 0.0008, point);
       target.set(head.x + point.x, head.y + point.y, head.z + point.z);
     },
     uv: (row, column) => [column / (columns - 1), row],
@@ -310,62 +465,18 @@ function faceBand(
 }
 
 /**
- * Glowing rim that follows the collar's open front, so the trim reads as the
- * edge of the garment rather than a ring floating across the sternum.
+ * Torso garment for a fighter, resolved from the same rings the costume uses.
+ *
+ * The collar-seat tint is omitted: this layer only resolves positions, so the
+ * section it needs is identical whether or not that ring carries the panel
+ * colour.
  */
-function collarTrim(
-  body: FighterMeshGeometry,
-  build: number,
-  archetype: PlayerArchetype,
-  accent: number,
-): void {
-  const { height, opening, flare } = COLLAR_STYLE[archetype];
-  if (height === 0) return;
-  const neck = body.at("neck");
-  const radius = 0.063 * build + flare;
-  const columns = 19;
-  body.grid({
-    joints: ["neck", "neck"],
-    rows: 2,
-    columns,
-    blend: () => 0,
-    point: (row, column, target) => {
-      const angle = opening + (column / (columns - 1)) * (Math.PI * 2 - 2 * opening);
-      const y = height - 0.012 + row * 0.012;
-      target.set(
-        neck.x + Math.sin(angle) * radius,
-        neck.y + y,
-        neck.z - 0.012 + Math.cos(angle) * radius,
-      );
-    },
-    uv: (row, column) => [column / (columns - 1), row],
-    color: (_row, _column, target) => target.setHex(accent),
-  });
-}
-
-/** Glowing rim around the assassin hood's face opening. */
-function hoodRim(body: FighterMeshGeometry, accent: number): void {
-  const head = body.at("head");
-  const columns = 25;
-  body.grid({
-    joints: ["head", "head"],
-    rows: 2,
-    columns,
-    blend: () => 0,
-    point: (row, column, target) => {
-      const angle =
-        AMSALJA_HOOD.opening +
-        (column / (columns - 1)) * (Math.PI * 2 - 2 * AMSALJA_HOOD.opening);
-      const radius = row === 0 ? AMSALJA_HOOD.inner : AMSALJA_HOOD.outer;
-      target.set(
-        head.x + Math.sin(angle) * radius,
-        head.y + AMSALJA_HOOD.y,
-        head.z - 0.002 + Math.cos(angle) * radius,
-      );
-    },
-    uv: (row, column) => [column / (columns - 1), row],
-    color: (_row, _column, target) => target.setHex(accent),
-  });
+function torsoGarment(body: FighterMeshGeometry, archetype: PlayerArchetype): TorsoGarment {
+  return createTorsoGarment(
+    (name, x, y, z) => body.at(name, x, y, z),
+    archetype,
+    COSTUME_HEMS[archetype],
+  ).garment;
 }
 
 /** Trim shared by the whole roster: collar rim, wrist cuffs and boot collars. */
@@ -377,9 +488,32 @@ function addSharedTrim(
 ): void {
   collarTrim(body, build, archetype, accent);
   for (const { suffix, sign } of SIDES) {
-    band(body, `wrist_${suffix}`, [sign * 0.013, 0, 0], [0.038 * build, 0.041 * build], "x", accent);
+    band(body, `wrist_${suffix}`, [sign * 0.013, 0, 0], [0.038 * build, 0.041 * build], accent);
     cuffStitch(body, suffix, build, accent, BOOT_SHAFT[archetype]);
   }
+}
+
+/**
+ * Chest plate placed on the jacket's own front.
+ *
+ * Every chest light used to sit on the same `0.118–0.12 * build` plane, which
+ * is neither the jacket's depth at the sternum (~0.121 m) nor at the waist
+ * (~0.092 m): the plate floated off the sternum and sank into the belly. The
+ * plate is now resolved against the jacket section at its own height and
+ * offset, so it hugs the cloth wherever the garment is.
+ */
+function chestPlate(
+  body: FighterMeshGeometry,
+  garment: TorsoGarment,
+  y: number,
+  x: number,
+  proud: number,
+  size: Offset,
+  accent: number,
+  rotation?: Offset,
+): void {
+  const point = sectionPointAtX(garment.jacket, y, x, proud);
+  plate(body, "spine_upper", point, size, accent, rotation);
 }
 
 /** Archetype-specific light-carrying details. */
@@ -389,17 +523,24 @@ function addAccentDetails(
   build: number,
   accent: number,
 ): void {
+  const garment = torsoGarment(body, archetype);
+  const shoulderY = body.at("spine_upper").y;
   switch (archetype) {
     case PlayerArchetype.MUSA: {
       // Gold pauldron rims, a diamond chest emblem and a glowing belt buckle.
       for (const { suffix, sign } of SIDES) {
-        // The pauldron dome is widest under the rim; a band sized from the
-        // rim's own radius hid inside it, so use the shell's outer radius.
-        band(body, `upper_arm_${suffix}`, [sign * 0.117, 0, 0], [0.064 * build, 0.061 * build], "x", accent);
+        // The shoulder cap is widest over the deltoid and closes to a nub at
+        // its outer end: the rim rides the cap's third ring (0.072 m out),
+        // where the dome is 0.067 × 0.06 m, not the old 0.064 plane.
+        band(body, `upper_arm_${suffix}`, [sign * 0.072, 0, 0], [0.068 * build, 0.061 * build], accent);
       }
-      const chest = 0.12 * build;
-      plate(body, "spine_upper", body.at("spine_upper", 0, -0.075, chest), [0.03, 0.03, 0.008], accent, [0, 0, Math.PI / 4]);
-      plate(body, "pelvis", body.at("pelvis", 0, -0.05, 0.126 * build), [0.055, 0.035, 0.01], accent);
+      helmetRim(body, build, accent);
+      // Diamond chest emblem on the cuirass front.
+      chestPlate(body, garment, shoulderY - 0.075, 0, 0.022, [0.03, 0.03, 0.008], accent, [0, 0, Math.PI / 4]);
+      // Belt buckle on the sash front (the sash rings resolve from the jacket
+      // hem, so its depth follows the jacket's own flare).
+      const sashSpan = garmentRadii(garment.jacket, body.at("pelvis").y - 0.056, 0.008);
+      plate(body, "pelvis", body.at("pelvis", 0, -0.05, sashSpan[1] * 1.04), [0.055, 0.035, 0.01], accent);
       break;
     }
     case PlayerArchetype.AMSALJA: {
@@ -407,8 +548,8 @@ function addAccentDetails(
       // thigh/shin light bars are gone: rigid boxes on a tapered, bending
       // leg surfaced only in patches and read as floating dashes scattered
       // on the trousers; the costume's outer seam cord carries the leg line.
-      faceBand(body, build, 0.012, 0.012, 0.5, accent);
-      hoodRim(body, accent);
+      faceBand(body, build, VISOR_SLIT.y, VISOR_SLIT.height, VISOR_SLIT.span, accent);
+      hoodRim(body, build, accent);
       for (const { suffix, sign } of SIDES) {
         plate(body, `upper_arm_${suffix}`, body.at(`upper_arm_${suffix}`, sign * 0.06, 0.062 * build, 0), [0.11, 0.006, 0.006], accent);
         plate(body, `wrist_${suffix}`, body.at(`wrist_${suffix}`, -sign * 0.09, 0.05 * build, 0), [0.1, 0.006, 0.006], accent);
@@ -417,14 +558,22 @@ function addAccentDetails(
       break;
     }
     case PlayerArchetype.HACKER: {
-      // Purple visor under-glow, circuit traces and lit soles.
-      faceBand(body, build, 0.0, 0.02, 0.9, accent);
-      const chest = 0.12 * build;
-      plate(body, "spine_upper", body.at("spine_upper", 0, -0.06, chest), [0.09, 0.005, 0.005], accent);
-      plate(body, "spine_upper", body.at("spine_upper", 0.028, -0.11, chest), [0.005, 0.1, 0.005], accent);
-      plate(body, "spine_upper", body.at("spine_upper", -0.02, -0.13, chest), [0.07, 0.005, 0.005], accent, [0, 0, 0.5]);
+      // Purple visor rim light on the shared lens frame, circuit traces and lit soles.
+      visorRim(body, build, accent);
+      chestPlate(body, garment, shoulderY - 0.06, 0, 0.012, [0.09, 0.005, 0.005], accent);
+      chestPlate(body, garment, shoulderY - 0.11, 0.028, 0.012, [0.005, 0.1, 0.005], accent);
+      chestPlate(body, garment, shoulderY - 0.13, -0.02, 0.012, [0.07, 0.005, 0.005], accent, [0, 0, 0.5]);
+      // Ear status strips ride the skull's own section at ear height, the same
+      // one `addHeadgear` builds the ear cup on, so the light stays on the module.
+      const ear = skullSection(0.007, headScale(build));
       for (const { sign } of SIDES) {
-        plate(body, "head", body.at("head", sign * 0.0806 * headScale(build), 0.009, -0.001), [0.004, 0.012, 0.014], accent);
+        plate(
+          body,
+          "head",
+          body.at("head", sign * (ear.width + 0.0135), 0.009, -0.001),
+          [0.004, 0.012, 0.014],
+          accent,
+        );
       }
       for (const { suffix } of SIDES) {
         soleRim(body, suffix, build, accent);
@@ -435,10 +584,9 @@ function addAccentDetails(
       // Blue placket line down the jacket front, a browline glint and a badge.
       // Both ride the centre of the chest, where the curved front is flattest,
       // so they stay millimetres proud instead of floating off the sides.
-      const chest = 0.118 * build;
-      plate(body, "spine_upper", body.at("spine_upper", 0, -0.09, chest), [0.008, 0.18, 0.006], accent);
+      chestPlate(body, garment, shoulderY - 0.09, 0, 0.01, [0.008, 0.18, 0.006], accent);
       faceBand(body, build, 0.024, 0.006, 0.55, accent);
-      plate(body, "spine_upper", body.at("spine_upper", -0.03 * build, -0.02, chest), [0.024, 0.032, 0.008], accent);
+      chestPlate(body, garment, shoulderY - 0.02, -0.03 * build, 0.01, [0.024, 0.032, 0.008], accent);
       break;
     }
     case PlayerArchetype.JOJIK_POKRYEOKBAE: {
@@ -452,21 +600,22 @@ function addAccentDetails(
           plate(body, `hand_${suffix}`, body.at(`hand_${suffix}`, sign * 0.052, 0.013 * build, (1.5 - index) * 0.0185), [0.013, 0.009, 0.01], accent);
         }
       }
-      // Spikes ride the collar rim, skipping the front opening so none of
-      // them floats in the gap above the sternum.
-      const spikes = 5;
-      for (let index = 0; index < spikes; index++) {
-        const angle = 0.9 + (index / (spikes - 1)) * (Math.PI * 2 - 1.8);
+      // Spikes ride the collar's own rim, skipping the front opening so none of
+      // them floats in the gap above the sternum: `collarRimPoints` reads the
+      // same collar rows the cloth is built from. The old fixed 8.8 cm ring was
+      // wider than the collar and left five studs hanging around the neck.
+      for (const point of collarRimPoints(archetype, build, neckGap(body), 5)) {
+        plate(body, "neck", body.at("neck", point.x, point.y, point.z), [0.012, 0.014, 0.012], accent);
+      }
+      const studs = garmentRadii(garment.jacket, body.at("pelvis").y - 0.056, 0.008);
+      for (let index = 0; index < 5; index++) {
         plate(
           body,
-          "neck",
-          body.at("neck", Math.sin(angle) * 0.088 * build, COLLAR_STYLE[archetype].height - 0.006, Math.cos(angle) * 0.088 * build),
-          [0.012, 0.014, 0.012],
+          "pelvis",
+          body.at("pelvis", (index - 2) * 0.032 * build, -0.05, studs[1] * 1.05),
+          [0.016, 0.022, 0.008],
           accent,
         );
-      }
-      for (let index = 0; index < 5; index++) {
-        plate(body, "pelvis", body.at("pelvis", (index - 2) * 0.032 * build, -0.05, 0.128 * build), [0.016, 0.022, 0.008], accent);
       }
       break;
     }

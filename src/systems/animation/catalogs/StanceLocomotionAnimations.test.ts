@@ -18,6 +18,7 @@ import { BoneName, type SkeletalAnimation } from "@/types/skeletal";
 import { Vector3 } from "three";
 import {
   createFighterCostume,
+  disposeFighterCostume,
   getBootSupportHeight,
   updateFighterCostume,
 } from "@/components/shared/three/models/fighterCostume";
@@ -418,58 +419,71 @@ describe("StanceLocomotionAnimations", () => {
       },
     );
 
-    it("keeps the planted support boot sole grounded throughout the walk cycle on all 5 archetypes", () => {
-      const point = new Vector3();
-      const open = createInitialHandAnimationState(HandPoseType.OPEN);
-      const archetypes = Object.values(PlayerArchetype);
-      expect(archetypes.length).toBe(5);
-      for (const registered of allWalks) {
-        for (const arch of archetypes) {
+    it(
+      "keeps the planted support boot sole grounded throughout the walk cycle on all 5 archetypes",
+      // 5 stances x 5 bodies x 21 pose samples: heavy under coverage
+      // instrumentation, where the default 10 s budget is not enough.
+      { timeout: 60_000 },
+      () => {
+        const point = new Vector3();
+        const open = createInitialHandAnimationState(HandPoseType.OPEN);
+        const archetypes = Object.values(PlayerArchetype);
+        expect(archetypes.length).toBe(5);
+        // One rig and costume per body: every stance clip poses the same body,
+        // so building 5 costumes per archetype just to pose them made this the
+        // slowest test in the suite.
+        const bodies = archetypes.map((arch) => {
           const attributes = getArchetypePhysicalAttributes(arch);
           const rig = createScaledHumanoidRig(attributes);
-          // Production resolves the walk solved for this body, not the
-          // default-geometry registered clip (see getDirectionalGait).
-          const stance = registered.name.split("_")[1] as TrigramStance;
-          const walk = getDirectionalGait(
-            "walk",
-            stance,
-            "forward",
-            getLegGeometryForAttributes(attributes),
-          );
-          const prep = prepareSkeletalPose(walk);
           const mesh = createFighterCostume(rig, arch, false);
-          const pb = new SkeletalPosePlayback(rig);
-          try {
-            const footL = mesh.skeleton.getBoneByName(BoneName.FOOT_L)!;
-            const footR = mesh.skeleton.getBoneByName(BoneName.FOOT_R)!;
-            // Full gait cycle (two strides): at every sample SOME foot is
-            // planted with its sole on the floor (never floating, never
-            // sunk), and at the double-support instants (f = 0, 0.5, 1)
-            // BOTH soles are grounded.
-            for (let f = 0; f <= 1.001; f += 0.05) {
-              pb.apply(prep, Math.min(walk.duration, f * walk.duration), 1);
-              updateFighterCostume(mesh, rig, open, open);
-              mesh.updateMatrixWorld(true);
-              const soleL = getBootSupportHeight(footL, point);
-              const soleR = getBootSupportHeight(footR, point);
-              const supportSole = Math.min(soleL, soleR);
-              expect(supportSole, `${walk.name} ${arch} support sole f=${f.toFixed(2)}`).toBeGreaterThanOrEqual(-0.03);
-              expect(supportSole, `${walk.name} ${arch} support sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
-              const doubleSupport =
-                f < 0.03 || Math.abs(f - 0.5) < 0.03 || f >= 0.97;
-              if (doubleSupport) {
-                expect(soleL, `${walk.name} ${arch} left sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
-                expect(soleR, `${walk.name} ${arch} right sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
+          return {
+            arch,
+            attributes,
+            rig,
+            mesh,
+            footL: mesh.skeleton.getBoneByName(BoneName.FOOT_L)!,
+            footR: mesh.skeleton.getBoneByName(BoneName.FOOT_R)!,
+          };
+        });
+        try {
+          for (const registered of allWalks) {
+            const stance = registered.name.split("_")[1] as TrigramStance;
+            for (const { arch, attributes, rig, mesh, footL, footR } of bodies) {
+              // Production resolves the walk solved for this body, not the
+              // default-geometry registered clip (see getDirectionalGait).
+              const walk = getDirectionalGait(
+                "walk",
+                stance,
+                "forward",
+                getLegGeometryForAttributes(attributes),
+              );
+              const prep = prepareSkeletalPose(walk);
+              const pb = new SkeletalPosePlayback(rig);
+              // Full gait cycle (two strides): at every sample SOME foot is
+              // planted with its sole on the floor (never floating, never
+              // sunk), and at the double-support instants (f = 0, 0.5, 1)
+              // BOTH soles are grounded.
+              for (let f = 0; f <= 1.001; f += 0.05) {
+                pb.apply(prep, Math.min(walk.duration, f * walk.duration), 1);
+                updateFighterCostume(mesh, rig, open, open);
+                mesh.updateMatrixWorld(true);
+                const soleL = getBootSupportHeight(footL, point);
+                const soleR = getBootSupportHeight(footR, point);
+                const supportSole = Math.min(soleL, soleR);
+                expect(supportSole, `${walk.name} ${arch} support sole f=${f.toFixed(2)}`).toBeGreaterThanOrEqual(-0.03);
+                expect(supportSole, `${walk.name} ${arch} support sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
+                const doubleSupport = f < 0.03 || Math.abs(f - 0.5) < 0.03 || f >= 0.97;
+                if (doubleSupport) {
+                  expect(soleL, `${walk.name} ${arch} left sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
+                  expect(soleR, `${walk.name} ${arch} right sole f=${f.toFixed(2)}`).toBeLessThanOrEqual(0.02);
+                }
               }
             }
-          } finally {
-            mesh.geometry.dispose();
-            if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose());
-            else mesh.material.dispose();
-            mesh.skeleton.dispose();
           }
+        } finally {
+          for (const { mesh } of bodies) disposeFighterCostume(mesh);
         }
-      }
-    });
+      },
+    );
   });
 });

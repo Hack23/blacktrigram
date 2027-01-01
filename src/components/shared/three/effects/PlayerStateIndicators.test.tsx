@@ -1,97 +1,139 @@
 /**
- * Unit tests for PlayerStateIndicators component
- * 
- * Tests the player state indicators component structure and TypeScript interface.
- * Full rendering tests are done in E2E tests.
+ * PlayerStateIndicators component tests.
+ *
+ * The whole overlay is plain DOM inside a drei `Html`, so mocking `Html` to a
+ * div lets the bars, colours and thresholds be asserted for real instead of
+ * only checking that the props object exists.
  */
 
-import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { PlayerStateIndicatorsProps } from "../../../../types/player-visual";
 import { PlayerStateIndicators } from "./PlayerStateIndicators";
 
+vi.mock("@react-three/drei", () => ({
+  Html: ({ children }: { children: React.ReactNode }) => <div data-testid="html">{children}</div>,
+}));
+
+const base: PlayerStateIndicatorsProps = {
+  health: 80,
+  maxHealth: 100,
+  stamina: 60,
+  ki: 40,
+  balance: "READY",
+  consciousness: 100,
+  isMobile: false,
+};
+
+function renderIndicators(overrides: Partial<PlayerStateIndicatorsProps> = {}) {
+  return render(<PlayerStateIndicators {...base} {...overrides} />);
+}
+
+/** Width of the fill bar inside the named track. */
+function fillWidth(testId: string): string {
+  const track = screen.getByTestId(testId);
+  const fill = track.firstElementChild as HTMLElement;
+  return fill.style.width;
+}
+
 describe("PlayerStateIndicators", () => {
-  const defaultProps = {
-    health: 80,
-    maxHealth: 100,
-    stamina: 60,
-    ki: 40,
-    balance: "READY" as const,
-    consciousness: 100,
-    isMobile: false,
-  };
-
-  it("should be defined and importable", () => {
-    expect(PlayerStateIndicators).toBeDefined();
-    expect(typeof PlayerStateIndicators).toBe("function");
+  it("renders every always-on bar and the balance state", () => {
+    renderIndicators();
+    expect(screen.getByTestId("player-state-indicators")).toBeTruthy();
+    expect(fillWidth("health-bar")).toBe("80%");
+    expect(fillWidth("stamina-bar")).toBe("60%");
+    expect(fillWidth("ki-bar")).toBe("40%");
+    // Full health, stamina and ki read as their titles too.
+    expect(screen.getByTestId("health-bar").getAttribute("title")).toBe("Health: 80/100");
+    expect(screen.getByTestId("stamina-bar").getAttribute("title")).toBe("Stamina: 60%");
+    expect(screen.getByTestId("ki-bar").getAttribute("title")).toBe("Ki: 40%");
+    expect(screen.getByTestId("balance-indicator").textContent).toBe("준비완료");
   });
 
-  it("should accept TypeScript props correctly", () => {
-    expect(defaultProps.health).toBe(80);
-    expect(defaultProps.maxHealth).toBe(100);
-    expect(defaultProps.stamina).toBe(60);
-    expect(defaultProps.ki).toBe(40);
-    expect(defaultProps.balance).toBe("READY");
+  it("clamps a stat that overflows its scale instead of drawing past the bar", () => {
+    renderIndicators({ health: 160, maxHealth: 100, stamina: 140, ki: -20, consciousness: 130 });
+    expect(fillWidth("health-bar")).toBe("100%");
+    expect(fillWidth("stamina-bar")).toBe("100%");
+    expect(fillWidth("ki-bar")).toBe("0%");
+    // A consciousness above 100% is healthy, so its bar stays hidden.
+    expect(screen.queryByTestId("consciousness-bar")).toBeNull();
   });
 
-  describe("Balance States", () => {
-    it("should accept all balance states", () => {
-      const balanceStates = ["READY", "SHAKEN", "VULNERABLE", "HELPLESS"] as const;
-      balanceStates.forEach((balance) => {
-        const props = { ...defaultProps, balance };
-        expect(props.balance).toBe(balance);
-      });
-    });
+  it("colours the health bar by how much health is left", () => {
+    const { unmount } = renderIndicators({ health: 90 });
+    expect((screen.getByTestId("health-bar").firstElementChild as HTMLElement).style.background).toBe("rgb(0, 255, 0)");
+    unmount();
+    const mid = renderIndicators({ health: 30 });
+    expect((screen.getByTestId("health-bar").firstElementChild as HTMLElement).style.background).toBe("rgb(255, 255, 0)");
+    mid.unmount();
+    renderIndicators({ health: 10 });
+    expect((screen.getByTestId("health-bar").firstElementChild as HTMLElement).style.background).toBe("rgb(255, 0, 0)");
   });
 
-  describe("Health Values", () => {
-    it("should handle full health", () => {
-      const props = { ...defaultProps, health: 100, maxHealth: 100 };
-      expect(props.health).toBe(100);
-    });
-
-    it("should handle low health", () => {
-      const props = { ...defaultProps, health: 20, maxHealth: 100 };
-      expect(props.health).toBe(20);
-    });
-
-    it("should handle critical health", () => {
-      const props = { ...defaultProps, health: 5, maxHealth: 100 };
-      expect(props.health).toBe(5);
-    });
+  it("glows the ki bar only when ki is nearly full", () => {
+    const { unmount } = renderIndicators({ ki: 90 });
+    expect((screen.getByTestId("ki-bar").firstElementChild as HTMLElement).style.boxShadow).toContain("0px 0px 6px");
+    unmount();
+    renderIndicators({ ki: 40 });
+    expect((screen.getByTestId("ki-bar").firstElementChild as HTMLElement).style.boxShadow).toBe("none");
   });
 
-  describe("Consciousness", () => {
-    it("should handle full consciousness", () => {
-      const props = { ...defaultProps, consciousness: 100 };
-      expect(props.consciousness).toBe(100);
-    });
-
-    it("should handle low consciousness", () => {
-      const props = { ...defaultProps, consciousness: 50 };
-      expect(props.consciousness).toBe(50);
-    });
+  it("shows a Korean balance word in the colour of that state", () => {
+    const states = [
+      ["READY", "준비완료", "rgb(0, 204, 68)"],
+      ["SHAKEN", "동요상태", "rgb(255, 204, 0)"],
+      ["VULNERABLE", "취약상태", "rgb(255, 136, 0)"],
+      ["HELPLESS", "무력상태", "rgb(204, 0, 0)"],
+    ] as const;
+    for (const [balance, text, color] of states) {
+      const { unmount } = renderIndicators({ balance });
+      const indicator = screen.getByTestId("balance-indicator");
+      expect(indicator.textContent).toBe(text);
+      expect(indicator.style.color).toBe(color);
+      expect(indicator.getAttribute("title")).toBe(`Balance: ${balance}`);
+      unmount();
+    }
   });
 
-  describe("Optional Props", () => {
-    it("should handle pain values", () => {
-      const props = { ...defaultProps, pain: 50 };
-      expect(props.pain).toBe(50);
-    });
-
-    it("should handle blood loss", () => {
-      const props = { ...defaultProps, bloodLoss: 30 };
-      expect(props.bloodLoss).toBe(30);
-    });
+  it("only shows the consciousness bar once consciousness drops below full", () => {
+    const { unmount } = renderIndicators({ consciousness: 100 });
+    expect(screen.queryByTestId("consciousness-bar")).toBeNull();
+    unmount();
+    renderIndicators({ consciousness: 45 });
+    expect(fillWidth("consciousness-bar")).toBe("45%");
   });
 
-  describe("Responsive Behavior", () => {
-    it("should handle mobile mode", () => {
-      const props = { ...defaultProps, isMobile: true };
-      expect(props.isMobile).toBe(true);
-    });
+  it("only shows the pain and blood-loss readouts past their thresholds", () => {
+    const { unmount } = renderIndicators({ pain: 20, bloodLoss: 10 });
+    expect(screen.queryByTestId("pain-indicator")).toBeNull();
+    expect(screen.queryByTestId("bloodloss-indicator")).toBeNull();
+    unmount();
+    renderIndicators({ pain: 21.4, bloodLoss: 10.6 });
+    expect(screen.getByTestId("pain-indicator").textContent).toBe("통증 21%");
+    expect(screen.getByTestId("bloodloss-indicator").textContent).toBe("출혈 11%");
+    expect(screen.getByTestId("pain-indicator").getAttribute("title")).toBe("Pain: 21.4%");
+  });
 
-    it("should handle desktop mode", () => {
-      const props = { ...defaultProps, isMobile: false };
-      expect(props.isMobile).toBe(false);
-    });
+  it("shrinks its bars and text on mobile", () => {
+    // Full ki keeps the glow on, which is also the mobile-sized glow.
+    const { container } = renderIndicators({ isMobile: true, ki: 92 });
+    const overlay = screen.getByTestId("player-state-indicators");
+    expect(overlay.style.minWidth).toBe("60px");
+    expect(overlay.style.gap).toBe("2px");
+    expect((screen.getByTestId("health-bar") as HTMLElement).style.height).toBe("4px");
+    expect((screen.getByTestId("stamina-bar") as HTMLElement).style.height).toBe("3px");
+    expect((screen.getByTestId("balance-indicator") as HTMLElement).style.fontSize).toBe("8px");
+    expect((screen.getByTestId("ki-bar").firstElementChild as HTMLElement).style.boxShadow).toContain("0px 0px 4px");
+    // The Html wrapper is positioned at head height, framed for the phone camera.
+    expect(container.querySelector("[data-testid='html']")).toBeTruthy();
+  });
+
+  it("uses the desktop sizing when not on mobile", () => {
+    renderIndicators({ isMobile: false });
+    const overlay = screen.getByTestId("player-state-indicators");
+    expect(overlay.style.minWidth).toBe("80px");
+    expect(overlay.style.gap).toBe("4px");
+    expect((screen.getByTestId("health-bar") as HTMLElement).style.height).toBe("6px");
+    expect((screen.getByTestId("balance-indicator") as HTMLElement).style.fontSize).toBe("10px");
   });
 });
