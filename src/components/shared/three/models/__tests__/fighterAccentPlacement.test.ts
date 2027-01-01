@@ -24,6 +24,14 @@ import { PlayerArchetype } from "../../../../../types/common";
 import { HandPoseType } from "../../../../../types/hand-animation";
 import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../../utils/characterScaling";
 import { createFighterCostume, disposeFighterCostume, getFighterCostumeParts, updateFighterCostume } from "../fighterCostume";
+import {
+  collarProfile,
+  HACKER_VISOR,
+  hackerVisorBottom,
+  helmetBrowProfile,
+  hoodProfile,
+  HOOD_RIM_ROW,
+} from "../fighterHeadgear";
 
 const roster = Object.values(PlayerArchetype);
 /** Boot shaft height per archetype, mirroring `fighterCostume` / `fighterAccents`. */
@@ -255,6 +263,215 @@ describe("fighter accent placement", () => {
       // ...and no vertex escapes the sole ellipse diagonally. The old box
       // slab's corners sat at ~1.9× this normalized radius.
       expect(maxEllipse).toBeLessThan(1.15);
+    } finally {
+      disposeFighterCostume(costume);
+    }
+  });
+
+  it.each([PlayerArchetype.MUSA, PlayerArchetype.HACKER, PlayerArchetype.JEONGBO_YOWON, PlayerArchetype.JOJIK_POKRYEOKBAE])(
+    "%s collar glow traces the collar's own top edge instead of hooping the throat",
+    (archetype) => {
+      const { costume } = create(archetype);
+      try {
+        const { accents } = getFighterCostumeParts(costume);
+        const build = getFighterCostumeBuild(archetype);
+        const neck = boneWorld(costume, "neck");
+        const head = boneWorld(costume, "head");
+        const rows = collarProfile(archetype, build, head.y - neck.y);
+        const top = rows[0];
+        if (!top) throw new Error(`${archetype} has a collar`);
+        const position = accents!.geometry.getAttribute("position");
+        const vertex = new THREE.Vector3();
+        /**
+         * Collar-glow vertices: the light that sits on this collar's own band
+         * (a few millimetres outside its radius, within a centimetre of its
+         * top edge). Other trim — a shoulder rim, a chest plate — is far
+         * outside that tube and is not what this test is about.
+         */
+        const collarGlow = (index: number) => {
+          vertex.fromBufferAttribute(position, index);
+          const y = vertex.y - neck.y;
+          if (Math.abs(y - top.y) > 0.012) return null;
+          const radius = Math.hypot(vertex.x - neck.x, vertex.z - (neck.z + top.z));
+          if (radius < top.radius[0] - 0.004 || radius > top.radius[0] + 0.012) return null;
+          return { y, radius };
+        };
+        let count = 0;
+        let nearest = Infinity;
+        for (let i = 0; i < position.count; i++) {
+          const hit = collarGlow(i);
+          if (!hit) continue;
+          count++;
+          nearest = Math.min(nearest, Math.abs(hit.y - top.y));
+        }
+        expect(count, `${archetype} collar glow vertices`).toBeGreaterThan(20);
+        // The glow sits on the turned top edge, not somewhere down the collar.
+        expect(nearest, `${archetype} collar glow on the top edge`).toBeLessThan(0.006);
+        // Nothing else glows between the collar's top edge and the jaw: the old
+        // trim climbed to its own hard-coded height and cut across the chin.
+        const jawY = head.y - neck.y - 0.09;
+        let stray = 0;
+        for (let i = 0; i < position.count; i++) {
+          vertex.fromBufferAttribute(position, i);
+          const y = vertex.y - neck.y;
+          if (y <= top.y + 0.012 || y >= jawY) continue;
+          if (Math.hypot(vertex.x - neck.x, vertex.z - neck.z) > 0.16) continue;
+          stray++;
+        }
+        expect(stray, `${archetype} glow above the collar rim`).toBe(0);
+      } finally {
+        disposeFighterCostume(costume);
+      }
+    },
+  );
+
+  it("assassin hood glow traces the opening the hood actually has", () => {
+    const { costume } = create(PlayerArchetype.AMSALJA);
+    try {
+      const { accents } = getFighterCostumeParts(costume);
+      const build = getFighterCostumeBuild(PlayerArchetype.AMSALJA);
+      const head = boneWorld(costume, "head");
+      const row = hoodProfile(build)[HOOD_RIM_ROW];
+      const position = accents!.geometry.getAttribute("position");
+      const vertex = new THREE.Vector3();
+      let count = 0;
+      let minAngle = Infinity;
+      let maxAngle = 0;
+      for (let i = 0; i < position.count; i++) {
+        vertex.fromBufferAttribute(position, i);
+        if (Math.abs(vertex.y - (head.y + row.y)) > 0.012) continue;
+        const dx = vertex.x - head.x;
+        const dz = vertex.z - (head.z + row.z);
+        const radius = Math.hypot(dx, dz);
+        if (radius < row.radius[0] - 0.006 || radius > row.radius[0] + 0.012) continue;
+        count++;
+        const angle = Math.abs(Math.atan2(dx, dz));
+        minAngle = Math.min(minAngle, angle);
+        maxAngle = Math.max(maxAngle, angle);
+      }
+      expect(count, "hood rim vertices").toBeGreaterThan(20);
+      // The seam crosses the face gap and stops at its edges: it used to be a
+      // full ring that wrapped the back of the head and sliced the forehead.
+      expect(minAngle, "hood rim covers the face gap").toBeLessThan(0.3);
+      expect(maxAngle, "hood rim stops at the opening").toBeLessThanOrEqual(row.opening + 0.02);
+    } finally {
+      disposeFighterCostume(costume);
+    }
+  });
+
+  it("hacker visor glow edges the lens frame instead of barring the face", () => {
+    const { costume } = create(PlayerArchetype.HACKER);
+    try {
+      const { accents } = getFighterCostumeParts(costume);
+      const head = boneWorld(costume, "head");
+      const position = accents!.geometry.getAttribute("position");
+      const vertex = new THREE.Vector3();
+      /** Glow on the visor band: in front of the face, at lens height. */
+      const onVisor = (index: number) => {
+        vertex.fromBufferAttribute(position, index);
+        const dx = vertex.x - head.x;
+        const dz = vertex.z - head.z;
+        const radius = Math.hypot(dx, dz);
+        if (dz < 0.02 || radius > 0.11) return null;
+        const y = vertex.y - head.y;
+        if (y > HACKER_VISOR.topY + 0.01 || y < -0.03) return null;
+        return { y, angle: Math.abs(Math.atan2(dx, dz)) };
+      };
+      let count = 0;
+      let lowest = Infinity;
+      let highest = -Infinity;
+      let widest = 0;
+      let overNose = 0;
+      let noseFloor = Infinity;
+      for (let i = 0; i < position.count; i++) {
+        const hit = onVisor(i);
+        if (!hit) continue;
+        count++;
+        lowest = Math.min(lowest, hit.y);
+        highest = Math.max(highest, hit.y);
+        widest = Math.max(widest, hit.angle);
+        if (hit.angle < 0.12) {
+          overNose++;
+          noseFloor = Math.min(noseFloor, hit.y);
+        }
+      }
+      expect(count, "visor rim vertices").toBeGreaterThan(40);
+      // Every glow vertex rides the lens' own lower edge: the rim is sampled on
+      // the frame's own columns, so each height must equal one of the two rim
+      // rows the accents layer draws from `HACKER_VISOR`. The old glow was a
+      // flat bar at one unrelated height that crossed nose and cheeks alike.
+      const rimHeights: number[] = [];
+      for (let column = 0; column < HACKER_VISOR.columns; column++) {
+        const angle = -HACKER_VISOR.span + (column / (HACKER_VISOR.columns - 1)) * HACKER_VISOR.span * 2;
+        const edge = hackerVisorBottom(angle);
+        rimHeights.push(edge + 0.0005, edge + 0.0045);
+      }
+      let checked = 0;
+      for (let i = 0; i < position.count; i++) {
+        const hit = onVisor(i);
+        if (!hit) continue;
+        checked++;
+        const nearest = Math.min(...rimHeights.map((height) => Math.abs(hit.y - height)));
+        expect(nearest, `visor glow rides the lens edge (y=${hit.y.toFixed(4)})`).toBeLessThan(0.0015);
+      }
+      expect(checked).toBeGreaterThan(40);
+      // Over the nose the rim is lifted by the bridge cut-out; on the cheeks it
+      // drops to the lens' bottom, so the two read as the same frame edge.
+      expect(noseFloor, "visor glow lifts over the nose bridge").toBeGreaterThan(
+        hackerVisorBottom(0) + 0.0003,
+      );
+      expect(noseFloor, "visor glow stays on the bridge cut-out").toBeLessThan(
+        hackerVisorBottom(0) + 0.006,
+      );
+      expect(lowest, "visor glow reaches the lens bottom at the cheeks").toBeLessThan(
+        hackerVisorBottom(0.7) + 0.004,
+      );
+      expect(highest).toBeLessThan(HACKER_VISOR.topY + 0.004);
+      // It is a lens rim, not a face mask: the span stays at the temples.
+      expect(widest, "visor glow span").toBeLessThanOrEqual(HACKER_VISOR.span + 0.05);
+      // Two rim rows cross the nose, three columns either side of centre.
+      expect(overNose, "glow over the nose bridge").toBeGreaterThanOrEqual(6);
+    } finally {
+      disposeFighterCostume(costume);
+    }
+  });
+
+  it("musa brow light rides the helmet's brow band, not the old dome plane", () => {
+    const { costume } = create(PlayerArchetype.MUSA);
+    try {
+      const { accents } = getFighterCostumeParts(costume);
+      const build = getFighterCostumeBuild(PlayerArchetype.MUSA);
+      const head = boneWorld(costume, "head");
+      const brow = helmetBrowProfile(build)[1];
+      const position = accents!.geometry.getAttribute("position");
+      const vertex = new THREE.Vector3();
+      let count = 0;
+      for (let i = 0; i < position.count; i++) {
+        vertex.fromBufferAttribute(position, i);
+        const y = vertex.y - head.y;
+        if (Math.abs(y - brow.y) > 0.008) continue;
+        const dx = vertex.x - head.x;
+        const dz = vertex.z - (head.z + brow.z);
+        if (dz < 0.03) continue;
+        const radius = Math.hypot(dx, dz);
+        if (radius < brow.radius[0] - 0.006 || radius > brow.radius[0] + 0.016) continue;
+        count++;
+        expect(radius, "brow glow proud of the band").toBeLessThan(brow.radius[0] + 0.016);
+      }
+      expect(count, "helmet brow glow vertices").toBeGreaterThan(8);
+      // The brow arc spans the face, not the back of the helmet.
+      let widest = 0;
+      for (let i = 0; i < position.count; i++) {
+        vertex.fromBufferAttribute(position, i);
+        const y = vertex.y - head.y;
+        if (Math.abs(y - brow.y) > 0.008) continue;
+        const dx = vertex.x - head.x;
+        const dz = vertex.z - (head.z + brow.z);
+        if (Math.hypot(dx, dz) < brow.radius[0] - 0.006 || Math.hypot(dx, dz) > brow.radius[0] + 0.016) continue;
+        if (dz < 0.03) continue;
+        widest = Math.max(widest, Math.abs(Math.atan2(dx, dz)));
+      }
+      expect(widest, "brow glow spans the face").toBeLessThan(1.4);
     } finally {
       disposeFighterCostume(costume);
     }

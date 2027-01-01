@@ -146,6 +146,31 @@ function skullRow(y: number): readonly [number, number, number] {
   return [SKULL[SKULL.length - 1][1], SKULL[SKULL.length - 1][2], SKULL[SKULL.length - 1][3]];
 }
 
+/** Half width plus front/back depth of the skull at height `y`, scaled. */
+export interface SkullSection {
+  /** Half width of the skull (m). */
+  readonly width: number;
+  /** Depth from the head centre to the face surface (m). */
+  readonly front: number;
+  /** Depth from the head centre to the back of the skull (m). */
+  readonly back: number;
+}
+
+/**
+ * Skull half width and depths at height `y` for a head of the given scale.
+ *
+ * Headgear (helmet, hood) is a garment over the skull, so it has to be built
+ * from the same profile the face is sculpted from. Sampling the profile here
+ * keeps a hood from reading as a wide cylinder over a narrow skull.
+ */
+export function skullSection(y: number, scale = 1): SkullSection {
+  const [width, front, back] = skullRow(y);
+  return { width: width * scale, front: front * scale, back: back * scale };
+}
+
+/** Jawline height in head-sculpt space, where a collar must stop. */
+export const JAW_OFFSET = -0.103;
+
 /**
  * Point on the sculpted head at height `y` and angle (0 = nose, ±π = back),
  * pushed `offset` metres out along the surface normal direction. Headgear
