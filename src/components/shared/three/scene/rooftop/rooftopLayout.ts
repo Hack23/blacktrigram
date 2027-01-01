@@ -84,7 +84,7 @@ const PALETTE = {
 } as const;
 
 /** Clear walkway between the fight boundary and the first structure. */
-const BACK_MARGIN = 2.4;
+export const BACK_MARGIN = 2.4;
 const SIDE_MARGIN = 9;
 /** The camera stands on the deck, so it must reach far behind the fighters. */
 const FRONT_MARGIN = 26;
@@ -154,27 +154,43 @@ function createBoundary(
   ];
 }
 
+/** Centers of the four boundary pylons just outside the fight-area corners. */
+export function getCornerPylonPositions(width: number, depth: number): readonly Vec3[] {
+  return [-1, 1].flatMap((x) =>
+    [-1, 1].map((z): Vec3 => [x * (width / 2 + 0.3), 0, z * (depth / 2 + 0.3)]));
+}
+
+/**
+ * Boundary pylons marking the four corners of the fight area: bolted base,
+ * tapered shaft with a collar, glowing ring and beacon cap. The textured
+ * hazard band wrapped around the shaft lives in the archetype props mesh;
+ * these matte parts give it a complete silhouette on every quality tier.
+ */
 function createCornerPosts(
   width: number,
   depth: number,
   structureColor: number,
   neonColor: number,
+  metalColor: number,
 ): {
   readonly solids: readonly StructurePart[];
   readonly neon: readonly StructurePart[];
 } {
-  const corners = [-1, 1].flatMap((x) => [-1, 1].map((z) => [x, z] as const));
-  const at = (x: number, z: number, y: number): Vec3 => [
-    x * (width / 2 + 0.25), y, z * (depth / 2 + 0.25),
-  ];
-  return {
-    solids: corners.map(([x, z]) => ({
-      shape: "cylinder", size: [0.07, 0.42, 0.11], position: at(x, z, 0.21), color: structureColor,
-    })),
-    neon: corners.map(([x, z]) => ({
-      shape: "cylinder", size: [0.075, 0.04, 0.075], position: at(x, z, 0.44), color: neonColor,
-    })),
-  };
+  const solids: StructurePart[] = [];
+  const neon: StructurePart[] = [];
+  for (const [x, , z] of getCornerPylonPositions(width, depth)) {
+    solids.push(
+      { shape: "box", size: [0.38, 0.08, 0.38], position: [x, 0.04, z], color: metalColor },
+      { shape: "cylinder", size: [0.085, 0.72, 0.115], position: [x, 0.44, z], color: structureColor },
+      { shape: "cylinder", size: [0.13, 0.07, 0.13], position: [x, 0.14, z], color: metalColor },
+      { shape: "cylinder", size: [0.03, 0.14, 0.1], position: [x, 0.87, z], color: metalColor },
+    );
+    neon.push(
+      { shape: "cylinder", size: [0.102, 0.045, 0.102], position: [x, 0.68, z], color: neonColor },
+      { shape: "cylinder", size: [0.055, 0.09, 0.055], position: [x, 0.98, z], color: neonColor },
+    );
+  }
+  return { solids, neon };
 }
 
 function createGate(
@@ -231,10 +247,23 @@ function createParapet(
   const sideDepth = 18;
   const sideX = deckWidth / 2;
   const wall = (size: Vec3, position: Vec3, color: number): StructurePart => ({ shape: "box", size, position, color });
+  // Recessed wall panels along the back wall, alternating two matte tones so
+  // the long run reads as cladding instead of one flat slab.
+  const panelCount = 14;
+  const panelWidth = deckWidth / panelCount;
+  const panels = Array.from({ length: panelCount }, (_, index) =>
+    wall(
+      [panelWidth - 0.34, PARAPET_HEIGHT - 0.3, 0.04],
+      [(-panelCount / 2 + index + 0.5) * panelWidth, PARAPET_HEIGHT / 2, backZ + 0.17],
+      index % 2 === 0 ? style.secondaryColor : style.wallColor,
+    ));
   return {
     solids: [
       wall([deckWidth, PARAPET_HEIGHT, 0.3], [0, PARAPET_HEIGHT / 2, backZ], style.wallColor),
       wall([deckWidth, 0.08, 0.42], [0, PARAPET_HEIGHT + 0.04, backZ], style.metalColor),
+      // Scuffed kick plate along the base of the back wall.
+      wall([deckWidth, 0.14, 0.36], [0, 0.07, backZ + 0.03], style.metalColor),
+      ...panels,
       ...[-sideX, sideX].map((x) =>
         wall([0.3, PARAPET_HEIGHT, sideDepth], [x, PARAPET_HEIGHT / 2, backZ + sideDepth / 2], style.wallColor)),
       // Buttresses break up the long back wall.
@@ -243,6 +272,8 @@ function createParapet(
     ],
     neon: [
       wall([deckWidth, 0.03, 0.03], [0, PARAPET_HEIGHT - 0.06, backZ + 0.17], palette.primaryColor),
+      // Low accent strip washes the walkway in front of the wall.
+      wall([deckWidth, 0.025, 0.025], [0, 0.18, backZ + 0.2], palette.accentColor),
     ],
   };
 }
@@ -354,6 +385,7 @@ export function createRooftopLayout(
     worldDepth,
     style.structureColor,
     signage ? palette.primaryColor : KOREAN_COLORS.ACCENT_GOLD,
+    style.metalColor,
   );
   const gate: { solids: readonly StructurePart[]; neon: readonly StructurePart[] } = architecture === "palace"
     ? createGate(gateZ, roofWidth, roofDepth, palette, style)

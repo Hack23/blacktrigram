@@ -17,11 +17,13 @@ export interface ArenaQuality {
   readonly trafficLights: number;
   /** Mirror neon and skyline in the wet floor (per-fragment cost) */
   readonly wetReflections: boolean;
+  /** Practical lights (desk glow, lanterns, work lamps) and animated prop LEDs */
+  readonly practicalLights: boolean;
 }
 
 export const ARENA_QUALITY: Readonly<Record<PerformanceTier, ArenaQuality>> = {
-  low: { rainDrops: 0, trafficLights: 0, wetReflections: false },
-  medium: { rainDrops: 160, trafficLights: 6, wetReflections: false },
-  "mobile-high": { rainDrops: 240, trafficLights: 8, wetReflections: true },
-  high: { rainDrops: 600, trafficLights: 14, wetReflections: true },
+  low: { rainDrops: 0, trafficLights: 0, wetReflections: false, practicalLights: false },
+  medium: { rainDrops: 160, trafficLights: 6, wetReflections: false, practicalLights: false },
+  "mobile-high": { rainDrops: 240, trafficLights: 8, wetReflections: true, practicalLights: true },
+  high: { rainDrops: 600, trafficLights: 14, wetReflections: true, practicalLights: true },
 };

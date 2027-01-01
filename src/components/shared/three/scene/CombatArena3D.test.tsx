@@ -45,9 +45,37 @@ describe("CombatArena3D", () => {
 
   it("is complete before any image has loaded", async () => {
     await show({ opponentArchetype: PlayerArchetype.MUSA });
-    for (const name of ["seoul-skyline", "rooftop-deck", "trigram-bars", "trigram-energy-ring", "taegeuk", "gate-roof", "stairwell-bulkhead", "neon-sign-dojang"]) {
+    for (const name of ["seoul-skyline", "rooftop-deck", "trigram-bars", "trigram-energy-ring", "taegeuk", "gate-roof", "stairwell-bulkhead", "neon-sign-dojang", "archetype-prop-textures"]) {
       expect(find<THREE.Mesh>(name).isMesh, name).toBe(true);
     }
+  });
+
+  it.each(Object.values(PlayerArchetype))("renders textured props for %s on every tier", async (archetype) => {
+    await show({ opponentArchetype: archetype, performanceTier: "low" });
+    const props = find<THREE.Mesh>("archetype-prop-textures");
+    expect(props.isMesh).toBe(true);
+    expect(props.geometry.getAttribute("position").count).toBeGreaterThan(100);
+    expect(props.geometry.getAttribute("uv")).toBeDefined();
+    // Animated extras and the practical light are high-tier only.
+    expect(scene.getObjectByName("prop-leds")).toBeUndefined();
+    expect(scene.getObjectByName("archetype-practical-light")).toBeUndefined();
+
+    await show({ opponentArchetype: archetype, performanceTier: "high" });
+    expect(scene.getObjectByName("prop-leds")).toBeDefined();
+    expect(scene.getObjectByName("archetype-practical-light")).toBeDefined();
+  });
+
+  it("adds the hacker holo ring and command radar only on capable tiers", async () => {
+    await show({ opponentArchetype: PlayerArchetype.HACKER, performanceTier: "high" });
+    expect(scene.getObjectByName("hacker-holo-ring")).toBeDefined();
+    expect(scene.getObjectByName("command-radar-scanner")).toBeUndefined();
+
+    await show({ opponentArchetype: PlayerArchetype.JEONGBO_YOWON, performanceTier: "high" });
+    expect(scene.getObjectByName("command-radar-scanner")).toBeDefined();
+    expect(scene.getObjectByName("hacker-holo-ring")).toBeUndefined();
+
+    await show({ opponentArchetype: PlayerArchetype.HACKER, performanceTier: "low" });
+    expect(scene.getObjectByName("hacker-holo-ring")).toBeUndefined();
   });
 
   it("applies the opponent's location theme to the atmosphere and arena metadata", async () => {
@@ -239,7 +267,10 @@ describe("CombatArena3D", () => {
     const lights: THREE.Light[] = [];
     scene.traverse((object) => { if (object instanceof THREE.Light) lights.push(object); });
     expect(lights.some((light) => light instanceof THREE.DirectionalLight && light.intensity > 0)).toBe(true);
-    const hasCityRim = lights.some(({ color }) => color.getHex() === KOREAN_COLORS.PRIMARY_CYAN);
+    // The cyberpunk rig adds a cyan directional rim; the archetype's practical
+    // point light (desk glow etc.) is part of the arena on every theme.
+    const hasCityRim = lights.some((light) =>
+      light instanceof THREE.DirectionalLight && light.color.getHex() === KOREAN_COLORS.PRIMARY_CYAN);
     expect(hasCityRim).toBe(lighting === "cyberpunk");
   });
 });

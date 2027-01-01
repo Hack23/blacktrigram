@@ -37,6 +37,21 @@ describe("rooftop geometry", () => {
     expect(color.getZ(color.count - 1)).toBe(1);
   });
 
+  it("bakes world-planar UVs so the detail texture keeps a real-world scale", () => {
+    const geometry = createStructureGeometry([
+      { shape: "box", size: [2, 1, 1], position: [5, 0.5, 0], color: 0xff0000 },
+      { shape: "cylinder", size: [0.2, 1, 0.2], position: [-5, 0.5, 0], color: 0x0000ff },
+    ]);
+    const uv = geometry.getAttribute("uv");
+    expect(uv).toBeDefined();
+    expect(hasFiniteValues(geometry)).toBe(true);
+    // A box-face UV spans exactly its world size times the planar scale,
+    // so some coordinates leave the 0-1 range and wrap the detail texture.
+    let maxUV = 0;
+    for (let i = 0; i < uv.count; i++) maxUV = Math.max(maxUV, uv.getX(i), uv.getY(i));
+    expect(maxUV).toBeGreaterThan(1.5);
+  });
+
   it.each([
     ["roof", () => createGiwaRoofGeometry(6.5, 1.5)],
     ["taegeuk", () => createTaegeukGeometry(1, 0xff0000, 0x0000ff)],

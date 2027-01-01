@@ -205,26 +205,73 @@ const canCreateCanvas = (): boolean => {
  */
 const createFallbackTexture = (): THREE.CanvasTexture => {
   // In test environments, THREE mocks may not have all features
-  // Create a minimal mock that satisfies the interface
+  // Create a minimal mock that satisfies the interface. Accessing a missing
+  // export on a vi.mock("three") module throws (Vitest), so probe the
+  // constructors explicitly instead of relying on try/catch alone.
   try {
-    const data = new Uint8Array([128, 128, 128, 255]);
-    const dataTexture = new THREE.DataTexture(data, 1, 1, THREE.RGBAFormat);
-    dataTexture.needsUpdate = true;
-    return dataTexture as unknown as THREE.CanvasTexture;
+    // Access itself can throw on partial mocks (Vitest throws for missing
+    // exports), so the probe lives inside the try.
+    const DataTextureCtor = (
+      THREE as { DataTexture?: typeof THREE.DataTexture }
+    ).DataTexture;
+    if (typeof DataTextureCtor === "function") {
+      const data = new Uint8Array([128, 128, 128, 255]);
+      const format =
+        (THREE.RGBAFormat as THREE.PixelFormat | undefined) ??
+        (1028 as THREE.PixelFormat);
+      const dataTexture = new DataTextureCtor(data, 1, 1, format);
+      dataTexture.needsUpdate = true;
+      return dataTexture as unknown as THREE.CanvasTexture;
+    }
   } catch {
-    // Ultimate fallback - create a minimal mock texture object
-    // Use numeric constants instead of THREE constants for test compatibility
-    const mockTexture = {
-      dispose: () => {},
-      needsUpdate: true,
-      wrapS: 1000, // THREE.RepeatWrapping value
-      wrapT: 1000,
-      repeat: { set: () => {} },
-      uuid: "mock-fabric-texture",
-      isTexture: true,
-    };
-    return mockTexture as unknown as THREE.CanvasTexture;
+    // fall through to the ultimate fallback below
   }
+  // Ultimate fallback - create a minimal mock texture object
+  // Use numeric constants instead of THREE constants for test compatibility
+  const mockTexture = {
+    dispose: () => {},
+    needsUpdate: true,
+    wrapS: 1000, // THREE.RepeatWrapping value
+    wrapT: 1000,
+    repeat: { set: () => {} },
+    uuid: "mock-fabric-texture",
+    isTexture: true,
+  };
+  return mockTexture as unknown as THREE.CanvasTexture;
+};
+
+/**
+ * Wrap a painted canvas in a `THREE.CanvasTexture`.
+ *
+ * DOM canvas support (`canCreateCanvas`) does not guarantee the THREE
+ * constructor exists: partial `three` mocks used by screen tests omit
+ * `CanvasTexture`, and constructing it threw, crashing every fighter
+ * render under those mocks. Probe the constructor and degrade to the
+ * fallback texture so clothing still renders (untextured) instead of
+ * taking down the whole screen.
+ */
+const toCanvasTexture = (canvas: HTMLCanvasElement): THREE.CanvasTexture => {
+  try {
+    // Access itself can throw on partial mocks (Vitest throws for missing
+    // exports), so the probe lives inside the try.
+    const CanvasTextureCtor = (
+      THREE as { CanvasTexture?: typeof THREE.CanvasTexture }
+    ).CanvasTexture;
+    if (typeof CanvasTextureCtor === "function") {
+      const texture = new CanvasTextureCtor(canvas);
+      const repeatWrapping =
+        (THREE.RepeatWrapping as THREE.Wrapping | undefined) ??
+        (1000 as THREE.Wrapping);
+      texture.wrapS = repeatWrapping;
+      texture.wrapT = repeatWrapping;
+      texture.repeat?.set(4, 4); // Tile the texture
+      texture.needsUpdate = true;
+      return texture;
+    }
+  } catch {
+    // fall through to the fallback below
+  }
+  return createFallbackTexture();
 };
 
 /**
@@ -308,13 +355,7 @@ const generateFabricColorMap = (
     }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(4, 4); // Tile the texture
-  texture.needsUpdate = true;
-
-  return texture;
+  return toCanvasTexture(canvas);
 };
 
 /**
@@ -378,13 +419,7 @@ const generateFabricNormalMap = (
     }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(4, 4);
-  texture.needsUpdate = true;
-
-  return texture;
+  return toCanvasTexture(canvas);
 };
 
 /**
@@ -453,13 +488,7 @@ const generateFabricRoughnessMap = (
     }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(4, 4);
-  texture.needsUpdate = true;
-
-  return texture;
+  return toCanvasTexture(canvas);
 };
 
 /**

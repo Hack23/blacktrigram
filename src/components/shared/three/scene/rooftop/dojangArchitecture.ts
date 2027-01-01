@@ -169,11 +169,27 @@ const createNeonRooftop = ({
         cylinder([0.07, 4.6, 0.07], point(x, 2.3, mastZ), style.metalColor),
         box([1.3, 0.07, 0.07], point(x, 3.4, mastZ), style.metalColor),
         box([0.9, 0.06, 0.06], point(x, 4.1, mastZ), style.metalColor),
+        // Guy-wire anchors and a junction cabinet at each mast foot.
+        box([0.5, 0.9, 0.4], point(x, 0.45, mastZ + 0.55), style.secondaryColor),
+        cylinder([0.02, 2.6, 0.02], point(x + (x < 0 ? 0.55 : -0.55), 1.5, mastZ + 0.5), style.metalColor, [0, 0, x < 0 ? -0.5 : 0.5]),
       ]),
       box([1.4, 1.0, 1.3], point(-halfWidth - 1.7, 0.5, propsZ + 1.1), style.structureColor),
       box([1.4, 1.0, 1.3], point(halfWidth + 1.7, 0.5, propsZ + 1.1), style.metalColor),
       box([0.9, 0.55, 0.7], point(-2.8, 0.275, mastZ + 0.6), style.secondaryColor),
       box([0.9, 0.55, 0.7], point(2.8, 0.275, mastZ + 0.6), style.secondaryColor),
+      // Louver slats on the electrical cabinets.
+      ...[-2.8, 2.8].flatMap((x) => [0.18, 0.3, 0.42].map((y) =>
+        box([0.6, 0.035, 0.03], point(x, y, mastZ + 0.97), style.metalColor))),
+      // Vent stack with rain cap on the right walkway.
+      cylinder([0.16, 1.1, 0.16], point(halfWidth + 2.9, 0.55, propsZ + 2.8), style.metalColor),
+      cylinder([0.04, 0.26, 0.27], point(halfWidth + 2.9, 1.23, propsZ + 2.8), style.structureColor),
+      // Pipe run along the parapet with two drop legs.
+      cylinder([0.05, halfWidth * 2, 0.05], point(0, 0.2, backZ + 0.5), style.metalColor, [0, 0, Math.PI / 2]),
+      cylinder([0.05, 0.2, 0.05], point(-halfWidth + 0.6, 0.1, backZ + 0.5), style.metalColor),
+      cylinder([0.05, 0.2, 0.05], point(halfWidth - 0.6, 0.1, backZ + 0.5), style.metalColor),
+      // Crate stack filling the left foreground.
+      box([0.95, 0.6, 0.8], point(-halfWidth - 1.8, 0.3, propsZ + 3.2), style.secondaryColor),
+      box([0.75, 0.5, 0.65], point(-halfWidth - 1.75, 0.85, propsZ + 3.15), style.structureColor, [0, 0.18, 0]),
     ],
     neon: [
       ...mastXs.flatMap((x, index) => [
@@ -200,6 +216,10 @@ const createPalace = ({
   const bannerXs = [-halfWidth - 2.4, halfWidth + 2.4];
   const bannerZ = backZ + 1.2;
 
+  const wood = 0x5b3a22;
+  const stone = 0x55534c;
+  const rackX = halfWidth + 2.6;
+  const rackZ = propsZ + 2.6;
   return {
     solids: [
       ...lanternXs.flatMap((x) => [
@@ -211,7 +231,25 @@ const createPalace = ({
       ...bannerXs.flatMap((x) => [
         cylinder([0.045, 3.2, 0.045], point(x, 1.6, bannerZ), style.metalColor),
         box([0.55, 1.3, 0.06], point(x, 2.15, bannerZ + 0.05), KOREAN_COLORS.PRIMARY_RED),
+        box([0.62, 0.05, 0.05], point(x, 2.85, bannerZ + 0.05), style.metalColor),
       ]),
+      // Weapon rack (무기대) with training staffs leaning on the crossbar.
+      cylinder([0.04, 1.6, 0.04], point(rackX - 0.55, 0.8, rackZ), wood),
+      cylinder([0.04, 1.6, 0.04], point(rackX + 0.55, 0.8, rackZ), wood),
+      cylinder([0.035, 1.25, 0.035], point(rackX, 1.45, rackZ), wood, [0, 0, Math.PI / 2]),
+      ...[-0.3, 0, 0.3].map((dx) =>
+        cylinder([0.025, 1.7, 0.025], point(rackX + dx, 0.85, rackZ + 0.1), wood, [0.12, 0, dx * 0.1])),
+      // Low training bench and water jars on the left walkway.
+      box([1.6, 0.08, 0.42], point(-halfWidth + 1.9, 0.45, propsZ + 0.9), wood),
+      box([0.08, 0.42, 0.36], point(-halfWidth + 1.25, 0.21, propsZ + 0.9), wood),
+      box([0.08, 0.42, 0.36], point(-halfWidth + 2.55, 0.21, propsZ + 0.9), wood),
+      cylinder([0.2, 0.55, 0.26], point(-halfWidth - 2.8, 0.275, propsZ + 3.4), stone),
+      cylinder([0.16, 0.44, 0.2], point(-halfWidth - 2.2, 0.22, propsZ + 3.7), stone),
+      // Drum on a stand at the right foreground.
+      cylinder([0.32, 0.4, 0.32], point(halfWidth + 2.2, 0.52, propsZ + 3.6), KOREAN_COLORS.PRIMARY_RED, [Math.PI / 2, 0, 0]),
+      box([0.5, 0.08, 0.3], point(halfWidth + 2.2, 0.18, propsZ + 3.6), wood),
+      box([0.08, 0.36, 0.08], point(halfWidth + 2.05, 0.18, propsZ + 3.6), wood),
+      box([0.08, 0.36, 0.08], point(halfWidth + 2.35, 0.18, propsZ + 3.6), wood),
     ],
     neon: [
       ...lanternXs.flatMap((x) => box([0.32, 0.28, 0.32], point(x, 1.05, propsZ + 2), palette.primaryColor)),
@@ -247,6 +285,18 @@ const createPenthouse = ({
       cylinder([0.06, 1, 0.06], point(consoleX - 0.65, 0.5, consoleZ), style.metalColor),
       cylinder([0.06, 1, 0.06], point(consoleX + 0.65, 0.5, consoleZ), style.metalColor),
       box([halfWidth * 2 + 3, 0.12, 0.14], point(0, 3.4, bridgeZ), style.metalColor),
+      // Cable tray above the light bridge with hanging drops to the racks.
+      // Shifted right so it never meets the stairwell bulkhead at small sizes.
+      box([halfWidth * 2 - 1, 0.06, 0.34], point(1.2, 3.58, bridgeZ - 0.5), style.secondaryColor),
+      ...[-halfWidth + 1, 0, halfWidth - 1].map((x) =>
+        cylinder([0.02, 0.2, 0.02], point(x, 3.48, bridgeZ - 0.2), style.metalColor)),
+      // Tall cabinet right of the racks and a shelving unit on the left walkway.
+      box([1.0, 2.2, 0.8], point(halfWidth + 3.1, 1.1, rackZ), style.secondaryColor),
+      box([1.2, 2.0, 0.7], point(-halfWidth - 2.0, 1.0, propsZ + 2.5), style.structureColor),
+      ...[0.45, 1.0, 1.55].map((y) =>
+        box([1.1, 0.05, 0.62], point(-halfWidth - 2.0, y, propsZ + 2.5), style.metalColor)),
+      // Floor cable ramp from the console toward the server row.
+      box([3.6, 0.05, 0.5], point(2.6, 0.025, backZ + 1.7), style.metalColor),
     ],
     neon: [
       ...rackXs.flatMap((x, index) => [
@@ -255,6 +305,7 @@ const createPenthouse = ({
         box([0.9, 0.035, 0.035], point(x, 2.45, rackZ + 0.49), palette.primaryColor),
       ]),
       box([1.35, 0.035, 0.035], point(consoleX, 1.65, consoleZ - 0.28), palette.primaryColor),
+      box([3.4, 0.025, 0.03], point(2.6, 0.06, backZ + 1.96), palette.accentColor),
       box([halfWidth * 2 + 2.6, 0.035, 0.04], point(0, 3.4, bridgeZ + 0.1), palette.primaryColor),
     ],
   });
@@ -282,7 +333,8 @@ const createCommand = ({
       cylinder([0.09, 5.2, 0.09], point(mastX, 2.6, mastZ), style.metalColor),
       box([1.5, 0.07, 0.07], point(mastX, 3.5, mastZ), style.metalColor),
       box([1.1, 0.07, 0.07], point(mastX, 4.4, mastZ), style.metalColor),
-      cylinder([0.72, 0.14, 0.22], point(mastX, 3.8, mastZ + 0.25), style.metalColor, [Math.PI / 2, 0, 0]),
+      // The radar dish itself is a textured prop; the mast keeps its feed arm.
+      cylinder([0.03, 0.7, 0.03], point(mastX, 3.95, mastZ + 0.45), style.metalColor, [Math.PI / 2.6, 0, 0]),
       box([2, 0.16, 1.2], point(tableX, 1, tableZ), style.metalColor),
       ...[-0.7, 0.7].flatMap((x) => [-0.35, 0.35].map((z) =>
         cylinder([0.045, 0.9, 0.045], point(tableX + x, 0.45, tableZ + z), style.metalColor))),
@@ -290,6 +342,15 @@ const createCommand = ({
       box([1.4, 0.7, 0.8], point(halfWidth - 1.5, 0.35, backZ - 0.8), style.structureColor),
       ...railXs.map((x) => cylinder([0.045, 1.1, 0.045], point(x, 0.55, railZ), style.metalColor)),
       box([halfWidth * 2 + 2, 0.06, 0.06], point(0, 1.1, railZ), style.metalColor),
+      // Monitor stands on the left walkway (textured screens mount on these).
+      cylinder([0.05, 1.6, 0.05], point(-halfWidth - 2.2, 0.8, propsZ + 2.6), style.metalColor),
+      box([1.35, 0.85, 0.06], point(-halfWidth - 2.2, 1.75, propsZ + 2.6), style.secondaryColor, [0, 0.25, 0]),
+      cylinder([0.3, 0.05, 0.35], point(-halfWidth - 2.2, 0.025, propsZ + 2.6), style.metalColor),
+      // Equipment-case stacks and concrete barriers framing the deck.
+      box([0.95, 0.45, 0.65], point(halfWidth + 1.7, 0.225, propsZ + 2.3), style.secondaryColor, [0, 0.16, 0]),
+      box([0.85, 0.4, 0.6], point(halfWidth + 1.72, 0.65, propsZ + 2.3), style.structureColor, [0, -0.1, 0]),
+      box([1.6, 0.5, 0.4], point(-halfWidth - 1.3, 0.25, propsZ + 3.1), style.metalColor),
+      box([1.6, 0.5, 0.4], point(halfWidth + 1.3, 0.25, propsZ + 3.1), style.metalColor),
     ],
     neon: [
       box([0.12, 0.12, 0.12], point(mastX, 3.8, mastZ + 0.38), palette.accentColor),
@@ -330,12 +391,20 @@ const createDock = ({
       ]),
       box([1.4, 2.2, 2.8], point(-sideX, 1.1, sideZ), style.secondaryColor),
       box([1.4, 2.2, 2.8], point(sideX, 1.1, sideZ), style.structureColor),
-      cylinder([0.32, 0.85, 0.32], point(-halfWidth - 1.25, 0.425, propsZ + 3.4), 0x8a3c24),
-      cylinder([0.32, 0.85, 0.32], point(halfWidth + 1.25, 0.425, propsZ + 3.4), 0x542b35),
+      // Barrels are textured props now; only their glowing bands stay here.
       cylinder([0.09, 4.2, 0.09], point(-halfWidth - 1.8, 2.1, craneZ), style.metalColor),
       cylinder([0.09, 4.2, 0.09], point(halfWidth + 1.8, 2.1, craneZ), style.metalColor),
       box([craneWidth, 0.18, 0.25], point(0, 4.2, craneZ), style.metalColor),
       cylinder([0.07, 0.8, 0.07], point(0, 3.65, craneZ), style.metalColor),
+      // Tripod work light on the right walkway, aimed across the pit.
+      cylinder([0.025, 1.6, 0.025], point(halfWidth + 2.65, 0.75, propsZ + 3.3), style.metalColor, [0.32, 0, -0.3]),
+      cylinder([0.025, 1.6, 0.025], point(halfWidth + 2.95, 0.75, propsZ + 3.3), style.metalColor, [0.32, 0, 0.3]),
+      cylinder([0.025, 1.6, 0.025], point(halfWidth + 2.8, 0.75, propsZ + 3.55), style.metalColor, [-0.38, 0, 0]),
+      box([0.36, 0.26, 0.18], point(halfWidth + 2.8, 1.58, propsZ + 3.4), style.metalColor),
+      // Crate stack and a pallet of salvage on the left walkway.
+      box([0.9, 0.55, 0.75], point(-halfWidth - 2.1, 0.275, propsZ + 2.2), style.secondaryColor, [0, -0.14, 0]),
+      box([0.8, 0.5, 0.7], point(-halfWidth - 2.05, 0.8, propsZ + 2.2), 0x4b3325, [0, 0.1, 0]),
+      box([1.3, 0.1, 1.0], point(-1.6, 0.05, containerZ + 1.3), 0x5b3a22),
     ],
     neon: [
       ...containerXs.flatMap((x, index) => [
@@ -344,8 +413,10 @@ const createDock = ({
       ]),
       box([1.1, 0.04, 0.04], point(-sideX, 1.8, sideZ + 1.42), palette.primaryColor),
       box([1.1, 0.04, 0.04], point(sideX, 1.8, sideZ + 1.42), palette.accentColor),
-      cylinder([0.34, 0.04, 0.34], point(-halfWidth - 1.25, 0.65, propsZ + 3.4), palette.accentColor),
-      cylinder([0.34, 0.04, 0.34], point(halfWidth + 1.25, 0.65, propsZ + 3.4), 0xff6b2b),
+      // Work-light face and the glowing bands of the textured barrels.
+      box([0.28, 0.18, 0.03], point(halfWidth + 2.8, 1.58, propsZ + 3.5), 0xffc46b),
+      cylinder([0.35, 0.04, 0.35], point(-halfWidth - 1.25, 0.66, propsZ + 3.4), palette.accentColor),
+      cylinder([0.35, 0.04, 0.35], point(halfWidth + 1.25, 0.66, propsZ + 3.4), 0xff6b2b),
       box([craneWidth - 0.4, 0.04, 0.04], point(0, 4.2, craneZ + 0.15), 0xff6b2b),
     ],
   });

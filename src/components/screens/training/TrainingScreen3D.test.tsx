@@ -66,9 +66,42 @@ vi.mock("@react-three/drei", () => ({
 }));
 
 // The vital-point markers use real bone matrices; the mocked canvas has no rig.
+// The player rig is likewise stubbed (as in CombatScreen3D.test): it has its
+// own scene/rig tests, and rendering the real SkeletalPlayer3D here — bone
+// clothing, procedural fabric textures, costume geometry — made every screen
+// render take seconds, pushing cumulative renders past the 10s test timeout
+// (all-archetypes renders five full screens in one test).
 vi.mock("../../shared/three", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../shared/three")>()),
   VitalPointMarkers3D: () => <div data-testid="vital-point-markers-3d" />,
+  Player3DWithTransitions: (props: Record<string, unknown>) => (
+    <div
+      data-testid="training-player-3d"
+      data-stance={String(props.stance ?? "")}
+      data-current-animation={String(props.currentAnimation ?? "")}
+    />
+  ),
+}));
+
+// The dummy renders a second real SkeletalPlayer3D rig (with the dummy
+// archetype following the selected archetype), doubling the render cost
+// above. It has its own component tests; here we only need its slot and
+// children (vital-point/anatomy overlays) mounted.
+vi.mock("./components/TrainingDummy3D", () => ({
+  default: ({
+    archetype,
+    children,
+  }: {
+    archetype?: unknown;
+    children?: React.ReactNode;
+  }) => (
+    <div
+      data-testid="training-dummy-3d"
+      data-archetype={String(archetype ?? "")}
+    >
+      {children}
+    </div>
+  ),
 }));
 
 // Mock @react-three/postprocessing
@@ -327,6 +360,86 @@ vi.mock("three", () => ({
   },
   FrontSide: 0,
   BackSide: 1,
+  // Texture classes/constants used by BoneClothing's fabric generation
+  // (src/utils/fabricTextures). Without these, Vitest's mock guard throws
+  // "No \"CanvasTexture\" export is defined on the \"three\" mock" on access.
+  CanvasTexture: class MockCanvasTexture {
+    wrapS = 1001;
+    wrapT = 1001;
+    needsUpdate = false;
+    colorSpace = "";
+    repeat = {
+      x: 1,
+      y: 1,
+      set: (x: number, y: number) => {
+        this.repeat.x = x;
+        this.repeat.y = y;
+      },
+    };
+    constructor(public image?: unknown) {}
+    dispose() {}
+  },
+  DataTexture: class MockDataTexture {
+    wrapS = 1001;
+    wrapT = 1001;
+    needsUpdate = false;
+    colorSpace = "";
+    repeat = {
+      x: 1,
+      y: 1,
+      set: (x: number, y: number) => {
+        this.repeat.x = x;
+        this.repeat.y = y;
+      },
+    };
+    constructor(
+      public data?: unknown,
+      public width?: number,
+      public height?: number,
+      public format?: number,
+    ) {}
+    dispose() {}
+  },
+  Texture: class MockTexture {
+    wrapS = 1001;
+    wrapT = 1001;
+    needsUpdate = false;
+    colorSpace = "";
+    repeat = {
+      x: 1,
+      y: 1,
+      set: (x: number, y: number) => {
+        this.repeat.x = x;
+        this.repeat.y = y;
+      },
+    };
+    dispose() {}
+  },
+  Vector2: class MockVector2 {
+    constructor(
+      public x = 0,
+      public y = 0,
+    ) {}
+    set(x: number, y: number) {
+      this.x = x;
+      this.y = y;
+      return this;
+    }
+    clone() {
+      return new MockVector2(this.x, this.y);
+    }
+    copy(v: MockVector2) {
+      this.x = v.x;
+      this.y = v.y;
+      return this;
+    }
+  },
+  RepeatWrapping: 1000,
+  MirroredRepeatWrapping: 1008,
+  ClampToEdgeWrapping: 1001,
+  RGBAFormat: 1028,
+  SRGBColorSpace: "srgb",
+  NoColorSpace: "",
   MathUtils: {
     lerp: (a: number, b: number, t: number) => a + (b - a) * t,
     clamp: (val: number, min: number, max: number) =>
