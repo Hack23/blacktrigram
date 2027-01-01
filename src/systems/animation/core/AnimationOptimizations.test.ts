@@ -1,69 +1,65 @@
 /**
- * Tests for Animation Optimizations
+ * Tests for the animation performance monitor.
+ *
+ * The module formerly exported a quantized keyframe cache
+ * (`precomputeAnimation`) that playback never read; it was removed as
+ * dead code (playback caches prepared tracks in SkeletalPosePlayback).
+ * These tests pin the remaining frame-time monitor used by
+ * useSkeletalAnimation and the debug overlay.
  */
 
-import { ThreeObjectPools } from "@/utils/threeObjectPool";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  performanceMonitor,
-} from "./AnimationOptimizations";
+import { beforeEach, describe, expect, it } from "vitest";
+import { performanceMonitor } from "./AnimationOptimizations";
 
-describe("Animation Optimizations", () => {
+describe("Animation Performance Monitor", () => {
   beforeEach(() => {
-    ThreeObjectPools.clearAll();
     performanceMonitor.reset();
   });
 
-  afterEach(() => {
-    ThreeObjectPools.clearAll();
-  });
-
-  describe("AnimationPerformanceMonitor", () => {
-    it("should record frame times", () => {
-      performanceMonitor.recordFrame(10);
-      performanceMonitor.recordFrame(12);
-      performanceMonitor.recordFrame(11);
-
-      const metrics = performanceMonitor.getMetrics();
-
-      expect(metrics.frameCount).toBe(3);
-      expect(metrics.avgFrameTime).toBeCloseTo(11, 1);
-      expect(metrics.maxFrameTime).toBe(12);
-      expect(metrics.minFrameTime).toBe(10);
-    });
-
-    it("should track cache hit rate", () => {
-      performanceMonitor.recordCacheHit();
-      performanceMonitor.recordCacheHit();
-      performanceMonitor.recordCacheMiss();
-
-      const metrics = performanceMonitor.getMetrics();
-
-      expect(metrics.cacheHitRate).toBeCloseTo(0.667, 2); // 2/3
-    });
-
-    it("should limit sample size", () => {
-      // Record more than maxSamples (120)
-      for (let i = 0; i < 150; i++) {
-        performanceMonitor.recordFrame(10);
-      }
-
-      const metrics = performanceMonitor.getMetrics();
-
-      expect(metrics.frameCount).toBe(120); // Capped at maxSamples
-    });
-
-    it("should reset metrics", () => {
-      performanceMonitor.recordFrame(10);
-      performanceMonitor.recordCacheHit();
-
-      performanceMonitor.reset();
-
-      const metrics = performanceMonitor.getMetrics();
-
-      expect(metrics.frameCount).toBe(0);
-      expect(metrics.cacheHitRate).toBe(0);
+  it("reports zeroed metrics before any frame is recorded", () => {
+    expect(performanceMonitor.getMetrics()).toEqual({
+      avgFrameTime: 0,
+      maxFrameTime: 0,
+      minFrameTime: 0,
+      frameCount: 0,
     });
   });
 
+  it("records frame times", () => {
+    performanceMonitor.recordFrame(10);
+    performanceMonitor.recordFrame(12);
+    performanceMonitor.recordFrame(11);
+
+    const metrics = performanceMonitor.getMetrics();
+
+    expect(metrics.frameCount).toBe(3);
+    expect(metrics.avgFrameTime).toBeCloseTo(11, 1);
+    expect(metrics.maxFrameTime).toBe(12);
+    expect(metrics.minFrameTime).toBe(10);
+  });
+
+  it("limits the sample window to the most recent 120 frames", () => {
+    for (let i = 0; i < 150; i++) {
+      performanceMonitor.recordFrame(10);
+    }
+    // Distinct late samples prove old frames were evicted, not just capped.
+    performanceMonitor.recordFrame(20);
+
+    const metrics = performanceMonitor.getMetrics();
+
+    expect(metrics.frameCount).toBe(120);
+    expect(metrics.maxFrameTime).toBe(20);
+  });
+
+  it("resets all recorded frames", () => {
+    performanceMonitor.recordFrame(10);
+    performanceMonitor.recordFrame(20);
+
+    performanceMonitor.reset();
+
+    const metrics = performanceMonitor.getMetrics();
+    expect(metrics.frameCount).toBe(0);
+    expect(metrics.avgFrameTime).toBe(0);
+    expect(metrics.maxFrameTime).toBe(0);
+  });
 });

@@ -21,22 +21,14 @@ import { TrigramTransitionCost, TrigramTransitionRule } from "./types";
  * @korean 자세전환계산기
  */
 export class TransitionCalculator {
-  private calculateBaseCost(
-    from: TrigramStance,
-    to: TrigramStance
-  ): TrigramTransitionCost {
-    if (from === to) {
-      return { ki: 0, stamina: 0, timeMilliseconds: 0 };
-    }
-
-    return { ki: 10, stamina: 15, timeMilliseconds: 500 };
-  }
-
   generateTransitionRule(
     from: TrigramStance,
     to: TrigramStance
   ): TrigramTransitionRule {
-    const cost = this.calculateBaseCost(from, to);
+    // Single cost model: rules must agree with calculateCost. (Previously
+    // this used a separate flat {ki: 10, stamina: 15, time: 500} model with
+    // the ki/stamina values swapped relative to calculateCost.)
+    const cost = TransitionCalculator.calculateCost(from, to);
 
     return {
       from,
@@ -80,9 +72,12 @@ export class TransitionCalculator {
     const baseCost = { ki: 15, stamina: 10, timeMilliseconds: timeMs };
     const modifier = this.getAdjacencyModifier(from, to);
 
+    // Round to the nearest integer so costs match the documented example
+    // (adjacent GEON→TAE: ki 11, stamina 7, 600ms) instead of flooring
+    // 10.5 ki down to 10.
     return {
-      ki: Math.floor(baseCost.ki * modifier),
-      stamina: Math.floor(baseCost.stamina * modifier),
+      ki: Math.round(baseCost.ki * modifier),
+      stamina: Math.round(baseCost.stamina * modifier),
       timeMilliseconds: timeMs, // Use actual transition duration
     };
   }

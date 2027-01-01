@@ -37,7 +37,6 @@ export {
 
 export {
   performanceMonitor,
-  precomputeAnimation,
 } from "./AnimationOptimizations";
 
 export {

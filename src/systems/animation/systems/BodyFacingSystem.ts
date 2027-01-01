@@ -197,7 +197,9 @@ function updateBodyFacing(
   }
 
   // Check if 180° turn animation is in progress
-  if (facing.isTurning && facing.turnStartTime) {
+  // Note: turnStartTime may legitimately be 0 (epoch-based clocks/tests), so
+  // test for undefined rather than truthiness.
+  if (facing.isTurning && facing.turnStartTime !== undefined) {
     const elapsed = currentTime - facing.turnStartTime;
 
     if (elapsed >= TURN_ANIMATION_DURATION) {

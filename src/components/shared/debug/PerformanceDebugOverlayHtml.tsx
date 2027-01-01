@@ -2,7 +2,7 @@
  * Performance Debug Overlay
  *
  * Shows real-time animation performance metrics in development mode.
- * Displays frame times, cache hit rate, and object pool status.
+ * Displays frame times and object pool status.
  *
  * Only visible in development mode.
  *
@@ -24,8 +24,6 @@ import { hexToRgbaString, hexColorToCSS } from "../../../utils/colorUtils";
 interface PerformanceMetrics {
   avgFrameTime: number;
   maxFrameTime: number;
-  cacheHitRate: number;
-  cacheEntries: number;
 }
 
 /**
@@ -44,7 +42,6 @@ interface PoolStatus {
  *
  * Shows real-time animation performance metrics:
  * - Average/max frame times
- * - Cache hit rate
  * - Object pool utilization
  *
  * Only renders in development mode.
@@ -60,8 +57,6 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
   const [metrics, setMetrics] = useState<PerformanceMetrics>({
     avgFrameTime: 0,
     maxFrameTime: 0,
-    cacheHitRate: 0,
-    cacheEntries: 0,
   });
   const [pools, setPools] = useState<PoolStatus>({
     euler: 0,
@@ -76,8 +71,6 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
       setMetrics({
         avgFrameTime: newMetrics.avgFrameTime,
         maxFrameTime: newMetrics.maxFrameTime,
-        cacheHitRate: newMetrics.cacheHitRate,
-        cacheEntries: newMetrics.cacheEntries,
       });
       setPools(ThreeObjectPools.getStatus());
     }, 1000);
@@ -95,13 +88,6 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
       : metrics.avgFrameTime < 8
         ? hexColorToCSS(KOREAN_COLORS.WARNING_YELLOW) // Yellow: Warning
         : hexColorToCSS(KOREAN_COLORS.ACCENT_RED); // Red: Critical
-
-  const cacheColor =
-    metrics.cacheHitRate > 0.9
-      ? hexColorToCSS(KOREAN_COLORS.POSITIVE_GREEN) // Green: Excellent
-      : metrics.cacheHitRate > 0.7
-        ? hexColorToCSS(KOREAN_COLORS.WARNING_YELLOW) // Yellow: Good
-        : hexColorToCSS(KOREAN_COLORS.ACCENT_RED); // Red: Poor
 
   const poolColor = (available: number, threshold: number) =>
     available > threshold
@@ -172,31 +158,6 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
         </span>
       </div>
 
-      {/* Cache Performance */}
-      <div style={{ marginBottom: "4px" }}>
-        <span style={{ color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY) }}>
-          Cache Hit:{" "}
-        </span>
-        <span style={{ color: cacheColor, fontWeight: "bold" }}>
-          {(metrics.cacheHitRate * 100).toFixed(1)}%
-        </span>
-        <span
-          style={{
-            color: hexColorToCSS(KOREAN_COLORS.UI_BACKGROUND_LIGHT),
-            fontSize: "9px",
-            marginLeft: "4px",
-          }}
-        >
-          (target: &gt;90%)
-        </span>
-      </div>
-      <div style={{ marginBottom: "8px" }}>
-        <span style={{ color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY) }}>
-          Cached:{" "}
-        </span>
-        <span>{metrics.cacheEntries} keyframes</span>
-      </div>
-
       <div
         style={{
           borderBottom: `1px solid ${hexColorToCSS(KOREAN_COLORS.PRIMARY_CYAN)}`,
@@ -259,7 +220,7 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
           <span style={{ color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY) }}>
             Status:{" "}
           </span>
-          {metrics.avgFrameTime < 5 && metrics.cacheHitRate > 0.9 ? (
+          {metrics.avgFrameTime < 5 ? (
             <span
               style={{
                 color: hexColorToCSS(KOREAN_COLORS.POSITIVE_GREEN),
@@ -268,7 +229,7 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
             >
               ✓ OPTIMAL
             </span>
-          ) : metrics.avgFrameTime < 8 && metrics.cacheHitRate > 0.7 ? (
+          ) : metrics.avgFrameTime < 8 ? (
             <span
               style={{ color: hexColorToCSS(KOREAN_COLORS.WARNING_YELLOW) }}
             >

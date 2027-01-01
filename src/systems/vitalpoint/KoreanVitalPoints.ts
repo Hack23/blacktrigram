@@ -30,12 +30,12 @@ import { VITAL_POINTS_DATA } from "./VitalPointsData";
  * - Arms: 17 points (joints, nerves, skeletal)
  * - Legs: 17 points (joints, nerves, mobility)
  *
- * **Severity Levels**:
+ * **Severity Levels** (actual counts in VITAL_POINTS_DATA):
  * - LETHAL (4 points): Life-threatening strikes
- * - CRITICAL (18 points): Severe incapacitation
- * - MAJOR (28 points): Significant damage
- * - MODERATE (16 points): Moderate effectiveness
- * - MINOR (4 points): Low damage points
+ * - CRITICAL (14 points): Severe incapacitation
+ * - MAJOR (21 points): Significant damage
+ * - MODERATE (24 points): Moderate effectiveness
+ * - MINOR (7 points): Low damage points
  *
  * @korean 급소시스템
  */

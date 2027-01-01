@@ -156,23 +156,8 @@ function App() {
         const poolStatus = ThreeObjectPools.getStatus();
         console.log("  ✓ Object pools prewarmed:", poolStatus);
 
-        // 2. Precompute all animations for 90%+ cache hit rate
-        const { precomputeAnimation } =
-          await import("./systems/animation/core/AnimationOptimizations");
-        const { ALL_ANIMATIONS } =
-          await import("./systems/animation/core/AnimationRegistry");
-
-        let precomputedCount = 0;
-        ALL_ANIMATIONS.forEach((animation) => {
-          // Precompute at 60fps for smooth playback
-          // Use animation.name as the unique identifier
-          precomputeAnimation(animation.name, animation, 60);
-          precomputedCount++;
-        });
-        console.log(`  ✓ Precomputed ${precomputedCount} animations at 60fps`);
-
         console.log(
-          "✅ Animation optimizations ready (expect <5ms frame time, 90%+ cache hit)",
+          "✅ Animation optimizations ready (expect <5ms frame time)",
         );
 
         setAppReady(true);

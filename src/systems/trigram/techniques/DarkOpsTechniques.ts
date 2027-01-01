@@ -716,6 +716,7 @@ export function getDarkOpsTechniquesByUnit(
       "darkops_brachial_plexus_strike",
       "darkops_femoral_nerve_strike",
       "darkops_temple_strike",
+      "darkops_eye_gouge",
     ],
     DEEP_SEA_UNIT: ["darkops_rear_choke", "darkops_spinal_strike"],
   };
