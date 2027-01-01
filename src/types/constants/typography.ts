@@ -130,10 +130,23 @@ export function getKoreanFontSize(
   screenWidth: number
 ): number {
   const sizeMap = KOREAN_MOBILE_FONT_SIZES[baseSize];
-  
-  if (screenWidth < 380) {
+  if (!sizeMap) {
+    throw new Error(
+      `getKoreanFontSize: unknown size "${String(baseSize)}". ` +
+        `Valid sizes: ${Object.keys(KOREAN_MOBILE_FONT_SIZES).join(", ")}`,
+    );
+  }
+
+  // NaN/negative widths (e.g. an unmeasured layout pass reporting NaN)
+  // fall back to the extra-small size instead of silently returning the
+  // largest size, which NaN comparisons previously produced. +Infinity
+  // is kept: it compares as an unboundedly large viewport (regular size).
+  const width =
+    Number.isNaN(screenWidth) || screenWidth < 0 ? 0 : screenWidth;
+
+  if (width < 380) {
     return sizeMap.extraSmall;
-  } else if (screenWidth < 450) {
+  } else if (width < 450) {
     return sizeMap.small;
   } else {
     return sizeMap.regular;

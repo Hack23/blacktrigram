@@ -4,16 +4,12 @@
  * TRIGRAM_TECHNIQUES is the primary technique lookup for CombatSystem
  * and ComboSystem, so the barrel must compose the exact per-stance
  * arrays (identity, not copies) and its helpers must agree with them.
- * Also pins the stance-file helpers (Gam/Gon/Son) that previously had
- * no tests, and the Dark Ops unit partition invariant — every Dark Ops
- * technique belongs to exactly one unit (darkops_eye_gouge was missing
- * from the map entirely).
+ * (Per-stance free-function getters and the Dark Ops unit map were
+ * dead code — never called by the game — and have been removed.)
  */
 
 import { describe, expect, it } from "vitest";
 import {
-  CombatAttackType,
-  PlayerArchetype,
   TrigramStance,
 } from "../../../types/common";
 import {
@@ -26,22 +22,11 @@ import {
   SON_TECHNIQUES,
   TAE_TECHNIQUES,
   getAllTechniques,
-  getDarkOpsArchetypeBonus,
-  getDarkOpsTechniqueById,
-  getDarkOpsTechniquesByUnit,
-  getGamTechniqueById,
-  getGamTechniquesByType,
-  getGonTechniqueById,
-  getGonTechniquesByType,
-  getSonTechniqueById,
-  getSonTechniquesByType,
   getTechniqueById,
   getTechniqueCountByStance,
   getTechniquesByStance,
   getTotalTechniqueCount,
   TRIGRAM_TECHNIQUES,
-  DARK_OPS_TECHNIQUES,
-  DARK_OPS_UNITS,
 } from "./index";
 
 const EXPECTED_COUNTS: Record<TrigramStance, number> = {
@@ -113,85 +98,5 @@ describe("techniques index helpers", () => {
   it("counts agree with the composed arrays", () => {
     expect(getTotalTechniqueCount()).toBe(51);
     expect(getTechniqueCountByStance()).toEqual(EXPECTED_COUNTS);
-  });
-});
-
-describe("stance-file lookup helpers (Gam/Gon/Son)", () => {
-  it("Gam helpers resolve by ID and by type", () => {
-    const [first] = GAM_TECHNIQUES;
-    expect(getGamTechniqueById(first.id)).toBe(first);
-    expect(getGamTechniqueById("gam_missing")).toBeUndefined();
-
-    const byType = getGamTechniquesByType(first.type as CombatAttackType);
-    expect(byType.length).toBeGreaterThan(0);
-    expect(byType.every((t) => t.type === first.type)).toBe(true);
-    expect(byType).toEqual(GAM_TECHNIQUES.filter((t) => t.type === first.type));
-  });
-
-  it("Gon helpers resolve by ID and by type", () => {
-    const [first] = GON_TECHNIQUES;
-    expect(getGonTechniqueById(first.id)).toBe(first);
-    expect(getGonTechniqueById("gon_missing")).toBeUndefined();
-
-    const byType = getGonTechniquesByType(first.type as CombatAttackType);
-    expect(byType.every((t) => t.type === first.type)).toBe(true);
-    expect(byType).toEqual(GON_TECHNIQUES.filter((t) => t.type === first.type));
-  });
-
-  it("Son helpers resolve by ID and by type", () => {
-    const [first] = SON_TECHNIQUES;
-    expect(getSonTechniqueById(first.id)).toBe(first);
-    expect(getSonTechniqueById("son_missing")).toBeUndefined();
-
-    const byType = getSonTechniquesByType(first.type as CombatAttackType);
-    expect(byType.every((t) => t.type === first.type)).toBe(true);
-    expect(byType).toEqual(SON_TECHNIQUES.filter((t) => t.type === first.type));
-  });
-
-  it("count constants match array lengths", () => {
-    const counts = getTechniqueCountByStance();
-    expect(counts[TrigramStance.GAM]).toBe(GAM_TECHNIQUES.length);
-    expect(counts[TrigramStance.GON]).toBe(GON_TECHNIQUES.length);
-    expect(counts[TrigramStance.SON]).toBe(SON_TECHNIQUES.length);
-    expect(counts[TrigramStance.GAN]).toBe(GAN_TECHNIQUES.length);
-  });
-});
-
-describe("Dark Ops helpers", () => {
-  it("partitions all 15 Dark Ops techniques across the five units exactly once", () => {
-    const unitIds = (
-      Object.keys(DARK_OPS_UNITS) as Array<keyof typeof DARK_OPS_UNITS>
-    ).flatMap((unit) => getDarkOpsTechniquesByUnit(unit).map((t) => t.id));
-
-    expect(new Set(unitIds).size).toBe(unitIds.length); // no duplicates
-    expect([...unitIds].sort()).toEqual(
-      DARK_OPS_TECHNIQUES.map((t) => t.id).sort(),
-    );
-  });
-
-  it("includes the eye gouge in exactly one unit", () => {
-    const owners = (
-      Object.keys(DARK_OPS_UNITS) as Array<keyof typeof DARK_OPS_UNITS>
-    ).filter((unit) =>
-      getDarkOpsTechniquesByUnit(unit).some(
-        (t) => t.id === "darkops_eye_gouge",
-      ),
-    );
-    expect(owners).toHaveLength(1);
-  });
-
-  it("resolves Dark Ops techniques by ID", () => {
-    expect(getDarkOpsTechniqueById("darkops_eye_gouge")?.id).toBe(
-      "darkops_eye_gouge",
-    );
-    expect(getDarkOpsTechniqueById("darkops_missing")).toBeUndefined();
-  });
-
-  it("applies archetype bonuses with a neutral fallback", () => {
-    expect(getDarkOpsArchetypeBonus(PlayerArchetype.AMSALJA)).toBe(1.3);
-    expect(getDarkOpsArchetypeBonus(PlayerArchetype.MUSA)).toBe(0.85);
-    expect(
-      getDarkOpsArchetypeBonus("unknown" as PlayerArchetype),
-    ).toBe(1.0);
   });
 });

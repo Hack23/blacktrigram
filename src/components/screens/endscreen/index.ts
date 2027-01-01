@@ -5,6 +5,5 @@
  */
 
 export { EndScreen3D } from "./EndScreen3D";
-export type { EndScreen3DProps } from "./EndScreen3D";
 
 export * from "./components";

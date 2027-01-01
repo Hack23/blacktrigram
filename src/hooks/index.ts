@@ -12,18 +12,18 @@ export * from "./useActionFeedback";
 export * from "./useBalanceAnimations";
 export * from "./useCombatInputRouter";
 export * from "./useCombatTimer";
-export * from "./useHUDLayout";
+export { useHUDLayout } from "./useHUDLayout";
 export * from "./useHandPoseTransitions";
 export * from "./useKeyboardControls";
 export * from "./useMatchCountdown";
 export * from "./useMuscleActivation";
 export * from "./usePlayerAnimation";
 export * from "./usePrefersReducedMotion";
-export * from "./useResponsiveLayout";
+
 export * from "./useRoundTransition";
 export * from "./useSkeletalAnimation";
-export * from "./useTechniqueSelection";
-export * from "./useThrottle";
+export { useTechniqueSelection } from "./useTechniqueSelection";
+
 export * from "./useTouchControls";
 export * from "./useWebGLContextLossHandler";
 export * from "./useWindowSize";

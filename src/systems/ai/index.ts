@@ -5,9 +5,11 @@
  */
 
 export * from "./AIPersonality";
-export * from "./ComboSystem";
-export * from "./AdaptiveDifficulty";
-export * from "./DecisionTree";
+export { getNextComboTechnique, AIComboSystem } from "./ComboSystem";
+export { DifficultyTier, AdaptiveDifficulty, interpolateDifficultyParameters } from "./AdaptiveDifficulty";
+export type { DifficultyParameters } from "./AdaptiveDifficulty";
+export { AIDecisionTree, AIActionType } from "./DecisionTree";
+export type { AIDecision, CombatContext, VulnerabilityContext } from "./DecisionTree";
 export * from "./seededRandom";
-export * from "./TrainingAI";
-export * from "./ArchetypeEnforcer";
+
+export { getSignatureMove, shouldExecuteSignatureMove, enforceArchetypeBehavior } from "./ArchetypeEnforcer";

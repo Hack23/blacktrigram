@@ -8,7 +8,6 @@ import { KoreanTechniquesSystem } from "./KoreanTechniques";
 import {
   DARK_OPS_ARCHETYPE_BONUSES,
   DARK_OPS_TECHNIQUES,
-  DARK_OPS_UNITS,
 } from "./KoreanTechniques";
 
 describe("Dark Ops Techniques", () => {
@@ -99,20 +98,6 @@ describe("Dark Ops Techniques", () => {
       expect(descriptions).toContain("암흑특공대");
       expect(descriptions).toContain("심야작전부대");
       expect(descriptions).toContain("블랙옵스");
-    });
-  });
-
-  describe("DARK_OPS_UNITS Constants", () => {
-    it("should define all 5 Dark Ops units", () => {
-      expect(Object.keys(DARK_OPS_UNITS).length).toBe(5);
-    });
-
-    it("should have all unit names in Korean", () => {
-      expect(DARK_OPS_UNITS.DARK_OPERATIONS).toBe("암흑작전부대");
-      expect(DARK_OPS_UNITS.SHADOW_COMMANDO).toBe("암흑특공대");
-      expect(DARK_OPS_UNITS.NIGHTFALL_SQUADRON).toBe("심야작전부대");
-      expect(DARK_OPS_UNITS.BLACK_OPS_TASK_FORCE).toBe("블랙옵스부대");
-      expect(DARK_OPS_UNITS.DEEP_SEA_UNIT).toBe("심해침투부대");
     });
   });
 

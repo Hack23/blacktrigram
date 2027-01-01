@@ -308,24 +308,3 @@ export const GAM_TECHNIQUES: readonly TrigramStanceTechnique[] = [
     range: "short",
   },
 ] as const;
-
-/**
- * Get GAM techniques count
- */
-export const GAM_TECHNIQUE_COUNT = GAM_TECHNIQUES.length;
-
-/**
- * Get GAM technique by ID
- */
-export function getGamTechniqueById(id: string): TrigramStanceTechnique | undefined {
-  return GAM_TECHNIQUES.find((t) => t.id === id);
-}
-
-/**
- * Get all GAM techniques by attack type
- */
-export function getGamTechniquesByType(
-  type: CombatAttackType
-): readonly TrigramStanceTechnique[] {
-  return GAM_TECHNIQUES.filter((t) => t.type === type);
-}

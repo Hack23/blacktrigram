@@ -48,7 +48,6 @@ export type { AIDecision, CombatContext, VulnerabilityContext } from "./types"; 
  * @korean 원형별 범위 구간 (공유 도달 거리)
  */
 
-
 /**
  * Center-to-center distance (meters) the AI aims to step into when approaching.
  * All 8 trigram stances have multiple techniques that land at ~1.05m center-to-center.
@@ -274,7 +273,7 @@ export class AIDecisionTree {
 
   /**
    * Calculate kick reach for an archetype based on physical attributes.
-   * 
+   *
    * **Physics-First**: Returns reach in METERS based on leg length.
    * Includes realistic kick reach calculation:
    * - Leg length converted from cm to meters
@@ -296,7 +295,7 @@ export class AIDecisionTree {
 
   /**
    * Calculate punch reach for an archetype based on physical attributes.
-   * 
+   *
    * **Physics-First**: Returns reach in METERS based on arm length.
    * Includes realistic punch reach calculation:
    * - Arm length converted from cm to meters
@@ -337,9 +336,9 @@ export class AIDecisionTree {
   /**
    * Get close range threshold for an archetype (punching/elbow distance).
    * Based on arm length from physical attributes.
-   * 
+   *
    * Uses the shared punch reach calculation helper for consistency.
-   * 
+   *
    * Delegates to PhysicalReachCalculator.calculateLimbReachMeters (shared
    * with hit detection's fallback path) so AI range bands cannot drift from
    * actual reach. Elbow techniques are resolved per-technique at execution.
@@ -355,9 +354,9 @@ export class AIDecisionTree {
   /**
    * Get medium range threshold for an archetype (kicking distance).
    * Based on leg length from physical attributes.
-   * 
+   *
    * Includes realistic kick reach calculation:
-   * - Leg length converted from cm to meters  
+   * - Leg length converted from cm to meters
    * - Body pivot contribution (hip rotation + torso lean)
    * - Average baseExtension for kicks
    *
@@ -768,7 +767,7 @@ export class AIDecisionTree {
     // Use pre-calculated counter opportunity from context
     // (CombatSystem calculates this based on opponent's technique state)
     const counterOpportunity = context.counterOpportunity;
-    
+
     // Calculate vulnerability multiplier from opportunity if present
     const opponentVulnerability = counterOpportunity?.vulnerabilityMultiplier ?? 1.0;
 

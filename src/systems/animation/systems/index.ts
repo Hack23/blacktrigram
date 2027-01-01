@@ -22,8 +22,4 @@ export {
   updateFacingTowardOpponent,
 } from "./BodyFacingSystem";
 
-export type {
-  KickHeight,
-} from "./AdvancedJointMovements";
-
 export * from "./MuscleActivation";

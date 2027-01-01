@@ -47,16 +47,3 @@ export {
   mirrorPosition,
 } from "./LateralityTransform";
 
-export {
-  getStanceTransition as getTrigramStanceTransition,
-  initializeStanceTransitions,
-  STANCE_TRANSITIONS,
-  TRIGRAM_STANCES_ORDER as TRIGRAM_STANCES_ORDER_TRANSITIONS,
-} from "./TrigramStanceTransitions";
-
-export {
-  validateRecoveryPhase,
-} from "./RecoveryPhaseEnhancer";
-export type {
-  RecoveryPhaseConfig,
-} from "./RecoveryPhaseEnhancer";

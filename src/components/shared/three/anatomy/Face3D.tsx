@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * Face3D component with realistic facial features
  *
@@ -32,6 +33,78 @@ import { mixColors } from "../../../../utils/colorHelpers";
  */
 const HEAD_POSITION_OFFSET = 0.1;
 
+/** Clamp any damage/intensity input to [0, 1]; non-finite → 0. */
+export const clampIntensity01 = (value: number): number =>
+  Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+
+/** Eye openness for an expression, falling back to neutral (fully open). */
+export const getEyeOpenness = (expression: string): number =>
+  EYE_OPENNESS[expression as keyof typeof EYE_OPENNESS] ?? 1;
+
+/** Mouth openness for an expression, falling back to neutral (closed-ish 0). */
+export const getMouthOpenness = (expression: string): number =>
+  MOUTH_OPENNESS[expression as keyof typeof MOUTH_OPENNESS] ?? 0;
+
+/**
+ * Normalized direction from the head toward the opponent (or forward
+ * (0,0,1) when tracking is disabled or the position is unusable).
+ * Non-finite coordinates and the degenerate opponent-at-head case fall
+ * back to forward instead of propagating NaN into pupil positions.
+ */
+export const computeEyeDirection = (
+  opponentPosition: { x: number; y: number; z: number } | null | undefined,
+  enableEyeTracking: boolean,
+): THREE.Vector3 => {
+  const forward = new THREE.Vector3(0, 0, 1);
+  if (!enableEyeTracking || !opponentPosition) return forward;
+  const { x, y, z } = opponentPosition;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+    return forward;
+  }
+  const dir = new THREE.Vector3(x, y - HEAD_POSITION_OFFSET, z);
+  if (dir.lengthSq() === 0) return forward;
+  return dir.normalize();
+};
+
+/** Pupil offset for a look direction: tracks x fully, y at half range, same sign. */
+export const computePupilOffset = (direction: THREE.Vector3): THREE.Vector3 => {
+  const maxOffset = 0.015;
+  const safe = (v: number) => (Number.isFinite(v) ? v : 0);
+  return new THREE.Vector3(
+    safe(direction.x) * maxOffset,
+    safe(direction.y) * maxOffset * 0.5,
+    0.03,
+  );
+};
+
+/** Average bruise intensity in [0, 1] across cheeks/forehead/jaw. */
+export const computeBruiseIntensity = (
+  damage: {
+    leftCheekBruise: number;
+    rightCheekBruise: number;
+    foreheadBruise: number;
+    jawBruise: number;
+  },
+  enabled: boolean,
+): number => {
+  if (!enabled) return 0;
+  return (
+    (clampIntensity01(damage.leftCheekBruise) +
+      clampIntensity01(damage.rightCheekBruise) +
+      clampIntensity01(damage.foreheadBruise) +
+      clampIntensity01(damage.jawBruise)) /
+    4
+  );
+};
+
+/** Uniform scale for a swelling indicator mesh. */
+export const getSwellingScale = (swelling: number): number =>
+  1 + clampIntensity01(swelling) * 0.5;
+
+/** Opacity for a bleeding effect: clamped intensity × factor. */
+export const getBleedingOpacity = (bleeding: number, factor: number): number =>
+  clampIntensity01(bleeding) * factor;
+
 /**
  * Eye component with pupil tracking and swelling
  *
@@ -50,19 +123,15 @@ const Eye: React.FC<EyeProps> = ({
   side,
 }) => {
   const eyeOpenness = useMemo(() => {
-    return EYE_OPENNESS[expression];
+    return getEyeOpenness(expression);
   }, [expression]);
 
   const pupilOffset = useMemo(() => {
     const normalized = lookDirection.clone().normalize();
-
-    const maxOffset = 0.015;
-    const x = normalized.x * maxOffset;
-    const y = -normalized.y * maxOffset * 0.5; // Less vertical movement
-
-    return new THREE.Vector3(x, y, 0.03);
+    return computePupilOffset(normalized);
   }, [lookDirection]);
 
+  const safeSwelling = clampIntensity01(swelling);
   const swellingColor = 0x663366;
 
   return (
@@ -91,13 +160,13 @@ const Eye: React.FC<EyeProps> = ({
       )}
 
       {/* Swelling indicator */}
-      {swelling > 0 && (
-        <mesh scale={[1 + swelling * 0.5, 1 + swelling * 0.5, 1]}>
+      {safeSwelling > 0 && (
+        <mesh scale={[getSwellingScale(safeSwelling), getSwellingScale(safeSwelling), 1]}>
           <sphereGeometry args={[0.05, 8, 8]} />
           <meshStandardMaterial
             color={swellingColor}
             transparent
-            opacity={swelling * 0.6}
+            opacity={safeSwelling * 0.6}
           />
         </mesh>
       )}
@@ -117,9 +186,10 @@ const Eye: React.FC<EyeProps> = ({
  */
 const Mouth: React.FC<MouthProps> = ({ position, expression, bleeding }) => {
   const mouthOpenness = useMemo(() => {
-    return MOUTH_OPENNESS[expression];
+    return getMouthOpenness(expression);
   }, [expression]);
 
+  const safeBleeding = clampIntensity01(bleeding);
   const bloodColor = KOREAN_COLORS.ACCENT_RED;
 
   return (
@@ -131,7 +201,7 @@ const Mouth: React.FC<MouthProps> = ({ position, expression, bleeding }) => {
       </mesh>
 
       {/* Blood effect */}
-      {bleeding > 0 && (
+      {safeBleeding > 0 && (
         <>
           {/* Blood on lip */}
           <mesh position={[0, -0.01, 0]}>
@@ -141,12 +211,12 @@ const Mouth: React.FC<MouthProps> = ({ position, expression, bleeding }) => {
               roughness={0.2}
               clearcoat={1.0}
               transparent
-              opacity={bleeding * 0.9}
+              opacity={getBleedingOpacity(safeBleeding, 0.9)}
             />
           </mesh>
 
           {/* Blood drip */}
-          {bleeding > 0.5 && (
+          {safeBleeding > 0.5 && (
             <mesh position={[0, -0.03, 0]} scale={[0.5, 1, 0.5]}>
               <cylinderGeometry args={[0.005, 0.008, 0.04, 8]} />
               <meshPhysicalMaterial
@@ -154,7 +224,7 @@ const Mouth: React.FC<MouthProps> = ({ position, expression, bleeding }) => {
                 roughness={0.2}
                 clearcoat={1.0}
                 transparent
-                opacity={bleeding * 0.7}
+                opacity={getBleedingOpacity(safeBleeding, 0.7)}
               />
             </mesh>
           )}
@@ -181,6 +251,7 @@ const Nose: React.FC<{
   skinColor: number;
   bleeding: number;
 }> = ({ position, skinColor, bleeding }) => {
+  const safeBleeding = clampIntensity01(bleeding);
   const bloodColor = KOREAN_COLORS.ACCENT_RED;
 
   const noseMaterial = useMemo(
@@ -217,13 +288,13 @@ const Nose: React.FC<{
       </mesh>
 
       {/* Blood from nose */}
-      {bleeding > 0 && (
+      {safeBleeding > 0 && (
         <mesh position={[0, -0.03, 0.01]}>
           <sphereGeometry args={[0.01, 6, 6]} />
           <meshBasicMaterial
             color={bloodColor}
             transparent
-            opacity={bleeding * 0.8}
+            opacity={getBleedingOpacity(safeBleeding, 0.8)}
           />
         </mesh>
       )}
@@ -264,45 +335,24 @@ export const Face3D: React.FC<Face3DProps> = ({
   skinColor = 0xffdbac, // Default skin tone
 }) => {
   const eyeDirection = useMemo(() => {
-    if (!enableEyeTracking) {
-      return new THREE.Vector3(0, 0, 1); // Look forward
-    }
-
     if (
-      !opponentPosition ||
-      typeof opponentPosition.x !== "number" ||
-      typeof opponentPosition.y !== "number" ||
-      typeof opponentPosition.z !== "number"
+      enableEyeTracking &&
+      opponentPosition &&
+      (!Number.isFinite(opponentPosition.x) ||
+        !Number.isFinite(opponentPosition.y) ||
+        !Number.isFinite(opponentPosition.z))
     ) {
       if (process.env.NODE_ENV !== "production") {
         console.warn(
-          "Face3D: opponentPosition is not a valid THREE.Vector3; defaulting eye direction forward."
+          "Face3D: opponentPosition has non-finite coordinates; defaulting eye direction forward."
         );
       }
-      return new THREE.Vector3(0, 0, 1);
     }
-
-    const headPos = new THREE.Vector3(0, HEAD_POSITION_OFFSET, 0);
-    const dir = new THREE.Vector3(
-      opponentPosition.x - headPos.x,
-      opponentPosition.y - headPos.y,
-      opponentPosition.z - headPos.z
-    );
-    dir.normalize();
-
-    return dir;
+    return computeEyeDirection(opponentPosition, enableEyeTracking);
   }, [opponentPosition, enableEyeTracking]);
 
   const bruiseIntensity = useMemo(() => {
-    if (!enableDamageVisuals) return 0;
-
-    const avgBruise =
-      (damage.leftCheekBruise +
-        damage.rightCheekBruise +
-        damage.foreheadBruise +
-        damage.jawBruise) /
-      4;
-    return avgBruise;
+    return computeBruiseIntensity(damage, enableDamageVisuals);
   }, [damage, enableDamageVisuals]);
 
   const headColor = useMemo(() => {
@@ -312,13 +362,10 @@ export const Face3D: React.FC<Face3DProps> = ({
     return mixColors(skinColor, bruiseColor, bruiseIntensity * 0.3);
   }, [skinColor, bruiseIntensity]);
 
-  const damageTexture = null;
-
   const headMaterial = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
         color: headColor,
-        map: damageTexture,
         roughness: 0.6,
         metalness: 0,
         clearcoat: 0.3,
@@ -332,7 +379,7 @@ export const Face3D: React.FC<Face3DProps> = ({
         emissive: new THREE.Color(0xff6040),
         emissiveIntensity: 0.02,
       }),
-    [headColor, damageTexture]
+    [headColor]
   );
 
   const earMaterial = useMemo(

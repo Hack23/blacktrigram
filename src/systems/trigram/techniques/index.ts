@@ -28,27 +28,15 @@ export { TAE_TECHNIQUES } from "./TaeTechniques";
 
 // Extended stance techniques (with helper functions)
 export {
-  GAM_TECHNIQUE_COUNT,
   GAM_TECHNIQUES,
-  getGamTechniqueById,
-  getGamTechniquesByType,
 } from "./GamTechniques";
 export {
-  GAN_TECHNIQUE_COUNT,
   GAN_TECHNIQUES,
-  getGanTechniqueById,
-  getGanTechniquesByType,
 } from "./GanTechniques";
 export {
-  getGonTechniqueById,
-  getGonTechniquesByType,
-  GON_TECHNIQUE_COUNT,
   GON_TECHNIQUES,
 } from "./GonTechniques";
 export {
-  getSonTechniqueById,
-  getSonTechniquesByType,
-  SON_TECHNIQUE_COUNT,
   SON_TECHNIQUES,
 } from "./SonTechniques";
 
@@ -68,12 +56,7 @@ import { TAE_TECHNIQUES } from "./TaeTechniques";
 
 export {
   DARK_OPS_ARCHETYPE_BONUSES,
-  DARK_OPS_TECHNIQUE_COUNT,
   DARK_OPS_TECHNIQUES,
-  DARK_OPS_UNITS,
-  getDarkOpsArchetypeBonus,
-  getDarkOpsTechniqueById,
-  getDarkOpsTechniquesByUnit,
 } from "./DarkOpsTechniques";
 
 // =====================================================

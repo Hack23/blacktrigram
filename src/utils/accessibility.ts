@@ -148,8 +148,11 @@ export function getFocusStyle(
   return {
     outline: `${style.outlineWidth}px ${style.outlineStyle} rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`,
     outlineOffset: `${style.outlineOffset}px`,
+    // Derive the glow from the *merged* style so a custom outline color or
+    // width does not leave a mismatched default-colored 2px shadow behind.
     boxShadow:
-      style.boxShadow ?? `0 0 0 2px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.5)`,
+      customStyle?.boxShadow ??
+      `0 0 0 ${style.outlineWidth}px rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.5)`,
     transition: `all ${style.transitionDuration}s ease`,
   };
 }
@@ -185,6 +188,10 @@ function hexToRgb(hex: number): { r: number; g: number; b: number } {
  * ```
  */
 let liveRegionInstance: HTMLElement | null = null;
+let liveRegionClearTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** How long an announcement stays in the live region before being cleared. */
+const LIVE_REGION_CLEAR_DELAY_MS = 3000;
 
 export function announceToScreenReader(
   announcement: ScreenReaderAnnouncement,
@@ -192,7 +199,13 @@ export function announceToScreenReader(
   const { message, politeness = "polite", delay = 0 } = announcement;
 
   setTimeout(() => {
-    // Create or get existing live region
+    if (typeof document === "undefined") return;
+    const host = document.body ?? document.documentElement;
+    if (!host) return;
+
+    // Create or get existing live region. A region removed from the DOM
+    // (e.g. by a framework cleanup) is re-attached instead of writing to a
+    // detached node no screen reader will ever announce.
     if (!liveRegionInstance) {
       liveRegionInstance = document.createElement("div");
       liveRegionInstance.id = "sr-live-region";
@@ -205,7 +218,9 @@ export function announceToScreenReader(
         height: 1px;
         overflow: hidden;
       `;
-      document.body.appendChild(liveRegionInstance);
+    }
+    if (!liveRegionInstance.isConnected) {
+      host.appendChild(liveRegionInstance);
     }
 
     // Update politeness level if changed
@@ -216,12 +231,19 @@ export function announceToScreenReader(
     // Update message
     liveRegionInstance.textContent = message;
 
-    // Clear message after 3 seconds
-    setTimeout(() => {
+    // Clear the message after a delay — but cancel any pending clear from a
+    // previous announcement first. Previously each announcement scheduled
+    // its own clear timer, so a rapid follow-up message was erased early
+    // by the previous announcement's timer.
+    if (liveRegionClearTimer !== null) {
+      clearTimeout(liveRegionClearTimer);
+    }
+    liveRegionClearTimer = setTimeout(() => {
+      liveRegionClearTimer = null;
       if (liveRegionInstance) {
         liveRegionInstance.textContent = "";
       }
-    }, 3000);
+    }, LIVE_REGION_CLEAR_DELAY_MS);
   }, delay);
 }
 

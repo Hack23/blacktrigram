@@ -16,16 +16,7 @@ import {
   getMuscleTensionForStance,
 } from "../systems/animation";
 import type { TrigramStance } from "../types/common";
-import { DEFAULT_MUSCLE_CONFIG } from "../types/muscle";
 import type { PlayerAnimation } from "../types/player-visual";
-
-/**
- * Simple lerp function for muscle tension interpolation
- * Defined at module level to avoid recreation
- * @korean 선형보간함수
- */
-const lerp = (start: number, end: number, t: number): number =>
-  start + (end - start) * t;
 
 /**
  * Options for useMuscleActivation hook
@@ -115,9 +106,9 @@ export function useMuscleActivation(
     const manager = muscleManager.current;
     return () => {
       try {
-        manager.reset();
+        manager.dispose();
       } catch (error) {
-        console.warn("MuscleActivationManager reset failed:", error);
+        console.warn("MuscleActivationManager dispose failed:", error);
       }
     };
   }, []);
@@ -145,39 +136,24 @@ export function useMuscleActivation(
       muscleManager.current.update("stance_change", stamina, delta);
     } else if (currentAnimation === "idle" && stanceTension) {
       // Apply stance-based leg muscle tension for idle/guard positions
-      // This provides realistic isometric contraction visualization
-
-      // Get all activation states once (not in the loop)
-      const allActivations = muscleManager.current.getAllActivations();
-
-      // Update manager with stance muscle activations
-      stanceTension.forEach((tension, muscleGroup) => {
-        // Get existing activation state
-        const state = allActivations.get(muscleGroup);
-
-        if (state) {
-          // Set target tension for smooth interpolation
-          state.targetTension = tension;
-
-          // Smoothly interpolate to target (using config activation speed)
-          state.tension = lerp(
-            state.tension,
-            state.targetTension,
-            DEFAULT_MUSCLE_CONFIG.activationSpeed * delta
-          );
-        }
-      });
+      // This provides realistic isometric contraction visualization.
+      // updateTensionsToward also relaxes every non-stance muscle toward 0
+      // (previously punching/kicking muscles stayed frozen at their last
+      // tension forever during idle) and clamps the interpolation factor
+      // so a long frame cannot overshoot the target.
+      muscleManager.current.updateTensionsToward(stanceTension, delta);
     } else {
       muscleManager.current.relaxAllMuscles(delta);
     }
 
     // Sync muscle states to React state deterministically
     // (every 10 frames at 60fps = ~6 times/sec)
-    // Balances animation smoothness with performance and reduces GC pressure
     if (frameCounter === 0) {
-      // Reuse scratch map from manager to avoid repeated allocations
+      // Copy the manager's reusable scratch map: passing the same Map
+      // instance to setState would bail out (Object.is) and consumers
+      // would never re-render with the new tension values.
       const scratchMap = muscleManager.current.getScratchMapForSync();
-      setMuscleStates(scratchMap);
+      setMuscleStates(new Map(scratchMap));
     }
   };
 

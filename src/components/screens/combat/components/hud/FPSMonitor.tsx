@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- component + pure helpers are one tested unit (cf. AudioProvider) */
 /**
  * FPSMonitor - Real-time performance monitoring component
  *
@@ -14,6 +15,84 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import React, { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
+
+export type FPSLevel = "excellent" | "warning" | "poor" | "critical";
+
+/**
+ * Normalize FPS thresholds: both must be finite, critical must be > 0, and
+ * warning must exceed critical (otherwise the "poor" band is unreachable —
+ * previously a misconfigured `warningThreshold <= criticalThreshold` made
+ * the level logic silently wrong).
+ */
+export const normalizeFPSThresholds = (
+  warningThreshold?: number,
+  criticalThreshold?: number,
+): { warning: number; critical: number } => {
+  const critical =
+    criticalThreshold !== undefined &&
+    Number.isFinite(criticalThreshold) &&
+    criticalThreshold > 0
+      ? criticalThreshold
+      : 30;
+  const warning =
+    warningThreshold !== undefined &&
+    Number.isFinite(warningThreshold) &&
+    warningThreshold > critical
+      ? warningThreshold
+      : Math.max(50, critical + 1);
+  return { warning, critical };
+};
+
+/** Classify an FPS value into a display level using normalized thresholds. */
+export const getFPSLevel = (
+  fps: number,
+  warningThreshold?: number,
+  criticalThreshold?: number,
+): FPSLevel => {
+  const { warning, critical } = normalizeFPSThresholds(
+    warningThreshold,
+    criticalThreshold,
+  );
+  const safeFps = Number.isFinite(fps) && fps >= 0 ? fps : 0;
+  if (safeFps >= 60) return "excellent";
+  if (safeFps >= warning) return "warning";
+  if (safeFps >= critical) return "poor";
+  return "critical";
+};
+
+/** Bilingual status label for an FPS level. */
+export const getFPSStatusLabel = (level: FPSLevel): string => {
+  switch (level) {
+    case "excellent":
+      return "우수 | Excellent";
+    case "warning":
+      return "경고 | Warning";
+    case "poor":
+      return "저하 | Poor";
+    case "critical":
+      return "심각 | Critical";
+  }
+};
+
+/** CSS hex color for an FPS level (excellent/critical use theme colors). */
+export const getFPSColorHex = (
+  fps: number,
+  warningThreshold: number | undefined,
+  criticalThreshold: number | undefined,
+  excellentColor: number,
+  criticalColor: number,
+): string => {
+  const level = getFPSLevel(fps, warningThreshold, criticalThreshold);
+  const color =
+    level === "excellent"
+      ? excellentColor
+      : level === "warning"
+        ? 0xffff00
+        : level === "poor"
+          ? 0xff8800
+          : criticalColor;
+  return `#${color.toString(16).padStart(6, "0")}`;
+};
 
 export interface FPSMonitorProps {
   /** Whether to show the FPS monitor */
@@ -69,9 +148,14 @@ export const FPSMonitor: React.FC<FPSMonitorProps> = ({
     initializedRef.current = true;
   }, []);
 
+  const { warning: safeWarningThreshold } = useMemo(
+    () => normalizeFPSThresholds(warningThreshold, criticalThreshold),
+    [warningThreshold, criticalThreshold],
+  );
+
   const updateFPS = useCallback(() => {
     if (!initializedRef.current) return;
-    
+
     frameCountRef.current++;
     const currentTime = performance.now();
     const deltaTime = currentTime - lastTimeRef.current;
@@ -79,8 +163,8 @@ export const FPSMonitor: React.FC<FPSMonitorProps> = ({
     if (deltaTime >= 1000) {
       const currentFps = Math.round((frameCountRef.current * 1000) / deltaTime);
       setFps(currentFps);
-      
-      if (onFPSDrop && currentFps < warningThreshold) {
+
+      if (onFPSDrop && currentFps < safeWarningThreshold) {
         const timeSinceLastWarning = currentTime - lastWarningTimeRef.current;
         if (timeSinceLastWarning >= 3000) {
           onFPSDrop(currentFps);
@@ -91,7 +175,7 @@ export const FPSMonitor: React.FC<FPSMonitorProps> = ({
       frameCountRef.current = 0;
       lastTimeRef.current = currentTime;
     }
-  }, [onFPSDrop, warningThreshold]);
+  }, [onFPSDrop, safeWarningThreshold]);
 
   useFrame(() => {
     if (enabled) {
@@ -99,26 +183,20 @@ export const FPSMonitor: React.FC<FPSMonitorProps> = ({
     }
   });
 
-  const colorHex = useMemo(() => {
-    let color: number;
-    if (fps >= 60) {
-      color = theme.colors.ACCENT_GOLD; // Excellent
-    } else if (fps >= warningThreshold) {
-      color = 0xffff00; // Warning (yellow)
-    } else if (fps >= criticalThreshold) {
-      color = 0xff8800; // Poor (orange)
-    } else {
-      color = theme.colors.PRIMARY_RED; // Critical (red)
-    }
-    return `#${color.toString(16).padStart(6, "0")}`;
-  }, [fps, warningThreshold, criticalThreshold, theme.colors.ACCENT_GOLD, theme.colors.PRIMARY_RED]);
+  const colorHex = useMemo(
+    () =>
+      getFPSColorHex(
+        fps,
+        warningThreshold,
+        criticalThreshold,
+        theme.colors.ACCENT_GOLD,
+        theme.colors.PRIMARY_RED,
+      ),
+    [fps, warningThreshold, criticalThreshold, theme.colors.ACCENT_GOLD, theme.colors.PRIMARY_RED],
+  );
 
-  const getStatus = () => {
-    if (fps >= 60) return "우수 | Excellent";
-    if (fps >= warningThreshold) return "경고 | Warning";
-    if (fps >= criticalThreshold) return "저하 | Poor";
-    return "심각 | Critical";
-  };
+  const getStatus = () =>
+    getFPSStatusLabel(getFPSLevel(fps, warningThreshold, criticalThreshold));
 
   if (!enabled) {
     return null;

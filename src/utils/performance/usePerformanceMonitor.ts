@@ -53,16 +53,23 @@ export function usePerformanceMonitor(
   const { enabled = true, thresholds, updateInterval = 1000 } = options;
 
   const gl = useThree((state) => state.gl);
-  
-  // Memoize thresholds to prevent unnecessary monitor recreation
-  const stableThresholds = useMemo(
-    () => thresholds,
-    [thresholds]
-  );
 
+  // A negative/NaN interval previously made `now - last >= interval` always
+  // true, forcing a React state update on every frame. Fall back to 1s.
+  const safeUpdateInterval =
+    Number.isFinite(updateInterval) && updateInterval >= 0
+      ? updateInterval
+      : 1000;
+
+  // Stabilize the monitor by threshold *content*, not object identity:
+  // callers commonly pass an inline `{ minAcceptableFps: 55 }` literal,
+  // which previously recreated the monitor (discarding all samples) on
+  // every render.
+  const thresholdsKey = thresholds ? JSON.stringify(thresholds) : "";
   const monitor = useMemo(
-    () => new PerformanceMonitor(stableThresholds),
-    [stableThresholds]
+    () => new PerformanceMonitor(thresholds),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by serialized content
+    [thresholdsKey]
   );
 
   const [state, setState] = useState<PerformanceMonitorState>(() => ({
@@ -81,9 +88,9 @@ export function usePerformanceMonitor(
 
     // Update React state at specified interval
     const now = performance.now();
-    if (now - lastUpdateRef.current >= updateInterval) {
+    if (now - lastUpdateRef.current >= safeUpdateInterval) {
       lastUpdateRef.current = now;
-      
+
       setState({
         metrics: monitor.getMetrics(gl),
         isGood: monitor.isPerformanceGood(),
@@ -92,7 +99,19 @@ export function usePerformanceMonitor(
     }
   });
 
-  // Reset monitor on unmount
+  // Refresh the exposed state when the monitor itself is recreated
+  // (thresholds changed), instead of showing stale-threshold metrics
+  // until the next interval tick.
+  useEffect(() => {
+    setState({
+      metrics: monitor.getMetrics(gl),
+      isGood: monitor.isPerformanceGood(),
+      warnings: monitor.getWarnings(),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- gl is stable for the canvas lifetime
+  }, [monitor]);
+
+  // Reset monitor on unmount or when replaced
   useEffect(() => {
     return () => {
       monitor.reset();

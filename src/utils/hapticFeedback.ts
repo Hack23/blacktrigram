@@ -19,39 +19,40 @@
  * @category Haptic Feedback
  * @korean 햅틱강도
  */
-type HapticIntensity = "light" | "medium" | "heavy";
+export type HapticIntensity = "light" | "medium" | "heavy";
 
 /**
- * Haptic feedback pattern configuration
- * 
- * @category Haptic Feedback
- * @korean 햅틱패턴설정
- */
-interface HapticPattern {
-  readonly duration: number; // Duration in milliseconds
-  readonly pattern?: readonly number[]; // For Android pattern vibration
-}
-
-/**
- * Haptic patterns for different intensities
- * 
+ * Haptic pulse durations (milliseconds) per intensity.
+ *
  * @category Haptic Feedback
  * @korean 햅틱패턴
  */
-const HAPTIC_PATTERNS: Record<HapticIntensity, HapticPattern> = {
-  light: {
-    duration: 10,
-    pattern: [10],
-  },
-  medium: {
-    duration: 50,
-    pattern: [50],
-  },
-  heavy: {
-    duration: 100,
-    pattern: [100],
-  },
+const HAPTIC_DURATIONS: Record<HapticIntensity, number> = {
+  light: 10,
+  medium: 50,
+  heavy: 100,
 };
+
+/**
+ * Keep only values the Vibration API accepts: finite, non-negative numbers
+ * (rounded to whole milliseconds). Browsers throw a TypeError for negative
+ * or non-finite pattern entries, so invalid entries are dropped instead of
+ * letting one bad value break every haptic call.
+ */
+export function sanitizeVibrationPattern(
+  pattern: readonly number[],
+): number[] {
+  if (!Array.isArray(pattern)) return [];
+  return pattern
+    .filter((value) => Number.isFinite(value) && value >= 0)
+    .map((value) => Math.round(value));
+}
+
+function warnHapticFailure(message: string, error: unknown): void {
+  if (process.env.NODE_ENV !== "production") {
+    console.warn(message, error);
+  }
+}
 
 /**
  * Check if haptic feedback is supported
@@ -67,7 +68,7 @@ const HAPTIC_PATTERNS: Record<HapticIntensity, HapticPattern> = {
  * 
  * @korean 햅틱지원여부
  */
-function isHapticSupported(): boolean {
+export function isHapticSupported(): boolean {
   if (typeof navigator === "undefined") {
     return false;
   }
@@ -97,28 +98,31 @@ function isHapticSupported(): boolean {
  * 
  * @korean 햅틱피드백트리거
  */
-function triggerHapticFeedback(intensity: HapticIntensity): boolean {
+export function triggerHapticFeedback(intensity: HapticIntensity): boolean {
   if (!isHapticSupported()) {
     return false;
   }
 
-  const pattern = HAPTIC_PATTERNS[intensity];
+  // Guard against untyped JS callers passing an unknown intensity: the
+  // previous code dereferenced `undefined.duration` and threw.
+  const duration: number | undefined = HAPTIC_DURATIONS[intensity];
+  if (duration === undefined) {
+    return false;
+  }
 
   try {
     // Try modern Vibration API
     if ("vibrate" in navigator) {
-      return navigator.vibrate(pattern.duration);
+      return navigator.vibrate(duration);
     }
 
     // Try webkit prefixed version for older devices
     const nav = navigator as Navigator & { webkitVibrate?: (pattern: number | number[]) => boolean };
     if (nav.webkitVibrate) {
-      return nav.webkitVibrate(pattern.duration);
+      return nav.webkitVibrate(duration);
     }
   } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn("Haptic feedback failed:", error);
-    }
+    warnHapticFailure("Haptic feedback failed:", error);
   }
 
   return false;
@@ -139,23 +143,31 @@ function triggerHapticFeedback(intensity: HapticIntensity): boolean {
  * 
  * @korean 햅틱패턴트리거
  */
-function triggerHapticPattern(pattern: readonly number[]): boolean {
+export function triggerHapticPattern(pattern: readonly number[]): boolean {
   if (!isHapticSupported()) {
+    return false;
+  }
+
+  // Drop invalid entries (negative/NaN/Infinity, fractional ms) and copy the
+  // array so later caller-side mutation cannot affect the scheduled buzz.
+  // An effectively-empty pattern has nothing to play.
+  const sanitized = sanitizeVibrationPattern(pattern);
+  if (sanitized.length === 0) {
     return false;
   }
 
   try {
     if ("vibrate" in navigator) {
-      return navigator.vibrate(pattern as number[]);
+      return navigator.vibrate(sanitized);
     }
 
     // Try webkit prefixed version for older devices
     const nav = navigator as Navigator & { webkitVibrate?: (pattern: number | number[]) => boolean };
     if (nav.webkitVibrate) {
-      return nav.webkitVibrate(pattern as number[]);
+      return nav.webkitVibrate(sanitized);
     }
   } catch (error) {
-    console.warn("Haptic pattern failed:", error);
+    warnHapticFailure("Haptic pattern failed:", error);
   }
 
   return false;

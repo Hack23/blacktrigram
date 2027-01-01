@@ -8,6 +8,19 @@
  * @korean 진행시스템
  */
 
-export * from "./types";
-export * from "./xp";
-export * from "./store";
+export type {
+  ArchetypeRecord,
+  MatchProgressionInput,
+  CareerStats,
+  ProgressionProfile,
+  MatchProgressionResult,
+  MatchHistoryEntry,
+} from "./types";
+export { calculateMatchExperience, getLevelProgress, levelForExperience } from "./xp";
+export {
+  recordMatchInStore,
+  subscribeProgression,
+  getProgressionSnapshot,
+  summarizeProfile,
+} from "./store";
+export type { ProgressionSummary } from "./store";

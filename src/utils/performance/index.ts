@@ -1,6 +1,6 @@
 /**
  * Performance utilities for Three.js optimization
- * 
+ *
  * Exports performance monitoring and optimization tools
  */
 

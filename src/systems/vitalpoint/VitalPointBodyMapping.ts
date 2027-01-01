@@ -41,14 +41,10 @@ import type { VitalPointAnatomyDefinition } from "./VitalPointAnatomy";
 
 export {
   VITAL_POINT_ANATOMY,
-  getVitalPointBuildScales,
   resolveVitalPointOffset,
 } from "./VitalPointAnatomy";
 export type {
-  AnatomyOffset,
   VitalPointAnatomyDefinition,
-  VitalPointAnatomyRegion,
-  VitalPointBuildScales,
 } from "./VitalPointAnatomy";
 
 /** Physical attributes of an average fighter used when none are supplied. */
