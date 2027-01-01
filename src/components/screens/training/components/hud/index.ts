@@ -17,3 +17,21 @@ export {
   type TrainingRightHUDProps,
 } from "./TrainingRightHUD";
 export { TrainingTopHUD, type TrainingTopHUDProps } from "./TrainingTopHUD";
+export {
+  TrainingMobileHUD,
+  type TrainingMobileHUDProps,
+  type TrainingMobileHUDStats,
+} from "./TrainingMobileHUD";
+export {
+  TrainingMobileTopBar,
+  type TrainingMobileTopBarProps,
+} from "./TrainingMobileTopBar";
+export {
+  TrainingMobileStatusRail,
+  type TrainingMobileStatusRailProps,
+} from "./TrainingMobileStatusRail";
+export {
+  TrainingMobileSetupSheet,
+  type TrainingMobileSetupSheetProps,
+  type TrainingSetupTab,
+} from "./TrainingMobileSetupSheet";

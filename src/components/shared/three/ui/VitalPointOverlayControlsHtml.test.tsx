@@ -6,9 +6,14 @@
  * Tests focus on component structure, props, and logical correctness.
  */
 
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { VitalPointSeverity } from "../../../../types/common";
 import type { BodyRegionFilter } from "../effects/VitalPointMarkers3D";
+// `Html` needs a live Canvas; a plain div keeps the panel inspectable in jsdom.
+vi.mock("@react-three/drei", () => ({
+  Html: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
 import VitalPointOverlayControlsHtml from "./VitalPointOverlayControlsHtml";
 
 describe("VitalPointOverlayControlsHtml", () => {
@@ -279,6 +284,333 @@ describe("VitalPointOverlayControlsHtml", () => {
       expect(fullProps.searchQuery).toBe("test");
       expect(fullProps.isMobile).toBe(true);
       expect(fullProps.position).toEqual([10, 5, 2]);
+    });
+  });
+  describe("mobile panel sizing", () => {
+    it("caps the panel to the viewport and lets it scroll on mobile", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} isMobile />);
+
+      const panel = screen.getByTestId("vital-point-overlay-controls");
+      expect(panel.style.maxWidth).toBe("calc(100% - 16px)");
+      expect(panel.style.maxHeight).toBe("100%");
+      expect(panel.style.overflowY).toBe("auto");
+      expect(panel.style.overflowX).toBe("hidden");
+      expect(panel.style.boxSizing).toBe("border-box");
+    });
+
+    it("leaves desktop panels unconstrained", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} />);
+
+      const panel = screen.getByTestId("vital-point-overlay-controls");
+      expect(panel.style.maxWidth).toBe("");
+      expect(panel.style.maxHeight).toBe("");
+      expect(panel.style.overflowY).toBe("");
+    });
+
+    it("honours an explicit screen position bounding box", () => {
+      render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          isMobile
+          screenPosition={{ top: "80px", left: "8px", bottom: "120px" }}
+        />,
+      );
+
+      const panel = screen.getByTestId("vital-point-overlay-controls");
+      expect(panel.style.top).toBe("80px");
+      expect(panel.style.left).toBe("8px");
+      expect(panel.style.bottom).toBe("120px");
+    });
+  });
+  describe("panel interactions", () => {
+    const expand = () =>
+      fireEvent.click(screen.getByTestId("toggle-expand-button"));
+
+    it("reveals every filter control when expanded", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} isMobile />);
+      expand();
+
+      expect(screen.getByTestId("severity-filter-lethal")).toBeInTheDocument();
+      expect(screen.getByTestId("severity-filter-minor")).toBeInTheDocument();
+      for (const region of ["all", "head", "torso", "arms", "legs"]) {
+        expect(screen.getByTestId(`region-filter-${region}`)).toBeInTheDocument();
+      }
+      expect(screen.getByTestId("search-input")).toBeInTheDocument();
+      expect(screen.getByTestId("show-labels-checkbox")).toBeInTheDocument();
+      expect(screen.getByTestId("animated-checkbox")).toBeInTheDocument();
+      expect(screen.getByTestId("scale-slider")).toBeInTheDocument();
+    });
+
+    it("collapses again on a second press", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} />);
+      expand();
+      expect(screen.queryByTestId("search-input")).not.toBeNull();
+
+      expand();
+      expect(screen.queryByTestId("search-input")).toBeNull();
+    });
+
+    it("toggles visibility and hides the panel body when disabled", () => {
+      const onVisibleChange = vi.fn();
+      const { rerender } = render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          onVisibleChange={onVisibleChange}
+        />,
+      );
+      expand();
+      expect(screen.getByTestId("toggle-visibility-button")).toHaveTextContent(
+        "✓ 활성화 | Enabled",
+      );
+
+      fireEvent.click(screen.getByTestId("toggle-visibility-button"));
+      expect(onVisibleChange).toHaveBeenCalledWith(false);
+
+      rerender(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          visible={false}
+          onVisibleChange={onVisibleChange}
+        />,
+      );
+      expect(screen.getByTestId("toggle-visibility-button")).toHaveTextContent(
+        "비활성화 | Disabled",
+      );
+      expect(screen.queryByTestId("search-input")).toBeNull();
+    });
+
+    it("adds and removes severity filters", () => {
+      const onSeverityFiltersChange = vi.fn();
+      const { rerender } = render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          onSeverityFiltersChange={onSeverityFiltersChange}
+        />,
+      );
+      expand();
+
+      fireEvent.click(screen.getByTestId("severity-filter-lethal"));
+      expect(onSeverityFiltersChange).toHaveBeenCalledWith([
+        VitalPointSeverity.LETHAL,
+      ]);
+
+      rerender(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          severityFilters={[VitalPointSeverity.LETHAL]}
+          onSeverityFiltersChange={onSeverityFiltersChange}
+        />,
+      );
+      fireEvent.click(screen.getByTestId("severity-filter-lethal"));
+      expect(onSeverityFiltersChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it("changes the region filter", () => {
+      const onRegionFilterChange = vi.fn();
+      render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          onRegionFilterChange={onRegionFilterChange}
+        />,
+      );
+      expand();
+
+      fireEvent.click(screen.getByTestId("region-filter-head"));
+      expect(onRegionFilterChange).toHaveBeenCalledWith("head");
+    });
+
+    it("reports search input changes and clears them", () => {
+      const onSearchQueryChange = vi.fn();
+      const { rerender } = render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          onSearchQueryChange={onSearchQueryChange}
+        />,
+      );
+      expand();
+
+      fireEvent.change(screen.getByTestId("search-input"), {
+        target: { value: "arm" },
+      });
+      expect(onSearchQueryChange).toHaveBeenCalledWith("arm");
+
+      rerender(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          searchQuery="arm"
+          onSearchQueryChange={onSearchQueryChange}
+        />,
+      );
+      fireEvent.click(screen.getByTestId("search-clear-button"));
+      expect(onSearchQueryChange).toHaveBeenLastCalledWith("");
+    });
+
+    it("keeps its own search state without a change handler", () => {
+      render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          searchQuery={undefined}
+          onSearchQueryChange={undefined}
+        />,
+      );
+      expand();
+
+      fireEvent.change(screen.getByTestId("search-input"), {
+        target: { value: "존재하지않는급소" },
+      });
+
+      expect(screen.getByTestId("vital-point-overlay-controls")).toHaveTextContent(
+        "0 /",
+      );
+      expect(screen.getByTestId("search-clear-button")).toBeInTheDocument();
+    });
+
+    it("toggles display options", () => {
+      const onShowLabelsChange = vi.fn();
+      const onAnimatedChange = vi.fn();
+      render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          onShowLabelsChange={onShowLabelsChange}
+          onAnimatedChange={onAnimatedChange}
+        />,
+      );
+      expand();
+
+      fireEvent.click(screen.getByTestId("show-labels-checkbox"));
+      expect(onShowLabelsChange).toHaveBeenCalledWith(false);
+
+      fireEvent.click(screen.getByTestId("animated-checkbox"));
+      expect(onAnimatedChange).toHaveBeenCalledWith(false);
+    });
+
+    it("changes the marker scale", () => {
+      const onScaleChange = vi.fn();
+      render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          onScaleChange={onScaleChange}
+        />,
+      );
+      expand();
+
+      fireEvent.change(screen.getByTestId("scale-slider"), {
+        target: { value: "1.5" },
+      });
+      expect(onScaleChange).toHaveBeenCalledWith(1.5);
+    });
+
+    it("resets active filters", () => {
+      const onSeverityFiltersChange = vi.fn();
+      const onRegionFilterChange = vi.fn();
+      const onSearchQueryChange = vi.fn();
+      render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          severityFilters={[VitalPointSeverity.CRITICAL]}
+          regionFilter="arms"
+          searchQuery="arm"
+          onSeverityFiltersChange={onSeverityFiltersChange}
+          onRegionFilterChange={onRegionFilterChange}
+          onSearchQueryChange={onSearchQueryChange}
+        />,
+      );
+      expand();
+
+      fireEvent.click(screen.getByTestId("reset-filters-button"));
+      expect(onSeverityFiltersChange).toHaveBeenCalledWith([]);
+      expect(onRegionFilterChange).toHaveBeenCalledWith("all");
+      expect(onSearchQueryChange).toHaveBeenCalledWith("");
+    });
+
+    it("shows the reset button only while filters are active", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} />);
+      expand();
+      expect(screen.queryByTestId("reset-filters-button")).toBeNull();
+    });
+
+    it("counts arm and leg regions", () => {
+      const { rerender } = render(
+        <VitalPointOverlayControlsHtml {...defaultProps} regionFilter="arms" />,
+      );
+      expand();
+      expect(screen.getByTestId("vital-point-overlay-controls")).toHaveTextContent(
+        "/",
+      );
+
+      rerender(
+        <VitalPointOverlayControlsHtml {...defaultProps} regionFilter="legs" />,
+      );
+      expect(screen.getByTestId("vital-point-overlay-controls")).toHaveTextContent(
+        "/",
+      );
+    });
+  });
+  describe("hover and focus affordances", () => {
+    it("styles the header buttons on hover", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} />);
+      const expandButton = screen.getByTestId("toggle-expand-button");
+      fireEvent.mouseEnter(expandButton);
+      expect(expandButton.style.transform).toBe("scale(1.05)");
+      fireEvent.mouseLeave(expandButton);
+      expect(expandButton.style.transform).toBe("scale(1)");
+
+      const visibility = screen.getByTestId("toggle-visibility-button");
+      fireEvent.mouseEnter(visibility);
+      expect(visibility.style.transform).toBe("translateY(-2px)");
+      fireEvent.mouseLeave(visibility);
+      expect(visibility.style.transform).toBe("translateY(0px)");
+    });
+
+    it("keeps filter chips readable on hover", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} />);
+      fireEvent.click(screen.getByTestId("toggle-expand-button"));
+
+      const severity = screen.getByTestId("severity-filter-lethal");
+      fireEvent.mouseEnter(severity);
+      expect(severity.style.opacity).toBe("1");
+      fireEvent.mouseLeave(severity);
+      expect(severity.style.transform).toBe("scale(1)");
+
+      const region = screen.getByTestId("region-filter-arms");
+      fireEvent.mouseEnter(region);
+      expect(region.style.transform).toBe("scale(1.05)");
+      fireEvent.mouseLeave(region);
+      expect(region.style.transform).toBe("scale(1)");
+    });
+
+    it("highlights the search field while focused", () => {
+      render(<VitalPointOverlayControlsHtml {...defaultProps} />);
+      fireEvent.click(screen.getByTestId("toggle-expand-button"));
+
+      const input = screen.getByTestId("search-input");
+      fireEvent.focus(input);
+      expect(input.style.boxShadow).toContain("12px");
+      fireEvent.blur(input);
+      expect(input.style.boxShadow).toBe("none");
+    });
+
+    it("styles the clear and reset buttons on hover", () => {
+      render(
+        <VitalPointOverlayControlsHtml
+          {...defaultProps}
+          searchQuery="arm"
+          severityFilters={[VitalPointSeverity.CRITICAL]}
+        />,
+      );
+      fireEvent.click(screen.getByTestId("toggle-expand-button"));
+
+      const clear = screen.getByTestId("search-clear-button");
+      fireEvent.mouseEnter(clear);
+      expect(clear.style.background).not.toBe("transparent");
+      fireEvent.mouseLeave(clear);
+      expect(clear.style.background).toBe("none");
+
+      const reset = screen.getByTestId("reset-filters-button");
+      fireEvent.mouseEnter(reset);
+      expect(reset.style.transform).toBe("translateY(-1px)");
+      fireEvent.mouseLeave(reset);
+      expect(reset.style.transform).toBe("translateY(0px)");
     });
   });
 });

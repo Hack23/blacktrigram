@@ -231,6 +231,15 @@ export const VitalPointOverlayControlsHtml: React.FC<
           right: finalPosition.right,
           bottom: finalPosition.bottom,
           width: panelWidth,
+          // Phones have no room for a fixed 280px column beside a top/status
+          // strip and a technique row. Cap the panel to the space the caller
+          // reserved and let it scroll instead of bleeding over the HUD.
+          maxWidth: isMobile ? "calc(100% - 16px)" : undefined,
+          maxHeight: isMobile ? "100%" : undefined,
+          overflowY: isMobile ? "auto" : undefined,
+          overflowX: isMobile ? "hidden" : undefined,
+          boxSizing: "border-box",
+          WebkitOverflowScrolling: "touch",
           background: `${hexColorToCSS(KOREAN_COLORS.UI_BACKGROUND_DARK)}f0`,
           border: `2px solid ${hexColorToCSS(KOREAN_COLORS.PRIMARY_CYAN)}`,
           borderRadius: "12px",

@@ -49,6 +49,16 @@ export interface CombatMobileHUDProps {
   readonly cooldowns: ReadonlyMap<string, number>;
   readonly onTechniqueSelect: (index: number) => void;
   readonly combatMessages?: readonly string[];
+  /** Rounds won so far, shown next to the round counter. */
+  readonly score?: { readonly player1: number; readonly player2: number };
+  /** Opens the pause menu (the only way to pause on a touch device). */
+  readonly onPause: () => void;
+  /** Whether the vital-point overlay is showing. */
+  readonly overlayVisible: boolean;
+  /** Toggles the vital-point overlay (keyboard `V` has no touch equivalent). */
+  readonly onToggleOverlay: () => void;
+  /** Whether the pause menu is currently open. */
+  readonly paused?: boolean;
   /** Existing combat callbacks, grouped to keep the layout component readable. */
   readonly mobile: {
     readonly onMove: (
@@ -88,6 +98,11 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
   cooldowns,
   onTechniqueSelect,
   combatMessages = [],
+  score,
+  onPause,
+  overlayVisible,
+  onToggleOverlay,
+  paused = false,
   mobile,
 }) => {
   const layout = useMemo(
@@ -234,13 +249,29 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
             />
           </div>
           <div
+            data-testid="combat-mobile-round-line"
             style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
               color: "#8cefff",
               fontSize: width < 380 ? 9 : isPortrait ? 10 : 9,
               whiteSpace: "nowrap",
+              overflow: "hidden",
             }}
           >
-            라운드 {currentRound}/{totalRounds}
+            <span>
+              라운드 {currentRound}/{totalRounds}
+            </span>
+            {score && (
+              <span
+                data-testid="combat-mobile-score"
+                title="라운드 스코어 | Round score"
+                style={{ color: "#ffd479", fontWeight: "bold" }}
+              >
+                {score.player1}–{score.player2}
+              </span>
+            )}
           </div>
         </div>
 
@@ -279,6 +310,62 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
             pointerEvents: "auto",
           }}
         >
+          <button
+            type="button"
+            onClick={onToggleOverlay}
+            aria-label="급소 오버레이 | Vital point overlay"
+            aria-pressed={overlayVisible}
+            title="급소 | Targets"
+            data-testid="combat-mobile-vital-points-button"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: width < 380 ? 28 : 32,
+              height: width < 380 ? 28 : 32,
+              padding: 0,
+              borderRadius: 8,
+              border: accentBorder,
+              background: overlayVisible
+                ? "rgba(0, 230, 230, 0.35)"
+                : "rgba(4, 20, 28, 0.9)",
+              color: overlayVisible ? "#04141c" : "#9ff4ff",
+              fontSize: width < 380 ? 11 : 13,
+              lineHeight: 1,
+              cursor: "pointer",
+              pointerEvents: "auto",
+              touchAction: "manipulation",
+            }}
+          >
+            <span aria-hidden="true">🎯</span>
+          </button>
+          <button
+            type="button"
+            onClick={onPause}
+            aria-label="일시정지 | Pause"
+            aria-pressed={paused}
+            title="일시정지 | Pause"
+            data-testid="combat-mobile-pause-button"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: width < 380 ? 28 : 32,
+              height: width < 380 ? 28 : 32,
+              padding: 0,
+              borderRadius: 8,
+              border: accentBorder,
+              background: "rgba(4, 20, 28, 0.9)",
+              color: "#ffe6a1",
+              fontSize: width < 380 ? 12 : 14,
+              lineHeight: 1,
+              cursor: "pointer",
+              pointerEvents: "auto",
+              touchAction: "manipulation",
+            }}
+          >
+            <span aria-hidden="true">⏸</span>
+          </button>
           <VolumeControl
             position="custom"
             compact

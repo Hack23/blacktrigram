@@ -95,6 +95,76 @@ describe("PauseMenu", () => {
       expect(screen.getByTestId("pause-hint")).toHaveTextContent("ESC 키를 눌러 계속");
     });
 
+    it("shows touch hints instead of keyboard hints on mobile", () => {
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={true}
+        />
+      );
+
+      const hint = screen.getByTestId("pause-hint");
+      expect(hint).toHaveTextContent("Tap Resume to continue");
+      expect(hint).not.toHaveTextContent("ESC");
+    });
+
+    it("scrolls instead of clipping on short mobile viewports", () => {
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={true}
+        />
+      );
+
+      const menu = screen.getByTestId("pause-menu");
+      expect(menu).toHaveStyle({
+        justifyContent: "flex-start",
+        overflowY: "auto",
+      });
+    });
+
+    it("offers difficulty selection on mobile", async () => {
+      const onDifficultyChange = vi.fn();
+      const user = userEvent.setup();
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={true}
+          difficulty={2}
+          onDifficultyChange={onDifficultyChange}
+        />
+      );
+
+      expect(screen.getByTestId("pause-difficulty")).toBeInTheDocument();
+      const selector = screen.getByTestId("difficulty-selector");
+      const buttons = selector.querySelectorAll("button");
+      expect(buttons.length).toBeGreaterThan(0);
+
+      await user.click(buttons[buttons.length - 1]);
+      expect(onDifficultyChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides difficulty selection on desktop", () => {
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={false}
+          difficulty={2}
+          onDifficultyChange={vi.fn()}
+        />
+      );
+
+      expect(screen.queryByTestId("pause-difficulty")).toBeNull();
+    });
+
     it("should apply mobile styles when isMobile is true", () => {
       renderWithAudio(
         <PauseMenu
@@ -106,7 +176,7 @@ describe("PauseMenu", () => {
       );
 
       const title = screen.getByTestId("pause-title");
-      expect(title).toHaveStyle({ fontSize: "48px" });
+      expect(title).toHaveStyle({ fontSize: "32px" });
     });
   });
 
@@ -227,6 +297,114 @@ describe("PauseMenu", () => {
       expect(screen.getByTestId("pause-settings-button")).toBeInTheDocument();
       expect(screen.getByTestId("pause-menu-button")).toBeInTheDocument();
       expect(screen.getByTestId("pause-hint")).toBeInTheDocument();
+    });
+  });
+  describe("Keyboard and confirmations", () => {
+    it("moves focus with the arrow keys and resumes with Escape", async () => {
+      const user = userEvent.setup();
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={false}
+        />
+      );
+
+      const resume = screen.getByTestId("pause-resume-button");
+      expect(resume).toHaveFocus();
+
+      await user.keyboard("{ArrowDown}");
+      expect(screen.getByTestId("pause-restart-button")).toHaveFocus();
+
+      await user.keyboard("{ArrowUp}");
+      expect(resume).toHaveFocus();
+
+      await user.keyboard("{ArrowUp}");
+      expect(screen.getByTestId("pause-menu-button")).toHaveFocus();
+
+      await user.keyboard("{Escape}");
+      expect(mockOnResume).toHaveBeenCalled();
+    });
+
+    it("restarts only after the confirmation is accepted", async () => {
+      const user = userEvent.setup();
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={false}
+        />
+      );
+
+      await user.click(screen.getByTestId("pause-restart-button"));
+      expect(screen.getByTestId("confirm-dialog")).toBeInTheDocument();
+
+      await user.click(screen.getByTestId("cancel-button"));
+      expect(mockOnRestart).not.toHaveBeenCalled();
+
+      await user.click(screen.getByTestId("pause-restart-button"));
+      await user.click(screen.getByTestId("confirm-button"));
+      expect(mockOnRestart).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns to the menu only after the confirmation is accepted", async () => {
+      const user = userEvent.setup();
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={false}
+        />
+      );
+
+      await user.click(screen.getByTestId("pause-menu-button"));
+      expect(screen.getByTestId("confirm-dialog")).toBeInTheDocument();
+
+      await user.click(screen.getByTestId("cancel-button"));
+      expect(mockOnReturnToMenu).not.toHaveBeenCalled();
+
+      await user.click(screen.getByTestId("pause-menu-button"));
+      await user.click(screen.getByTestId("confirm-button"));
+      expect(mockOnReturnToMenu).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes the controls guide submenu", async () => {
+      const user = userEvent.setup();
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={true}
+        />
+      );
+
+      await user.click(screen.getByTestId("pause-controls-button"));
+      expect(screen.getByTestId("controls-guide")).toBeInTheDocument();
+
+      await user.click(screen.getByTestId("controls-close-button"));
+      expect(screen.queryByTestId("controls-guide")).toBeNull();
+    });
+
+    it("closes the settings submenu", async () => {
+      const user = userEvent.setup();
+      renderWithAudio(
+        <PauseMenu
+          onResume={mockOnResume}
+          onRestart={mockOnRestart}
+          onReturnToMenu={mockOnReturnToMenu}
+          isMobile={true}
+        />
+      );
+
+      await user.click(screen.getByTestId("pause-settings-button"));
+      expect(screen.getByTestId("quick-settings")).toBeInTheDocument();
+
+      await user.click(screen.getByTestId("settings-close-button"));
+      expect(screen.queryByTestId("quick-settings")).toBeNull();
     });
   });
 });
