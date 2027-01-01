@@ -35,30 +35,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">91.17% </span>
+                <span class="strong">94.89% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>93/102</span>
+                <span class='fraction'>93/98</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">84.14% </span>
+                <span class="strong">87.34% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>69/82</span>
+                <span class='fraction'>69/79</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">96.55% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>28/29</span>
+                <span class='fraction'>28/28</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">93.47% </span>
+                <span class="strong">96.62% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>86/92</span>
+                <span class='fraction'>86/89</span>
             </div>
         
             
@@ -546,21 +546,7 @@
 <a name='L469'></a><a href='#L469'>469</a>
 <a name='L470'></a><a href='#L470'>470</a>
 <a name='L471'></a><a href='#L471'>471</a>
-<a name='L472'></a><a href='#L472'>472</a>
-<a name='L473'></a><a href='#L473'>473</a>
-<a name='L474'></a><a href='#L474'>474</a>
-<a name='L475'></a><a href='#L475'>475</a>
-<a name='L476'></a><a href='#L476'>476</a>
-<a name='L477'></a><a href='#L477'>477</a>
-<a name='L478'></a><a href='#L478'>478</a>
-<a name='L479'></a><a href='#L479'>479</a>
-<a name='L480'></a><a href='#L480'>480</a>
-<a name='L481'></a><a href='#L481'>481</a>
-<a name='L482'></a><a href='#L482'>482</a>
-<a name='L483'></a><a href='#L483'>483</a>
-<a name='L484'></a><a href='#L484'>484</a>
-<a name='L485'></a><a href='#L485'>485</a>
-<a name='L486'></a><a href='#L486'>486</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L472'></a><a href='#L472'>472</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -964,20 +950,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">26x</span>
 <span class="cline-any cline-yes">26x</span>
 <span class="cline-any cline-yes">26x</span>
@@ -1086,10 +1058,10 @@ import type {
 export const PROGRESSION_STORAGE_KEY = "blacktrigram_progression";
 &nbsp;
 /** Current schema version of the persisted profile. */
-export const PROGRESSION_PROFILE_VERSION = 1;
+const PROGRESSION_PROFILE_VERSION = 1;
 &nbsp;
 /** Maximum number of history entries retained (newest first). */
-export const MAX_HISTORY_ENTRIES = 50;
+const MAX_HISTORY_ENTRIES = 50;
 &nbsp;
 /**
  * Empty career profile (level 1, no fights).
@@ -1443,20 +1415,6 @@ export function saveProgressionProfile(
   }
 }
 &nbsp;
-/**
- * Clear the persisted profile (used by tests / "reset career").
- */
-export function <span class="fstat-no" title="function not covered" >clearProgressionProfile(</span>
-  storage: ProgressionStorage | null = <span class="branch-0 cbranch-no" title="branch not covered" >resolveDefaultStorage(),</span>
-): void {
-<span class="cstat-no" title="statement not covered" >  if (!storage) <span class="cstat-no" title="statement not covered" >return;</span></span>
-<span class="cstat-no" title="statement not covered" >  try {</span>
-<span class="cstat-no" title="statement not covered" >    storage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(createEmptyProfile()));</span>
-  } catch {
-    // Storage unavailable — nothing to clear.
-  }
-}
-&nbsp;
 // ---------------------------------------------------------------------------
 // Reactive store (framework-agnostic, consumed via useSyncExternalStore)
 // ---------------------------------------------------------------------------
@@ -1537,7 +1495,7 @@ export function setProgressionStorage(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2027-01-01T15:57:41.332Z
+                at 2027-01-01T20:32:12.956Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

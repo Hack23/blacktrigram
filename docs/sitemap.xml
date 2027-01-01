@@ -197,12 +197,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/classes/systems_audio.BoneImpactAudioSystem.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/classes/systems_physics.AttackMovementPhysics.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -264,12 +258,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/enums/blacktrigram.AudioCategory.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.BalanceLevel.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -341,18 +329,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.FingerType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.GameEventType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/enums/blacktrigram.GameMode.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -383,37 +359,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.HeadMovementType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.HitEffectEnum.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/enums/blacktrigram.HitEffectType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.KeyCode.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.KoreanTextSize.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.KoreanTextWeight.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -462,12 +408,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/enums/blacktrigram.VitalPointSeverity.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/enums/blacktrigram.WCAGLevel.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -564,12 +504,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/blacktrigram.applyMatchToProfile.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.assertValidPhysicalReachConfig.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -743,13 +677,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.clearProgressionProfile.html</loc>
+    <loc>https://blacktrigram.com/api/functions/blacktrigram.combineStanceWithSide.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.combineStanceWithSide.html</loc>
+    <loc>https://blacktrigram.com/api/functions/blacktrigram.computeFallAngles.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -792,12 +726,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/blacktrigram.createPlayerFromArchetype.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.createPlayerMatchStats.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -930,12 +858,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/blacktrigram.getDarkOpsTechniquesByUnit.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.getDifficultyLabel.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1085,12 +1007,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.getRigBoneWorldMatrix.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/blacktrigram.getSafeAreaInsets.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1122,12 +1038,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/blacktrigram.getSpacingScale.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.getStanceFromKey.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1278,18 +1188,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/blacktrigram.isTabletSize.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.isTypingTarget.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/blacktrigram.isValidBaseExtension.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -1505,18 +1403,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/components_effects.createAudioTrigger.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/components_screens_philosophy_hooks.usePhilosophyState.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/components_shared_three_optimization.batchInstances.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1595,12 +1481,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/data.getAnimationTypeFromAttackAnimation.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/data.getArchetypeClothing.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -1620,12 +1500,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/functions/data.getTechniqueById.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/functions/data.getTechniqueCatalog.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2105,12 +1979,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/functions/systems_animation.precomputeAnimation.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/functions/systems_animation.resolveTechniqueAnimation.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -2579,12 +2447,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.CombatInput.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/blacktrigram.CombatResultRegionHints.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -2765,6 +2627,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.FallAngles.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://blacktrigram.com/api/interfaces/blacktrigram.FallCheckResult.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -2813,37 +2681,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.GameConfig.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/blacktrigram.GameEntity.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.GameEvent.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/blacktrigram.GamepadState.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.GameSaveData.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.GameSession.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2862,12 +2706,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/interfaces/blacktrigram.GameSystemState.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.Gesture.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3005,12 +2843,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.InputEvent.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/blacktrigram.InputSystemInterface.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -3102,12 +2934,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/interfaces/blacktrigram.LimbExposureWindow.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/blacktrigram.MatchConfig.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3965,150 +3791,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.ArterialSpray3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.ArterialSprayEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.BloodViscosity3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.BloodViscosityEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.BoneCrackEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.BoneCrackParticles3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.CombatParticleEffects3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.DustCloudEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.DustClouds3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.EarthCrackEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.EarthCrackEffect3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.EarthHealingEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.EarthHealingEffect3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.HitEffects3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.ImpactSparkEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.ImpactSparks3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.InternalDamage3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.InternalDamageEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.NerveStrikeEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.NerveStrikeParticles3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.ParticleAudio3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.ParticleAudioTrigger.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.WindEffect.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_effects.WindParticles3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/components_mobile.GestureRecognizerPureProps.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -4181,42 +3863,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_controls_components.ControlBindingsOverlayHtmlProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_controls_components.ControlCategoryTabsProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_controls_components.GamepadVisualization3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_controls_components.InteractiveControlDemoProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_controls_components.Key3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_controls_components.VisualKeyboard3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/components_screens_endscreen.MatchStatisticsDisplayProps.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -4242,42 +3888,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/interfaces/components_screens_endscreen.WinnerDisplayProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_philosophy_components.InteractiveTrigramGridProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_philosophy_components.PhilosophyNavigationProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_philosophy_components.PhilosophySectionProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_philosophy_components.PhilosophyTextOverlayHtmlProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_philosophy_components.TrigramSymbol3DProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_screens_philosophy_components.TrigramVisualization3DProps.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -4445,18 +4055,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_ui_combat.ComboCounterProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/components_ui_combat.PressureMeterProps.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/interfaces/data.TechniqueCombatAnimationHint.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -4590,30 +4188,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/interfaces/systems_animation.TransitionRule.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_audio.AudioManagerInterface.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_audio.BoneImpactAudioConfig.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_audio.BoneImpactAudioStats.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/interfaces/systems_audio.Vector3.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -5171,36 +4745,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/modules/components_effects-1.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/components_effects.ArterialSpray3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/components_effects.BoneCrackParticles3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/components_effects.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/components_effects.NerveStrikeParticles3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/modules/components_mobile.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -5225,12 +4769,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/modules/components_screens_controls_components.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/modules/components_screens_endscreen_components.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -5238,18 +4776,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/modules/components_screens_endscreen.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/components_screens_philosophy_components.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/components_screens_philosophy_hooks.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -5285,18 +4811,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/modules/components_ui_combat.BalanceIndicatorOverlayHtml.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/components_ui_combat.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/modules/components.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -5322,12 +4836,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/modules/systems_animation.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/modules/systems_audio.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -5849,48 +5357,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/types/components_effects.ArterialVitalPoint.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/components_effects.BoneType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/components_effects.FractureType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/components_effects.OrganType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/components_effects.ParticleEffectType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/components_effects.PenetrationDepth.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/components_effects.ViscosityType.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/types/components_mobile.ButtonEventType.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -5910,12 +5376,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/types/components_mobile.MobileControlVariant.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/types/components_screens_philosophy_hooks.PhilosophyTopic.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6053,12 +5513,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.AI_OPTIMAL_RANGE_METERS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.AI_PERSONALITIES.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -6072,18 +5526,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.ANIMATION_DURATIONS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.ANIMATION_TIMINGS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.ARCHETYPE_BEHAVIORS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6108,18 +5550,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.ArchetypeCard.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.ARENA_SIZE_METERS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.AUDIO_DEFAULTS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6162,12 +5592,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.BASE_MOVEMENT_ACCELERATION.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.BASE_PLAYER_STATS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6221,12 +5645,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.BODY_RADIUS_METERS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.bodyPartHealthSystem.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -6269,19 +5687,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.CANVAS_ASPECT_RATIO.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.CareerScreen3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.CENTER_POSITION_X.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6293,61 +5699,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COLLISION_KOREAN_TERMS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_AUDIO_MAP.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_CONFIG.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_CONSTANTS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_CONTROLS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_PHASES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_RANGES_METERS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_RANGES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_STATE_MACHINE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.COMBAT_TIMING.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6413,18 +5771,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.DAMAGE_CONSTANTS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.DAMAGE_TYPES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.DARK_OPS_ARCHETYPE_BONUSES.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -6473,25 +5819,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.DEFAULT_EXPRESSION_STATE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.DEFAULT_EYE_TRACKING.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.DEFAULT_FACIAL_DAMAGE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.DEFAULT_GAME_SPEED.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6551,19 +5879,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.DIFFICULTY_SETTINGS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.DifficultyIndicator.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.EFFECTIVENESS_MODIFIERS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6593,19 +5909,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.ENHANCED_DAMAGE_CONSTANTS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.EYE_OPENNESS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.FACIAL_EXPRESSION_NAMES.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6659,12 +5963,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.FRAME_TIME.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.GAM_TECHNIQUE_COUNT.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -6672,36 +5970,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.GAM_TECHNIQUES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.GAME_CONFIG.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.GAME_METADATA.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.GAME_MODE_CONFIG.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.GAME_PHASES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.GAME_STATES.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6749,18 +6017,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.HALF_CANVAS_HEIGHT.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.HALF_CANVAS_WIDTH.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.HEALTH_COLORS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -6768,18 +6024,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.HIERARCHY.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.HIT_DETECTION.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.HUD_HEIGHT.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6803,12 +6047,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.INPUT_CONSTANTS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.InputBufferDisplay.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -6822,12 +6060,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.JIN_TECHNIQUES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.KEYBOARD_MAPPING.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6917,19 +6149,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.MARTIAL_ARTS_CONFIG.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.MatchCountdown.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.MAX_HISTORY_ENTRIES.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -6948,18 +6168,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.MenuList.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.METERS_TO_PIXELS_SCALE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.METERS_TO_TRAINING_UNITS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7013,12 +6221,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.PERFORMANCE_CONFIG.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.PERFORMANCE_SCORE_WEIGHTS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -7031,12 +6233,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.PERFORMANCE_THRESHOLDS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.PhilosophyScreen3D.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -7044,24 +6240,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.PLAYER_ARCHETYPES_DATA.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.PLAYER_COLORS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.PLAYER_DISTANCE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.PLAYER_START_POSITIONS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7091,12 +6269,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.PROGRESSION_PROFILE_VERSION.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.PROGRESSION_STORAGE_KEY.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -7104,18 +6276,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.QuickSettings.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.REFERENCE_PIXELS_PER_METER.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.RESOURCE_COSTS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7205,18 +6365,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.STANCE_COUNTERS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.STANCE_DISADVANTAGE_MULTIPLIER.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.STANCE_EFFECTIVENESS_MATRIX.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -7229,25 +6377,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.STATUS_DURATIONS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.TAE_TECHNIQUES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.TECHNIQUE_EFFECTIVENESS_MATRIX.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.TECHNIQUE_RESULTS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7260,30 +6390,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.TEXT_EFFECTS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.TICK_RATE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.TRAINING_COMBAT_SETTINGS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.TRAINING_CONFIG.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.TRAINING_STATE_MACHINE.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7343,18 +6449,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.UI_LAYOUT.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.VISUAL_EFFECTS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.VITAL_POINT_ANATOMY.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -7380,18 +6474,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/blacktrigram.XP_LOSS_BASE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.XP_PER_DIFFICULTY_TIER.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/blacktrigram.XP_PER_ROUND_WON.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7469,102 +6551,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.ArterialSpray3D.displayName.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.ArterialSpray3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.BloodViscosity3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.BoneCrackParticles3D.displayName.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.BoneCrackParticles3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.CombatParticleEffects3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.DustClouds3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.EarthCrackEffect3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.EarthHealingEffect3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.HitEffects3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.ImpactSparks3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.InternalDamage3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.NerveStrikeParticles3D.displayName.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.NerveStrikeParticles3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.ParticleAudio3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_effects.WindParticles3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/components_mobile.GestureRecognizerPure.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -7626,42 +6612,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/components_screens_combat_components_hud.CombatTopHUD.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_controls_components.ControlBindingsOverlayHtml.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_controls_components.ControlCategoryTabs.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_controls_components.GamepadVisualization3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_controls_components.InteractiveControlDemo.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_controls_components.Key3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_controls_components.VisualKeyboard3D.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7734,42 +6684,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/components_screens_endscreen.WinnerDisplay.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_philosophy_components.InteractiveTrigramGrid.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_philosophy_components.PhilosophyNavigation.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_philosophy_components.PhilosophySection.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_philosophy_components.PhilosophyTextOverlayHtml.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_philosophy_components.TrigramSymbol3D.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_screens_philosophy_components.TrigramVisualization3D.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -7967,30 +6881,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/components_ui_combat.BalanceIndicatorOverlayHtml.displayName.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_ui_combat.BalanceIndicatorOverlayHtml.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_ui_combat.ComboCounter.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/components_ui_combat.PressureMeter.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/data.AMSALJA_CLOTHING.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -8093,12 +6983,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/data.KOREAN_TECHNIQUE_IDS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/data.MAX_TECHNIQUES_PER_LOADOUT.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -8160,12 +7044,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.CANONICAL_COMBAT_ANIMATIONS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.CANONICAL_COMBAT_KEYS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -8316,12 +7194,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.FOOTWORK_SLIDE_RIGHT_ANIMATION.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.FOOTWORK_SWITCH_STEP_ANIMATION.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -8663,12 +7535,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/systems_animation.RECOVERY_CONFIGS.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/systems_animation.RECOVERY_DEFENSIVE_KEYFRAMES.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -8927,31 +7793,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/api/variables/types_constants.ARCHETYPE_TECHNIQUE_BONUSES.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/api/variables/types_constants.FALLBACK_ARCHETYPE_IMAGE.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/types_constants.MAX_TRANSITION_COST_KI.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/types_constants.MAX_TRANSITION_COST_STAMINA.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/api/variables/types_constants.MAX_TRANSITION_TIME_MILLISECONDS.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -9053,18 +7895,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/effects/WindParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/screens/career/CareerScreen3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -9149,12 +7979,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/ArterialSpray3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/BloodDecals3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -9179,12 +8003,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/BoneCrackParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/CombatParticleEffects3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -9197,30 +8015,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/DustClouds3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/EarthCrackEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/EarthHealingEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/ImpactSparks3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/index.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -9228,18 +8022,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/InternalDamage3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/LiPrecisionTargetingOverlay.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/NerveStrikeParticles3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -9258,18 +8040,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/TraumaOverlay3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/WaterRipple3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/components/effects/WaterWave3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -9474,18 +8244,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/components/screens/combat/hooks/useCombatState.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/hooks/useGrapplingAudio.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/combat/hooks/usePreloadCombatAudio.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -9714,60 +8472,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/components/screens/intro/IntroScreen3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/components/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/components/InteractiveTrigramGridOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/components/PhilosophyNavigationOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/components/PhilosophySectionOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/components/PhilosophyTextOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/components/TrigramSymbol3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/components/TrigramVisualization3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/hooks/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/screens/philosophy/hooks/usePhilosophyState.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -10043,31 +8747,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/base/layoutUtils.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/base/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/shared/base/useKoreanTheme.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/effects/ScreenFlash.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -10187,12 +8867,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/three/effects/ExplosiveBurstEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/shared/three/effects/GrapplingIndicator3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -10206,18 +8880,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/components/shared/three/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/three/effects/LimbExposureIndicator3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/three/effects/NerveDisruptionEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -10242,12 +8904,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/components/shared/three/effects/StanceTransitionEffect.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/three/effects/ThunderEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -10302,12 +8958,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/components/shared/three/indicators/StanceChangeIndicator.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/three/indicators/TrigramSymbol3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -10667,12 +9317,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/three/ui/TechniqueBarContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/shared/three/ui/TechniqueCard.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -10751,12 +9395,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/shared/ui/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/shared/ui/shared/ConfirmDialog.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -10793,37 +9431,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/test/Hello3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/test/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/ui/combat/BalanceIndicatorOverlayHtml.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/components/ui/combat/ComboCounter.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/components/ui/combat/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/components/ui/combat/PressureMeter.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -11147,18 +9761,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/effects/WindParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/career/CareerScreen3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -11243,12 +9845,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/ArterialSpray3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/BloodDecals3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -11273,12 +9869,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/BoneCrackParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/CombatParticleEffects3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -11291,30 +9881,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/DustClouds3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/EarthCrackEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/EarthHealingEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/ImpactSparks3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/index.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -11322,18 +9888,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/InternalDamage3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/LiPrecisionTargetingOverlay.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/NerveStrikeParticles3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -11352,18 +9906,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/TraumaOverlay3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/WaterRipple3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/components/effects/WaterWave3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -11568,18 +10110,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/hooks/useCombatState.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/hooks/useGrapplingAudio.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/combat/hooks/usePreloadCombatAudio.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -11808,60 +10338,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/intro/IntroScreen3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/components/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/components/InteractiveTrigramGridOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/components/PhilosophyNavigationOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/components/PhilosophySectionOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/components/PhilosophyTextOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/components/TrigramSymbol3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/components/TrigramVisualization3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/hooks/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/screens/philosophy/hooks/usePhilosophyState.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -12137,31 +10613,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/base/layoutUtils.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/base/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/base/useKoreanTheme.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/effects/ScreenFlash.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -12281,12 +10733,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/effects/ExplosiveBurstEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/effects/GrapplingIndicator3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -12300,18 +10746,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/effects/LimbExposureIndicator3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/effects/NerveDisruptionEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -12336,12 +10770,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/effects/StanceTransitionEffect.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/effects/ThunderEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -12396,12 +10824,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/indicators/StanceChangeIndicator.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/indicators/TrigramSymbol3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -12761,12 +11183,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/ui/TechniqueBarContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/three/ui/TechniqueCard.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -12845,12 +11261,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/ui/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/shared/ui/shared/ConfirmDialog.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -12887,37 +11297,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/test/Hello3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/test/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/ui/combat/BalanceIndicatorOverlayHtml.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/ui/combat/ComboCounter.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/components/ui/combat/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/components/ui/combat/PressureMeter.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -13553,30 +11939,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/utils/AnimationMirror.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/animation/utils/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/audio/BoneImpactAudioSystem.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/audio/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/bodypart/BodyPartDamageIntegration.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -13764,12 +12126,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/systems/effects.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/systems/game.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -14417,18 +12773,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/utils/eventConstants.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/lcov-report/utils/EventManager.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/lcov-report/utils/fabricTextures.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -14975,30 +13319,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/utils/AnimationMirror.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/animation/utils/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/audio/BoneImpactAudioSystem.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/audio/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/systems/bodypart/BodyPartDamageIntegration.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -15186,12 +13506,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/coverage/systems/effects.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/systems/game.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -15839,18 +14153,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/coverage/utils/eventConstants.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/coverage/utils/EventManager.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/coverage/utils/fabricTextures.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -16085,18 +14387,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/effects/WindParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/career/CareerScreen3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -16181,12 +14471,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/ArterialSpray3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/BloodDecals3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -16211,12 +14495,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/BoneCrackParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/CombatParticleEffects3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -16229,30 +14507,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/DustClouds3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/EarthCrackEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/EarthHealingEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/ImpactSparks3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/index.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -16260,18 +14514,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/InternalDamage3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/LiPrecisionTargetingOverlay.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/NerveStrikeParticles3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -16290,18 +14532,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/TraumaOverlay3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/WaterRipple3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/components/effects/WaterWave3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -16506,18 +14736,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/hooks/useCombatState.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/hooks/useGrapplingAudio.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/combat/hooks/usePreloadCombatAudio.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -16746,60 +14964,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/screens/intro/IntroScreen3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/components/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/components/InteractiveTrigramGridOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/components/PhilosophyNavigationOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/components/PhilosophySectionOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/components/PhilosophyTextOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/components/TrigramSymbol3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/components/TrigramVisualization3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/hooks/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/screens/philosophy/hooks/usePhilosophyState.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -17075,31 +15239,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/base/layoutUtils.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/base/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/base/useKoreanTheme.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/effects/ScreenFlash.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -17219,12 +15359,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/effects/ExplosiveBurstEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/effects/GrapplingIndicator3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -17238,18 +15372,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/effects/LimbExposureIndicator3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/effects/NerveDisruptionEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -17274,12 +15396,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/effects/StanceTransitionEffect.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/effects/ThunderEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -17334,12 +15450,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/indicators/StanceChangeIndicator.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/indicators/TrigramSymbol3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -17699,12 +15809,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/ui/TechniqueBarContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/three/ui/TechniqueCard.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -17783,12 +15887,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/shared/ui/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/shared/ui/shared/ConfirmDialog.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -17825,37 +15923,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/test/Hello3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/test/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/ui/combat/BalanceIndicatorOverlayHtml.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/ui/combat/ComboCounter.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/components/ui/combat/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/components/ui/combat/PressureMeter.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -18179,18 +16253,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/effects/WindParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/career/CareerScreen3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -18275,12 +16337,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/ArterialSpray3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/BloodDecals3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -18305,12 +16361,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/BoneCrackParticles3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/CombatParticleEffects3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -18323,30 +16373,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/DustClouds3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/EarthCrackEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/EarthHealingEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/ImpactSparks3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/index.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -18354,18 +16380,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/InternalDamage3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/LiPrecisionTargetingOverlay.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/NerveStrikeParticles3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -18384,18 +16398,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/TraumaOverlay3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/WaterRipple3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/components/effects/WaterWave3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -18600,18 +16602,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/hooks/useCombatState.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/hooks/useGrapplingAudio.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/combat/hooks/usePreloadCombatAudio.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -18840,60 +16830,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/intro/IntroScreen3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/components/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/components/InteractiveTrigramGridOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/components/PhilosophyNavigationOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/components/PhilosophySectionOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/components/PhilosophyTextOverlayHtml.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/components/TrigramSymbol3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/components/TrigramVisualization3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/hooks/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/screens/philosophy/hooks/usePhilosophyState.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -19169,31 +17105,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/base/layoutUtils.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/base/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/base/useKoreanTheme.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/effects/ScreenFlash.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -19313,12 +17225,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/effects/ExplosiveBurstEffect3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/effects/GrapplingIndicator3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -19332,18 +17238,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/effects/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/effects/LimbExposureIndicator3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/effects/NerveDisruptionEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -19368,12 +17262,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/effects/StanceTransitionEffect.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/effects/ThunderEffect3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -19428,12 +17316,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/indicators/StanceChangeIndicator.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/indicators/TrigramSymbol3D.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -19793,12 +17675,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/ui/TechniqueBarContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/three/ui/TechniqueCard.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -19877,12 +17753,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/ui/ResponsiveContainer.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/shared/ui/shared/ConfirmDialog.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -19919,37 +17789,13 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/test/Hello3D.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/test/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/ui/combat/BalanceIndicatorOverlayHtml.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/ui/combat/ComboCounter.tsx.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/ui/combat/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/components/ui/combat/PressureMeter.tsx.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -20585,30 +18431,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/utils/AnimationMirror.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/animation/utils/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/audio/BoneImpactAudioSystem.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/audio/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/bodypart/BodyPartDamageIntegration.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -20796,12 +18618,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/effects.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/systems/game.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -21449,18 +19265,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/utils/eventConstants.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/lcov-report/utils/EventManager.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/lcov-report/utils/fabricTextures.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -22007,30 +19811,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/utils/AnimationMirror.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/animation/utils/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/audio/BoneImpactAudioSystem.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/audio/index.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/bodypart/BodyPartDamageIntegration.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -22218,12 +19998,6 @@
   </url>
   <url>
     <loc>https://blacktrigram.com/test-results/coverage/systems/effects.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/systems/game.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
@@ -22871,18 +20645,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/test-results/coverage/utils/eventConstants.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://blacktrigram.com/test-results/coverage/utils/EventManager.ts.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://blacktrigram.com/test-results/coverage/utils/fabricTextures.ts.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
@@ -23071,79 +20833,79 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155033.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202327.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155042.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202340.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155129.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202431.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155158.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202501.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155233.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202539.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155253.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202601.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155311.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202616.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155315.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202621.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155331.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202641.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155341.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202653.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155345.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202657.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155400.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202715.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_155421.html</loc>
+    <loc>https://blacktrigram.com/cypress/mochawesome/mochawesome_01012027_202739.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>

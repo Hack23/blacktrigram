@@ -35,30 +35,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">80.55% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>29/36</span>
+                <span class='fraction'>29/29</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">50% </span>
+                <span class="strong">87.5% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>7/14</span>
+                <span class='fraction'>7/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">80% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>4/5</span>
+                <span class='fraction'>4/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">80.55% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>29/36</span>
+                <span class='fraction'>29/29</span>
             </div>
         
             
@@ -216,30 +216,7 @@
 <a name='L139'></a><a href='#L139'>139</a>
 <a name='L140'></a><a href='#L140'>140</a>
 <a name='L141'></a><a href='#L141'>141</a>
-<a name='L142'></a><a href='#L142'>142</a>
-<a name='L143'></a><a href='#L143'>143</a>
-<a name='L144'></a><a href='#L144'>144</a>
-<a name='L145'></a><a href='#L145'>145</a>
-<a name='L146'></a><a href='#L146'>146</a>
-<a name='L147'></a><a href='#L147'>147</a>
-<a name='L148'></a><a href='#L148'>148</a>
-<a name='L149'></a><a href='#L149'>149</a>
-<a name='L150'></a><a href='#L150'>150</a>
-<a name='L151'></a><a href='#L151'>151</a>
-<a name='L152'></a><a href='#L152'>152</a>
-<a name='L153'></a><a href='#L153'>153</a>
-<a name='L154'></a><a href='#L154'>154</a>
-<a name='L155'></a><a href='#L155'>155</a>
-<a name='L156'></a><a href='#L156'>156</a>
-<a name='L157'></a><a href='#L157'>157</a>
-<a name='L158'></a><a href='#L158'>158</a>
-<a name='L159'></a><a href='#L159'>159</a>
-<a name='L160'></a><a href='#L160'>160</a>
-<a name='L161'></a><a href='#L161'>161</a>
-<a name='L162'></a><a href='#L162'>162</a>
-<a name='L163'></a><a href='#L163'>163</a>
-<a name='L164'></a><a href='#L164'>164</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L142'></a><a href='#L142'>142</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -380,27 +357,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">/**
  * Experience points and level curve for career progression.
  *
@@ -417,7 +373,6 @@
  * @korean 경험치
  */
 &nbsp;
-import type { DifficultyTier } from "@/systems/ai/AdaptiveDifficulty";
 import type { MatchProgressionInput } from "./types";
 &nbsp;
 /** Maximum career level achievable (matches game-design level cap). */
@@ -438,10 +393,10 @@ export const XP_RATING_BONUS: Readonly&lt;Record&lt;"S" | "A" | "B" | "C", numbe
 };
 &nbsp;
 /** Extra experience per round won. */
-export const XP_PER_ROUND_WON = 10;
+const XP_PER_ROUND_WON = 10;
 &nbsp;
 /** Extra experience per difficulty tier above BEGINNER. */
-export const XP_PER_DIFFICULTY_TIER = 15;
+const XP_PER_DIFFICULTY_TIER = 15;
 &nbsp;
 /**
  * Cumulative experience required to *reach* a given level.
@@ -542,28 +497,7 @@ export function calculateMatchExperience(input: MatchProgressionInput): number {
   return Math.max(0, Math.round(base + ratingBonus + roundsBonus + difficultyBonus));
 }
 &nbsp;
-/**
- * Difficulty tier display label (for career screen / history rows).
- */
-export function <span class="fstat-no" title="function not covered" >getDifficultyLabel(</span>tier: DifficultyTier): {
-  readonly korean: string;
-  readonly english: string;
-} {
-<span class="cstat-no" title="statement not covered" >  switch (tier) {</span>
-    case 1:
-<span class="cstat-no" title="statement not covered" >      return { korean: "초급", english: "Beginner" };</span>
-    case 2:
-<span class="cstat-no" title="statement not covered" >      return { korean: "견습", english: "Novice" };</span>
-    case 3:
-<span class="cstat-no" title="statement not covered" >      return { korean: "중급", english: "Intermediate" };</span>
-    case 4:
-<span class="cstat-no" title="statement not covered" >      return { korean: "상급", english: "Advanced" };</span>
-    case 5:
-<span class="cstat-no" title="statement not covered" >      return { korean: "달인", english: "Expert" };</span>
-    default:
-<span class="cstat-no" title="statement not covered" >      return { korean: "중급", english: "Intermediate" };</span>
-  }
-}
+&nbsp;
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -571,7 +505,7 @@ export function <span class="fstat-no" title="function not covered" >getDifficul
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2027-01-01T15:57:41.332Z
+                at 2027-01-01T20:32:12.956Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

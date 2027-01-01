@@ -35,9 +35,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">42.85% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>3/7</span>
+                <span class='fraction'>7/7</span>
             </div>
         
             
@@ -49,16 +49,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/4</span>
+                <span class='fraction'>4/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">42.85% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>3/7</span>
+                <span class='fraction'>7/7</span>
             </div>
         
             
@@ -73,7 +73,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line low'></div>
+    <div class='status-line high'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -293,24 +293,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -320,7 +310,17 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -423,15 +423,15 @@ export class KoreanCulture {
   /**
    * Get cultural wisdom for a stance
    */
-<span class="fstat-no" title="function not covered" >  st</span>atic getStanceWisdom(stance: TrigramStance): KoreanText {
-<span class="cstat-no" title="statement not covered" >    return this.TRIGRAM_PHILOSOPHY[stance];</span>
+  static getStanceWisdom(stance: TrigramStance): KoreanText {
+    return this.TRIGRAM_PHILOSOPHY[stance];
   }
 &nbsp;
   /**
    * Get martial arts greeting
    */
-<span class="fstat-no" title="function not covered" >  st</span>atic getMartialGreeting(): KoreanText {
-<span class="cstat-no" title="statement not covered" >    return {</span>
+  static getMartialGreeting(): KoreanText {
+    return {
       korean: "태권도!",
       english: "Taekwondo!",
     };
@@ -440,8 +440,8 @@ export class KoreanCulture {
   /**
    * Get respect bow phrase
    */
-<span class="fstat-no" title="function not covered" >  st</span>atic getRespectPhrase(): KoreanText {
-<span class="cstat-no" title="statement not covered" >    return {</span>
+  static getRespectPhrase(): KoreanText {
+    return {
       korean: "경례!",
       english: "Bow with respect!",
     };
@@ -450,8 +450,8 @@ export class KoreanCulture {
   /**
    * Get training motivation phrases
    */
-<span class="fstat-no" title="function not covered" >  st</span>atic getMotivationPhrases(): readonly KoreanText[] {
-<span class="cstat-no" title="statement not covered" >    return [</span>
+  static getMotivationPhrases(): readonly KoreanText[] {
+    return [
       {
         korean: "마음을 비우고 수련하라",
         english: "Empty your mind and train",
@@ -475,7 +475,7 @@ export class KoreanCulture {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2027-01-01T15:57:41.509Z
+                at 2027-01-01T20:32:13.226Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
