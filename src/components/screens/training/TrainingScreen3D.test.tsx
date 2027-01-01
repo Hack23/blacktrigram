@@ -9,6 +9,7 @@ import "@testing-library/jest-dom";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerArchetype } from "../../../types/common";
+import { getTrainingMobileLayoutMetrics } from "../../../utils/trainingMobileLayout";
 import { TrainingScreen3D } from "./TrainingScreen3D";
 
 // Cleanup after each test to prevent memory leaks and state pollution
@@ -494,6 +495,50 @@ describe("TrainingScreen3D", () => {
         '[data-testid="training-screen-3d"]',
       );
       expect(screenDiv).toHaveStyle({ width: "375px", height: "667px" });
+    });
+
+    it("renders the mobile HUD instead of the four desktop HUDs", () => {
+      render(
+        <TrainingScreen3D
+          onPlayerUpdate={mockOnPlayerUpdate}
+          onReturnToMenu={mockOnReturnToMenu}
+          width={375}
+          height={667}
+        />,
+      );
+
+      // Portrait mobile is force-promoted to the mobile layout, which replaces
+      // the four desktop HUDs with one non-overlapping grid.
+      expect(screen.getByTestId("training-mobile-hud")).toBeInTheDocument();
+      expect(screen.queryByTestId("training-top-hud")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("training-bottom-hud")).not.toBeInTheDocument();
+
+      // The canvas stays full-bleed; the HUD bands own the reserved rows.
+      expect(screen.getByTestId("three-canvas")).toBeInTheDocument();
+      const layout = getTrainingMobileLayoutMetrics(375, 667);
+      expect(layout.hudTopInset + layout.bottomBandHeight).toBeLessThan(667);
+    });
+
+    it("shows the live stats rail the desktop side panels used to own", () => {
+      render(
+        <TrainingScreen3D
+          onPlayerUpdate={mockOnPlayerUpdate}
+          onReturnToMenu={mockOnReturnToMenu}
+          width={375}
+          height={667}
+        />,
+      );
+
+      const rail = screen.getByTestId("training-mobile-status-rail");
+      expect(rail).toHaveTextContent("더미");
+      expect(rail).toHaveTextContent("정확");
+      expect(screen.getByTestId("training-mobile-mode-chip")).toBeInTheDocument();
+      expect(screen.getByTestId("training-toggle-setup")).toBeInTheDocument();
+
+      // Audio lives in the setup sheet so it can no longer sit on top of the
+      // last technique card.
+      fireEvent.click(screen.getByTestId("training-toggle-setup"));
+      expect(screen.getByTestId("volume-control")).toBeInTheDocument();
     });
 
     it("should keep anatomy controls available in the mobile drawer", () => {

@@ -204,6 +204,9 @@ export const VitalPointOverlayControlsPure: React.FC<
     { value: "legs", label: "Legs", korean: "다리" },
   ];
 
+  // Mobile panels must fit between the HUD bands and scroll internally: a
+  // 280 px panel anchored 180 px from the top overflowed a short landscape
+  // viewport and hid its own filters behind the bottom controls.
   const panelWidth = isMobile ? 280 : 350;
   const buttonHeight = isMobile ? 32 : 36;
   const fontSize = isMobile ? 11 : 13;
@@ -218,6 +221,12 @@ export const VitalPointOverlayControlsPure: React.FC<
         right: finalPosition.right,
         bottom: finalPosition.bottom,
         width: panelWidth,
+        maxWidth: isMobile ? "calc(100% - 16px)" : undefined,
+        maxHeight: isMobile ? "100%" : undefined,
+        overflowY: isMobile ? "auto" : undefined,
+        overflowX: isMobile ? "hidden" : undefined,
+        overscrollBehavior: isMobile ? "contain" : undefined,
+        boxSizing: isMobile ? "border-box" : undefined,
         background: `${hexColorToCSS(KOREAN_COLORS.UI_BACKGROUND_DARK)}f0`,
         border: `2px solid ${hexColorToCSS(KOREAN_COLORS.PRIMARY_CYAN)}`,
         borderRadius: "12px",
