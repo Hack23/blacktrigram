@@ -13,20 +13,15 @@ export { CareerScreen3D } from "./screens/career/CareerScreen3D";
 export type { CareerScreen3DProps } from "./screens/career/CareerScreen3D";
 
 export {
-  ArchetypeCard,
   KoreanButton,
   KoreanPanel,
   KoreanText as KoreanText3D,
-  MenuList,
   ProgressBar,
 } from "./shared/three";
 export type {
-  ArchetypeCardProps,
   KoreanButtonProps,
   KoreanPanelProps,
   KoreanTextProps,
-  MenuItem,
-  MenuListProps,
   ProgressBarProps,
   ProgressBarType,
 } from "./shared/three";

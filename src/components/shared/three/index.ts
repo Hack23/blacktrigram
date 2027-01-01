@@ -18,12 +18,6 @@ export type { KoreanPanelProps } from "./ui/KoreanPanel";
 export { KoreanText } from "./ui/KoreanText";
 export type { KoreanTextProps } from "./ui/KoreanText";
 
-export { MenuList } from "./ui/MenuList";
-export type { MenuItem, MenuListProps } from "./ui/MenuList";
-
-export { ArchetypeCard } from "./ui/ArchetypeCard";
-export type { ArchetypeCardProps } from "./ui/ArchetypeCard";
-
 export { ProgressBar } from "./ui/ProgressBar";
 export type { ProgressBarProps, ProgressBarType } from "./ui/ProgressBar";
 

@@ -1,11 +1,8 @@
-export { default as BloodDecals3D } from "./effects/BloodDecals3D";
-export { default as BloodParticles3D } from "./effects/BloodParticles3D";
 export { default as TraumaOverlay3D } from "./effects/TraumaOverlay3D";
 export { BloodLossOverlayHtml } from "./effects/BloodLossOverlayHtml";
 export { ConsciousnessBlur } from "./effects/ConsciousnessBlur";
 export { PainVignette } from "./effects/PainVignette";
 
-export { TechniqueNameDisplay } from "./indicators/TechniqueNameDisplay";
 export { BalanceIndicator } from "./indicators/BalanceIndicator";
 export { StaminaWarning } from "./indicators/StaminaWarning";
 export { InputBufferDisplay } from "./indicators/InputBufferDisplay";
@@ -25,8 +22,6 @@ export { DifficultyIndicator } from "./hud/DifficultyIndicator";
 export { FPSMonitor } from "./hud/FPSMonitor";
 export { PlayerStateOverlayHtml } from "./hud/PlayerStateOverlayHtml";
 
-export type { BloodDecals3DProps, BloodDecal } from "./effects/BloodDecals3D";
-export type { BloodParticles3DProps, BloodSplatterEffect } from "./effects/BloodParticles3D";
 export type {
   TraumaOverlay3DProps,
   Injury,
@@ -36,7 +31,6 @@ export type { BloodLossOverlayProps } from "./effects/BloodLossOverlayHtml";
 export type { ConsciousnessBlurProps } from "./effects/ConsciousnessBlur";
 export type { PainVignetteProps } from "./effects/PainVignette";
 
-export type { TechniqueNameDisplayProps } from "./indicators/TechniqueNameDisplay";
 export type { BalanceIndicatorProps } from "./indicators/BalanceIndicator";
 export type { StaminaWarningProps } from "./indicators/StaminaWarning";
 export type { InputBufferDisplayProps } from "./indicators/InputBufferDisplay";

@@ -1,4 +1,3 @@
-export { default as DamageNumber3D } from "./DamageNumber3D";
 export { default as TrainingDummy3D } from "./TrainingDummy3D";
 
 export { default as AnatomyOverlay3D } from "./AnatomyOverlay3D";
