@@ -35,9 +35,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">66.45% </span>
+                <span class="strong">66.53% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>523/787</span>
+                <span class='fraction'>525/789</span>
             </div>
         
             
@@ -56,9 +56,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">67.7% </span>
+                <span class="strong">67.79% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>499/737</span>
+                <span class='fraction'>501/739</span>
             </div>
         
             
@@ -3085,7 +3085,10 @@
 <a name='L3008'></a><a href='#L3008'>3008</a>
 <a name='L3009'></a><a href='#L3009'>3009</a>
 <a name='L3010'></a><a href='#L3010'>3010</a>
-<a name='L3011'></a><a href='#L3011'>3011</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L3011'></a><a href='#L3011'>3011</a>
+<a name='L3012'></a><a href='#L3012'>3012</a>
+<a name='L3013'></a><a href='#L3013'>3013</a>
+<a name='L3014'></a><a href='#L3014'>3014</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -3434,6 +3437,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5471x</span>
 <span class="cline-any cline-yes">5471x</span>
+<span class="cline-any cline-yes">5471x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5471x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5471x</span>
@@ -4465,6 +4470,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5471x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-yes">27x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -6220,7 +6226,7 @@ import {
   convertPlayerStateToProps,
   getBalanceState,
 } from "../../../utils/player3DHelpers";
-import type { ButtonEventType } from "../../shared/mobile/ActionButtons";
+import type { ButtonEventType } from "../../shared/mobile/usePressControls";
 import { Player3DWithTransitions } from "../../shared/three/models/Player3DWithTransitions";
 import { PauseMenu } from "./components/controls/PauseMenu";
 import { TraumaOverlay3D } from "./components/effects/TraumaOverlay3D";
@@ -6447,6 +6453,8 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
   const currentDifficultyTierRef = useRef&lt;DifficultyTier&gt;(initialDifficulty ?? DifficultyTier.INTERMEDIATE);
   /** Guards against delivering the match-end payload more than once. */
   const matchEndEmittedRef = useRef(false);
+  /** Keeps effect keys unique even when several hits share a timestamp. */
+  const hitEffectIdRef = useRef(0);
 &nbsp;
   const contextLossCountRef = useRef(0);
   // Set once any round-end path (timer, prop time, KO) fires so duplicate
@@ -7475,8 +7483,9 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
 &nbsp;
   const addHitEffect = useCallback(
     (type: HitEffectType, position: Position, intensity: number = 1) =&gt; {
+      hitEffectIdRef.current += 1;
       const effect = createHitEffect(
-        `effect_${Date.now()}`,
+        `effect_${Date.now()}_${hitEffectIdRef.current}`,
         type,
         position,
         intensity,
@@ -8830,8 +8839,6 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
             /&gt;
           )}
 &nbsp;
-          {/* Mobile Touch Controls moved outside Canvas - using MobileControlsOverlay for reliable touch events */}
-&nbsp;
           {/* Performance Monitoring - FPS display (dev mode, toggle with P key) */}
           {process.env.NODE_ENV === "development" &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >showPerformanceMonitor &amp;&amp; (</span>
 <span class="branch-2 cbranch-no" title="branch not covered" >            &lt;FPSMonitor</span>
@@ -8878,6 +8885,8 @@ export const CombatScreen3D: React.FC&lt;CombatScreen3DProps&gt; = ({
               }
               onReturnToMenu={onReturnToMenu}
               isPaused={isPaused || showPauseMenu}
+              opponentArchetype={validPlayers[1].archetype}
+              activeStance={validPlayers[0].currentStance}
             /&gt;
           )}
 &nbsp;
@@ -9112,7 +9121,7 @@ export default CombatScreen3D;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-31T13:02:38.612Z
+                at 2027-01-01T01:16:50.554Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

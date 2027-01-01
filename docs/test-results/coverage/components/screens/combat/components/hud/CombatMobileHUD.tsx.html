@@ -44,7 +44,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>37/37</span>
+                <span class='fraction'>35/35</span>
             </div>
         
             
@@ -528,15 +528,7 @@
 <a name='L451'></a><a href='#L451'>451</a>
 <a name='L452'></a><a href='#L452'>452</a>
 <a name='L453'></a><a href='#L453'>453</a>
-<a name='L454'></a><a href='#L454'>454</a>
-<a name='L455'></a><a href='#L455'>455</a>
-<a name='L456'></a><a href='#L456'>456</a>
-<a name='L457'></a><a href='#L457'>457</a>
-<a name='L458'></a><a href='#L458'>458</a>
-<a name='L459'></a><a href='#L459'>459</a>
-<a name='L460'></a><a href='#L460'>460</a>
-<a name='L461'></a><a href='#L461'>461</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L454'></a><a href='#L454'>454</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -652,6 +644,18 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">182x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">182x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -678,21 +682,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">182x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -721,9 +710,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">182x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1015,15 +1001,14 @@ import { getResponsivePadding } from "../../../../../utils/responsiveLayout";
 import { Z_INDEX } from "../../../../../types/LayoutTypes";
 import {
   GestureRecognizerPure,
-  MobileControlsOverlay,
+  MobileActionButtons,
+  MobileMovementPad,
   StanceWheelPure,
 } from "../../../../shared/mobile";
-import type {
-  ButtonEventType,
-  Direction,
-  DPadEventType,
-} from "../../../../shared/mobile/MobileControlsPure";
+import type { Direction, DPadEventType } from "../../../../shared/mobile/dpadDirection";
+import type { ButtonEventType } from "../../../../shared/mobile/usePressControls";
 import { TechniqueBar } from "../../../../shared/three/ui/TechniqueBar";
+import { ArenaLocationBadge } from "../../../../shared/three/ui/ArenaLocationBadge";
 import { CombatTimer } from "../../../../shared/ui/CombatTimer";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
 import { CombatReturnToMenuButton } from "../controls/CombatButtons";
@@ -1111,14 +1096,13 @@ export const CombatMobileHUD: React.FC&lt;CombatMobileHUDProps&gt; = ({
     ? '"top" "status" "arena" "techniques" "controls"'
     : '"top top top" "status status status" "arena arena arena" "move techniques actions"';
 &nbsp;
+  // Single-purpose clusters: the movement cell mounts only the pad and
+  // the action cell only the buttons, so neither side carries (or
+  // subscribes to) callbacks it never fires.
   const movementControls = (
-    &lt;MobileControlsOverlay
-      variant="movement"
+    &lt;MobileMovementPad
       embedded
       onMove={mobile.onMove}
-      onAttack={mobile.onAttack}
-      onBlock={mobile.onBlock}
-      onSwitchSide={mobile.onSwitchSide}
       disabled={mobile.disabled}
       viewportWidth={width}
       viewportHeight={height}
@@ -1151,10 +1135,8 @@ export const CombatMobileHUD: React.FC&lt;CombatMobileHUDProps&gt; = ({
       data-testid="combat-mobile-action-cluster"
     &gt;
       {!mobile.stanceWheelExpanded &amp;&amp; stanceWheel}
-      &lt;MobileControlsOverlay
-        variant="actions"
+      &lt;MobileActionButtons
         embedded
-        onMove={mobile.onMove}
         onAttack={mobile.onAttack}
         onBlock={mobile.onBlock}
         onSwitchSide={mobile.onSwitchSide}
@@ -1226,16 +1208,13 @@ export const CombatMobileHUD: React.FC&lt;CombatMobileHUDProps&gt; = ({
             overflow: "hidden",
           }}
         &gt;
-          &lt;div
-            style={{
-              display: width &lt; 380 ? "none" : "block",
-              color: "#ffd166",
-              fontSize: isPortrait ? 12 : 11,
-              fontWeight: 700,
-              whiteSpace: "nowrap",
-            }}
-          &gt;
-            전투 | Combat
+          &lt;div style={{ display: width &lt; 380 ? "none" : "block", minWidth: 0 }}&gt;
+            &lt;ArenaLocationBadge
+              archetype={player2.archetype}
+              discipline="combat"
+              stance={player1.currentStance}
+              compact
+            /&gt;
           &lt;/div&gt;
           &lt;div
             style={{
@@ -1462,7 +1441,7 @@ export default CombatMobileHUD;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-31T13:02:38.612Z
+                at 2027-01-01T01:16:50.554Z
             </div>
         <script src="../../../../../prettify.js"></script>
         <script>
