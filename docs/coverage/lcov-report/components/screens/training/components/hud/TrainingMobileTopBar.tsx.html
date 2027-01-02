@@ -284,28 +284,8 @@
 <a name='L207'></a><a href='#L207'>207</a>
 <a name='L208'></a><a href='#L208'>208</a>
 <a name='L209'></a><a href='#L209'>209</a>
-<a name='L210'></a><a href='#L210'>210</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -326,13 +306,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -346,12 +320,40 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">128x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">128x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">128x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">129x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">129x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">129x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -513,6 +515,7 @@
 import React from "react";
 import type { PlayerArchetype, TrigramStance } from "../../../../../types/common";
 import { ArenaLocationBadge } from "../../../../shared/three/ui/ArenaLocationBadge";
+import { t } from "../../../../../localization";
 import "./trainingMobileHud.css";
 &nbsp;
 export interface TrainingMobileTopBarProps {
@@ -616,7 +619,7 @@ export const TrainingMobileTopBar: React.FC&lt;TrainingMobileTopBarProps&gt; = (
           }
         &gt;
           &lt;span aria-hidden="true"&gt;{isTraining ? "⏹" : "▶"}&lt;/span&gt;
-          &lt;span&gt;{isTraining ? "중지" : "시작"}&lt;/span&gt;
+          &lt;span&gt;{isTraining ? t("training.stop") : t("training.start")}&lt;/span&gt;
         &lt;/button&gt;
       &lt;/div&gt;
 &nbsp;
@@ -657,7 +660,7 @@ export const TrainingMobileTopBar: React.FC&lt;TrainingMobileTopBarProps&gt; = (
           data-testid="training-toggle-anatomy"
         &gt;
           &lt;span aria-hidden="true"&gt;🦴&lt;/span&gt;
-          {showButtonLabels &amp;&amp; &lt;span&gt;해부&lt;/span&gt;}
+          {showButtonLabels &amp;&amp; &lt;span&gt;{t("training.anatomy")}&lt;/span&gt;}
         &lt;/button&gt;
 &nbsp;
         &lt;button
@@ -670,7 +673,7 @@ export const TrainingMobileTopBar: React.FC&lt;TrainingMobileTopBarProps&gt; = (
           data-testid="training-toggle-targets"
         &gt;
           &lt;span aria-hidden="true"&gt;◎&lt;/span&gt;
-          {showButtonLabels &amp;&amp; &lt;span&gt;급소&lt;/span&gt;}
+          {showButtonLabels &amp;&amp; &lt;span&gt;{t("training.vitalPoints")}&lt;/span&gt;}
         &lt;/button&gt;
 &nbsp;
         &lt;button
@@ -682,7 +685,7 @@ export const TrainingMobileTopBar: React.FC&lt;TrainingMobileTopBarProps&gt; = (
           data-testid="training-toggle-setup"
         &gt;
           &lt;span aria-hidden="true"&gt;⚙&lt;/span&gt;
-          {showButtonLabels &amp;&amp; &lt;span&gt;설정&lt;/span&gt;}
+          {showButtonLabels &amp;&amp; &lt;span&gt;{t("training.setup")}&lt;/span&gt;}
         &lt;/button&gt;
 &nbsp;
         &lt;button
@@ -694,7 +697,7 @@ export const TrainingMobileTopBar: React.FC&lt;TrainingMobileTopBarProps&gt; = (
           data-testid="return-to-menu-button"
         &gt;
           &lt;span aria-hidden="true"&gt;⏏&lt;/span&gt;
-          {showButtonLabels &amp;&amp; &lt;span&gt;메뉴&lt;/span&gt;}
+          {showButtonLabels &amp;&amp; &lt;span&gt;{t("training.menu")}&lt;/span&gt;}
         &lt;/button&gt;
       &lt;/div&gt;
     &lt;/div&gt;
@@ -709,7 +712,7 @@ export default TrainingMobileTopBar;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2027-01-02T00:02:39.637Z
+                at 2027-01-02T12:41:58.098Z
             </div>
         <script src="../../../../../prettify.js"></script>
         <script>

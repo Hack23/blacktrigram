@@ -37,14 +37,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>11/11</span>
+                <span class='fraction'>13/13</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">87.5% </span>
+                <span class="strong">80% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>14/16</span>
+                <span class='fraction'>16/20</span>
             </div>
         
             
@@ -58,7 +58,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>11/11</span>
+                <span class='fraction'>13/13</span>
             </div>
         
             
@@ -227,7 +227,16 @@
 <a name='L150'></a><a href='#L150'>150</a>
 <a name='L151'></a><a href='#L151'>151</a>
 <a name='L152'></a><a href='#L152'>152</a>
-<a name='L153'></a><a href='#L153'>153</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -342,9 +351,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12545x</span>
+<span class="cline-any cline-yes">12545x</span>
 <span class="cline-any cline-yes">12545x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -392,9 +406,11 @@
 &nbsp;
 import React, { useCallback } from "react";
 import { PlayerArchetype } from "../../../../types/common";
+import { ARCHETYPE_ASSETS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { useKoreanTheme } from "../../../shared/base/useKoreanTheme";
 import { BaseButtonOverlayHtml } from "../../../shared/base/BaseButtonOverlayHtml";
+import { getMessage } from "../../../../localization";
 &nbsp;
 export interface ReturnToMenuButtonProps {
   /** Callback when button is clicked */
@@ -493,40 +509,45 @@ export const ArchetypeSelectionButtons: React.FC&lt;
       }}
       data-testid="archetype-selection-buttons"
     &gt;
-      {Object.values(PlayerArchetype).map((arch) =&gt; (
-        &lt;button
-          key={arch}
-          onClick={() =&gt; handleArchetypeClick(arch)}
-          style={{
-            padding: isMobile ? <span class="branch-0 cbranch-no" title="branch not covered" >"4px 8px" </span>: "6px 10px",
-            fontSize: isMobile ? <span class="branch-0 cbranch-no" title="branch not covered" >"9px" </span>: "11px",
-            fontFamily: theme.koreanTypography.fontFamily,
-            fontWeight: selectedArchetype === arch ? "bold" : "normal",
-            background:
-              selectedArchetype === arch
-                ? hexToRgbaString(theme.colors.ACCENT_GOLD, 0.8)
-                : hexToRgbaString(theme.colors.UI_BACKGROUND_MEDIUM, 0.8),
-            color:
-              selectedArchetype === arch
-                ? hexToRgbaString(theme.colors.UI_BACKGROUND_DARK, 1)
-                : hexToRgbaString(theme.colors.TEXT_PRIMARY, 1),
-            border: `1px solid ${hexToRgbaString(
-              selectedArchetype === arch
-                ? theme.colors.ACCENT_GOLD
-                : theme.colors.UI_BORDER,
-              0.6,
-            )}`,
-            borderRadius: "4px",
-            cursor: "pointer",
-            transition: "all 0.2s ease",
-          }}
-          data-testid={`archetype-button-${arch}`}
-          aria-label={`Select ${arch} archetype`}
-          aria-pressed={selectedArchetype === arch}
-        &gt;
-          {arch.toUpperCase()}
-        &lt;/button&gt;
-      ))}
+      {Object.values(PlayerArchetype).map((arch) =&gt; {
+        const asset = ARCHETYPE_ASSETS[arch as keyof typeof ARCHETYPE_ASSETS];
+        const koreanName = asset?.name_korean ?? <span class="branch-1 cbranch-no" title="branch not covered" >arch;</span>
+        const englishName = asset?.name_english ?? <span class="branch-1 cbranch-no" title="branch not covered" >arch;</span>
+        return (
+          &lt;button
+            key={arch}
+            onClick={() =&gt; handleArchetypeClick(arch)}
+            style={{
+              padding: isMobile ? <span class="branch-0 cbranch-no" title="branch not covered" >"4px 8px" </span>: "6px 10px",
+              fontSize: isMobile ? <span class="branch-0 cbranch-no" title="branch not covered" >"9px" </span>: "11px",
+              fontFamily: theme.koreanTypography.fontFamily,
+              fontWeight: selectedArchetype === arch ? "bold" : "normal",
+              background:
+                selectedArchetype === arch
+                  ? hexToRgbaString(theme.colors.ACCENT_GOLD, 0.8)
+                  : hexToRgbaString(theme.colors.UI_BACKGROUND_MEDIUM, 0.8),
+              color:
+                selectedArchetype === arch
+                  ? hexToRgbaString(theme.colors.UI_BACKGROUND_DARK, 1)
+                  : hexToRgbaString(theme.colors.TEXT_PRIMARY, 1),
+              border: `1px solid ${hexToRgbaString(
+                selectedArchetype === arch
+                  ? theme.colors.ACCENT_GOLD
+                  : theme.colors.UI_BORDER,
+                0.6,
+              )}`,
+              borderRadius: "4px",
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+            }}
+            data-testid={`archetype-button-${arch}`}
+            aria-label={`${koreanName} ${getMessage("training.selectArchetypeAria").korean} | Select ${englishName} archetype`}
+            aria-pressed={selectedArchetype === arch}
+          &gt;
+            {koreanName} · {arch.toUpperCase()}
+          &lt;/button&gt;
+        );
+      })}
     &lt;/div&gt;
   );
 };
@@ -538,7 +559,7 @@ export const ArchetypeSelectionButtons: React.FC&lt;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2027-01-02T00:02:39.637Z
+                at 2027-01-02T12:41:58.098Z
             </div>
         <script src="../../../../prettify.js"></script>
         <script>

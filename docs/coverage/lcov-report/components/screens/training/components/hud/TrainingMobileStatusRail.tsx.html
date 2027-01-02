@@ -252,7 +252,11 @@
 <a name='L175'></a><a href='#L175'>175</a>
 <a name='L176'></a><a href='#L176'>176</a>
 <a name='L177'></a><a href='#L177'>177</a>
-<a name='L178'></a><a href='#L178'>178</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -276,8 +280,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -306,8 +310,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -319,12 +323,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">128x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">128x</span>
-<span class="cline-any cline-yes">128x</span>
+<span class="cline-any cline-yes">129x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">128x</span>
+<span class="cline-any cline-yes">129x</span>
+<span class="cline-any cline-yes">129x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">129x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -453,6 +461,7 @@ import {
   TRAINING_MODE_LABELS,
   formatSessionDuration,
 } from "../../trainingMobileLabels";
+import { t } from "../../../../../localization";
 import "./trainingMobileHud.css";
 &nbsp;
 export interface TrainingMobileStatusRailProps {
@@ -514,7 +523,7 @@ export const TrainingMobileStatusRail: React.FC&lt;
     &gt;
       &lt;div className="trm-vitals"&gt;
         &lt;span className="trm-vital-label" aria-hidden="true"&gt;
-          더미
+          {t("training.dummy")}
         &lt;/span&gt;
         &lt;div
           className="trm-bar"
@@ -543,7 +552,7 @@ export const TrainingMobileStatusRail: React.FC&lt;
           aria-label={`훈련 모드 변경: ${mode.korean} | Change training mode: ${mode.english}`}
           data-testid="training-mobile-mode-chip"
         &gt;
-          &lt;span className="trm-chip-label"&gt;모드&lt;/span&gt;
+          &lt;span className="trm-chip-label"&gt;{t("training.mode")}&lt;/span&gt;
           &lt;span className="trm-chip-value"&gt;{mode.korean}&lt;/span&gt;
         &lt;/button&gt;
 &nbsp;
@@ -559,14 +568,14 @@ export const TrainingMobileStatusRail: React.FC&lt;
           title="원형 | Archetype"
           data-testid="training-mobile-archetype-chip"
         &gt;
-          &lt;span className="trm-chip-label"&gt;원형&lt;/span&gt;
+          &lt;span className="trm-chip-label"&gt;{t("training.archetype")}&lt;/span&gt;
           &lt;span className="trm-chip-value"&gt;
             {ARCHETYPE_ASSETS[selectedArchetype]?.name_korean ?? selectedArchetype}
           &lt;/span&gt;
         &lt;/button&gt;
 &nbsp;
         &lt;span className="trm-chip" title="명중 | Hits"&gt;
-          &lt;span className="trm-chip-label"&gt;명중&lt;/span&gt;
+          &lt;span className="trm-chip-label"&gt;{t("training.hits")}&lt;/span&gt;
           &lt;span className="trm-chip-value"&gt;{stats.hits}&lt;/span&gt;
         &lt;/span&gt;
 &nbsp;
@@ -574,17 +583,17 @@ export const TrainingMobileStatusRail: React.FC&lt;
           className={`trm-chip ${bestCombo &gt; 1 ? "trm-chip--gold" : ""}`}
           title="콤보 | Combo"
         &gt;
-          &lt;span className="trm-chip-label"&gt;콤보&lt;/span&gt;
+          &lt;span className="trm-chip-label"&gt;{t("training.combo")}&lt;/span&gt;
           &lt;span className="trm-chip-value"&gt;{bestCombo}&lt;/span&gt;
         &lt;/span&gt;
 &nbsp;
         &lt;span className="trm-chip" title="정확도 | Accuracy"&gt;
-          &lt;span className="trm-chip-label"&gt;정확&lt;/span&gt;
+          &lt;span className="trm-chip-label"&gt;{t("training.accuracy")}&lt;/span&gt;
           &lt;span className="trm-chip-value"&gt;{Math.round(stats.accuracy)}%&lt;/span&gt;
         &lt;/span&gt;
 &nbsp;
         &lt;span className="trm-chip" title="훈련 시간 | Session time"&gt;
-          &lt;span className="trm-chip-label"&gt;시간&lt;/span&gt;
+          &lt;span className="trm-chip-label"&gt;{t("training.sessionTime")}&lt;/span&gt;
           &lt;span className="trm-chip-value"&gt;
             {formatSessionDuration(sessionDuration)}
           &lt;/span&gt;
@@ -592,10 +601,13 @@ export const TrainingMobileStatusRail: React.FC&lt;
 &nbsp;
         &lt;span
           className={`trm-chip ${inRange ? "trm-chip--good" : "trm-chip--bad"}`}
-          title={`거리 ${distanceToDummy.toFixed(2)}m · 리치 ${effectiveReach.toFixed(2)}m | Distance / reach`}
+          title={t("training.distanceTooltip", {
+            distance: distanceToDummy.toFixed(2),
+            reach: effectiveReach.toFixed(2),
+          })}
           data-testid="training-mobile-distance-chip"
         &gt;
-          &lt;span className="trm-chip-label"&gt;거리&lt;/span&gt;
+          &lt;span className="trm-chip-label"&gt;{t("training.distance")}&lt;/span&gt;
           &lt;span className="trm-chip-value"&gt;
             {distanceToDummy.toFixed(2)}m / {effectiveReach.toFixed(2)}m
           &lt;/span&gt;
@@ -613,7 +625,7 @@ export default TrainingMobileStatusRail;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2027-01-02T00:02:39.637Z
+                at 2027-01-02T12:41:58.098Z
             </div>
         <script src="../../../../../prettify.js"></script>
         <script>

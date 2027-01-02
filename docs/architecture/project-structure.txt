@@ -920,6 +920,12 @@ src/hooks/useWindowSize.test.ts
 src/hooks/useWindowSize.ts
 src/index.css
 src/index.ts
+src/localization/__tests__/localization.test.ts
+src/localization/format.ts
+src/localization/index.ts
+src/localization/messages.ts
+src/localization/t.ts
+src/localization/types.ts
 src/main.tsx
 src/systems/CombatSystem.defensive.test.ts
 src/systems/CombatSystem.grappling.test.ts
@@ -1245,6 +1251,7 @@ src/utils/__tests__/responsiveLayoutHelpers.test.ts
 src/utils/__tests__/sharedPhysicsConfig.test.ts
 src/utils/__tests__/stanceAnimationPath.test.ts
 src/utils/accessibility.axe.test.tsx
+src/utils/accessibility.components.axe.test.tsx
 src/utils/accessibility.test.ts
 src/utils/accessibility.ts
 src/utils/archetypeAssets.test.ts
