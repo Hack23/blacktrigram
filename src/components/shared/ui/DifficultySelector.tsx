@@ -12,6 +12,7 @@ import React from "react";
 import { DifficultyTier } from "../../../systems/ai/AdaptiveDifficulty";
 
 import { DIFFICULTY_OPTIONS } from "./difficultyOptions";
+import { t } from "../../../localization";
 
 export interface DifficultySelectorProps {
   readonly value: DifficultyTier;
@@ -52,7 +53,7 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
           whiteSpace: "nowrap",
         }}
       >
-        {compact ? "난이도" : "난이도 | Difficulty"}
+        {t("difficulty.label")}
       </span>
       {DIFFICULTY_OPTIONS.map((option) => {
         const active = value === option.tier;

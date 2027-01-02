@@ -18,6 +18,7 @@
 import React from "react";
 import type { PlayerArchetype, TrigramStance } from "../../../../../types/common";
 import { ArenaLocationBadge } from "../../../../shared/three/ui/ArenaLocationBadge";
+import { t } from "../../../../../localization";
 import "./trainingMobileHud.css";
 
 export interface TrainingMobileTopBarProps {
@@ -121,7 +122,7 @@ export const TrainingMobileTopBar: React.FC<TrainingMobileTopBarProps> = ({
           }
         >
           <span aria-hidden="true">{isTraining ? "⏹" : "▶"}</span>
-          <span>{isTraining ? "중지" : "시작"}</span>
+          <span>{isTraining ? t("training.stop") : t("training.start")}</span>
         </button>
       </div>
 
@@ -162,7 +163,7 @@ export const TrainingMobileTopBar: React.FC<TrainingMobileTopBarProps> = ({
           data-testid="training-toggle-anatomy"
         >
           <span aria-hidden="true">🦴</span>
-          {showButtonLabels && <span>해부</span>}
+          {showButtonLabels && <span>{t("training.anatomy")}</span>}
         </button>
 
         <button
@@ -175,7 +176,7 @@ export const TrainingMobileTopBar: React.FC<TrainingMobileTopBarProps> = ({
           data-testid="training-toggle-targets"
         >
           <span aria-hidden="true">◎</span>
-          {showButtonLabels && <span>급소</span>}
+          {showButtonLabels && <span>{t("training.vitalPoints")}</span>}
         </button>
 
         <button
@@ -187,7 +188,7 @@ export const TrainingMobileTopBar: React.FC<TrainingMobileTopBarProps> = ({
           data-testid="training-toggle-setup"
         >
           <span aria-hidden="true">⚙</span>
-          {showButtonLabels && <span>설정</span>}
+          {showButtonLabels && <span>{t("training.setup")}</span>}
         </button>
 
         <button
@@ -199,7 +200,7 @@ export const TrainingMobileTopBar: React.FC<TrainingMobileTopBarProps> = ({
           data-testid="return-to-menu-button"
         >
           <span aria-hidden="true">⏏</span>
-          {showButtonLabels && <span>메뉴</span>}
+          {showButtonLabels && <span>{t("training.menu")}</span>}
         </button>
       </div>
     </div>

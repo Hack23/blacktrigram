@@ -9,34 +9,34 @@ import { RoundDisplayStatus } from "./RoundDisplayStatus";
 describe("RoundDisplayStatus", () => {
   it("should render 'start' status message", () => {
     render(<RoundDisplayStatus status="start" />);
-    
+
     expect(screen.getByTestId("round-display-status")).toBeInTheDocument();
     expect(screen.getByTestId("round-display-status-start")).toBeInTheDocument();
-    expect(screen.getByText("라운드 시작!")).toBeInTheDocument();
+    expect(screen.getByText("라운드 시작! | Round Start!")).toBeInTheDocument();
   });
 
   it("should render 'fight' status message", () => {
     render(<RoundDisplayStatus status="fight" />);
-    
+
     expect(screen.getByTestId("round-display-status")).toBeInTheDocument();
     expect(screen.getByTestId("round-display-status-fight")).toBeInTheDocument();
-    expect(screen.getByText("전투!")).toBeInTheDocument();
+    expect(screen.getByText("전투! | Fight!")).toBeInTheDocument();
   });
 
   it("should render 'end' status message", () => {
     render(<RoundDisplayStatus status="end" />);
-    
+
     expect(screen.getByTestId("round-display-status")).toBeInTheDocument();
     expect(screen.getByTestId("round-display-status-end")).toBeInTheDocument();
-    expect(screen.getByText("라운드 종료")).toBeInTheDocument();
+    expect(screen.getByText("라운드 종료 | Round End")).toBeInTheDocument();
   });
 
   it("should render 'ko' status message", () => {
     render(<RoundDisplayStatus status="ko" />);
-    
+
     expect(screen.getByTestId("round-display-status")).toBeInTheDocument();
     expect(screen.getByTestId("round-display-status-ko")).toBeInTheDocument();
-    expect(screen.getByText("K.O.!")).toBeInTheDocument();
+    expect(screen.getByText("K.O. 제압! | Knockout (K.O.!)")).toBeInTheDocument();
   });
 
   it("should not render when status is null", () => {

@@ -22,6 +22,7 @@ import React, {
 import { PlayerState } from "../../../../../systems";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import { hexColorToCSS } from "../../../../../utils/colorUtils";
+import { t } from "../../../../../localization";
 
 /**
  * Round statistics displayed between rounds
@@ -244,7 +245,7 @@ export const RoundAnnouncement: React.FC<RoundAnnouncementProps> = ({
               marginBottom: "8px",
             }}
           >
-            Player 1
+            {t("combat.player1")}
           </div>
           <div style={{ color: goldColor }}>{currentScore.player1}</div>
         </div>
@@ -257,7 +258,7 @@ export const RoundAnnouncement: React.FC<RoundAnnouncementProps> = ({
               marginBottom: "8px",
             }}
           >
-            Player 2
+            {t("combat.player2")}
           </div>
           <div style={{ color: goldColor }}>{currentScore.player2}</div>
         </div>

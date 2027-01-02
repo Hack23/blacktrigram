@@ -22,6 +22,7 @@ import {
 } from "../../../../utils/combatReadiness";
 import type { PlayerState } from "../../../../systems/player";
 import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
+import { t } from "../../../../localization";
 
 export interface CombatReadinessBarProps {
   /** Player state containing all combat factors */
@@ -158,10 +159,21 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
         }}
       >
         {/* Detailed breakdown for debugging/advanced players */}
-        <div>Body: {player.bodyPartHealth ? "tracked" : "aggregate"}</div>
-        <div>Pain: {Math.round(player.pain)}%</div>
-        <div>Consciousness: {Math.round(player.consciousness)}%</div>
-        <div>Balance: {Math.round(player.balance)}%</div>
+        <div>
+          {t("readiness.body")}:{" "}
+          {player.bodyPartHealth
+            ? t("readiness.tracked")
+            : t("readiness.aggregate")}
+        </div>
+        <div>
+          {t("readiness.pain")}: {Math.round(player.pain)}%
+        </div>
+        <div>
+          {t("readiness.consciousness")}: {Math.round(player.consciousness)}%
+        </div>
+        <div>
+          {t("readiness.balance")}: {Math.round(player.balance)}%
+        </div>
       </div>
     </div>
   );

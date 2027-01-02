@@ -390,7 +390,9 @@ describe("TechniqueCard", () => {
       
       fireEvent.mouseEnter(card);
       
-      expect(screen.getByText(/Stance: geon/)).toBeInTheDocument();
+      // Tooltip is bilingual: "자세 | Stance: 건 / Heaven" (split across nodes)
+      const tooltip = screen.getByRole("tooltip");
+      expect(tooltip).toHaveTextContent("자세 | Stance: 건 / Heaven");
     });
   });
 
@@ -581,7 +583,7 @@ describe("TechniqueCard", () => {
       const card = screen.getByRole("button");
       expect(card).toHaveAttribute(
         "aria-label",
-        "천둥벽력 (Thunder Strike). Stamina: 15, Ki: 10"
+        "천둥벽력 (Thunder Strike). 기력 | Stamina: 15, 기 | Ki: 10",
       );
     });
 
@@ -665,7 +667,7 @@ describe("TechniqueCard", () => {
       const card = screen.getByRole("button");
       expect(card).toHaveAttribute(
         "aria-label",
-        "용권 (Dragon Fist). Stamina: 18, Ki: 12"
+        "용권 (Dragon Fist). 기력 | Stamina: 18, 기 | Ki: 12",
       );
     });
   });

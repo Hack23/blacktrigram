@@ -39,7 +39,7 @@ describe("CombatTopHUD", () => {
     render(<CombatTopHUD {...defaultProps} />);
     
     expect(screen.getByText("전투 | Combat")).toBeInTheDocument();
-    expect(screen.getByText("라운드 1/3")).toBeInTheDocument();
+    expect(screen.getByText("라운드 | Round 1/3")).toBeInTheDocument();
   });
 
   it("should display timer when showTimer is true", () => {
@@ -64,10 +64,10 @@ describe("CombatTopHUD", () => {
 
   it("should handle different rounds", () => {
     const { rerender } = render(<CombatTopHUD {...defaultProps} currentRound={2} />);
-    expect(screen.getByText("라운드 2/3")).toBeInTheDocument();
+    expect(screen.getByText("라운드 | Round 2/3")).toBeInTheDocument();
 
     rerender(<CombatTopHUD {...defaultProps} currentRound={3} />);
-    expect(screen.getByText("라운드 3/3")).toBeInTheDocument();
+    expect(screen.getByText("라운드 | Round 3/3")).toBeInTheDocument();
   });
 
   it("should use resolution-based height (narrow screen)", () => {

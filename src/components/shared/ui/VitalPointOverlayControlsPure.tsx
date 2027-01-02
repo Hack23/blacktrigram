@@ -27,8 +27,40 @@ import { FONT_FAMILY, KOREAN_COLORS } from "@/types/constants";
 import { hexColorToCSS, hexToRgbaString } from "@/utils/colorUtils";
 import type { BodyRegionFilter } from "../three/effects/VitalPointMarkers3D";
 import { getVitalPointSeverityColor } from "@/systems/vitalpoint/VitalPointBodyMapping";
+import {
+  formatBilingual,
+  getMessage,
+  SEVERITY_LABELS,
+  t,
+} from "../../../localization";
 
 export type { BodyRegionFilter } from "../three/effects/VitalPointMarkers3D";
+
+/** Map a region catalog key to its BodyRegionFilter value. */
+const REGION_KEY_TO_VALUE: Record<string, BodyRegionFilter> = {
+  "vitalPoint.regionAll": "all",
+  "vitalPoint.regionHead": "head",
+  "vitalPoint.regionTorso": "torso",
+  "vitalPoint.regionArms": "arms",
+  "vitalPoint.regionLegs": "legs",
+};
+
+/**
+ * Build a region option { value, label, korean } from a catalog key.
+ * The catalog stores { korean, english }; the option uses `label` for English.
+ */
+function labelFromMessage(
+  key: string,
+): { value: BodyRegionFilter; label: string; korean: string } {
+  const msg = getMessage(key);
+  return {
+    value: REGION_KEY_TO_VALUE[key],
+    label: msg.english,
+    korean: msg.korean,
+  };
+}
+
+
 
 /**
  * Props for VitalPointOverlayControlsPure component
@@ -197,11 +229,11 @@ export const VitalPointOverlayControlsPure: React.FC<
     label: string;
     korean: string;
   }[] = [
-    { value: "all", label: "All Regions", korean: "전체" },
-    { value: "head", label: "Head", korean: "머리" },
-    { value: "torso", label: "Torso", korean: "몸통" },
-    { value: "arms", label: "Arms", korean: "팔" },
-    { value: "legs", label: "Legs", korean: "다리" },
+    labelFromMessage("vitalPoint.regionAll"),
+    labelFromMessage("vitalPoint.regionHead"),
+    labelFromMessage("vitalPoint.regionTorso"),
+    labelFromMessage("vitalPoint.regionArms"),
+    labelFromMessage("vitalPoint.regionLegs"),
   ];
 
   // Mobile panels must fit between the HUD bands and scroll internally: a
@@ -414,7 +446,9 @@ export const VitalPointOverlayControlsPure: React.FC<
                     }}
                     data-testid={`severity-filter-${severity}`}
                   >
-                    {severity}
+                    {SEVERITY_LABELS[severity]
+                      ? formatBilingual(SEVERITY_LABELS[severity])
+                      : severity}
                   </button>
                 );
               })}
@@ -500,7 +534,7 @@ export const VitalPointOverlayControlsPure: React.FC<
                 letterSpacing: "1px",
               }}
             >
-              검색 | Search
+              {t("vitalPoint.search")}
             </div>
             <div style={{ position: "relative" }}>
               <input
@@ -577,7 +611,7 @@ export const VitalPointOverlayControlsPure: React.FC<
                     e.currentTarget.style.background = "transparent";
                   }}
                   data-testid="search-clear-button"
-                  title="Clear search"
+                  title={t("search.clear")}
                 >
                   ✕
                 </button>
@@ -597,7 +631,7 @@ export const VitalPointOverlayControlsPure: React.FC<
                 letterSpacing: "1px",
               }}
             >
-              표시 옵션 | Display Options
+              {t("vitalPoint.displayOptions")}
             </div>
             <div
               style={{ display: "flex", flexDirection: "column", gap: "8px" }}
@@ -621,7 +655,7 @@ export const VitalPointOverlayControlsPure: React.FC<
                   }}
                   data-testid="show-labels-checkbox"
                 />
-                <span style={{ fontSize }}>라벨 표시 | Show Labels</span>
+                <span style={{ fontSize }}>{t("vitalPoint.showLabels")}</span>
               </label>
               <label
                 style={{
@@ -642,7 +676,7 @@ export const VitalPointOverlayControlsPure: React.FC<
                   }}
                   data-testid="animated-checkbox"
                 />
-                <span style={{ fontSize }}>애니메이션 | Animations</span>
+                <span style={{ fontSize }}>{t("vitalPoint.animations")}</span>
               </label>
             </div>
           </div>
@@ -688,7 +722,7 @@ export const VitalPointOverlayControlsPure: React.FC<
                 }}
                 data-testid="reset-filters-button"
               >
-                🔄 필터 초기화 | Reset Filters
+                🔄 {t("vitalPoint.resetFilters")}
               </button>
             </div>
           )}
@@ -702,7 +736,7 @@ export const VitalPointOverlayControlsPure: React.FC<
                 color: hexColorToCSS(KOREAN_COLORS.ACCENT_CYAN),
               }}
             >
-              크기 | Scale: {scale.toFixed(1)}x
+              {t("vitalPoint.scale")}: {scale.toFixed(1)}x
             </div>
             <input
               type="range"
@@ -732,10 +766,10 @@ export const VitalPointOverlayControlsPure: React.FC<
             }}
           >
             <div>
-              머리: {stats.byRegion.head} | 몸통: {stats.byRegion.torso}
+              {getMessage("vitalPoint.regionHead").korean}: {stats.byRegion.head} | {getMessage("vitalPoint.regionTorso").korean}: {stats.byRegion.torso}
             </div>
             <div>
-              팔: {stats.byRegion.arms} | 다리: {stats.byRegion.legs}
+              {getMessage("vitalPoint.regionArms").korean}: {stats.byRegion.arms} | {getMessage("vitalPoint.regionLegs").korean}: {stats.byRegion.legs}
             </div>
           </div>
         </>

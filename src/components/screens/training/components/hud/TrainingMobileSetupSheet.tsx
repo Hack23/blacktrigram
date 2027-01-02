@@ -23,6 +23,7 @@ import AnatomyControlsOverlayHtml from "../AnatomyControlsOverlayHtml";
 import FootworkDrillsOverlayHtml from "../FootworkDrillsOverlayHtml";
 import TrainingModeSelectorOverlayHtml from "../TrainingModeSelectorOverlayHtml";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
+import { t } from "../../../../../localization";
 import type { AnatomyLayer } from "../anatomyLayers";
 import "./trainingMobileHud.css";
 
@@ -218,7 +219,7 @@ export const TrainingMobileSetupSheet: React.FC<
                       {asset?.name_korean ?? archetype}
                     </span>
                     <span className="trm-arch-english">
-                      {selected ? "선택됨 · " : ""}
+                      {selected ? `${t("common.selected")} · ` : ""}
                       {asset?.name_english ?? archetype}
                     </span>
                   </button>

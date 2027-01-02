@@ -31,6 +31,7 @@ import { VolumeControl } from "../../../../shared/ui/VolumeControl";
 import { CombatReturnToMenuButton } from "../controls/CombatButtons";
 import { CombatPortraitStatusStrip } from "./CombatPortraitStatusStrip";
 import type { SelectableTechnique } from "../../../../../hooks/techniqueSelection";
+import { t } from "../../../../../localization";
 
 export interface CombatMobileHUDProps {
   readonly width: number;
@@ -261,7 +262,7 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
             }}
           >
             <span>
-              라운드 {currentRound}/{totalRounds}
+              {`${t("combat.round")} ${currentRound}/${totalRounds}`}
             </span>
             {score && (
               <span

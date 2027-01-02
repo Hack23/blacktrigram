@@ -24,6 +24,7 @@ import {
 } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
+import { t } from "../../../../localization";
 import { BreathingIndicator } from "./BreathingIndicator";
 import { CombatReadinessBar } from "./CombatReadinessBar";
 import { HealthBar } from "./HealthBar";
@@ -89,7 +90,7 @@ const LateralityIndicator: React.FC<{
         {isLeft ? "L" : "R"}
       </span>
       <span style={textStyle} data-testid="laterality-text">
-        {isLeft ? "왼발서기" : "오른발서기"}
+        {isLeft ? t("player.lateralityLeft") : t("player.lateralityRight")}
       </span>
     </div>
   );

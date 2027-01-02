@@ -9,6 +9,7 @@ import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PlayerArchetype } from "../../../../types/common";
+import { ARCHETYPE_ASSETS } from "../../../../types/constants";
 import {
   ArchetypeSelectionButtons,
   ReturnToMenuButton,
@@ -103,7 +104,12 @@ describe("ArchetypeSelectionButtons", () => {
     );
 
     Object.values(PlayerArchetype).forEach((archetype) => {
-      expect(screen.getByText(archetype.toUpperCase())).toBeInTheDocument();
+      // Buttons show "Korean · ARCHETYPE" (bilingual visible text)
+      const asset = ARCHETYPE_ASSETS[archetype as keyof typeof ARCHETYPE_ASSETS];
+      const koreanName = asset?.name_korean ?? archetype;
+      expect(
+        screen.getByText(`${koreanName} · ${archetype.toUpperCase()}`),
+      ).toBeInTheDocument();
     });
   });
 
@@ -175,7 +181,13 @@ describe("ArchetypeSelectionButtons", () => {
 
     Object.values(PlayerArchetype).forEach((archetype) => {
       const button = screen.getByTestId(`archetype-button-${archetype}`);
-      expect(button).toHaveAttribute("aria-label", `Select ${archetype} archetype`);
+      const asset = ARCHETYPE_ASSETS[archetype as keyof typeof ARCHETYPE_ASSETS];
+      const koreanName = asset?.name_korean ?? archetype;
+      const englishName = asset?.name_english ?? archetype;
+      expect(button).toHaveAttribute(
+        "aria-label",
+        `${koreanName} 원형 선택 | Select ${englishName} archetype`,
+      );
     });
   });
 

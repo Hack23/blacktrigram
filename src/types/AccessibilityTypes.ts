@@ -7,6 +7,8 @@
  * @korean 접근성 타입
  */
 
+import { formatBilingualText } from "../localization/format";
+
 /**
  * ARIA role types for semantic HTML elements
  */
@@ -272,7 +274,10 @@ export interface BilingualLabel {
 }
 
 /**
- * Helper function to create bilingual labels
+ * Helper function to create bilingual labels.
+ *
+ * The `label` is produced by the canonical formatter in the localization
+ * module so every bilingual label uses the same `Korean | English` format.
  */
 export const createBilingualLabel = (
   korean: string,
@@ -280,5 +285,5 @@ export const createBilingualLabel = (
 ): BilingualLabel => ({
   korean,
   english,
-  label: `${korean} | ${english}`,
+  label: formatBilingualText(korean, english),
 });

@@ -16,6 +16,7 @@ import { performanceMonitor } from "../../../systems/animation";
 import { ThreeObjectPools } from "../../../utils/threeObjectPool";
 import { KOREAN_COLORS } from "@/types/constants";
 import { hexToRgbaString, hexColorToCSS } from "../../../utils/colorUtils";
+import { t } from "../../../localization";
 
 /**
  * Performance metrics interface
@@ -122,7 +123,7 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
           color: hexColorToCSS(KOREAN_COLORS.TEXT_PRIMARY),
         }}
       >
-        🎯 Animation Performance
+        🎯 {t("debug.animationPerformance")}
       </div>
       <div
         style={{
@@ -146,7 +147,7 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
             marginLeft: "4px",
           }}
         >
-          (target: &lt;5ms)
+          {t("debug.target")}
         </span>
       </div>
       <div style={{ marginBottom: "6px" }}>
@@ -173,7 +174,7 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
           marginBottom: "4px",
         }}
       >
-        Object Pools (available)
+        {t("debug.objectPools")}
       </div>
       <div style={{ marginBottom: "2px" }}>
         <span style={{ color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY) }}>
@@ -227,17 +228,17 @@ export const PerformanceDebugOverlayHtml = React.memo(() => {
                 fontWeight: "bold",
               }}
             >
-              ✓ OPTIMAL
+              ✓ {t("debug.optimal")}
             </span>
           ) : metrics.avgFrameTime < 8 ? (
             <span
               style={{ color: hexColorToCSS(KOREAN_COLORS.WARNING_YELLOW) }}
             >
-              ⚠ GOOD
+              ⚠ {t("debug.good")}
             </span>
           ) : (
             <span style={{ color: hexColorToCSS(KOREAN_COLORS.ACCENT_RED) }}>
-              ✗ NEEDS OPTIMIZATION
+              ✗ {t("debug.needsOptimization")}
             </span>
           )}
         </div>

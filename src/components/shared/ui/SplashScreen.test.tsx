@@ -15,7 +15,7 @@ describe("SplashScreen", () => {
 
     expect(screen.getByText("흑괘")).toBeInTheDocument();
     expect(screen.getByText("BLACK TRIGRAM")).toBeInTheDocument();
-    expect(screen.getByText("Korean Martial Arts Dojang")).toBeInTheDocument();
+    expect(screen.getByText("한국 무예 도장 | Korean Martial Arts Dojang")).toBeInTheDocument();
   });
 
   it("should display start button", () => {
@@ -58,10 +58,14 @@ describe("SplashScreen", () => {
     render(<SplashScreen {...defaultProps} />);
 
     expect(
-      screen.getByText("Audio initialization requires user interaction")
+      screen.getByText(
+        "소리 초기화에 사용자 상호작용이 필요합니다 | Audio initialization requires user interaction",
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Click the button above to enable sound and start the game")
+      screen.getByText(
+        "위 버튼을 눌러 소리를 켜고 게임을 시작하세요 | Click the button above to enable sound and start the game",
+      ),
     ).toBeInTheDocument();
   });
 

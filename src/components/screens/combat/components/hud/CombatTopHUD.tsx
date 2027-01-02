@@ -36,6 +36,7 @@ import {
 } from "../../../../../utils/responsiveLayout";
 import { CombatTimer } from "../../../../shared/ui/CombatTimer";
 import { CombatReturnToMenuButton } from "../controls/CombatButtons";
+import { t } from "../../../../../localization";
 
 export interface CombatTopHUDProps {
   /** Screen width for layout calculations */
@@ -158,7 +159,7 @@ export const CombatTopHUD: React.FC<CombatTopHUDProps> = ({
               textShadow: HUD_STYLE.accentGlow,
             }}
           >
-            전투 | Combat
+            {t("combat.title")}
           </div>
         )}
 
@@ -174,7 +175,7 @@ export const CombatTopHUD: React.FC<CombatTopHUDProps> = ({
           }}
         >
           <span>
-            라운드 {currentRound}/{totalRounds}
+            {`${t("combat.round")} ${currentRound}/${totalRounds}`}
           </span>
         </div>
       </div>

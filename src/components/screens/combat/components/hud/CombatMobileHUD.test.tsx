@@ -198,7 +198,7 @@ describe("CombatMobileHUD", () => {
     });
 
     expect(screen.getByTestId("combat-mobile-round-line")).toHaveTextContent(
-      "라운드 1/3",
+      "라운드 | Round 1/3",
     );
     expect(screen.getByTestId("combat-mobile-score")).toHaveTextContent("1–0");
   });

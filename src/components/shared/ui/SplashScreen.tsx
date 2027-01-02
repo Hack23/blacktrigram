@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { FONT_FAMILY, KOREAN_COLORS } from "@/types/constants";
 import { hexColorToCSS, toHex } from "../../../utils/colorUtils";
 import { shouldUseMobileControls } from "../../../utils/deviceDetection";
+import { t } from "../../../localization";
 
 declare const APP_VERSION: string | undefined;
 
@@ -106,7 +107,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           overflow: "hidden",
         }}
       >
-        {isLoading ? "Initializing audio and loading game" : "Ready to start"}
+        {isLoading ? t("splash.initializing") : t("splash.ready")}
       </div>
 
       {/* Logo/Title */}
@@ -148,7 +149,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             letterSpacing: "1px",
           }}
         >
-          Korean Martial Arts Dojang
+          {t("splash.dojang")}
         </p>
       </div>
 
@@ -216,10 +217,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }}
       >
         <p style={{ margin: "8px 0" }}>
-          Audio initialization requires user interaction
+          {t("splash.audioNeeded")}
         </p>
         <p style={{ margin: "8px 0" }}>
-          Click the button above to enable sound and start the game
+          {t("splash.audioStartHint")}
         </p>
       </div>
 

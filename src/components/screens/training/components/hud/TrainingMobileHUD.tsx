@@ -39,6 +39,7 @@ import { Z_INDEX } from "../../../../../types/LayoutTypes";
 import { getTrainingMobileLayoutMetrics } from "../../../../../utils/trainingMobileLayout";
 import type { SelectableTechnique } from "../../../../../hooks/techniqueSelection";
 import type { GestureEvent } from "../../../../../hooks/useTouchControls";
+import { t } from "../../../../../localization";
 import { TechniqueBar } from "../../../../shared/three/ui/TechniqueBar";
 import {
   GestureRecognizerPure,
@@ -312,7 +313,7 @@ export const TrainingMobileHUD: React.FC<TrainingMobileHUDProps> = ({
         aria-label="자세 휠 닫기 | Close stance wheel"
       >
         <span aria-hidden="true">✕</span>
-        <span>닫기</span>
+        <span>{t("common.close")}</span>
       </button>
     </div>
   ) : (

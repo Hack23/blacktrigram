@@ -17,6 +17,8 @@ import {
 } from "../../../../../utils/colorUtils";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import { useHUDScale, scalePx } from "../../../../shared/ui/HUDScaleContext";
+import { DIFFICULTY_OPTIONS } from "../../../../shared/ui/difficultyOptions";
+import { t } from "../../../../../localization";
 
 export interface DifficultyIndicatorProps {
   /** Current difficulty tier (1-5) */
@@ -26,26 +28,27 @@ export interface DifficultyIndicatorProps {
 }
 
 /**
+ * Tier display names keyed by tier, sourced from the shared
+ * {@link DIFFICULTY_OPTIONS} table so the indicator and the selector always
+ * show identical bilingual labels.
+ */
+const TIER_NAMES: Readonly<Record<DifficultyTier, { korean: string; english: string }>> =
+  DIFFICULTY_OPTIONS.reduce(
+    (acc, option) => ({
+      ...acc,
+      [option.tier]: { korean: option.korean, english: option.english },
+    }),
+    {} as Record<DifficultyTier, { korean: string; english: string }>,
+  );
+
+/**
  * Get tier display name with Korean and English
  */
 function getTierName(tier: DifficultyTier): {
   korean: string;
   english: string;
 } {
-  switch (tier) {
-    case DifficultyTier.BEGINNER:
-      return { korean: "초보", english: "Beginner" };
-    case DifficultyTier.NOVICE:
-      return { korean: "입문", english: "Novice" };
-    case DifficultyTier.INTERMEDIATE:
-      return { korean: "중급", english: "Intermediate" };
-    case DifficultyTier.ADVANCED:
-      return { korean: "고급", english: "Advanced" };
-    case DifficultyTier.EXPERT:
-      return { korean: "전문", english: "Expert" };
-    default:
-      return { korean: "중급", english: "Intermediate" };
-  }
+  return TIER_NAMES[tier] ?? { korean: "중급", english: "Intermediate" };
 }
 
 /**
@@ -137,7 +140,7 @@ export const DifficultyIndicator: React.FC<DifficultyIndicatorProps> = ({
           letterSpacing: "0.5px",
         }}
       >
-        AI Difficulty
+        {t("difficulty.aiLabel")}
       </div>
       <div
         data-testid="difficulty-tier"

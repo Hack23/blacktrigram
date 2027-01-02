@@ -21,6 +21,7 @@ import React, { useMemo } from "react";
 import { KOREAN_COLORS, FONT_FAMILY } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
+import { t } from "../../../../localization";
 import "./HUDAnimations.css";
 
 export interface StaminaBarProps {
@@ -70,7 +71,7 @@ export const StaminaBar: React.FC<StaminaBarProps> = React.memo(({
     <div
       data-testid={`stamina-bar-${playerId}`}
       role="progressbar"
-      aria-label="기력 | Stamina"
+      aria-label={t("combat.stamina")}
       aria-valuenow={Math.ceil(current)}
       aria-valuemin={0}
       aria-valuemax={max}
@@ -101,7 +102,7 @@ export const StaminaBar: React.FC<StaminaBarProps> = React.memo(({
           transition: "color 0.2s ease-in-out",
         }}
       >
-        <span>기력 | Stamina</span>
+        <span>{t("combat.stamina")}</span>
         <span data-testid={`stamina-value-${playerId}`}>
           {Math.ceil(current)}/{max}
         </span>

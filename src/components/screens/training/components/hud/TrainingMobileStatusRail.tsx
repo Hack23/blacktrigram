@@ -22,6 +22,7 @@ import {
   TRAINING_MODE_LABELS,
   formatSessionDuration,
 } from "../../trainingMobileLabels";
+import { t } from "../../../../../localization";
 import "./trainingMobileHud.css";
 
 export interface TrainingMobileStatusRailProps {
@@ -83,7 +84,7 @@ export const TrainingMobileStatusRail: React.FC<
     >
       <div className="trm-vitals">
         <span className="trm-vital-label" aria-hidden="true">
-          더미
+          {t("training.dummy")}
         </span>
         <div
           className="trm-bar"
@@ -112,7 +113,7 @@ export const TrainingMobileStatusRail: React.FC<
           aria-label={`훈련 모드 변경: ${mode.korean} | Change training mode: ${mode.english}`}
           data-testid="training-mobile-mode-chip"
         >
-          <span className="trm-chip-label">모드</span>
+          <span className="trm-chip-label">{t("training.mode")}</span>
           <span className="trm-chip-value">{mode.korean}</span>
         </button>
 
@@ -128,14 +129,14 @@ export const TrainingMobileStatusRail: React.FC<
           title="원형 | Archetype"
           data-testid="training-mobile-archetype-chip"
         >
-          <span className="trm-chip-label">원형</span>
+          <span className="trm-chip-label">{t("training.archetype")}</span>
           <span className="trm-chip-value">
             {ARCHETYPE_ASSETS[selectedArchetype]?.name_korean ?? selectedArchetype}
           </span>
         </button>
 
         <span className="trm-chip" title="명중 | Hits">
-          <span className="trm-chip-label">명중</span>
+          <span className="trm-chip-label">{t("training.hits")}</span>
           <span className="trm-chip-value">{stats.hits}</span>
         </span>
 
@@ -143,17 +144,17 @@ export const TrainingMobileStatusRail: React.FC<
           className={`trm-chip ${bestCombo > 1 ? "trm-chip--gold" : ""}`}
           title="콤보 | Combo"
         >
-          <span className="trm-chip-label">콤보</span>
+          <span className="trm-chip-label">{t("training.combo")}</span>
           <span className="trm-chip-value">{bestCombo}</span>
         </span>
 
         <span className="trm-chip" title="정확도 | Accuracy">
-          <span className="trm-chip-label">정확</span>
+          <span className="trm-chip-label">{t("training.accuracy")}</span>
           <span className="trm-chip-value">{Math.round(stats.accuracy)}%</span>
         </span>
 
         <span className="trm-chip" title="훈련 시간 | Session time">
-          <span className="trm-chip-label">시간</span>
+          <span className="trm-chip-label">{t("training.sessionTime")}</span>
           <span className="trm-chip-value">
             {formatSessionDuration(sessionDuration)}
           </span>
@@ -161,10 +162,13 @@ export const TrainingMobileStatusRail: React.FC<
 
         <span
           className={`trm-chip ${inRange ? "trm-chip--good" : "trm-chip--bad"}`}
-          title={`거리 ${distanceToDummy.toFixed(2)}m · 리치 ${effectiveReach.toFixed(2)}m | Distance / reach`}
+          title={t("training.distanceTooltip", {
+            distance: distanceToDummy.toFixed(2),
+            reach: effectiveReach.toFixed(2),
+          })}
           data-testid="training-mobile-distance-chip"
         >
-          <span className="trm-chip-label">거리</span>
+          <span className="trm-chip-label">{t("training.distance")}</span>
           <span className="trm-chip-value">
             {distanceToDummy.toFixed(2)}m / {effectiveReach.toFixed(2)}m
           </span>
