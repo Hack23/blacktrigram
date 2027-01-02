@@ -30,6 +30,7 @@
  */
 
 import React, { useEffect, useRef } from "react";
+import { vi } from "vitest";
 
 export type FrameCallback = (
   state: {
@@ -93,16 +94,34 @@ export function setElapsedTime(seconds: number): void {
 export function resetFrameCallbacks(): void {
   frameCallbacks.clear();
   elapsedTime = 0;
+  mockCanvasGl.setClearColor.mockClear();
 }
 
 export function registeredFrameCount(): number {
   return frameCallbacks.size;
 }
 
+/** Stub WebGL renderer handed to Canvas `onCreated` callbacks. */
+export const mockCanvasGl = {
+  setClearColor: vi.fn(),
+};
+
 /** Canvas replacement: a plain div so children render into the DOM. */
-export const MockCanvas: React.FC<{ children?: React.ReactNode }> = ({
-  children,
-}) => <div data-testid="three-canvas">{children}</div>;
+export const MockCanvas: React.FC<{
+  children?: React.ReactNode;
+  onCreated?: (state: { gl: typeof mockCanvasGl }) => void;
+}> = ({ children, onCreated }) => {
+  const createdRef = useRef(false);
+  useEffect(() => {
+    // Real Canvas fires onCreated once after mount; several screens set
+    // their clear color there, so invoke it (once) with the stub GL.
+    if (!createdRef.current) {
+      createdRef.current = true;
+      onCreated?.({ gl: mockCanvasGl });
+    }
+  }, [onCreated]);
+  return <div data-testid="three-canvas">{children}</div>;
+};
 
 /** Minimal root state handed to useThree selectors. */
 export const mockRootState = {

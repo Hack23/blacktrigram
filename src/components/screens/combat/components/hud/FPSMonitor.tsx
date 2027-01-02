@@ -15,6 +15,7 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import React, { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
+import { hexColorToCSS } from "../../../../../utils/colorUtils";
 
 export type FPSLevel = "excellent" | "warning" | "poor" | "critical";
 
@@ -91,7 +92,7 @@ export const getFPSColorHex = (
         : level === "poor"
           ? 0xff8800
           : criticalColor;
-  return `#${color.toString(16).padStart(6, "0")}`;
+  return hexColorToCSS(color);
 };
 
 export interface FPSMonitorProps {

@@ -18,6 +18,7 @@ import * as THREE from "three";
 import { TrigramStance } from "../../../../types/common";
 import { FONT_FAMILY } from "../../../../types/constants";
 import { colorUtils } from "../../../../types/constants/colors";
+import { hexColorToCSS } from "../../../../utils/colorUtils";
 import {
   getStanceColor,
   getStanceNames,
@@ -143,7 +144,7 @@ export const StanceTransitionEffect: React.FC<StanceTransitionEffectProps> = ({
   });
 
   if (!visible) return null;
-  const toColorHex = `#${toColor.toString(16).padStart(6, "0")}`;
+  const toColorHex = hexColorToCSS(toColor);
 
   return (
     <group name="stance-transition-effect">

@@ -13,6 +13,7 @@
 import React, { useMemo } from "react";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
+import { hexColorToCSS } from "../../../../utils/colorUtils";
 import "./HUDAnimations.css";
 
 export interface SpeedIndicatorHUDProps {
@@ -74,7 +75,7 @@ function getSpeedColor(speedPercent: number): string {
     colorValue = KOREAN_COLORS.ACCENT_RED;
   }
 
-  return `#${colorValue.toString(16).padStart(6, "0")}`;
+  return hexColorToCSS(colorValue);
 }
 
 /**

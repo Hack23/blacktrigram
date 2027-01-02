@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { KOREAN_COLORS } from "../../../../types/constants";
+import { disposeChildObjects, disposeObject3D } from "./sceneDisposal";
 
 /**
  * Victory Animation 3D Component
@@ -119,55 +120,10 @@ export const VictoryAnimation3D: React.FC = () => {
     const symbols = symbolsRef.current;
 
     return () => {
-      if (particles) {
-        particles.geometry?.dispose();
-        if (particles.material) {
-          (particles.material as THREE.Material).dispose();
-        }
-      }
-      if (rings?.children && Array.isArray(rings.children)) {
-        rings.children.forEach((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.geometry?.dispose();
-            if (child.material) {
-              (child.material as THREE.Material).dispose();
-            }
-          }
-        });
-      }
-      if (symbols?.children && Array.isArray(symbols.children)) {
-        symbols.children.forEach((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.geometry?.dispose();
-            if (child.material) {
-              (child.material as THREE.Material).dispose();
-            }
-          }
-        });
-      }
-      if (group?.children && Array.isArray(group.children)) {
-        group.children.forEach((child) => {
-          if (
-            child === particles ||
-            child === rings ||
-            child === symbols
-          ) {
-            return;
-          }
-
-          if (child instanceof THREE.Mesh) {
-            child.geometry?.dispose();
-            if (child.material) {
-              (child.material as THREE.Material).dispose();
-            }
-          } else if (child instanceof THREE.Points) {
-            child.geometry?.dispose();
-            if (child.material) {
-              (child.material as THREE.Material).dispose();
-            }
-          }
-        });
-      }
+      if (particles) disposeObject3D(particles);
+      disposeChildObjects(rings?.children);
+      disposeChildObjects(symbols?.children);
+      disposeChildObjects(group?.children, [particles, rings, symbols]);
     };
   }, []);
 

@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach } from "vitest";
 import { describe, expect, it, vi } from "vitest";
 import { StanceWheelPure } from "./StanceWheelPure";
 
@@ -28,6 +29,10 @@ function renderStanceWheel({
   );
   return { onStanceChange, onToggle };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("StanceWheelPure responsive layouts", () => {
   it("uses a compact non-overlapping grid for the embedded selector", () => {
@@ -154,4 +159,87 @@ describe("StanceWheelPure floating interactions", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(onStanceChange).not.toHaveBeenCalled();
   });
+
+describe("StanceWheelPure keyboard and hover/focus interactions", () => {
+  const syncRaf = () =>
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+
+  it("activates the focused stance with Enter and Space", () => {
+    const { onStanceChange } = renderStanceWheel();
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-3"), { key: "Enter" });
+    expect(onStanceChange).toHaveBeenCalledWith(3);
+
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-4"), { key: " " });
+    expect(onStanceChange).toHaveBeenCalledWith(4);
+  });
+
+  it("collapses on Escape and ignores keyboard activation while disabled", () => {
+    const { onStanceChange, onToggle } = renderStanceWheel();
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-2"), { key: "Escape" });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onStanceChange).not.toHaveBeenCalled();
+  });
+
+  it("does not activate via keyboard while disabled", () => {
+    const { onStanceChange, onToggle } = renderStanceWheel({ disabled: true });
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-2"), { key: "Enter" });
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-2"), { key: "Escape" });
+    expect(onStanceChange).not.toHaveBeenCalled();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("moves focus right/left with wrap-around via arrow keys", () => {
+    renderStanceWheel();
+    const raf = syncRaf();
+
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-2"), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(screen.getByTestId("stance-button-pure-3"));
+
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-0"), { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(screen.getByTestId("stance-button-pure-7"));
+    raf.mockRestore();
+  });
+
+  it("moves focus up/down via arrow keys", () => {
+    renderStanceWheel();
+    const raf = syncRaf();
+
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-4"), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(screen.getByTestId("stance-button-pure-3"));
+
+    fireEvent.keyDown(screen.getByTestId("stance-button-pure-4"), { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByTestId("stance-button-pure-5"));
+    raf.mockRestore();
+  });
+
+  it("fires hover/focus handlers without selecting", () => {
+    const { onStanceChange } = renderStanceWheel();
+    const button = screen.getByTestId("stance-button-pure-5");
+
+    fireEvent.mouseEnter(button);
+    fireEvent.mouseLeave(button);
+    fireEvent.focus(button);
+    fireEvent.blur(button);
+    expect(onStanceChange).not.toHaveBeenCalled();
+  });
+
+  it("ends hover state on press release", () => {
+    const { onStanceChange } = renderStanceWheel();
+    const button = screen.getByTestId("stance-button-pure-6");
+    fireEvent.pointerDown(button, { pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(button, { pointerId: 1, clientX: 0, clientY: 0 });
+    expect(onStanceChange).toHaveBeenCalledWith(6);
+  });
+
+  it("tracks focus on the collapsed toggle", () => {
+    renderStanceWheel({ expanded: false });
+    const toggle = screen.getByTestId("stance-wheel-pure-toggle");
+    fireEvent.focus(toggle);
+    fireEvent.blur(toggle);
+    expect(toggle).toBeInTheDocument();
+  });
+});
 });

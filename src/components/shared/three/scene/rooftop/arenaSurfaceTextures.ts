@@ -14,7 +14,7 @@
 
 import * as THREE from "three";
 import { FONT_FAMILY } from "../../../../../types/constants/typography";
-import { hexToRgbaString } from "../../../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../../../utils/colorUtils";
 import type { DojangArchitecture } from "./dojangArchitecture";
 
 export const ATLAS_COLS = 4;
@@ -70,7 +70,7 @@ export interface ArenaAtlasTheme {
 
 type Ctx = CanvasRenderingContext2D;
 
-const css = (hex: number): string => `#${hex.toString(16).padStart(6, "0")}`;
+const css = (hex: number): string => hexColorToCSS(hex);
 
 /** Deterministic RNG so every device paints the same wear patterns. */
 function mulberry32(seed: number): () => number {

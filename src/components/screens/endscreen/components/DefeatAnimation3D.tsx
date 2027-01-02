@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { KOREAN_COLORS } from "../../../../types/constants";
+import { disposeChildObjects, disposeObject3D } from "./sceneDisposal";
 
 /**
  * Defeat Animation 3D Component
@@ -87,41 +88,9 @@ export const DefeatAnimation3D: React.FC = () => {
     const spiral = spiralRef.current;
 
     return () => {
-      if (particles) {
-        particles.geometry?.dispose();
-        if (particles.material) {
-          (particles.material as THREE.Material).dispose();
-        }
-      }
-      if (spiral?.children && Array.isArray(spiral.children)) {
-        spiral.children.forEach((child) => {
-          if (child instanceof THREE.Mesh) {
-            child.geometry?.dispose();
-            if (child.material) {
-              (child.material as THREE.Material).dispose();
-            }
-          }
-        });
-      }
-      if (group?.children && Array.isArray(group.children)) {
-        group.children.forEach((child) => {
-          if (child === particles || child === spiral) {
-            return;
-          }
-
-          if (child instanceof THREE.Mesh) {
-            child.geometry?.dispose();
-            if (child.material) {
-              (child.material as THREE.Material).dispose();
-            }
-          } else if (child instanceof THREE.Points) {
-            child.geometry?.dispose();
-            if (child.material) {
-              (child.material as THREE.Material).dispose();
-            }
-          }
-        });
-      }
+      if (particles) disposeObject3D(particles);
+      disposeChildObjects(spiral?.children);
+      disposeChildObjects(group?.children, [particles, spiral]);
     };
   }, []);
 

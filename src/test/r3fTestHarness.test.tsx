@@ -21,6 +21,7 @@ import {
   MockText,
   dreiMock,
   fiberMock,
+  mockCanvasGl,
   mockRootState,
   mockUseThree,
   registeredFrameCount,
@@ -151,6 +152,17 @@ describe("r3fTestHarness mocks", () => {
     );
     expect(container.querySelector('[data-testid="three-canvas"]')).not.toBeNull();
     expect(getByText("inner")).toBeInTheDocument();
+  });
+
+  it("invokes Canvas onCreated once with the stub GL", () => {
+    const onCreated = vi.fn();
+    render(
+      <MockCanvas onCreated={onCreated}>
+        <span>inner</span>
+      </MockCanvas>,
+    );
+    expect(onCreated).toHaveBeenCalledTimes(1);
+    expect(onCreated).toHaveBeenCalledWith({ gl: mockCanvasGl });
   });
 
   it("passes Html/Text children through", () => {

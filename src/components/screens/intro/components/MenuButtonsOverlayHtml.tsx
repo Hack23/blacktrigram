@@ -12,7 +12,7 @@
 import React, { useCallback, useMemo } from "react";
 import { GameMode } from "../../../../types/common";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
-import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../../utils/colorUtils";
 import { UIHaptics } from "../../../../utils/hapticFeedback";
 import {
   getButtonVisualEffectsOnly,
@@ -105,9 +105,9 @@ export const MenuButtons: React.FC<MenuButtonsProps> = ({
       ),
       buttonHoveredBorder: hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.8),
       buttonDefaultBorder: hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN, 0.7),
-      textSelected: `#${KOREAN_COLORS.UI_BACKGROUND_DARK.toString(16).padStart(6, "0")}`,
-      textHovered: `#${KOREAN_COLORS.ACCENT_GOLD.toString(16).padStart(6, "0")}`,
-      textDefault: `#${KOREAN_COLORS.TEXT_PRIMARY.toString(16).padStart(6, "0")}`,
+      textSelected: hexColorToCSS(KOREAN_COLORS.UI_BACKGROUND_DARK),
+      textHovered: hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD),
+      textDefault: hexColorToCSS(KOREAN_COLORS.TEXT_PRIMARY),
     }),
     [],
   );

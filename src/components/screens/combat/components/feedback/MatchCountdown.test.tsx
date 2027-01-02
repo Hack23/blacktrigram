@@ -2,18 +2,20 @@
  * Tests for MatchCountdown component
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MatchCountdown } from "./MatchCountdown";
 
-// Mock Audio Provider
+const audioState = vi.hoisted(() => ({
+  isAudioReady: true,
+  playSFX: vi.fn(),
+  fadeIn: vi.fn(() => Promise.resolve()),
+  fadeOut: vi.fn(() => Promise.resolve()),
+}));
+
+// Mock Audio Provider (stable identity + shared spy assertions)
 vi.mock("../../../../../audio/AudioProvider", () => ({
-  useAudio: () => ({
-    isAudioReady: true,
-    playSFX: vi.fn(),
-    fadeIn: vi.fn(() => Promise.resolve()),
-    fadeOut: vi.fn(() => Promise.resolve()),
-  }),
+  useAudio: () => audioState,
 }));
 
 // Mock hook functions
@@ -46,6 +48,8 @@ vi.mock("../../../../../hooks/useMatchCountdown", () => ({
 
 beforeEach(() => {
   vi.useFakeTimers();
+  audioState.playSFX.mockClear();
+  audioState.isAudioReady = true;
   mockStartCountdown.mockClear();
   mockSkipCountdown.mockClear();
 
@@ -183,5 +187,75 @@ describe("MatchCountdown", () => {
     const countdownText = screen.getByTestId("countdown-text");
     expect(countdownText.textContent).toMatch(/전투!/);
     expect(countdownText.textContent).toMatch(/Fight!/);
+  });
+
+  it("plays attack_light while counting and attack_heavy on fight", () => {
+    mockHookState.state = "counting";
+    mockHookState.currentNumber = 2;
+    const { rerender } = render(<MatchCountdown onComplete={vi.fn()} isMobile={false} />);
+    expect(audioState.playSFX).toHaveBeenCalledWith("attack_light");
+
+    mockHookState.state = "fight";
+    rerender(<MatchCountdown onComplete={vi.fn()} isMobile={false} />);
+    expect(audioState.playSFX).toHaveBeenCalledWith("attack_heavy");
+  });
+
+  it("plays no countdown SFX while audio is not ready", () => {
+    audioState.isAudioReady = false;
+    mockHookState.state = "fight";
+    render(<MatchCountdown onComplete={vi.fn()} isMobile={false} />);
+    expect(audioState.playSFX).not.toHaveBeenCalled();
+  });
+
+  it("renders nothing for the complete state even while active", () => {
+    mockHookState.state = "complete";
+    mockHookState.isActive = true;
+    const { container } = render(<MatchCountdown onComplete={vi.fn()} isMobile={false} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("skips the countdown via button and invokes onSkip", () => {
+    const onSkip = vi.fn();
+    mockHookState.state = "counting";
+    render(
+      <MatchCountdown onComplete={vi.fn()} isMobile={false} showSkip onSkip={onSkip} />,
+    );
+    fireEvent.click(screen.getByTestId("skip-countdown-button"));
+    expect(mockSkipCountdown).toHaveBeenCalledTimes(1);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+
+  it("animates the skip button on hover/focus and resets on leave/blur", () => {
+    mockHookState.state = "counting";
+    render(
+      <MatchCountdown onComplete={vi.fn()} isMobile={false} showSkip />,
+    );
+    const btn = screen.getByTestId("skip-countdown-button");
+
+    fireEvent.mouseEnter(btn);
+    expect(btn.style.transform).toBe("scale(1.05)");
+    expect(btn.style.boxShadow).not.toBe("none");
+
+    fireEvent.mouseLeave(btn);
+    expect(btn.style.transform).toBe("scale(1)");
+    expect(btn.style.boxShadow).toBe("none");
+
+    fireEvent.focus(btn);
+    expect(btn.style.transform).toBe("scale(1.05)");
+    expect(btn.style.outlineStyle).not.toBe("none");
+
+    fireEvent.blur(btn);
+    expect(btn.style.transform).toBe("scale(1)");
+    expect(btn.style.boxShadow).toBe("none");
+  });
+
+  it("uses larger fight typography on desktop and mobile", () => {
+    mockHookState.state = "fight";
+    const desktop = render(<MatchCountdown onComplete={vi.fn()} isMobile={false} />);
+    expect(screen.getByTestId("countdown-text").style.fontSize).toBe("120px");
+    desktop.unmount();
+
+    render(<MatchCountdown onComplete={vi.fn()} isMobile />);
+    expect(screen.getByTestId("countdown-text").style.fontSize).toBe("72px");
   });
 });

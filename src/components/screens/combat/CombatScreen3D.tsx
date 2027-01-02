@@ -143,6 +143,11 @@ import { BalanceIndicatorOverlayHtml } from "../../ui/combat/BalanceIndicatorOve
 import {
   ANNOUNCEMENT_FADE_OUT_DELAY,
   calculateAccuracy,
+  createMatchStatsResetUpdates,
+  createRoundResetUpdates,
+  getMatchWinner,
+  incrementMatchScore,
+  resolveTimeUpWinner,
   STANCE_INDEX_MAP,
 } from "./helpers";
 import { AnimationUpdater } from "./helpers/AnimationUpdater";
@@ -160,30 +165,6 @@ const PLAYER_ONE_INDEX = 0;
 
 /** Total rounds in a versus match (first to 2 wins). */
 const MATCH_TOTAL_ROUNDS = 3;
-
-/**
- * Build the state update that rests a fighter for a new round.
- *
- * Uses the fighter's own maximum pools (archetypes differ: e.g. Musa has
- * 120 HP / 110 stamina) rather than fixed 100s, which previously left
- * high-capacity fighters below their own max at every round start.
- */
-function createRoundResetUpdates(player: PlayerState | undefined): Partial<PlayerState> {
-  return {
-    health: player?.maxHealth ?? 100,
-    stamina: player?.maxStamina ?? 100,
-    ki: player?.maxKi ?? 100,
-    consciousness: 100,
-    pain: 0,
-    balance: 100,
-    combatState: CombatState.IDLE,
-    isStunned: false,
-    isBlocking: false,
-    ...(player?.bodyPartMaxHealth
-      ? { bodyPartHealth: { ...player.bodyPartMaxHealth } }
-      : {}),
-  };
-}
 
 /**
  * Payload delivered when a match ends.
@@ -472,16 +453,7 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   const matchScoreRef = useRef(matchScore);
 
   const updateMatchScore = useCallback((winner: 0 | 1) => {
-    const newScore = {
-      player1:
-        winner === 0
-          ? matchScoreRef.current.player1 + 1
-          : matchScoreRef.current.player1,
-      player2:
-        winner === 1
-          ? matchScoreRef.current.player2 + 1
-          : matchScoreRef.current.player2,
-    };
+    const newScore = incrementMatchScore(matchScoreRef.current, winner);
     matchScoreRef.current = newScore;
     setTimeout(() => setMatchScore(newScore), 0);
   }, []);
@@ -530,25 +502,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     audio.playSFX("menu_select");
   }, [audio]);
 
-  /**
-   * Reset a fighter's cumulative match statistics for a fresh match.
-   */
-  const createMatchStatsReset = useCallback((): Partial<PlayerState> => ({
-    totalDamageDealt: 0,
-    totalDamageReceived: 0,
-    hitsLanded: 0,
-    hitsTaken: 0,
-    misses: 0,
-    criticalHits: 0,
-    perfectStrikes: 0,
-    vitalPointHits: 0,
-    perfectBlocks: 0,
-    comboCount: 0,
-    maxCombo: 0,
-    combosExecuted: 0,
-    techniquesUsed: [],
-  }), []);
-
   const handleRestart = useCallback(() => {
 
     setInternalRound(1);
@@ -565,11 +518,11 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     const currentPlayers = validPlayersRef.current;
     onPlayerUpdate(0, {
       ...createRoundResetUpdates(currentPlayers[0]),
-      ...createMatchStatsReset(),
+      ...createMatchStatsResetUpdates(),
     });
     onPlayerUpdate(1, {
       ...createRoundResetUpdates(currentPlayers[1]),
-      ...createMatchStatsReset(),
+      ...createMatchStatsResetUpdates(),
     });
 
     resetPlayerPositions();
@@ -581,7 +534,6 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
   }, [
     audio,
     combatActions,
-    createMatchStatsReset,
     onPlayerUpdate,
     resetPlayerPositions,
   ]);
@@ -590,13 +542,12 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
     if (import.meta.env.DEV) {
       console.log("[DEV] Round transition complete, checking match status");
     }
-    const currentScore = matchScoreRef.current;
-    if (currentScore.player1 >= 2 || currentScore.player2 >= 2) {
-      const matchWinner = currentScore.player1 >= 2 ? 0 : 1;
+    const matchWinner = getMatchWinner(matchScoreRef.current);
+    if (matchWinner !== null) {
       if (import.meta.env.DEV) {
         console.log("[DEV] Match over, winner:", matchWinner);
       }
-      emitGameEndRef.current(matchWinner as 0 | 1);
+      emitGameEndRef.current(matchWinner);
       return; // Don't start next round
     }
 
@@ -1209,18 +1160,15 @@ export const CombatScreen3D: React.FC<CombatScreen3DProps> = ({
       addCombatMessage("시간 종료!", "Time's Up!");
 
       const currentPlayers = validPlayersRef.current;
-      const player1Health = currentPlayers[0].health;
-      const player2Health = currentPlayers[1].health;
-
-      if (player1Health > player2Health) {
-        updateMatchScore(0);
-        startTransitionRef.current(currentPlayers[0], internalRoundRef.current); // Player 1 wins round
-      } else if (player2Health > player1Health) {
-        updateMatchScore(1);
-        startTransitionRef.current(currentPlayers[1], internalRoundRef.current); // Player 2 wins round
-      } else {
-        startTransitionRef.current(null, internalRoundRef.current);
-      }
+      const winner = resolveTimeUpWinner(
+        currentPlayers[0].health,
+        currentPlayers[1].health,
+      );
+      if (winner !== null) updateMatchScore(winner);
+      startTransitionRef.current(
+        winner !== null ? currentPlayers[winner] : null,
+        internalRoundRef.current,
+      );
     }
   }, [
     combatState.roundEnded,
