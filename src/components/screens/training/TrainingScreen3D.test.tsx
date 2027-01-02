@@ -676,7 +676,9 @@ describe("TrainingScreen3D", () => {
       fireEvent.click(toggle);
       expect(toggle).toHaveAttribute("aria-expanded", "true");
       expect(screen.getByTestId("anatomy-controls-html")).toBeInTheDocument();
-      expect(screen.getByLabelText("Anatomy opacity")).toBeInTheDocument();
+      expect(
+        screen.getByLabelText("불투명도 조절 | Anatomy opacity"),
+      ).toBeInTheDocument();
     });
   });
 
@@ -981,7 +983,9 @@ describe("TrainingScreen3D", () => {
       expect(screen.getByTestId("anatomy-controls-html")).toBeInTheDocument();
 
       fireEvent.click(screen.getByTestId("anatomy-layer-skeleton"));
-      fireEvent.change(screen.getByLabelText("Anatomy opacity"), {
+      fireEvent.change(
+        screen.getByLabelText("불투명도 조절 | Anatomy opacity"),
+        {
         target: { value: "0.4" },
       });
       fireEvent.click(screen.getByTestId("anatomy-show-all"));

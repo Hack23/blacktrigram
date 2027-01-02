@@ -193,7 +193,12 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
               onMouseEnter={() => setHoveredLayer(config.id)}
               onMouseLeave={() => setHoveredLayer(null)}
               data-testid={`anatomy-layer-${config.id}`}
-              aria-label={`Toggle ${config.english} layer`}
+              aria-label={
+                formatBilingualText(
+                  `${config.korean} 토글`,
+                  `Toggle ${config.english} layer`,
+                )
+              }
               aria-pressed={isActive}
             >
               {/* Icon */}
@@ -282,7 +287,9 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
                 step="0.05"
                 value={opacity}
                 onChange={(event) => onOpacityChange(Number(event.target.value))}
-                aria-label="Anatomy opacity"
+                aria-label={
+                  formatBilingualText("불투명도 조절", "Anatomy opacity")
+                }
                 data-testid="anatomy-opacity"
                 style={{ width: "100%", accentColor: hexToRgbaString(KOREAN_COLORS.PRIMARY_CYAN) }}
               />
@@ -293,7 +300,12 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
               <button
                 type="button"
                 onClick={onShowAll}
-                aria-label="Show all anatomy layers"
+                aria-label={
+                  formatBilingualText(
+                    "모든 해부 레이어 표시",
+                    "Show all anatomy layers",
+                  )
+                }
                 data-testid="anatomy-show-all"
                 style={{
                   flex: 1,
@@ -314,7 +326,12 @@ export const AnatomyControlsOverlayHtml = React.memo<AnatomyControlsOverlayHtmlP
               <button
                 type="button"
                 onClick={onHideAll}
-                aria-label="Hide all anatomy layers"
+                aria-label={
+                  formatBilingualText(
+                    "모든 해부 레이어 숨김",
+                    "Hide all anatomy layers",
+                  )
+                }
                 data-testid="anatomy-hide-all"
                 style={{
                   flex: 1,

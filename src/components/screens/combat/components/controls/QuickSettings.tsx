@@ -18,6 +18,7 @@ import React from "react";
 import { useAudio } from "../../../../../audio/AudioProvider";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import { hexToRgbaString } from "../../../../../utils/colorUtils";
+import { t } from "../../../../../localization";
 
 export interface QuickSettingsProps {
   readonly onClose: () => void;
@@ -108,7 +109,7 @@ export const QuickSettings: React.FC<QuickSettingsProps> = ({
               marginBottom: "8px",
             }}
           >
-            효과음 | SFX Volume
+            {t("audio.sfxVolume")}
           </label>
           <input
             id="sfx-volume-slider"
@@ -120,7 +121,7 @@ export const QuickSettings: React.FC<QuickSettingsProps> = ({
               const value = parseInt(e.target.value) / 100;
               audio.setVolume("sfx", value);
             }}
-            aria-label="Sound effects volume"
+            aria-label={t("audio.sfxVolumeAria")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(audio.sfxVolume * 100)}
@@ -161,7 +162,7 @@ export const QuickSettings: React.FC<QuickSettingsProps> = ({
               marginBottom: "8px",
             }}
           >
-            음악 | Music Volume
+            {t("audio.musicVolume")}
           </label>
           <input
             id="music-volume-slider"
@@ -173,7 +174,7 @@ export const QuickSettings: React.FC<QuickSettingsProps> = ({
               const value = parseInt(e.target.value) / 100;
               audio.setVolume("music", value);
             }}
-            aria-label="Music volume"
+            aria-label={t("audio.musicVolumeAria")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(audio.musicVolume * 100)}
@@ -219,7 +220,7 @@ export const QuickSettings: React.FC<QuickSettingsProps> = ({
               fontWeight: "bold",
             }}
           >
-            음소거 | Mute All
+            {t("audio.muteAll")}
           </label>
           <button
             id="mute-toggle-button"
@@ -232,7 +233,7 @@ export const QuickSettings: React.FC<QuickSettingsProps> = ({
               audio.playSFX("menu_click");
             }}
             onMouseEnter={() => audio.playSFX("menu_hover")}
-            aria-label={audio.muted ? "Unmute audio" : "Mute audio"}
+            aria-label={audio.muted ? t("audio.unmuteAria") : t("audio.muteAria")}
             aria-pressed={audio.muted}
             data-testid="mute-toggle-button"
             style={{
@@ -266,7 +267,7 @@ export const QuickSettings: React.FC<QuickSettingsProps> = ({
           onClose();
         }}
         onMouseEnter={() => audio.playSFX("menu_hover")}
-        aria-label="Close settings dialog"
+        aria-label={t("settings.closeAria")}
         data-testid="settings-close-button"
         style={{
           marginTop: isMobile ? "24px" : "32px",

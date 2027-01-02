@@ -12,7 +12,9 @@ describe("DifficultyIndicator", () => {
     render(<DifficultyIndicator tier={DifficultyTier.INTERMEDIATE} isMobile={false} />);
     
     expect(screen.getByTestId("difficulty-indicator")).toBeInTheDocument();
-    expect(screen.getByTestId("difficulty-label")).toHaveTextContent("AI Difficulty");
+    expect(screen.getByTestId("difficulty-label")).toHaveTextContent(
+      "AI 난이도 | AI Difficulty",
+    );
   });
 
   it("should display beginner tier correctly", () => {
@@ -33,14 +35,16 @@ describe("DifficultyIndicator", () => {
     render(<DifficultyIndicator tier={DifficultyTier.INTERMEDIATE} isMobile={false} />);
     
     const tierElement = screen.getByTestId("difficulty-tier");
-    expect(tierElement).toHaveTextContent("중급 | Intermediate");
+    // Labels come from the shared DIFFICULTY_OPTIONS table (same as the selector)
+    expect(tierElement).toHaveTextContent("중급 | Inter");
   });
 
   it("should display advanced tier correctly", () => {
     render(<DifficultyIndicator tier={DifficultyTier.ADVANCED} isMobile={false} />);
     
     const tierElement = screen.getByTestId("difficulty-tier");
-    expect(tierElement).toHaveTextContent("고급 | Advanced");
+    // Labels come from the shared DIFFICULTY_OPTIONS table (same as the selector)
+    expect(tierElement).toHaveTextContent("고급 | Adv");
   });
 
   it("should display expert tier correctly", () => {

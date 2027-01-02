@@ -9,11 +9,22 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import React from 'react';
 import { render } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { KOREAN_COLORS } from '../types/constants';
+import { hexColorToCSS } from '../utils/colorUtils';
+import { createBilingualLabel } from '../types/AccessibilityTypes';
 
 // Extend Vitest's expect with axe matchers
 expect.extend(toHaveNoViolations);
+
+/** Render a component and run axe-core against it, asserting no violations. */
+async function expectAccessible(ui: React.ReactElement) {
+  const { container } = render(ui);
+  const results = await axe(container);
+  expect(results).toHaveNoViolations();
+}
 
 describe('Accessibility Utilities - axe-core validation', () => {
   it('should validate getFocusStyle creates accessible focus indicators', async () => {
@@ -34,23 +45,19 @@ describe('Accessibility Utilities - axe-core validation', () => {
       );
     };
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should validate bilingual ARIA labels structure', async () => {
     const TestComponent = () => (
       <div>
-        <button aria-label="공격 | Attack">Attack</button>
-        <button aria-label="방어 | Block">Block</button>
-        <button aria-label="이동 ↑ | Move Up">Move Up</button>
+        <button aria-label={createBilingualLabel('공격', 'Attack').label}>Attack</button>
+        <button aria-label={createBilingualLabel('방어', 'Block').label}>Block</button>
+        <button aria-label={createBilingualLabel('이동 ↑', 'Move Up').label}>Move Up</button>
       </div>
     );
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should validate keyboard navigation structure', async () => {
@@ -65,9 +72,7 @@ describe('Accessibility Utilities - axe-core validation', () => {
       </div>
     );
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should validate dialog structure (like PauseMenu)', async () => {
@@ -91,9 +96,7 @@ describe('Accessibility Utilities - axe-core validation', () => {
       </div>
     );
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should validate radiogroup structure (like StanceWheel)', async () => {
@@ -118,9 +121,7 @@ describe('Accessibility Utilities - axe-core validation', () => {
       </div>
     );
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should validate progress bar structure (like HealthBar)', async () => {
@@ -143,9 +144,7 @@ describe('Accessibility Utilities - axe-core validation', () => {
       </div>
     );
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should validate timer with aria-live (like CombatTimer)', async () => {
@@ -160,22 +159,22 @@ describe('Accessibility Utilities - axe-core validation', () => {
       </div>
     );
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should validate color contrast for WCAG AA compliant colors', async () => {
     const TestComponent = () => (
-      <div style={{ backgroundColor: '#0a0a0a', padding: '20px' }}>
-        <p style={{ color: '#ffffff' }}>
-          TEXT_PRIMARY (20.3:1 contrast ratio)
+      <div
+        style={{ backgroundColor: hexColorToCSS(KOREAN_COLORS.UI_BACKGROUND_DARK), padding: '20px' }}
+      >
+        <p style={{ color: hexColorToCSS(KOREAN_COLORS.TEXT_PRIMARY) }}>
+          TEXT_PRIMARY
         </p>
-        <p style={{ color: '#00e6e6' }}>
-          PRIMARY_CYAN (15.8:1 contrast ratio)
+        <p style={{ color: hexColorToCSS(KOREAN_COLORS.PRIMARY_CYAN) }}>
+          PRIMARY_CYAN
         </p>
-        <p style={{ color: '#cccccc' }}>
-          TEXT_SECONDARY (13.1:1 contrast ratio)
+        <p style={{ color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY) }}>
+          TEXT_SECONDARY
         </p>
       </div>
     );
@@ -207,9 +206,7 @@ describe('Accessibility Utilities - axe-core validation', () => {
       </div>
     );
 
-    const { container } = render(<TestComponent />);
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await expectAccessible(<TestComponent />);
   });
 
   it('should detect violations in non-compliant structure', async () => {

@@ -71,25 +71,25 @@ describe("StaminaBar", () => {
     it("should have readable aria-valuetext", () => {
       render(<StaminaBar {...defaultProps} current={45} max={50} />);
       const bar = screen.getByTestId("stamina-bar-player-1");
-      expect(bar).toHaveAttribute("aria-valuetext", "45 out of 50");
+      expect(bar).toHaveAttribute("aria-valuetext", "45 / 50 | 45 out of 50");
     });
 
     it("should update ARIA attributes when stamina changes", () => {
       const { rerender } = render(<StaminaBar {...defaultProps} current={45} max={50} />);
       const bar = screen.getByTestId("stamina-bar-player-1");
       expect(bar).toHaveAttribute("aria-valuenow", "45");
-      expect(bar).toHaveAttribute("aria-valuetext", "45 out of 50");
+      expect(bar).toHaveAttribute("aria-valuetext", "45 / 50 | 45 out of 50");
 
       rerender(<StaminaBar {...defaultProps} current={25} max={50} />);
       expect(bar).toHaveAttribute("aria-valuenow", "25");
-      expect(bar).toHaveAttribute("aria-valuetext", "25 out of 50");
+      expect(bar).toHaveAttribute("aria-valuetext", "25 / 50 | 25 out of 50");
     });
 
     it("should handle decimal stamina values in ARIA attributes", () => {
       render(<StaminaBar {...defaultProps} current={45.3} max={50} />);
       const bar = screen.getByTestId("stamina-bar-player-1");
       expect(bar).toHaveAttribute("aria-valuenow", "46");
-      expect(bar).toHaveAttribute("aria-valuetext", "46 out of 50");
+      expect(bar).toHaveAttribute("aria-valuetext", "46 / 50 | 46 out of 50");
     });
   });
 

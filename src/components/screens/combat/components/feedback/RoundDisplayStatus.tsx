@@ -11,6 +11,7 @@ import React from "react";
 import { Z_INDEX } from "../../../../../types/LayoutTypes";
 import { hexToRgbaString } from "../../../../../utils/colorUtils";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
+import { t, type MessageKey } from "../../../../../localization";
 
 export type RoundDisplayStatus = "start" | "fight" | "end" | "ko" | null;
 
@@ -41,11 +42,11 @@ export const RoundDisplayStatus: React.FC<RoundDisplayStatusProps> = ({
     return null;
   }
 
-  const statusMessages: Record<Exclude<RoundDisplayStatus, null>, string> = {
-    start: "라운드 시작!",
-    fight: "전투!",
-    end: "라운드 종료",
-    ko: "K.O.!",
+  const statusMessages: Record<Exclude<RoundDisplayStatus, null>, MessageKey> = {
+    start: "roundStatus.start",
+    fight: "roundStatus.fight",
+    end: "roundStatus.end",
+    ko: "roundStatus.ko",
   };
 
   const fontSize = isMobile ? "48px" : "72px";
@@ -80,7 +81,7 @@ export const RoundDisplayStatus: React.FC<RoundDisplayStatusProps> = ({
         }}
         data-testid={`round-display-status-${status}`}
       >
-        {statusMessages[status]}
+        {t(statusMessages[status])}
       </div>
     </div>
   );

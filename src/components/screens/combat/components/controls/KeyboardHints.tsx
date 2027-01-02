@@ -14,6 +14,7 @@ import React, { useMemo } from "react";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import { hexToRgbaString } from "../../../../../utils/colorUtils";
 import { ControlBinding } from "../../../../../utils/controlMapping";
+import { t } from "../../../../../localization";
 
 /**
  * Props for KeyboardHints component
@@ -87,7 +88,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
       <div
         data-testid="keyboard-hints"
         role="dialog"
-        aria-label="Keyboard control hints"
+        aria-label={t("keyboardHints.ariaLabel")}
         aria-describedby="hints-description"
         style={{
           position: "absolute",
@@ -109,7 +110,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
             overflow: "hidden",
           }}
         >
-          Keyboard controls for combat. Press F1 to toggle this overlay.
+          {t("keyboardHints.description")}
         </div>
 
         {/* Main hints container */}
@@ -133,7 +134,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
               fontWeight: "bold",
             }}
           >
-            Trigram Stances (1-8)
+            {t("keyboardHints.stancesSection")}
           </div>
 
           {/* Stance keys grid */}
@@ -205,7 +206,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
               >
                 Space
               </span>{" "}
-              - Attack
+              - {t("keyboardHints.attack")}
             </div>
             <div>
               <span
@@ -216,7 +217,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
               >
                 B
               </span>{" "}
-              - Block
+              - {t("keyboardHints.block")}
             </div>
             <div>
               <span
@@ -227,7 +228,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
               >
                 V
               </span>{" "}
-              - Toggle vital points overlay
+              - {t("keyboardHints.vitalPoints")}
             </div>
             <div>
               <span
@@ -238,7 +239,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
               >
                 WASD/Arrows
               </span>{" "}
-              - Move
+              - {t("keyboardHints.move")}
             </div>
           </div>
 
@@ -260,7 +261,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                 fontWeight: "bold",
               }}
             >
-              Techniques (기술)
+              {t("keyboardHints.techniquesSection")}
             </div>
             <div
               style={{
@@ -279,7 +280,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                 Q-E-R-T-Y-F-G-Z-X-C
               </span>
               {" "}
-              - Execute techniques
+              - {t("keyboardHints.executeTechniques")}
             </div>
           </div>
 
@@ -300,7 +301,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                 fontWeight: "bold",
               }}
             >
-              Advanced Footwork (보법)
+              {t("keyboardHints.footworkSection")}
             </div>
             <div
               style={{
@@ -321,7 +322,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                   Shift+WASD
                 </span>
                 {" "}
-                - Tactical steps (30cm)
+                - {t("keyboardHints.tacticalStep")}
               </div>
               <div style={{ marginBottom: "4px" }}>
                 <span
@@ -333,7 +334,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                   Ctrl+WASD
                 </span>
                 {" "}
-                - Footwork patterns
+                - {t("keyboardHints.footworkPatterns")}
               </div>
               <div style={{ marginBottom: "4px" }}>
                 <span
@@ -345,7 +346,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                   Shift+Ctrl+A/D
                 </span>
                 {" "}
-                - Pivot rotation
+                - {t("keyboardHints.pivotRotation")}
               </div>
               <div style={{ marginBottom: "4px" }}>
                 <span
@@ -357,7 +358,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                   Shift+Ctrl+W/S
                 </span>
                 {" "}
-                - Shuffle step
+                - {t("keyboardHints.shuffleStep")}
               </div>
               <div>
                 <span
@@ -369,7 +370,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
                   H
                 </span>
                 {" "}
-                - Switch front foot
+                - {t("keyboardHints.switchLeadFoot")}
               </div>
             </div>
           </div>
@@ -384,7 +385,7 @@ export const KeyboardHints: React.FC<KeyboardHintsProps> = ({
               fontStyle: "italic",
             }}
           >
-            Press F1 to toggle • ESC/M for pause
+            {t("keyboardHints.toggleHint")}
           </div>
         </div>
       </div>

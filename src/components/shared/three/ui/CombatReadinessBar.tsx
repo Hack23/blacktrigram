@@ -22,6 +22,7 @@ import {
 } from "../../../../utils/combatReadiness";
 import type { PlayerState } from "../../../../systems/player";
 import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
+import { t } from "../../../../localization";
 
 export interface CombatReadinessBarProps {
   /** Player state containing all combat factors */
@@ -82,11 +83,13 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
     <div
       data-testid={`combat-readiness-bar-${playerId}`}
       role="progressbar"
-      aria-label="전투 준비도 | Combat Readiness"
+      aria-label={t("combat.combatReadiness")}
       aria-valuenow={readiness}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuetext={`${readiness}% Combat Readiness - ${readinessLabel.english}`}
+      aria-valuetext={
+        `${readiness}% ${readinessLabel.korean} | ${readiness}% ${readinessLabel.english}`
+      }
       style={{
         width: `${barWidth}px`,
         maxWidth: "100%",
@@ -110,7 +113,7 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
           fontWeight: "bold",
         }}
       >
-        <span>전투 준비도 | Combat Readiness</span>
+        <span>{t("combat.combatReadiness")}</span>
         <span data-testid={`combat-readiness-value-${playerId}`}>
           {statusText}
         </span>
@@ -158,10 +161,21 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
         }}
       >
         {/* Detailed breakdown for debugging/advanced players */}
-        <div>Body: {player.bodyPartHealth ? "tracked" : "aggregate"}</div>
-        <div>Pain: {Math.round(player.pain)}%</div>
-        <div>Consciousness: {Math.round(player.consciousness)}%</div>
-        <div>Balance: {Math.round(player.balance)}%</div>
+        <div>
+          {t("readiness.body")}:{" "}
+          {player.bodyPartHealth
+            ? t("readiness.tracked")
+            : t("readiness.aggregate")}
+        </div>
+        <div>
+          {t("readiness.pain")}: {Math.round(player.pain)}%
+        </div>
+        <div>
+          {t("readiness.consciousness")}: {Math.round(player.consciousness)}%
+        </div>
+        <div>
+          {t("readiness.balance")}: {Math.round(player.balance)}%
+        </div>
       </div>
     </div>
   );

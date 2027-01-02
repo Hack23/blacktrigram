@@ -23,6 +23,7 @@ import AnatomyControlsOverlayHtml from "../AnatomyControlsOverlayHtml";
 import FootworkDrillsOverlayHtml from "../FootworkDrillsOverlayHtml";
 import TrainingModeSelectorOverlayHtml from "../TrainingModeSelectorOverlayHtml";
 import { VolumeControl } from "../../../../shared/ui/VolumeControl";
+import { t } from "../../../../../localization";
 import type { AnatomyLayer } from "../anatomyLayers";
 import "./trainingMobileHud.css";
 
@@ -125,24 +126,28 @@ export const TrainingMobileSetupSheet: React.FC<
         className="trm-panel trm-sheet"
         role="dialog"
         aria-modal="true"
-        aria-label="훈련 설정 | Training setup"
+        aria-label={t("training.setupTitle")}
         data-testid="training-mobile-setup-sheet"
       >
         <div className="trm-sheet-head">
-          <span className="trm-sheet-title">훈련 설정 | Training Setup</span>
+          <span className="trm-sheet-title">{t("training.setupTitle")}</span>
           <button
             ref={closeRef}
             type="button"
             className="trm-icon trm-icon--danger trm-focusable"
             onClick={onClose}
-            aria-label="설정 닫기 | Close setup"
+            aria-label={t("training.setupCloseAria")}
             data-testid="training-mobile-setup-close"
           >
             <span aria-hidden="true">✕</span>
           </button>
         </div>
 
-        <div className="trm-sheet-tabs" role="tablist" aria-label="훈련 설정 탭 | Setup tabs">
+        <div
+          className="trm-sheet-tabs"
+          role="tablist"
+          aria-label={t("training.setupTabsAria")}
+        >
           {TABS.map((entry) => (
             <button
               key={entry.id}
@@ -197,7 +202,7 @@ export const TrainingMobileSetupSheet: React.FC<
               className="trm-arch-grid"
               data-testid="training-mobile-archetype-grid"
               role="group"
-              aria-label="훈련 원형 선택 | Training archetype"
+              aria-label={t("training.archetypeSelectAria")}
             >
               {(Object.values(PlayerArchetype) as PlayerArchetype[]).map((archetype) => {
                 const asset =
@@ -218,15 +223,17 @@ export const TrainingMobileSetupSheet: React.FC<
                       {asset?.name_korean ?? archetype}
                     </span>
                     <span className="trm-arch-english">
-                      {selected ? "선택됨 · " : ""}
+                      {selected ? `${t("common.selected")} · ` : ""}
                       {asset?.name_english ?? archetype}
                     </span>
                   </button>
                 );
               })}
-              <p className="trm-sheet-hint" style={{ gridColumn: "1 / -1" }}>
-                원형을 바꾸면 도장 테마와 기술 세트가 함께 바뀝니다. | Changing
-                the archetype swaps the dojang theme and the technique set.
+              <p
+                className="trm-sheet-hint"
+                style={{ gridColumn: "1 / -1" }}
+              >
+                {t("training.archetypeHint")}
               </p>
             </div>
           )}
@@ -259,7 +266,7 @@ export const TrainingMobileSetupSheet: React.FC<
             flex: "0 0 auto",
           }}
         >
-          <span className="trm-label">음량 | Audio</span>
+          <span className="trm-label">{t("training.audioLabel")}</span>
           <VolumeControl
             position="custom"
             compact

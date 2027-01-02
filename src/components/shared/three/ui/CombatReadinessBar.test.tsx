@@ -108,7 +108,9 @@ describe("CombatReadinessBar", () => {
       expect(bar).toHaveAttribute("aria-valuetext");
       const valueText = bar.getAttribute("aria-valuetext");
       expect(valueText).toContain("100%");
-      expect(valueText).toContain("Combat Readiness");
+      // Bilingual status: "100% 전투 준비 | 100% Combat Ready"
+      expect(valueText).toContain("Combat Ready");
+      expect(valueText).toContain("전투 준비");
     });
 
     it("should update ARIA attributes when readiness changes", () => {

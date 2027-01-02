@@ -22,6 +22,7 @@ import React, {
 import { useAudio } from "../../../../../audio/AudioProvider";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import { hexColorToCSS } from "../../../../../utils/colorUtils";
+import { t } from "../../../../../localization";
 
 /**
  * Props for the RoundStartAnnouncement component
@@ -114,7 +115,7 @@ export const RoundStartAnnouncement: React.FC<RoundStartAnnouncementProps> = ({
         data-testid="round-start-announcement"
         role="alert"
         aria-live="assertive"
-        aria-label={`Round ${roundNumber} starting`}
+        aria-label={t("combat.roundStarting", { round: roundNumber })}
         style={{
           position: "fixed",
           top: 0,

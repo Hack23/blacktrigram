@@ -24,6 +24,8 @@ import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
 import { getArchetypePhysicalAttributes } from "../../../../data/archetypePhysicalAttributes";
 import { physicalReachCalculator } from "../../../../systems/physics";
 import { AnimationType } from "../../../../systems/animation";
+import { TRIGRAM_DATA } from "../../../../systems/trigram/types";
+import { t } from "../../../../localization";
 import "./HUDAnimations.css";
 
 /**
@@ -178,7 +180,7 @@ export const TechniqueCard: React.FC<TechniqueCardProps> = ({
     <div
       role="button"
       tabIndex={isAvailable ? 0 : -1}
-      aria-label={`${technique.name.korean} (${technique.name.english}). Stamina: ${staminaCost}, Ki: ${kiCost}`}
+      aria-label={`${technique.name.korean} (${technique.name.english}). ${t("technique.stamina")}: ${staminaCost}, ${t("technique.ki")}: ${kiCost}`}
       aria-disabled={!isAvailable}
       aria-describedby={showTooltip && isAvailable ? `tooltip-${technique.id}` : undefined}
       className={animationClass}
@@ -374,16 +376,22 @@ export const TechniqueCard: React.FC<TechniqueCardProps> = ({
           </div>
           <div style={{ marginTop: "8px", fontSize: "10px", color: hexColorToCSS(KOREAN_COLORS.TEXT_TERTIARY) }}>
             <div>
-              Damage: {technique.damage.min}-{technique.damage.max}
+              {t("technique.damage")}: {technique.damage.min}-{technique.damage.max}
             </div>
-            <div>Cooldown: {technique.cooldown / 1000}s</div>
+            <div>
+              {t("technique.cooldown")}: {technique.cooldown / 1000}s
+            </div>
             {technique.requiredStance && (
-              <div>Stance: {technique.requiredStance}</div>
+              <div>
+                {t("technique.stance")}:{` `}
+                {TRIGRAM_DATA[technique.requiredStance].name.korean} /{" "}
+                {TRIGRAM_DATA[technique.requiredStance].name.english}
+              </div>
             )}
             {rangeText && (
               <>
                 <div style={{ marginTop: "4px", color: primaryCyanHex, fontWeight: "bold" }}>
-                  Reach: {rangeText}
+                  {t("technique.reach")}: {rangeText}
                 </div>
                 <div style={{ fontSize: "9px", color: hexColorToCSS(KOREAN_COLORS.UI_GRAY) }}>
                   {mechanicsLabel}

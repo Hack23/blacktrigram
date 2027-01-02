@@ -17,7 +17,6 @@ import {
 import { SPACING } from "../../../../types/constants/ui";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import {
-  formatBilingualText,
   getEnhancedKoreanOverlayStyles,
   getKoreanButtonWithGlow,
   getResponsiveSpacing,
@@ -26,6 +25,7 @@ import {
   getNeonTextShadow,
   getSmoothTransition,
 } from "../../../../utils/visualEffects";
+import { getMessage, t } from "../../../../localization";
 import "../training.css";
 
 /**
@@ -133,11 +133,7 @@ export const TrainingControlsOverlayHtml = React.memo<TrainingControlsOverlayHtm
             whiteSpace: "nowrap",
           }}
         >
-          {formatBilingualText(
-            isTraining ? "훈련 진행중" : "훈련 대기",
-            isTraining ? "Training Active" : "Training Stopped",
-            "pipe"
-          )}
+          {isTraining ? t("training.active") : t("training.idle")}
         </div>
       </div>
 
@@ -167,13 +163,7 @@ export const TrainingControlsOverlayHtml = React.memo<TrainingControlsOverlayHtm
         data-training-state={isTraining ? "active" : "inactive"}
       >
         <span>{isTraining ? "⏹" : "▶"}</span>
-        <span>
-          {formatBilingualText(
-            isTraining ? "중지" : "시작",
-            isTraining ? "Stop" : "Start",
-            "pipe"
-          )}
-        </span>
+        <span>{isTraining ? t("training.stop") : t("training.start")}</span>
       </button>
 
       {/* Info text about auto-restart with Korean colors */}
@@ -188,8 +178,8 @@ export const TrainingControlsOverlayHtml = React.memo<TrainingControlsOverlayHtm
             lineHeight: "1.4",
           }}
         >
-          <div>모드 변경시 자동 재시작</div>
-          <div>Auto-restarts on mode change</div>
+          <div>{getMessage("training.autoRestart").korean}</div>
+          <div>{getMessage("training.autoRestart").english}</div>
         </div>
       )}
     </div>

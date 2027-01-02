@@ -26,7 +26,7 @@
 
 import React, { useCallback, useRef, useState } from "react";
 import { KOREAN_COLORS } from "@/types/constants";
-import { TRIGRAM_STANCES_ORDER } from "../../../systems/trigram/types";
+import { TRIGRAM_DATA, TRIGRAM_STANCES_ORDER } from "../../../systems/trigram/types";
 import { TrigramStance } from "../../../types/common";
 import { triggerHaptic } from "../../../utils/haptics";
 import { getColorRGB } from "../../../utils/colorHelpers";
@@ -244,7 +244,12 @@ const StanceButton: React.FC<StanceButtonProps> = ({
             ×
           </span>
         ) : (
-          STANCE_KOREAN_NAMES[index]
+          <>
+            <span>{STANCE_KOREAN_NAMES[index]}</span>
+            <span style={{ fontSize: 7, lineHeight: 1, opacity: 0.85 }}>
+              {TRIGRAM_DATA[stance].name.english}
+            </span>
+          </>
         )}
       </div>
     </button>

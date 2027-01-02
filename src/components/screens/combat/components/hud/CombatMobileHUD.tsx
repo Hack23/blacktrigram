@@ -31,6 +31,7 @@ import { VolumeControl } from "../../../../shared/ui/VolumeControl";
 import { CombatReturnToMenuButton } from "../controls/CombatButtons";
 import { CombatPortraitStatusStrip } from "./CombatPortraitStatusStrip";
 import type { SelectableTechnique } from "../../../../../hooks/techniqueSelection";
+import { t } from "../../../../../localization";
 
 export interface CombatMobileHUDProps {
   readonly width: number;
@@ -261,12 +262,12 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
             }}
           >
             <span>
-              라운드 {currentRound}/{totalRounds}
+              {`${t("combat.round")} ${currentRound}/${totalRounds}`}
             </span>
             {score && (
               <span
                 data-testid="combat-mobile-score"
-                title="라운드 스코어 | Round score"
+                title={t("combat.roundScore")}
                 style={{ color: "#ffd479", fontWeight: "bold" }}
               >
                 {score.player1}–{score.player2}
@@ -313,9 +314,9 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
           <button
             type="button"
             onClick={onToggleOverlay}
-            aria-label="급소 오버레이 | Vital point overlay"
+            aria-label={t("combat.vitalOverlayAria")}
             aria-pressed={overlayVisible}
-            title="급소 | Targets"
+            title={t("combat.vitalTargets")}
             data-testid="combat-mobile-vital-points-button"
             style={{
               display: "flex",
@@ -342,9 +343,9 @@ export const CombatMobileHUD: React.FC<CombatMobileHUDProps> = ({
           <button
             type="button"
             onClick={onPause}
-            aria-label="일시정지 | Pause"
+            aria-label={t("common.pause")}
             aria-pressed={paused}
-            title="일시정지 | Pause"
+            title={t("common.pause")}
             data-testid="combat-mobile-pause-button"
             style={{
               display: "flex",

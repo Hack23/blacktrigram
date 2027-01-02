@@ -14,6 +14,7 @@ import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { TRIGRAM_STANCES_ORDER } from "../../../../systems/trigram/types";
 import { TrigramStance } from "../../../../types/common";
+import { t } from "../../../../localization";
 import { 
   getTrigramElementColor, 
   getTrigramKoreanName, 
@@ -198,7 +199,7 @@ export const StanceChangeIndicator: React.FC<StanceChangeIndicatorProps> = ({
         data-testid="stance-change-indicator"
         role="status"
         aria-live="polite"
-        aria-label={`Stance changed to ${englishName}`}
+        aria-label={t("stance.changedAria", { name: englishName })}
         style={{
           position: "absolute",
           top,

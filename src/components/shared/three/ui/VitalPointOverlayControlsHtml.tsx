@@ -23,6 +23,11 @@ import { VitalPointSeverity } from "../../../../types/common";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexColorToCSS, hexToRgbaString } from "../../../../utils/colorUtils";
 import type { BodyRegionFilter } from "../effects/VitalPointMarkers3D";
+import {
+  formatBilingual,
+  SEVERITY_LABELS,
+  t,
+} from "../../../../localization";
 
 export type { BodyRegionFilter } from "../effects/VitalPointMarkers3D";
 
@@ -433,7 +438,9 @@ export const VitalPointOverlayControlsHtml: React.FC<
                       }}
                       data-testid={`severity-filter-${severity}`}
                     >
-                      {severity}
+                      {SEVERITY_LABELS[severity]
+                        ? formatBilingual(SEVERITY_LABELS[severity])
+                        : severity}
                     </button>
                   );
                 })}
@@ -598,7 +605,7 @@ export const VitalPointOverlayControlsHtml: React.FC<
                       e.currentTarget.style.background = "transparent";
                     }}
                     data-testid="search-clear-button"
-                    title="Clear search"
+                    title={t("search.clear")}
                   >
                     ✕
                   </button>
@@ -642,7 +649,7 @@ export const VitalPointOverlayControlsHtml: React.FC<
                     }}
                     data-testid="show-labels-checkbox"
                   />
-                  <span style={{ fontSize }}>라벨 표시 | Show Labels</span>
+                  <span style={{ fontSize }}>{t("vitalPoint.showLabels")}</span>
                 </label>
                 <label
                   style={{
@@ -663,7 +670,7 @@ export const VitalPointOverlayControlsHtml: React.FC<
                     }}
                     data-testid="animated-checkbox"
                   />
-                  <span style={{ fontSize }}>애니메이션 | Animations</span>
+                  <span style={{ fontSize }}>{t("vitalPoint.animations")}</span>
                 </label>
               </div>
             </div>

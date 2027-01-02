@@ -247,3 +247,123 @@ export function announceToScreenReader(
   }, delay);
 }
 
+/* ------------------------------------------------------------------ */
+/* WCAG 2.1 colour contrast helpers                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Relative luminance of an RGB channel value, per the WCAG 2.1 definition.
+ * Channels are expected to be in the 0–1 range (0 = black, 1 = white).
+ *
+ * @param channel - Normalized channel value
+ * @returns Relative luminance contribution of that channel
+ */
+export function channelLuminance(channel: number): number {
+  return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+}
+
+/**
+ * Convert a hex colour (e.g. `0xffffff`) into an `{ r, g, b }` object with
+ * each channel normalised to 0–1.
+ *
+ * @param hex - Integer hex colour value
+ * @returns Normalised RGB components
+ */
+export function hexToRgbNormalized(hex: number): {
+  r: number;
+  g: number;
+  b: number;
+} {
+  const clamped = Math.max(0, Math.min(0xffffff, Math.floor(hex)));
+  return {
+    r: ((clamped >> 16) & 0xff) / 255,
+    g: ((clamped >> 8) & 0xff) / 255,
+    b: (clamped & 0xff) / 255,
+  };
+}
+
+/**
+ * Compute the WCAG contrast ratio between two colours.
+ * The result is a value from 1 (no contrast) to 21 (black vs white).
+ *
+ * @param hexA - First hex colour (0xRRGGBB)
+ * @param hexB - Second hex colour (0xRRGGBB)
+ * @returns Contrast ratio rounded to two decimal places
+ */
+export function contrastRatio(hexA: number, hexB: number): number {
+  const a = hexToRgbNormalized(hexA);
+  const b = hexToRgbNormalized(hexB);
+  const lumaA =
+    0.2126 * channelLuminance(a.r) +
+    0.7152 * channelLuminance(a.g) +
+    0.0722 * channelLuminance(a.b);
+  const lumaB =
+    0.2126 * channelLuminance(b.r) +
+    0.7152 * channelLuminance(b.g) +
+    0.0722 * channelLuminance(b.b);
+  const lighter = Math.max(lumaA, lumaB);
+  const darker = Math.min(lumaA, lumaB);
+  return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
+}
+
+/** WCAG AA minimum contrast for normal text. */
+export const WCAG_AA_NORMAL_TEXT = 4.5;
+/** WCAG AA minimum contrast for large text (≥18pt or 14pt bold). */
+export const WCAG_AA_LARGE_TEXT = 3.0;
+/** WCAG AAA minimum contrast for normal text. */
+export const WCAG_AAA_NORMAL_TEXT = 7.0;
+
+/**
+ * Determine whether a foreground/background pair meets the WCAG AA contrast
+ * requirement.
+ *
+ * @param foreground - Hex foreground colour (0xRRGGBB)
+ * @param background - Hex background colour (0xRRGGBB)
+ * @param largeText - Treat as large-text threshold (3:1) when true
+ * @returns True if the pair meets AA contrast
+ */
+export function isContrastCompliant(
+  foreground: number,
+  background: number,
+  largeText = false,
+): boolean {
+  return contrastRatio(foreground, background) >= (largeText ? WCAG_AA_LARGE_TEXT : WCAG_AA_NORMAL_TEXT);
+}
+
+/** A named palette pair validated for contrast. */
+export interface ContrastPair {
+  /** Human-readable name of the pair. */
+  name: string;
+  foreground: number;
+  background: number;
+  /** Whether this pair is expected to serve large text only. */
+  largeText?: boolean;
+}
+
+/**
+ * Validate a set of named foreground/background pairs against WCAG AA.
+ * Returns a report describing every pair that fails, so CI can assert on it.
+ *
+ * @param pairs - Contrast pairs to validate
+ * @returns Result with the full list and any failing pairs
+ */
+export function validateContrastPalette(pairs: ContrastPair[]): {
+  passed: boolean;
+  violations: { name: string; ratio: number; required: number }[];
+  total: number;
+} {
+  const violations: { name: string; ratio: number; required: number }[] = [];
+  for (const pair of pairs) {
+    const ratio = contrastRatio(pair.foreground, pair.background);
+    const required = pair.largeText ? WCAG_AA_LARGE_TEXT : WCAG_AA_NORMAL_TEXT;
+    if (ratio < required) {
+      violations.push({ name: pair.name, ratio, required });
+    }
+  }
+  return {
+    passed: violations.length === 0,
+    violations,
+    total: pairs.length,
+  };
+}
+

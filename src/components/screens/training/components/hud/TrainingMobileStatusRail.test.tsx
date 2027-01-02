@@ -79,10 +79,14 @@ describe("TrainingMobileStatusRail", () => {
       render(<TrainingMobileStatusRail {...defaultProps} />);
 
       const chips = screen.getByTestId("training-mobile-stat-chips");
-      expect(chips).toHaveTextContent("명중12");
-      expect(chips).toHaveTextContent("콤보5");
-      expect(chips).toHaveTextContent("정확86%");
-      expect(chips).toHaveTextContent("시간01:23");
+      expect(chips).toHaveTextContent("명중 | Hits");
+      expect(chips).toHaveTextContent("12");
+      expect(chips).toHaveTextContent("콤보 | Combo");
+      expect(chips).toHaveTextContent("5");
+      expect(chips).toHaveTextContent("정확 | Accuracy");
+      expect(chips).toHaveTextContent("86%");
+      expect(chips).toHaveTextContent("시간 | Time");
+      expect(chips).toHaveTextContent("01:23");
     });
 
     it("uses the live combo when it beats the recorded best", () => {
@@ -94,7 +98,8 @@ describe("TrainingMobileStatusRail", () => {
       );
 
       const chips = screen.getByTestId("training-mobile-stat-chips");
-      expect(chips).toHaveTextContent("콤보9");
+      expect(chips).toHaveTextContent("콤보 | Combo");
+      expect(chips).toHaveTextContent("9");
     });
 
     it("falls back to zero when no best combo is tracked", () => {
@@ -107,8 +112,10 @@ describe("TrainingMobileStatusRail", () => {
       );
 
       const chips = screen.getByTestId("training-mobile-stat-chips");
-      expect(chips).toHaveTextContent("콤보0");
-      expect(chips).toHaveTextContent("시간00:00");
+      expect(chips).toHaveTextContent("콤보 | Combo");
+      expect(chips).toHaveTextContent("0");
+      expect(chips).toHaveTextContent("시간 | Time");
+      expect(chips).toHaveTextContent("00:00");
       expect(chips).not.toHaveTextContent("NaN");
     });
 

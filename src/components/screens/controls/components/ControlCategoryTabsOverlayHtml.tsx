@@ -11,6 +11,7 @@ import React, { useMemo } from "react";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { useKoreanTheme } from "../../../shared/base/useKoreanTheme";
 import { CONTROL_CATEGORIES } from "../constants/ControlsConstants";
+import { t } from "../../../../localization";
 
 export interface ControlCategoryTabsProps {
   readonly selectedTab: 'combat' | 'movement' | 'system';
@@ -101,7 +102,7 @@ export const ControlCategoryTabs: React.FC<ControlCategoryTabsProps> = ({
               }
             }}
           >
-            <span role="img" aria-label={category.english}>{category.icon}</span>
+            <span role="img" aria-label={t("controls.categoryTabAria", { name: category.english })}>{category.icon}</span>
             <span>{category.korean} | {category.english}</span>
           </button>
         );

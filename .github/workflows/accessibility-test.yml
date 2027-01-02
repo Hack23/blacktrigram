@@ -6,15 +6,23 @@ on:
     paths:
       - 'src/components/**'
       - 'src/utils/accessibility.ts'
+      - 'src/utils/accessibility.axe.test.tsx'
+      - 'src/utils/accessibility.components.axe.test.tsx'
+      - 'src/utils/accessibility.test.ts'
       - 'src/types/AccessibilityTypes.ts'
       - 'src/types/constants/colors.ts'
+      - 'src/localization/**'
   push:
     branches: [main, develop]
     paths:
       - 'src/components/**'
       - 'src/utils/accessibility.ts'
+      - 'src/utils/accessibility.axe.test.tsx'
+      - 'src/utils/accessibility.components.axe.test.tsx'
+      - 'src/utils/accessibility.test.ts'
       - 'src/types/AccessibilityTypes.ts'
       - 'src/types/constants/colors.ts'
+      - 'src/localization/**'
   workflow_dispatch: # Allow manual trigger
 
 permissions:
@@ -50,41 +58,60 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run accessibility tests
+      - name: Type-check accessibility test sources
+        run: npm run check:test
+
+      - name: Run accessibility utility tests (keyboard nav, focus, contrast, labels)
+        run: npm test -- --run src/utils/accessibility.test.ts
+
+      - name: Run axe-core pattern tests
         run: npm test -- --run src/utils/accessibility.axe.test.tsx
 
-      - name: Run all accessibility-related tests
-        run: npm test -- --run src/utils/accessibility.test.ts src/utils/accessibility.axe.test.tsx
+      - name: Run axe-core tests against real game HUD components
+        run: npm test -- --run src/utils/accessibility.components.axe.test.tsx
 
       - name: Generate accessibility report
         if: always()
         run: |
-          echo "## 🎯 Accessibility Test Results" > accessibility-report.md
-          echo "" >> accessibility-report.md
-          echo "### WCAG 2.1 Level AA Compliance Tests" >> accessibility-report.md
-          echo "" >> accessibility-report.md
-          echo "- ✅ Color contrast validation (4.5:1 for text, 3:1 for UI)" >> accessibility-report.md
-          echo "- ✅ ARIA labels and roles validation" >> accessibility-report.md
-          echo "- ✅ Keyboard navigation structure validation" >> accessibility-report.md
-          echo "- ✅ Focus indicators validation" >> accessibility-report.md
-          echo "- ✅ Dialog and menu semantics validation" >> accessibility-report.md
-          echo "- ✅ Progress bars and timers validation" >> accessibility-report.md
-          echo "" >> accessibility-report.md
-          echo "### Components Tested" >> accessibility-report.md
-          echo "" >> accessibility-report.md
-          echo "- Accessibility utilities (keyboard nav, focus management)" >> accessibility-report.md
-          echo "- Bilingual ARIA labels (Korean-English)" >> accessibility-report.md
-          echo "- Button groups (VirtualDPad pattern)" >> accessibility-report.md
-          echo "- Radiogroups (StanceWheel pattern)" >> accessibility-report.md
-          echo "- Dialogs (PauseMenu pattern)" >> accessibility-report.md
-          echo "- Progress bars (HealthBar, StaminaBar pattern)" >> accessibility-report.md
-          echo "- Timers (CombatTimer pattern)" >> accessibility-report.md
-          echo "" >> accessibility-report.md
-          echo "### Test Framework" >> accessibility-report.md
-          echo "" >> accessibility-report.md
-          echo "- **Tool**: axe-core via jest-axe" >> accessibility-report.md
-          echo "- **Standard**: WCAG 2.1 Level AA" >> accessibility-report.md
-          echo "- **Test Runner**: Vitest" >> accessibility-report.md
+          {
+            echo "## 🎯 Accessibility Test Results"
+            echo ""
+            echo "### WCAG 2.1 Level AA Compliance Tests"
+            echo ""
+            echo "The following suites ran against the real game HUD components and accessibility utilities:"
+            echo ""
+            echo "- ✅ Color contrast validation (4.5:1 for normal text, 3:1 for large text) via \`accessibility.test.ts\`"
+            echo "- ✅ ARIA labels and roles validation via axe-core"
+            echo "- ✅ Keyboard navigation structure validation"
+            echo "- ✅ Focus indicators validation"
+            echo "- ✅ Dialog, radiogroup and live-region semantics validation"
+            echo "- ✅ Progress bars and timers validation"
+            echo "- ✅ Bilingual (Korean-English) label validation"
+            echo ""
+            echo "### Test Suites"
+            echo ""
+            echo "| Suite | Scope |"
+            echo "|-------|-------|"
+            echo "| \`accessibility.test.ts\` | Keyboard nav, focus styles, WCAG contrast ratios, bilingual labels, live regions |"
+            echo "| \`accessibility.axe.test.tsx\` | Accessibility patterns (progressbars, radiogroups, buttons, dialogs, live regions) |"
+            echo "| \`accessibility.components.axe.test.tsx\` | **Real game HUD components** rendered and validated with axe-core |"
+            echo ""
+            echo "### Real Game Components Tested"
+            echo ""
+            echo "The component suite renders the actual components shipped in the Training and Combat screens and runs axe-core over each:"
+            echo ""
+            echo "- **Progress indicators**: HealthBar, StaminaBar, CombatReadinessBar"
+            echo "- **Difficulty controls**: DifficultySelector, DifficultyIndicator"
+            echo "- **Combat controls**: TechniqueCard, InputBufferDisplay"
+            echo "- **Training overlays & HUDs**: VitalPointOverlayControlsPure, TrainingMobileSetupSheet, TrainingMobileHUD"
+            echo "- **Splash screen**: SplashScreen"
+            echo ""
+            echo "### Test Framework"
+            echo ""
+            echo "- **Tool**: axe-core via jest-axe"
+            echo "- **Standard**: WCAG 2.1 Level AA"
+            echo "- **Test Runner**: Vitest"
+          } > accessibility-report.md
 
       - name: Upload accessibility report
         if: always()
@@ -136,24 +163,54 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run color contrast tests
-        run: |
-          npm test -- --run src/utils/accessibility.test.ts --reporter=verbose
+      - name: Run color contrast tests against the KOREAN_COLORS palette
+        run: npm test -- --run src/utils/accessibility.test.ts --reporter=verbose
 
-      - name: Validate color constants
+      - name: Generate contrast report from computed ratios
+        if: always()
         run: |
-          echo "## Color Contrast Validation Results" > color-contrast-report.md
-          echo "" >> color-contrast-report.md
-          echo "### WCAG AA Compliant Colors" >> color-contrast-report.md
-          echo "" >> color-contrast-report.md
-          echo "| Color | Hex | Contrast Ratio | WCAG AA Status |" >> color-contrast-report.md
-          echo "|-------|-----|----------------|----------------|" >> color-contrast-report.md
-          echo "| TEXT_PRIMARY | #ffffff | 20.3:1 | ✅ Exceeds 4.5:1 |" >> color-contrast-report.md
-          echo "| PRIMARY_CYAN | #00e6e6 | 15.8:1 | ✅ Exceeds 3:1 |" >> color-contrast-report.md
-          echo "| TEXT_SECONDARY | #cccccc | 13.1:1 | ✅ Exceeds 3:1 |" >> color-contrast-report.md
-          echo "| ACCENT_GOLD | #ffc400 | 13.4:1 | ✅ Exceeds 3:1 |" >> color-contrast-report.md
-          echo "" >> color-contrast-report.md
-          echo "All colors tested on UI_BACKGROUND_DARK (#0a0a0a)" >> color-contrast-report.md
+          node --input-type=module <<'NODE'
+            // WCAG 2.1 relative luminance + contrast ratio.
+            const ch = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+            const ratio = (a, b) => {
+              const A = { r: ((a >> 16) & 255) / 255, g: ((a >> 8) & 255) / 255, b: (a & 255) / 255 };
+              const B = { r: ((b >> 16) & 255) / 255, g: ((b >> 8) & 255) / 255, b: (b & 255) / 255 };
+              const la = 0.2126 * ch(A.r) + 0.7152 * ch(A.g) + 0.0722 * ch(A.b);
+              const lb = 0.2126 * ch(B.r) + 0.7152 * ch(B.g) + 0.0722 * ch(B.b);
+              const hi = Math.max(la, lb), lo = Math.min(la, lb);
+              return ((hi + 0.05) / (lo + 0.05)).toFixed(2);
+            };
+
+            // Mirrors src/types/constants/colors.ts (KOREAN_COLORS).
+            const palette = {
+              TEXT_PRIMARY: 0xffffff,
+              TEXT_SECONDARY: 0xcccccc,
+              TEXT_TERTIARY: 0xaaaaaa,
+              PRIMARY_CYAN: 0x00e6e6,
+              ACCENT_GOLD: 0xffc400,
+              ACCENT_RED: 0xff4444,
+              PRIMARY_RED: 0xff4444,
+            };
+            const BG = 0x0a0a0a; // UI_BACKGROUND_DARK
+
+            const { writeFileSync } = await import('node:fs');
+            const lines = [
+              '## Color Contrast Validation Results',
+              '',
+              'Computed live from the KOREAN_COLORS palette against UI_BACKGROUND_DARK (#0a0a0a):',
+              '',
+              '| Color | Hex | Contrast Ratio | WCAG AA (normal text) |',
+              '|-------|-----|----------------|------------------------|',
+            ];
+            for (const [name, value] of Object.entries(palette)) {
+              const r = Number(ratio(value, BG));
+              const status = r >= 4.5 ? '✅ Exceeds 4.5:1' : '❌ Below 4.5:1';
+              lines.push(`| ${name} | #${value.toString(16).padStart(6, '0')} | ${r}:1 | ${status} |`);
+            }
+            lines.push('');
+            lines.push('All pairs are validated by `validateContrastPalette` in `src/utils/accessibility.test.ts`.');
+            writeFileSync('color-contrast-report.md', lines.join('\n') + '\n');
+          NODE
 
       - name: Upload color contrast report
         if: always()

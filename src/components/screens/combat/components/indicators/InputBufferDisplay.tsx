@@ -14,6 +14,7 @@ import React, { useMemo } from "react";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import { hexToRgbaString } from "../../../../../utils/colorUtils";
 import { QueuedInput } from "../../../../../hooks/useKeyboardControls";
+import { t } from "../../../../../localization";
 
 /**
  * Props for InputBufferDisplay component
@@ -86,7 +87,7 @@ export const InputBufferDisplay: React.FC<InputBufferDisplayProps> = ({
         data-testid="input-buffer-display"
         role="log"
         aria-live="polite"
-        aria-label="Input queue"
+        aria-label={t("inputBuffer.title")}
         style={{
           position: "absolute",
           top,
@@ -112,7 +113,7 @@ export const InputBufferDisplay: React.FC<InputBufferDisplayProps> = ({
             textTransform: "uppercase",
           }}
         >
-          Input Queue
+          {t("inputBuffer.title")}
         </div>
 
         {/* Input list */}

@@ -21,6 +21,7 @@ import {
 } from "../../../../../hooks/useMatchCountdown";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import { hexColorToCSS } from "../../../../../utils/colorUtils";
+import { t } from "../../../../../localization";
 
 /**
  * Props for the MatchCountdown component
@@ -155,7 +156,7 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
         data-testid="match-countdown"
         role="dialog"
         aria-modal="true"
-        aria-label="Match countdown in progress"
+        aria-label={t("match.countdownAria")}
         aria-live="assertive"
         style={{
           position: "fixed",
@@ -209,7 +210,7 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
           <button
             onClick={handleSkip}
             data-testid="skip-countdown-button"
-            aria-label="Skip countdown"
+            aria-label={t("match.skipCountdownAria")}
             style={{
               position: "absolute",
               bottom: isMobile ? "40px" : "60px",

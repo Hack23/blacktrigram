@@ -15,6 +15,7 @@ import { Html } from "@react-three/drei";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexColorToCSS, hexToRgbaString } from "../../../../utils/colorUtils";
+import { getMessage } from "../../../../localization";
 import "./HUDAnimations.css";
 
 /**
@@ -68,22 +69,22 @@ function getGlowColor(combo: number): string {
 }
 
 /**
- * Get combo milestone text
+ * Get combo milestone text from the centralized bilingual catalog
  */
 function getComboMilestone(
   combo: number
 ): { korean: string; english: string } | null {
   if (combo === 5) {
-    return { korean: "훌륭합니다!", english: "Great!" };
+    return getMessage("combat.comboGreat");
   }
   if (combo === 10) {
-    return { korean: "놀라운 연속 공격!", english: "Amazing!" };
+    return getMessage("combat.comboAmazing");
   }
   if (combo === 15) {
-    return { korean: "전설적인 공격!", english: "Legendary!" };
+    return getMessage("combat.comboLegendary");
   }
   if (combo === 20) {
-    return { korean: "신의 일격!", english: "GODLIKE!" };
+    return getMessage("combat.comboGodlike");
   }
   return null;
 }
@@ -118,6 +119,7 @@ export const ComboCounter: React.FC<ComboCounterProps> = ({
   const position3D: [number, number, number] = useMemo(() => {
     return [0, 4.5, 0];
   }, []);
+  const comboLabel = useMemo(() => getMessage("combat.combo"), []);
 
   useEffect(() => {
     if (combo > prevCombo) {
@@ -230,7 +232,7 @@ export const ComboCounter: React.FC<ComboCounterProps> = ({
             marginTop: "4px",
           }}
         >
-          연속 타격!
+          {comboLabel.korean}
         </div>
 
         {/* English text */}
@@ -243,7 +245,7 @@ export const ComboCounter: React.FC<ComboCounterProps> = ({
             textShadow: "2px 2px 4px rgba(0, 0, 0, 0.8)",
           }}
         >
-          {combo} HIT COMBO!
+          {combo} {comboLabel.english}
         </div>
 
         {/* Milestone indicator */}

@@ -12,6 +12,7 @@
 import { KOREAN_COLORS, FONT_FAMILY } from "@/types/constants";
 import { SPACING, BORDER_RADIUS } from "../types/constants/ui";
 import { hexToRgbaString } from "./colorUtils";
+import { formatBilingualText } from "@/localization/format";
 import {
   getNeonGlowEffect,
   getNeonTextShadow,
@@ -26,12 +27,6 @@ import {
   type GlowIntensity,
   type HoverAnimationType,
 } from "./visualEffects";
-
-/**
- * Bilingual text format options
- * @korean 이중언어형식
- */
-type BilingualFormat = "pipe" | "parentheses" | "bracket" | "slash";
 
 /**
  * Button variant types for Korean theme
@@ -178,6 +173,10 @@ export function getEnhancedKoreanOverlayStyles(
 /**
  * Format bilingual text with Korean and English
  *
+ * Re-exported from the canonical implementation in
+ * `src/localization/format.ts` — the localization module is the single
+ * source of truth for the `korean | english` display format.
+ *
  * Supports multiple formatting styles:
  * - pipe: "한글 | English"
  * - parentheses: "한글 (English)"
@@ -197,24 +196,7 @@ export function getEnhancedKoreanOverlayStyles(
  *
  * @korean 이중언어텍스트형식화
  */
-export function formatBilingualText(
-  korean: string,
-  english: string,
-  format: BilingualFormat = "pipe",
-): string {
-  switch (format) {
-    case "pipe":
-      return `${korean} | ${english}`;
-    case "parentheses":
-      return `${korean} (${english})`;
-    case "bracket":
-      return `${korean} [${english}]`;
-    case "slash":
-      return `${korean} / ${english}`;
-    default:
-      return `${korean} | ${english}`;
-  }
-}
+export { formatBilingualText };
 
 /**
  * Get Korean button styles with variant support

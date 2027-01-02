@@ -11,9 +11,11 @@
 
 import React, { useCallback } from "react";
 import { PlayerArchetype } from "../../../../types/common";
+import { ARCHETYPE_ASSETS } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { useKoreanTheme } from "../../../shared/base/useKoreanTheme";
 import { BaseButtonOverlayHtml } from "../../../shared/base/BaseButtonOverlayHtml";
+import { getMessage } from "../../../../localization";
 
 export interface ReturnToMenuButtonProps {
   /** Callback when button is clicked */
@@ -112,40 +114,45 @@ export const ArchetypeSelectionButtons: React.FC<
       }}
       data-testid="archetype-selection-buttons"
     >
-      {Object.values(PlayerArchetype).map((arch) => (
-        <button
-          key={arch}
-          onClick={() => handleArchetypeClick(arch)}
-          style={{
-            padding: isMobile ? "4px 8px" : "6px 10px",
-            fontSize: isMobile ? "9px" : "11px",
-            fontFamily: theme.koreanTypography.fontFamily,
-            fontWeight: selectedArchetype === arch ? "bold" : "normal",
-            background:
-              selectedArchetype === arch
-                ? hexToRgbaString(theme.colors.ACCENT_GOLD, 0.8)
-                : hexToRgbaString(theme.colors.UI_BACKGROUND_MEDIUM, 0.8),
-            color:
-              selectedArchetype === arch
-                ? hexToRgbaString(theme.colors.UI_BACKGROUND_DARK, 1)
-                : hexToRgbaString(theme.colors.TEXT_PRIMARY, 1),
-            border: `1px solid ${hexToRgbaString(
-              selectedArchetype === arch
-                ? theme.colors.ACCENT_GOLD
-                : theme.colors.UI_BORDER,
-              0.6,
-            )}`,
-            borderRadius: "4px",
-            cursor: "pointer",
-            transition: "all 0.2s ease",
-          }}
-          data-testid={`archetype-button-${arch}`}
-          aria-label={`Select ${arch} archetype`}
-          aria-pressed={selectedArchetype === arch}
-        >
-          {arch.toUpperCase()}
-        </button>
-      ))}
+      {Object.values(PlayerArchetype).map((arch) => {
+        const asset = ARCHETYPE_ASSETS[arch as keyof typeof ARCHETYPE_ASSETS];
+        const koreanName = asset?.name_korean ?? arch;
+        const englishName = asset?.name_english ?? arch;
+        return (
+          <button
+            key={arch}
+            onClick={() => handleArchetypeClick(arch)}
+            style={{
+              padding: isMobile ? "4px 8px" : "6px 10px",
+              fontSize: isMobile ? "9px" : "11px",
+              fontFamily: theme.koreanTypography.fontFamily,
+              fontWeight: selectedArchetype === arch ? "bold" : "normal",
+              background:
+                selectedArchetype === arch
+                  ? hexToRgbaString(theme.colors.ACCENT_GOLD, 0.8)
+                  : hexToRgbaString(theme.colors.UI_BACKGROUND_MEDIUM, 0.8),
+              color:
+                selectedArchetype === arch
+                  ? hexToRgbaString(theme.colors.UI_BACKGROUND_DARK, 1)
+                  : hexToRgbaString(theme.colors.TEXT_PRIMARY, 1),
+              border: `1px solid ${hexToRgbaString(
+                selectedArchetype === arch
+                  ? theme.colors.ACCENT_GOLD
+                  : theme.colors.UI_BORDER,
+                0.6,
+              )}`,
+              borderRadius: "4px",
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+            }}
+            data-testid={`archetype-button-${arch}`}
+            aria-label={`${koreanName} ${getMessage("training.selectArchetypeAria").korean} | Select ${englishName} archetype`}
+            aria-pressed={selectedArchetype === arch}
+          >
+            {koreanName} · {arch.toUpperCase()}
+          </button>
+        );
+      })}
     </div>
   );
 };

@@ -23,6 +23,7 @@
 import React, { useMemo } from "react";
 import { PlayerState } from "../../../../../systems";
 import { ARCHETYPE_ASSETS } from "../../../../../types/constants";
+import { t } from "../../../../../localization";
 import {
   BORDERS,
   FONT_SIZE_MULTIPLIERS,
@@ -127,7 +128,9 @@ const PlayerPill: React.FC<{
       {/* HP bar */}
       <div
         role="progressbar"
-        aria-label={`Player ${side === "left" ? 1 : 2} health`}
+        aria-label={t("combat.playerHealthAria", {
+          player: side === "left" ? 1 : 2,
+        })}
         aria-valuenow={Math.max(
           0,
           Math.min(player.maxHealth, Math.ceil(player.health)),
@@ -159,7 +162,9 @@ const PlayerPill: React.FC<{
       {/* Stamina bar (thinner) */}
       <div
         role="progressbar"
-        aria-label={`Player ${side === "left" ? 1 : 2} stamina`}
+        aria-label={t("combat.playerStaminaAria", {
+          player: side === "left" ? 1 : 2,
+        })}
         aria-valuenow={Math.max(
           0,
           Math.min(player.maxStamina, Math.ceil(player.stamina)),

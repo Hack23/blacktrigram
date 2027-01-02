@@ -412,6 +412,29 @@ describe("VitalPointOverlayControlsPure", () => {
       expect(onRegionFilterChange).toHaveBeenCalledWith("head");
     });
 
+    it("renders every region filter button with bilingual catalog labels", () => {
+      render(<VitalPointOverlayControlsPure {...defaultProps} />);
+      fireEvent.click(screen.getByTestId("toggle-expand-button"));
+
+      // Region labels come from the centralized catalog, so both languages
+      // are always present on every region button.
+      expect(screen.getByTestId("region-filter-all")).toHaveTextContent(
+        "전체 | All Regions",
+      );
+      expect(screen.getByTestId("region-filter-head")).toHaveTextContent(
+        "머리 | Head",
+      );
+      expect(screen.getByTestId("region-filter-torso")).toHaveTextContent(
+        "몸통 | Torso",
+      );
+      expect(screen.getByTestId("region-filter-arms")).toHaveTextContent(
+        "팔 | Arms",
+      );
+      expect(screen.getByTestId("region-filter-legs")).toHaveTextContent(
+        "다리 | Legs",
+      );
+    });
+
     it("reports search input changes", () => {
       const onSearchQueryChange = vi.fn();
       render(

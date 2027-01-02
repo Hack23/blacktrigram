@@ -21,6 +21,7 @@ import React, { useMemo } from "react";
 import { KOREAN_COLORS, FONT_FAMILY } from "../../../../types/constants";
 import { hexToRgbaString } from "../../../../utils/colorUtils";
 import { useHUDScale, scalePx } from "../../ui/HUDScaleContext";
+import { t } from "../../../../localization";
 import "./HUDAnimations.css";
 
 export interface HealthBarProps {
@@ -80,11 +81,13 @@ export const HealthBar: React.FC<HealthBarProps> = React.memo(({
     <div
       data-testid={`health-bar-${playerId}`}
       role="progressbar"
-      aria-label="체력 | Health"
+      aria-label={t("combat.health")}
       aria-valuenow={Math.ceil(current)}
       aria-valuemin={0}
       aria-valuemax={max}
-      aria-valuetext={`${Math.ceil(current)} out of ${max}`}
+      aria-valuetext={
+        t("common.valueOutOf", { current: Math.ceil(current), max })
+      }
       className="hud-animated"
       style={{
         width: `${layout.barWidth}px`,
@@ -111,7 +114,7 @@ export const HealthBar: React.FC<HealthBarProps> = React.memo(({
           transition: "color 0.2s ease-in-out",
         }}
       >
-        <span>체력 | Health</span>
+        <span>{t("combat.health")}</span>
         <span data-testid={`health-value-${playerId}`}>
           {Math.ceil(current)}/{max}
         </span>
