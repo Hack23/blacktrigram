@@ -48,6 +48,24 @@ export interface ParticleAudio3DProps {
 
 const DEBOUNCE_TIME = 100;
 
+/**
+ * Map a trigger intensity to a playback volume.
+ *
+ * Intensity is documented as 0.0–1.0 but arrives from hit data that can be
+ * negative, >1, or NaN, so it is sanitized and clamped first. A floor keeps
+ * light hits audible instead of silent: volume spans [0.25, 1.0].
+ *
+ * @korean 입자오디오볼륨
+ */
+export function getParticleAudioVolume(intensity: number): number {
+  const clamped = Number.isFinite(intensity)
+    ? Math.min(1, Math.max(0, intensity))
+    : 0;
+  // Rounded to avoid float noise (e.g. 0.8500000000000001) reaching the
+  // audio graph.
+  return Math.round((0.25 + 0.75 * clamped) * 1000) / 1000;
+}
+
 const SOUND_MAPPINGS: Record<ParticleEffectType, string[]> = {
   arterial: [
     "ki_release",
@@ -91,12 +109,14 @@ export const ParticleAudio3D: React.FC<ParticleAudio3DProps> = ({
 }) => {
   const audio = useAudio();
 
+  // -Infinity (not 0) so the first trigger of each type always plays,
+  // even if it lands within DEBOUNCE_TIME of the epoch/clock start.
   const lastTriggerTime = useRef<Record<ParticleEffectType, number>>({
-    arterial: 0,
-    bone: 0,
-    nerve: 0,
-    organ: 0,
-    viscosity: 0,
+    arterial: Number.NEGATIVE_INFINITY,
+    bone: Number.NEGATIVE_INFINITY,
+    nerve: Number.NEGATIVE_INFINITY,
+    organ: Number.NEGATIVE_INFINITY,
+    viscosity: Number.NEGATIVE_INFINITY,
   });
 
   const processedTimestamps = useRef<Set<number>>(new Set());
@@ -113,6 +133,11 @@ export const ParticleAudio3D: React.FC<ParticleAudio3DProps> = ({
 
       const lastTime = lastTriggerTime.current[trigger.effectType];
       if (now - lastTime < DEBOUNCE_TIME) {
+        // Debounced: drop the trigger (and acknowledge it so the parent
+        // removes it). Previously it was left queued, so the next effect
+        // run replayed a stale sound long after the particle effect ended.
+        processedTimestamps.current.add(trigger.timestamp);
+        onTriggerProcessed?.(trigger.timestamp);
         return;
       }
 
@@ -120,7 +145,15 @@ export const ParticleAudio3D: React.FC<ParticleAudio3DProps> = ({
       const soundId = soundIds[Math.floor(Math.random() * soundIds.length)];
 
       try {
-        audio.playSFX(soundId);
+        const playback = audio.playSFX(
+          soundId,
+          getParticleAudioVolume(trigger.intensity),
+        );
+        // playSFX is async in production: a synchronous try/catch alone
+        // would miss rejections and surface them as unhandled.
+        playback?.catch((error) => {
+          console.warn(`Failed to play particle audio: ${soundId}`, error);
+        });
       } catch (error) {
         console.warn(`Failed to play particle audio: ${soundId}`, error);
       }

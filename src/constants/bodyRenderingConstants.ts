@@ -10,8 +10,14 @@
  * ## Design Philosophy
  *
  * - All values are tuned for realistic Korean martial arts fighter proportions
- * - Constants are grouped by system (bones, muscles, clothing, etc.)
+ * - Constants are grouped by system (bones, muscles, etc.)
  * - Amplification is kept minimal for anatomical accuracy
+ *
+ * Only constants and helpers that are actually consumed by rendering code
+ * live here. Proportional reference data used by gameplay systems belongs
+ * in `utils/characterScaling` / `systems/vitalpoint`, which own their own
+ * tables; duplicating them here previously produced dead exports
+ * (`BODY_PROPORTIONS`, `amplifyScaling`) that drifted from the live copies.
  *
  * @module constants/bodyRenderingConstants
  * @category Rendering
@@ -19,23 +25,50 @@
  */
 
 // ============================================================================
-// BONE RENDERING CONSTANTS (뼈 렌더링)
+// REFERENCE VALUES (기준값)
 // ============================================================================
 
 /**
- * Base bone radius as fraction of bone length.
+ * Reference muscle mass for thickness calculations (kg).
  *
- * Anatomically, limb bones have diameter roughly 8-12% of their length.
- * Using 0.10 for realistic slim proportions - athletic fighter build.
- * Reduced from 0.16 which was too puffy/bubble-like.
+ * @korean 기준근육량
+ */
+export const REFERENCE_MUSCLE_MASS = 35;
+
+/**
+ * Reference fat mass for thickness calculations (kg).
  *
- * @korean 기본뼈반지름비율
+ * @korean 기준지방량
+ */
+const REFERENCE_FAT_MASS = 12;
+
+/**
+ * Reference physical attributes for body-surface / clothing rendering when
+ * a caller does not supply its own. These are also the denominators of the
+ * torso/arm/leg scale ratios in BodySurface and BoneClothing, so every
+ * consumer must share this object rather than restating (and drifting from)
+ * its own copy — BoneClothing previously defaulted `armLength` to 62 while
+ * BodySurface and BoneRenderer used 77.
+ *
+ * @korean 기준신체속성
+ */
+export const REFERENCE_PHYSICAL_ATTRIBUTES = {
+  muscleMass: REFERENCE_MUSCLE_MASS,
+  fatMass: REFERENCE_FAT_MASS,
+  shoulderWidth: 45,
+  torsoLength: 59,
+  armLength: 77,
+  legLength: 96,
+} as const;
+
+// ============================================================================
+// BONE THICKNESS CONSTANTS (뼈 렌더링)
+// ============================================================================
 
 /**
  * Minimum bone thickness multiplier.
  *
  * Ensures even lean archetypes maintain visible body mass.
- * Using 0.75 for lean athletic appearance.
  *
  * @korean 최소뼈두께배수
  */
@@ -59,20 +92,6 @@ const MAX_BONE_THICKNESS_MULTIPLIER = 1.3;
  * @korean 뼈두께시각적증폭
  */
 const BONE_THICKNESS_AMPLIFICATION = 1.5;
-
-/**
- * Reference muscle mass for bone thickness calculation (kg).
- *
- * @korean 기준근육량
- */
-export const REFERENCE_MUSCLE_MASS = 35;
-
-/**
- * Reference fat mass for bone thickness calculation (kg).
- *
- * @korean 기준지방량
- */
-const REFERENCE_FAT_MASS = 12;
 
 /**
  * Muscle contribution percentage to bone thickness.
@@ -137,163 +156,40 @@ export const MUSCLE_AMPLIFICATION_EXPONENT = 1.0;
  */
 export const MIN_MUSCLE_SCALE = 0.82;
 
-/**
- * Muscle contraction intensity during combat.
- *
- * How much muscles visually contract during attacks/blocks.
- *
- * @korean 근육수축강도
-
-// ============================================================================
-// SKELETON SCALING CONSTANTS (골격 스케일링)
-// ============================================================================
-
-/**
- * Visual amplification for archetype dimension differences.
- *
- * Raw physical attribute differences are subtle (2-12%).
- * This factor amplifies them for more visible silhouettes.
- *
- * @korean 시각적증폭계수
- */
-export const VISUAL_AMPLIFICATION_FACTOR = 1.2;
-
-/**
- * Height scaling amplification (kept subtle for realism).
- *
- * @korean 키증폭계수
-
-/**
- * Shoulder width amplification for silhouette distinction.
- *
- * @korean 어깨증폭계수
-
-// ============================================================================
-// REFERENCE PHYSICAL ATTRIBUTES (기준 신체 속성)
-// ============================================================================
-
-/**
- * Reference Korean male fighter attributes.
- *
- * Used as baseline for all scaling calculations.
- *
- * @korean 기준신체속성
-
-// ============================================================================
-// ANATOMICAL PROPORTION RATIOS (해부학적 비율)
-// ============================================================================
-
-/**
- * Body proportions as fractions of total height.
- *
- * Based on 8-head canon anatomical proportions.
- *
- * @korean 신체비율
- */
-export const BODY_PROPORTIONS = {
-  HEAD_RATIO: 0.125, // Head is 1/8 of height
-  NECK_RATIO: 0.055, // Neck is ~5.5% of height
-  TORSO_RATIO: 0.33, // Torso is ~33% of height
-  LEG_RATIO: 0.48, // Legs are ~48% of height
-  UPPER_ARM_RATIO: 0.55, // Upper arm is 55% of total arm
-  FOREARM_RATIO: 0.45, // Forearm is 45% of total arm
-  THIGH_RATIO: 0.55, // Thigh is 55% of leg length
-  SHIN_RATIO: 0.45, // Shin is 45% of leg length
-  HAND_RATIO: 0.105, // Hand is ~10.5% of height
-  FOOT_RATIO: 0.15, // Foot length is ~15% of height
-  SHOULDER_WIDTH_RATIO: 0.255, // Shoulder width 23-25% of height
-  HIP_WIDTH_RATIO: 0.17, // Hip width 16-18% of height
-} as const;
-
-// ============================================================================
-// KOREAN ANATOMY SPECIFICS (한국인 해부학적 특성)
-// ============================================================================
-
-/**
- * Korean adult male anatomical adjustments.
- *
- * Based on Korean physical anthropology studies.
- * These modify proportions for authentic Korean body types.
- *
- * @korean 한국인체형비율
-
-// ============================================================================
-// CLOTHING RENDERING CONSTANTS (의복 렌더링)
-// ============================================================================
-
-/**
- * Base clothing offset from body surface.
- *
- * Gap between body and clothing geometry for natural appearance.
- *
- * @korean 의복기본오프셋
-
-/**
- * Clothing thickness (affects layering).
- *
- * @korean 의복두께
-
-/**
- * Clothing drape factor for loose garments.
- *
- * @korean 의복드레이프계수
-
-// ============================================================================
-// FOOT RENDERING CONSTANTS (발 렌더링)
-// ============================================================================
-
-/**
- * Base foot length in meters (for average 180cm person).
- *
- * @korean 기본발길이
-
-/**
- * Foot width ratio relative to length.
- *
- * @korean 발너비비율
-
-/**
- * Foot height ratio at ankle.
- *
- * @korean 발높이비율
-
-// ============================================================================
-// HAND RENDERING CONSTANTS (손 렌더링)
-// ============================================================================
-
-/**
- * Base palm width in meters.
- *
- * @korean 기본손바닥너비
-
-/**
- * Palm length as ratio of palm width.
- *
- * @korean 손바닥길이비율
-
-/**
- * Palm thickness as ratio of width.
- *
- * @korean 손바닥두께비율
-
 // ============================================================================
 // HELPER FUNCTIONS (도우미 함수)
 // ============================================================================
+
+/**
+ * Coerce a mass input to a usable positive value.
+ *
+ * Physical attributes originate from archetype data, but a non-finite or
+ * non-positive value (corrupt save, partial test fixture, NaN propagation
+ * upstream) must not reach `Math.sqrt` — `Math.sqrt` of a negative ratio is
+ * NaN and NaN then sails through `Math.max`/`Math.min` clamps, producing
+ * NaN mesh scales. Unusable input falls back to the reference mass, which
+ * yields a neutral (1.0-ratio) contribution.
+ *
+ * @korean 질량값정규화
+ */
+const sanitizeMass = (mass: number, referenceMass: number): number =>
+  Number.isFinite(mass) && mass > 0 ? mass : referenceMass;
 
 /**
  * Calculate bone thickness multiplier from physical attributes.
  *
  * @param muscleMass - Muscle mass in kg
  * @param fatMass - Fat mass in kg
- * @returns Thickness multiplier (0.85 - 1.3)
+ * @returns Thickness multiplier clamped to [0.75, 1.3]; always finite
  * @korean 뼈두께배수계산
  */
 export function calculateBoneThickness(
   muscleMass: number,
   fatMass: number,
 ): number {
-  const muscleRatio = muscleMass / REFERENCE_MUSCLE_MASS;
-  const fatRatio = fatMass / REFERENCE_FAT_MASS;
+  const muscleRatio =
+    sanitizeMass(muscleMass, REFERENCE_MUSCLE_MASS) / REFERENCE_MUSCLE_MASS;
+  const fatRatio = sanitizeMass(fatMass, REFERENCE_FAT_MASS) / REFERENCE_FAT_MASS;
 
   const muscleContribution =
     Math.sqrt(muscleRatio) * MUSCLE_THICKNESS_CONTRIBUTION;
@@ -310,20 +206,31 @@ export function calculateBoneThickness(
 }
 
 /**
- * Calculate muscle scale factor from muscle mass.
+ * Calculate body thickness multiplier for skin/clothing surface layers.
+ *
+ * Linear scaling (deliberately gentler than {@link calculateBoneThickness})
+ * to prevent excessive inflation for heavy characters. This is the single
+ * implementation shared by BodySurface and BoneClothing — both files used
+ * to carry private copies of this formula that could drift apart.
  *
  * @param muscleMass - Muscle mass in kg
- * @returns Scale factor (0.5 - 2.0+)
- * @korean 근육크기계산
-
-/**
- * Apply visual amplification to a scaling factor.
- *
- * @param rawFactor - Raw scaling factor (1.0 = reference)
- * @returns Amplified scaling factor
- * @korean 시각적증폭적용
+ * @param fatMass - Fat mass in kg
+ * @returns Body thickness multiplier clamped to [0.75, 1.2]; always finite
+ * @korean 신체두께계산
  */
-export function amplifyScaling(rawFactor: number): number {
-  const deviation = rawFactor - 1.0;
-  return 1.0 + deviation * VISUAL_AMPLIFICATION_FACTOR;
+export function calculateBodyThickness(
+  muscleMass: number,
+  fatMass: number,
+): number {
+  const muscleRatio =
+    sanitizeMass(muscleMass, REFERENCE_MUSCLE_MASS) / REFERENCE_MUSCLE_MASS;
+  const fatRatio = sanitizeMass(fatMass, REFERENCE_FAT_MASS) / REFERENCE_FAT_MASS;
+
+  const muscleContribution = (muscleRatio - 1.0) * 0.15;
+  const fatContribution = (fatRatio - 1.0) * 0.2;
+
+  return Math.max(
+    0.75,
+    Math.min(1.2, 0.85 + muscleContribution + fatContribution),
+  );
 }

@@ -73,33 +73,50 @@ export interface Foot3DProps {
  *
  * @korean 발3D컴포넌트
  */
+/** Dimensions of the foot model at a given scale multiplier. */
+export interface FootDimensions {
+  readonly footLength: number;
+  readonly footWidth: number;
+  readonly footHeight: number;
+  readonly toeLength: number;
+  readonly toeWidth: number;
+  readonly toeHeight: number;
+  readonly heelLength: number;
+}
+
+/**
+ * Compute foot dimensions for a scale multiplier.
+ *
+ * Non-finite or non-positive scales fall back to 1.0 so geometry arguments
+ * never become negative or NaN when a caller passes an uninitialized
+ * archetype scale.
+ *
+ * @korean 발치수계산
+ */
+export const getFootDimensions = (scale: number): FootDimensions => {
+  const safeScale = Number.isFinite(scale) && scale > 0 ? scale : 1.0;
+  const footLength = 0.26 * safeScale; // 26cm base length
+  const footWidth = 0.1 * safeScale; // 10cm width
+  const footHeight = 0.08 * safeScale; // 8cm height at ankle
+
+  return {
+    footLength,
+    footWidth,
+    footHeight,
+    toeLength: footLength * 0.3,
+    toeWidth: footWidth * 0.9, // Slightly narrower than heel
+    toeHeight: footHeight * 0.6, // Lower profile
+    heelLength: footLength * 0.7,
+  };
+};
+
 export const Foot3D: React.FC<Foot3DProps> = ({
   side,
   skinColor = 0xffdbac,
   scale = 1.0,
   isHighlighted = false,
 }) => {
-  const footDimensions = useMemo(() => {
-    const footLength = 0.26 * scale; // 26cm base length
-    const footWidth = 0.1 * scale; // 10cm width
-    const footHeight = 0.08 * scale; // 8cm height at ankle
-
-    const toeLength = footLength * 0.3;
-    const toeWidth = footWidth * 0.9; // Slightly narrower than heel
-    const toeHeight = footHeight * 0.6; // Lower profile
-
-    const heelLength = footLength * 0.7;
-
-    return {
-      footLength,
-      footWidth,
-      footHeight,
-      toeLength,
-      toeWidth,
-      toeHeight,
-      heelLength,
-    };
-  }, [scale]);
+  const footDimensions = useMemo(() => getFootDimensions(scale), [scale]);
 
   const footColor = useMemo(() => {
     if (isHighlighted) {

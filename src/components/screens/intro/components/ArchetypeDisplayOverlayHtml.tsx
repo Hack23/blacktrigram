@@ -4,7 +4,7 @@ import {
   FONT_FAMILY,
   KOREAN_COLORS,
 } from "../../../../types/constants";
-import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../../utils/colorUtils";
 import { getEnhancedKoreanOverlayStyles } from "../../../../utils/koreanThemeHelpers";
 import {
   getKoreanFontOptimization,
@@ -125,13 +125,8 @@ export const ArchetypeDisplayOverlayHtml: React.FC<ArchetypeDisplayOverlayHtmlPr
 
       const colors = useMemo(
         () => ({
-          archetypeColor: `#${selectedArchetype.color
-            .toString(16)
-            .padStart(6, "0")}`,
-          titleGold: `#${KOREAN_COLORS.ACCENT_GOLD.toString(16).padStart(
-            6,
-            "0",
-          )}`,
+          archetypeColor: hexColorToCSS(selectedArchetype.color),
+          titleGold: hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD),
           statsBackground: hexToRgbaString(
             KOREAN_COLORS.UI_BACKGROUND_MEDIUM,
             0.9,
@@ -252,10 +247,7 @@ export const ArchetypeDisplayOverlayHtml: React.FC<ArchetypeDisplayOverlayHtmlPr
                   height: "30px",
                   fontSize: "14px",
                   fontWeight: "bold",
-                  color: `#${KOREAN_COLORS.TEXT_PRIMARY.toString(16).padStart(
-                    6,
-                    "0",
-                  )}`,
+                  color: hexColorToCSS(KOREAN_COLORS.TEXT_PRIMARY),
                   background: colors.statsBackground,
                   border: `1px solid ${hexToRgbaString(
                     KOREAN_COLORS.ACCENT_GOLD,
@@ -283,10 +275,7 @@ export const ArchetypeDisplayOverlayHtml: React.FC<ArchetypeDisplayOverlayHtmlPr
                   height: "30px",
                   fontSize: "14px",
                   fontWeight: "bold",
-                  color: `#${KOREAN_COLORS.TEXT_PRIMARY.toString(16).padStart(
-                    6,
-                    "0",
-                  )}`,
+                  color: hexColorToCSS(KOREAN_COLORS.TEXT_PRIMARY),
                   background: colors.statsBackground,
                   border: `1px solid ${hexToRgbaString(
                     KOREAN_COLORS.ACCENT_GOLD,
@@ -372,10 +361,7 @@ export const ArchetypeDisplayOverlayHtml: React.FC<ArchetypeDisplayOverlayHtmlPr
                 fontSize: `${philosophyFontSize}px`,
                 fontStyle: "italic",
                 fontFamily: FONT_FAMILY.KOREAN,
-                color: `#${KOREAN_COLORS.TEXT_SECONDARY.toString(16).padStart(
-                  6,
-                  "0",
-                )}`,
+                color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY),
                 lineHeight: "1.4",
                 ...getKoreanFontOptimization(philosophyFontSize, "normal"),
                 transition: getSmoothTransition("all", "normal"),
@@ -401,10 +387,7 @@ export const ArchetypeDisplayOverlayHtml: React.FC<ArchetypeDisplayOverlayHtmlPr
                   fontSize: isSmallScreen ? "12px" : "14px",
                   fontWeight: "bold",
                   fontFamily: FONT_FAMILY.KOREAN,
-                  color: `#${KOREAN_COLORS.ACCENT_GOLD.toString(16).padStart(
-                    6,
-                    "0",
-                  )}`,
+                  color: hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD),
                 }}
               >
                 전투 능력치 | Combat Stats

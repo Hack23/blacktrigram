@@ -17,6 +17,7 @@
 import React, { useMemo } from "react";
 import { useKoreanTheme } from "../../../../shared/base/useKoreanTheme";
 import type { BalanceState } from "../../../../../types/player-visual";
+import { hexColorToCSS } from "../../../../../utils/colorUtils";
 
 export interface BalanceIndicatorProps {
   /**
@@ -98,7 +99,7 @@ export const BalanceIndicator: React.FC<BalanceIndicatorProps> = ({
   
   const indicatorStyle = useMemo(() => {
     const color = getBalanceColor(theme, balanceState);
-    const colorHex = `#${color.toString(16).padStart(6, "0")}`;
+    const colorHex = hexColorToCSS(color);
 
     const borderWidth = isMobile ? "3px" : "4px";
 

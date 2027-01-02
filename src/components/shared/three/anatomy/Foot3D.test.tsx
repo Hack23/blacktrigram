@@ -9,10 +9,24 @@
  * @korean 발3D테스트
  */
 
-import { describe, it, expect } from "vitest";
+import { vi, describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import { Canvas } from "@react-three/fiber";
-import Foot3D from "./Foot3D";
+import Foot3D, { getFootDimensions } from "./Foot3D";
+
+// Render through the shared R3F harness instead of a real <Canvas>: jsdom
+// has no WebGL context, so a real Canvas never reconciles its children and
+// the component bodies under test silently never execute (the previous
+// "canvas exists" assertions passed while covering ~0% of the components).
+vi.mock("@react-three/fiber", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.fiberMock;
+});
+vi.mock("@react-three/drei", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.dreiMock;
+});
+
 
 /**
  * Helper to render Three.js components in test environment
@@ -29,7 +43,7 @@ describe("Foot3D Component", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render left foot with correct testid", () => {
@@ -38,7 +52,7 @@ describe("Foot3D Component", () => {
       );
 
       // Check that canvas exists (basic Three.js rendering test)
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render right foot with correct testid", () => {
@@ -46,7 +60,7 @@ describe("Foot3D Component", () => {
         <Foot3D side="right" />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
   });
 
@@ -154,7 +168,7 @@ describe("Foot3D Component", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
   });
 
@@ -207,5 +221,35 @@ describe("Foot3D Component", () => {
 
       expect(container).toBeTruthy();
     });
+  });
+});
+
+describe("Foot3D dimensions (getFootDimensions)", () => {
+  it("derives toe/heel proportions from the 26cm base foot", () => {
+    const dims = getFootDimensions(1);
+    expect(dims.footLength).toBeCloseTo(0.26, 10);
+    expect(dims.footWidth).toBeCloseTo(0.1, 10);
+    expect(dims.footHeight).toBeCloseTo(0.08, 10);
+    expect(dims.toeLength).toBeCloseTo(0.078, 10);
+    expect(dims.toeWidth).toBeCloseTo(0.09, 10);
+    expect(dims.toeHeight).toBeCloseTo(0.048, 10);
+    expect(dims.heelLength).toBeCloseTo(0.182, 10);
+  });
+
+  it("scales every dimension linearly", () => {
+    const dims = getFootDimensions(2);
+    expect(dims.footLength).toBeCloseTo(0.52, 10);
+    expect(dims.heelLength).toBeCloseTo(0.364, 10);
+  });
+
+  it("falls back to unit scale for unusable scales", () => {
+    expect(getFootDimensions(NaN)).toEqual(getFootDimensions(1));
+    expect(getFootDimensions(-1)).toEqual(getFootDimensions(1));
+    expect(getFootDimensions(0)).toEqual(getFootDimensions(1));
+  });
+
+  it("still renders meshes when given a NaN scale", () => {
+    const { container } = renderInCanvas(<Foot3D side="left" scale={NaN} />);
+    expect(container.querySelectorAll("mesh").length).toBeGreaterThan(0);
   });
 });

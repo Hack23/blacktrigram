@@ -11,6 +11,7 @@
 
 import { TrigramStance } from "../types/common";
 import { KOREAN_COLORS } from "@/types/constants";
+import { hexColorToCSS } from "./colorUtils";
 
 /**
  * Get color for each trigram stance
@@ -106,5 +107,5 @@ export const getStanceKoreanName = (stance: TrigramStance): string => {
  */
 export const getStanceColorHex = (stance: TrigramStance): string => {
   const color = getStanceColor(stance);
-  return `#${color.toString(16).padStart(6, "0").toLowerCase()}`;
+  return hexColorToCSS(color);
 };

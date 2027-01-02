@@ -30,6 +30,7 @@
  */
 
 import React, { useEffect, useRef } from "react";
+import { vi } from "vitest";
 
 export type FrameCallback = (
   state: {
@@ -93,16 +94,34 @@ export function setElapsedTime(seconds: number): void {
 export function resetFrameCallbacks(): void {
   frameCallbacks.clear();
   elapsedTime = 0;
+  mockCanvasGl.setClearColor.mockClear();
 }
 
 export function registeredFrameCount(): number {
   return frameCallbacks.size;
 }
 
+/** Stub WebGL renderer handed to Canvas `onCreated` callbacks. */
+export const mockCanvasGl = {
+  setClearColor: vi.fn(),
+};
+
 /** Canvas replacement: a plain div so children render into the DOM. */
-export const MockCanvas: React.FC<{ children?: React.ReactNode }> = ({
-  children,
-}) => <div data-testid="three-canvas">{children}</div>;
+export const MockCanvas: React.FC<{
+  children?: React.ReactNode;
+  onCreated?: (state: { gl: typeof mockCanvasGl }) => void;
+}> = ({ children, onCreated }) => {
+  const createdRef = useRef(false);
+  useEffect(() => {
+    // Real Canvas fires onCreated once after mount; several screens set
+    // their clear color there, so invoke it (once) with the stub GL.
+    if (!createdRef.current) {
+      createdRef.current = true;
+      onCreated?.({ gl: mockCanvasGl });
+    }
+  }, [onCreated]);
+  return <div data-testid="three-canvas">{children}</div>;
+};
 
 /** Minimal root state handed to useThree selectors. */
 export const mockRootState = {
@@ -131,10 +150,17 @@ export const fiberMock = {
   createRoot: () => ({ render: () => {} }),
 };
 
-/** Html passthrough: drei's Html renders children into a DOM overlay. */
-export const MockHtml: React.FC<{ children?: React.ReactNode }> = ({
-  children,
-}) => <>{children}</>;
+/**
+ * Html passthrough: drei's Html renders children into a DOM overlay.
+ * When the caller passes a data-testid (real drei forwards it to the
+ * overlay div), carry it on a wrapper div so tests can query the overlay;
+ * otherwise render a bare fragment to keep existing structure assertions.
+ */
+export const MockHtml: React.FC<{
+  children?: React.ReactNode;
+  "data-testid"?: string;
+}> = ({ children, "data-testid": testId }) =>
+  testId ? <div data-testid={testId}>{children}</div> : <>{children}</>;
 
 /** Text passthrough (troika Text in real drei). */
 export const MockText: React.FC<{ children?: React.ReactNode }> = ({

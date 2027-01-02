@@ -1,681 +1,359 @@
 /**
- * HitFeedbackEffect3D tests
- * 
- * These tests validate Canvas rendering and integration for the composite hit feedback effect.
- * They verify that components render without crashing and handle props correctly.
- * 
- * Note: Internal Three.js behaviors (particle animations, ring effects, damage number
- * positioning, sub-component interactions) are not directly testable in unit tests and
- * are validated through visual testing and integration testing in the actual game environment.
+ * HitFeedbackEffect3D tests.
+ *
+ * Previously these rendered inside a real <Canvas>, which never
+ * reconciles children in jsdom: the suite asserted a canvas existed
+ * while the component body (particles, ring, damage number, timers)
+ * never executed. Now rendered through the shared R3F harness with
+ * stubbed points/mesh surfaces and a controlled Date.now clock.
+ *
+ * @module screens/training/components/HitFeedbackEffect3D.test
+ * @category Tests
+ * @korean 타격피드백효과테스트
  */
 
-import { render } from "@testing-library/react";
 import { Canvas } from "@react-three/fiber";
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { HitFeedbackEffect3D } from "./HitFeedbackEffect3D";
-import { Suspense } from "react";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import React, { Suspense } from "react";
+import * as THREE from "three";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  resetFrameCallbacks,
+  runFrames,
+} from "../../../../test/r3fTestHarness";
+import { KOREAN_COLORS } from "../../../../types/constants";
+import {
+  HitFeedbackEffect3D as HitFeedbackEffect,
+  computeDamageNumberProgress,
+  computeExpandingRingProgress,
+  createImpactParticleField,
+  getHitFeedbackColor,
+  getHitFeedbackParticleCount,
+} from "./HitFeedbackEffect3D";
 
-// Helper to render Three.js components
+// Shared R3F harness (see anatomy tests for rationale).
+vi.mock("@react-three/fiber", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.fiberMock;
+});
+vi.mock("@react-three/drei", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.dreiMock;
+});
+
 function render3D(component: React.ReactElement) {
   return render(
     <Canvas>
-      <Suspense fallback={null}>
-        {component}
-      </Suspense>
-    </Canvas>
+      <Suspense fallback={null}>{component}</Suspense>
+    </Canvas>,
   );
 }
 
-describe("HitFeedbackEffect3D", () => {
-  const mockOnComplete = vi.fn();
+describe("HitFeedbackEffect3D pure helpers", () => {
+  it("maps hit types to accent colors with a cyan fallback", () => {
+    expect(getHitFeedbackColor("perfect")).toBe(KOREAN_COLORS.ACCENT_GOLD);
+    expect(getHitFeedbackColor("success")).toBe(KOREAN_COLORS.PRIMARY_CYAN);
+    expect(getHitFeedbackColor("miss")).toBe(KOREAN_COLORS.TEXT_SECONDARY);
+    expect(getHitFeedbackColor("bogus")).toBe(KOREAN_COLORS.PRIMARY_CYAN);
+  });
+
+  it("scales particle counts by hit type and device class", () => {
+    expect(getHitFeedbackParticleCount("perfect", false)).toBe(80);
+    expect(getHitFeedbackParticleCount("success", false)).toBe(50);
+    expect(getHitFeedbackParticleCount("miss", false)).toBe(25);
+    expect(getHitFeedbackParticleCount("perfect", true)).toBe(30);
+    expect(getHitFeedbackParticleCount("success", true)).toBe(20);
+    expect(getHitFeedbackParticleCount("miss", true)).toBe(10);
+    expect(getHitFeedbackParticleCount("bogus", false)).toBe(25);
+  });
+
+  it("creates a deterministic seeded particle field at the origin", () => {
+    const field = createImpactParticleField(20, [1, 2, 3]);
+    expect(field.positions).toHaveLength(60);
+    expect(field.velocities).toHaveLength(60);
+    expect([...field.positions].every((v) => v === 0)).toBe(true);
+
+    const again = createImpactParticleField(20, [1, 2, 3]);
+    expect([...again.velocities]).toEqual([...field.velocities]);
+
+    const elsewhere = createImpactParticleField(20, [4, 2, 3]);
+    expect([...elsewhere.velocities]).not.toEqual([...field.velocities]);
+  });
+
+  it("keeps particle speeds within the authored burst envelope", () => {
+    const { velocities } = createImpactParticleField(200, [0, 1, 0]);
+    for (let i = 0; i < velocities.length; i += 3) {
+      const vx = velocities[i];
+      const vy = velocities[i + 1];
+      const vz = velocities[i + 2];
+      expect(Number.isFinite(vx)).toBe(true);
+      expect(Number.isFinite(vy)).toBe(true);
+      expect(Number.isFinite(vz)).toBe(true);
+      // Horizontal speed is sin(phi)*speed with speed in [0.5, 2].
+      expect(Math.hypot(vx, vz)).toBeLessThanOrEqual(2.0001);
+      // Vertical adds the +1 upward bias over cos(phi)*speed in [-2, 2].
+      expect(vy).toBeGreaterThanOrEqual(-1.0001);
+      expect(vy).toBeLessThanOrEqual(3.0001);
+    }
+  });
+
+  it("degrades invalid counts and NaN seed positions instead of NaN velocities", () => {
+    expect(createImpactParticleField(0, [0, 0, 0]).velocities).toHaveLength(0);
+    expect(createImpactParticleField(-2, [0, 0, 0]).velocities).toHaveLength(0);
+    expect(createImpactParticleField(Number.NaN, [0, 0, 0]).velocities).toHaveLength(0);
+
+    const nanSeed = createImpactParticleField(10, [Number.NaN, 0, 0]);
+    expect([...nanSeed.velocities].every((v) => Number.isFinite(v))).toBe(true);
+  });
+
+  it("computes ring and damage-number progress with clamping", () => {
+    expect(computeExpandingRingProgress(0)).toBe(0);
+    expect(computeExpandingRingProgress(0.25)).toBe(0.5);
+    expect(computeExpandingRingProgress(0.5)).toBe(1);
+    expect(computeExpandingRingProgress(2)).toBe(1);
+    expect(computeExpandingRingProgress(-1)).toBe(0);
+    expect(computeExpandingRingProgress(Number.NaN)).toBe(1);
+
+    expect(computeDamageNumberProgress(0)).toBe(0);
+    expect(computeDamageNumberProgress(0.75)).toBe(0.5);
+    expect(computeDamageNumberProgress(1.5)).toBe(1);
+    expect(computeDamageNumberProgress(-0.5)).toBe(0);
+    expect(computeDamageNumberProgress(Number.POSITIVE_INFINITY)).toBe(1);
+  });
+});
+
+describe("HitFeedbackEffect3D driven lifecycle", () => {
+  let nowMs = 1_000_000;
 
   beforeEach(() => {
-    mockOnComplete.mockClear();
+    resetFrameCallbacks();
+    nowMs = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => nowMs);
   });
 
-  describe("Rendering", () => {
-    it("should render without crashing", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with visible prop true", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          visible={true}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with visible prop false", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          visible={false}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with damage value", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  afterEach(() => {
+    cleanup();
+    resetFrameCallbacks();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
-  describe("Hit Types", () => {
-    it("should accept success hit type", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
+  // Every subcomponent registers its own frame callback; stubbing only one
+  // surface lets a sibling callback throw when frames run. Stub all three
+  // R3F object surfaces (points geometry, ring scale/material) up front.
+  const stubEffectSurfaces = (container: HTMLElement, count: number) => {
+    const pointsEl = container.querySelector("points") as unknown as THREE.Points | null;
+    expect(pointsEl).not.toBeNull();
+    if (!pointsEl) throw new Error("points element missing");
+    const array = new Float32Array(count * 3);
+    const attr = { array, needsUpdate: false };
+    pointsEl.geometry = {
+      attributes: { position: attr },
+    } as unknown as THREE.BufferGeometry;
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+    const meshEl = container.querySelector("mesh") as unknown as THREE.Mesh | null;
+    expect(meshEl).not.toBeNull();
+    if (!meshEl) throw new Error("ring mesh element missing");
+    const scaleCopy = vi.fn();
+    Object.defineProperty(meshEl, "scale", {
+      value: { copy: scaleCopy },
+      configurable: true,
     });
+    const material = { opacity: 1 };
+    meshEl.material = material as unknown as THREE.Material;
 
-    it("should accept perfect hit type", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          damage={200}
-        />
-      );
+    return { attr, scaleCopy, material };
+  };
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should accept miss hit type", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="miss"
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("renders particles, ring, and the damage number for a perfect hit", () => {
+    render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="perfect"
+        damage={120}
+        duration={60_000}
+      />,
+    );
+    expect(screen.getByTestId("damage-number")).toHaveTextContent("120");
+    expect(screen.getByTestId("damage-number").style.fontSize).toBe("28px");
+    // #ffd700 serialized by jsdom CSSOM.
+    expect(screen.getByTestId("damage-number").style.color).toBe("rgb(255, 215, 0)");
   });
 
-  describe("Korean Theming", () => {
-    it("should use KOREAN_COLORS.ACCENT_GOLD for perfect", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          damage={200}
-        />
-      );
+  it("advances impact particles with gravity and clamps them at the floor", () => {
+    const { container } = render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        duration={60_000}
+      />,
+    );
+    // Success on desktop spawns 50 particles.
+    const { attr } = stubEffectSurfaces(container, 50);
 
-      // Perfect hits use ACCENT_GOLD color
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    act(() => runFrames(0.1, 12));
 
-    it("should use KOREAN_COLORS.PRIMARY_CYAN for success", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      // Success hits use PRIMARY_CYAN color
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should use KOREAN_COLORS.TEXT_SECONDARY for miss", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="miss"
-        />
-      );
-
-      // Miss hits use TEXT_SECONDARY color
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    expect(attr.needsUpdate).toBe(true);
+    expect([...attr.array].some((v) => v !== 0)).toBe(true);
+    for (let i = 1; i < attr.array.length; i += 3) {
+      expect(attr.array[i]).toBeGreaterThanOrEqual(-2);
+    }
   });
 
-  describe("Particle Counts", () => {
-    it("should use 80 particles for perfect on desktop", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          isMobile={false}
-        />
-      );
+  it("expands and fades the ring over 0.5s", () => {
+    const { container } = render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        duration={60_000}
+      />,
+    );
+    const { scaleCopy, material } = stubEffectSurfaces(container, 50);
 
-      // Perfect: 80 particles on desktop
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    nowMs += 250; // half of the ring life
+    act(() => runFrames(1 / 60, 1));
+    expect(material.opacity).toBeCloseTo(0.5, 10);
+    const midVec = scaleCopy.mock.calls[0][0] as THREE.Vector3;
+    expect(midVec.x).toBeCloseTo(0.5, 10); // progress 0.5 * maxRadius 1.0
 
-    it("should use 50 particles for success on desktop", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          isMobile={false}
-        />
-      );
-
-      // Success: 50 particles on desktop
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should use 30 particles for perfect on mobile", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          isMobile={true}
-        />
-      );
-
-      // Perfect: 30 particles on mobile
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should use 20 particles for success on mobile", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          isMobile={true}
-        />
-      );
-
-      // Success: 20 particles on mobile
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    nowMs += 500; // past the ring life
+    act(() => runFrames(1 / 60, 1));
+    expect(material.opacity).toBeCloseTo(0, 10);
+    const endVec = scaleCopy.mock.calls[1][0] as THREE.Vector3;
+    expect(endVec.x).toBeCloseTo(1, 10);
   });
 
-  describe("Ring Effect", () => {
-    it("should render expanding ring for perfect hits", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-        />
-      );
+  it("completes exactly once via the damage number reaching its lifetime end", () => {
+    const onComplete = vi.fn();
+    const { container } = render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        damage={40}
+        duration={60_000}
+        onComplete={onComplete}
+      />,
+    );
+    stubEffectSurfaces(container, 50);
+    expect(screen.getByTestId("damage-number")).toBeInTheDocument();
 
-      // Perfect hits have radius 1.5 ring
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    nowMs += 1600; // past the 1.5s damage-number life
+    act(() => runFrames(1 / 60, 1));
 
-    it("should render expanding ring for success hits", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("damage-number")).toBeNull();
 
-      // Success hits have radius 1.0 ring
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render expanding ring for miss hits", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="miss"
-        />
-      );
-
-      // Miss hits have radius 1.0 ring
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    // Further frames cannot re-fire completion (subtree unmounted).
+    act(() => runFrames(1 / 60, 3));
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  describe("Damage Numbers", () => {
-    it("should render success hit with damage display", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
+  it("completes via the parent timeout when no damage number is shown", () => {
+    vi.useFakeTimers();
+    const onComplete = vi.fn();
+    render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        onComplete={onComplete}
+        duration={1500}
+      />,
+    );
+    expect(screen.queryByTestId("damage-number")).toBeNull();
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1499);
     });
+    expect(onComplete).not.toHaveBeenCalled();
 
-    it("should render perfect hit with damage display", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          damage={200}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
-
-    it("should render miss hit with miss indicator", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="miss"
-        />
-      );
-
-      // Verifies canvas rendering (miss indicator text not directly testable)
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render miss hit without damage number", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="miss"
-          damage={100}
-        />
-      );
-
-      // Verifies canvas rendering (damage suppression not directly testable)
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle undefined damage value", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // Component should render without damage
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  describe("Position", () => {
-    it("should render at specified 3D position", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[5, 10, -3]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render at origin", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render at negative coordinates", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[-5, -10, -3]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("shows the miss text for miss type even without damage", () => {
+    render3D(<HitFeedbackEffect position={[0, 1, 0]} type="miss" duration={60_000} />);
+    expect(screen.getByTestId("damage-number")).toHaveTextContent("빗나감 | MISS");
   });
 
-  describe("Callbacks", () => {
-    it("should accept onComplete callback", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-          onComplete={mockOnComplete}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should work without onComplete callback", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("uses the smaller mobile damage font", () => {
+    render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="perfect"
+        damage={10}
+        isMobile
+        duration={60_000}
+      />,
+    );
+    expect(screen.getByTestId("damage-number").style.fontSize).toBe("20px");
   });
 
-  describe("Duration", () => {
-    it("should accept custom duration", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-          duration={2000}
-        />
-      );
+  it("hides immediately when visible flips false, and still completes once", () => {
+    vi.useFakeTimers();
+    const onComplete = vi.fn();
+    const { container, rerender } = render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        duration={1000}
+        onComplete={onComplete}
+      />,
+    );
+    expect(container.querySelector("points")).not.toBeNull();
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+    rerender(
+      <Canvas>
+        <Suspense fallback={null}>
+          <HitFeedbackEffect
+            position={[0, 1, 0]}
+            type="success"
+            duration={1000}
+            visible={false}
+            onComplete={onComplete}
+          />
+        </Suspense>
+      </Canvas>,
+    );
+    expect(container.querySelector("points")).toBeNull();
+
+    // Completion still fires (exactly once) while hidden, so the parent
+    // can remove this effect instance instead of leaking it.
+    act(() => {
+      vi.advanceTimersByTime(1000);
     });
-
-    it("should use default duration when not specified", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      // Default duration is 1500ms
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle short duration", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-          duration={500}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle long duration", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-          duration={3000}
-        />
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
-  describe("Mobile Optimization", () => {
-    it("should reduce particle count on mobile", () => {
-      const { container: desktopContainer } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          isMobile={false}
-        />
-      );
+  it("ignores non-finite frame deltas instead of poisoning particle positions", () => {
+    const { container } = render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        duration={60_000}
+      />,
+    );
+    const { attr } = stubEffectSurfaces(container, 50);
 
-      const { container: mobileContainer } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          isMobile={true}
-        />
-      );
-
-      // Desktop: 80 particles, Mobile: 30 particles for perfect
-      expect(desktopContainer.querySelector("canvas")).toBeInTheDocument();
-      expect(mobileContainer.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should default to desktop mode when isMobile not specified", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // Default is isMobile=false
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    act(() => runFrames(Number.NaN, 2));
+    act(() => runFrames(-1, 2));
+    expect([...attr.array].every((v) => Number.isFinite(v))).toBe(true);
+    expect(attr.needsUpdate).toBe(false);
   });
 
-  describe("Performance Optimization", () => {
-    it("should use object pooling for vectors", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      // Uses ThreeObjectPools for vector pooling
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should use seeded random for deterministic particles", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[5, 10, 0]}
-          type="success"
-        />
-      );
-
-      // Seeded random based on initial position
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should memoize effect color calculation", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // effectColor is memoized based on type
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should memoize particle count calculation", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          isMobile={false}
-        />
-      );
-
-      // particleCount is memoized based on type and isMobile
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-  });
-
-  describe("Sub-Components", () => {
-    it("should render ImpactParticles sub-component", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // ImpactParticles component is rendered
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render RingEffect sub-component", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // RingEffect component is rendered
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render DamageNumber sub-component when damage provided", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      // DamageNumber component is rendered
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-  });
-
-  describe("Korean Bilingual Support", () => {
-    it("should use FONT_FAMILY.KOREAN for damage numbers", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      // Damage numbers use Korean font family
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should display Korean miss text", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="miss"
-        />
-      );
-
-      // Miss displays "빗나감 | MISS"
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-  });
-
-  describe("Particle Animation", () => {
-    it("should animate particles with useFrame", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // useFrame animates particle positions
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should apply gravity to particles", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // Particles have gravity: vel[i3 + 1] -= 9.8 * delta
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should clamp particles at -2 vertical position", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // Particles are clamped: if (array[i3 + 1] < -2)
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-  });
-
-  describe("Ring Animation", () => {
-    it("should expand ring over time", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-        />
-      );
-
-      // Ring expands: radius = progress * maxRadius
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should fade ring opacity over time", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-        />
-      );
-
-      // Ring fades: opacity = 1 - progress
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-  });
-
-  describe("Damage Number Animation", () => {
-    it("should float damage number upward", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="success"
-          damage={100}
-        />
-      );
-
-      // Damage floats up: offset = progress * 1
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should fade damage number opacity", () => {
-      const { container } = render3D(
-        <HitFeedbackEffect3D
-          position={[0, 0, 0]}
-          type="perfect"
-          damage={200}
-        />
-      );
-
-      // Damage fades: opacity = 1 - progress
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("renders nothing when initially invisible", () => {
+    const { container } = render3D(
+      <HitFeedbackEffect position={[0, 1, 0]} type="success" visible={false} />,
+    );
+    expect(container.querySelector("points")).toBeNull();
+    expect(screen.queryByTestId("damage-number")).toBeNull();
   });
 });

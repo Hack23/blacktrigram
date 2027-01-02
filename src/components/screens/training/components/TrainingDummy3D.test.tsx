@@ -1,13 +1,24 @@
 /**
- * Unit tests for TrainingDummy3D component
+ * Unit tests for TrainingDummy3D component.
+ *
+ * The pure getVitalPointPosition placement tests are retained. The
+ * component tests previously rendered inside a real <Canvas> (children
+ * never reconcile in jsdom) with a no-op useFrame, so the dummy's own
+ * logic — vital-point slicing, difficulty sizing, stun/defeat
+ * transitions, facing — never executed. They now run against captured
+ * SkeletalPlayer3D/VitalPointMarker3D props.
+ *
+ * @module screens/training/components/TrainingDummy3D.test
+ * @category Tests
+ * @korean 훈련인형테스트
  */
 
-import { Canvas } from "@react-three/fiber";
-import { render } from "@testing-library/react";
-import { Suspense } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import TrainingDummy3D, {
   getVitalPointPosition,
+  type TrainingDummy3DProps,
 } from "./TrainingDummy3D";
 import {
   KOREAN_VITAL_POINTS,
@@ -18,7 +29,7 @@ import {
   HACKER_PHYSICAL,
   MUSA_PHYSICAL,
 } from "../../../../data/archetypePhysicalAttributes";
-import { PlayerArchetype } from "../../../../types/common";
+import { PlayerArchetype, TrigramStance } from "../../../../types/common";
 import { BoneName } from "../../../../types/skeletal";
 import { FIGHTER_FOOT_SOLE_OFFSET_Y } from "../../../../utils/characterScaling";
 import { HEAD_SKIN_TOP } from "../../../shared/three/models/fighterHead";
@@ -40,67 +51,197 @@ const expectedCrownHeight = (
   );
 };
 
-// Mock React Three Fiber hooks
-vi.mock("@react-three/fiber", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@react-three/fiber")>();
-  return {
-    ...actual,
-    useFrame: vi.fn(),
-  };
-});
+const captured = vi.hoisted(() => ({
+  playerProps: null as Record<string, unknown> | null,
+  markers: [] as Array<{
+    id: string;
+    isSelected: boolean;
+    isTraining: boolean;
+    sizeMultiplier: number;
+    position3D: readonly number[];
+    onHit: (id: string) => void;
+  }>,
+}));
 
-// Helper to render R3F components within Canvas
-const renderWithCanvas = (component: React.ReactElement) => {
-  return render(
-    <Canvas>
-      <Suspense fallback={null}>{component}</Suspense>
-    </Canvas>,
-  );
+vi.mock("../../../shared/three/models/SkeletalPlayer3D", () => ({
+  default: (props: Record<string, unknown> & { children?: React.ReactNode }) => {
+    captured.playerProps = { ...props, children: undefined };
+    return <div data-testid="skeletal-player">{props.children}</div>;
+  },
+}));
+
+vi.mock("./VitalPointMarker3D", () => ({
+  default: (props: {
+    vitalPoint: { id: string };
+    isSelected: boolean;
+    isTraining: boolean;
+    sizeMultiplier: number;
+    position3D: readonly number[];
+    onHit: (id: string) => void;
+  }) => {
+    captured.markers.push({
+      id: props.vitalPoint.id,
+      isSelected: props.isSelected,
+      isTraining: props.isTraining,
+      sizeMultiplier: props.sizeMultiplier,
+      position3D: props.position3D,
+      onHit: props.onHit,
+    });
+    return null;
+  },
+}));
+
+const defaultProps = {
+  position: [0, 0, 0] as [number, number, number],
+  selectedVitalPoint: null,
+  isTraining: false,
 };
 
-describe("TrainingDummy3D", () => {
-  const defaultProps = {
-    position: [0, 0, 0] as [number, number, number],
-    selectedVitalPoint: null,
-    isTraining: false,
-  };
+function renderDummy(overrides: Partial<TrainingDummy3DProps> = {}) {
+  captured.playerProps = null;
+  captured.markers = [];
+  return render(<TrainingDummy3D {...defaultProps} {...overrides} />);
+}
 
-  it("should render without crashing", () => {
-    const { container } = renderWithCanvas(
-      <TrainingDummy3D {...defaultProps} />,
-    );
-    expect(container).toBeTruthy();
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe("TrainingDummy3D component behavior", () => {
+  it("renders the skeletal dummy with default idle animation", () => {
+    renderDummy();
+    expect(screen.getByTestId("skeletal-player")).toBeInTheDocument();
+    expect(captured.playerProps?.currentAnimation).toBe("idle");
+    expect(captured.playerProps?.playerId).toBe("training-dummy");
+    expect(captured.playerProps?.health).toBe(100);
   });
 
-  it("should render with selected vital point", () => {
-    const { container } = renderWithCanvas(
-      <TrainingDummy3D {...defaultProps} selectedVitalPoint="baihui" />,
-    );
-    expect(container).toBeTruthy();
+  it("slices vital point markers to the requested count, capped at the catalog size", () => {
+    const three = renderDummy({ vitalPointCount: 3 });
+    expect(captured.markers).toHaveLength(3);
+    expect(captured.markers[0].id).toBe(KOREAN_VITAL_POINTS[0].id);
+    three.unmount();
+
+    renderDummy({ vitalPointCount: 10_000 });
+    expect(captured.markers).toHaveLength(KOREAN_VITAL_POINTS.length);
   });
 
-  it("should render when training is active", () => {
-    const { container } = renderWithCanvas(
-      <TrainingDummy3D {...defaultProps} isTraining={true} />,
-    );
-    expect(container).toBeTruthy();
+  it("marks only the selected vital point and forwards training state", () => {
+    const selectedId = KOREAN_VITAL_POINTS[1].id;
+    renderDummy({ selectedVitalPoint: selectedId, isTraining: true, vitalPointCount: 5 });
+    const selected = captured.markers.filter((m) => m.isSelected);
+    expect(selected).toHaveLength(1);
+    expect(selected[0].id).toBe(selectedId);
+    expect(captured.markers.every((m) => m.isTraining)).toBe(true);
   });
 
-  it("should render at custom position", () => {
-    const { container } = renderWithCanvas(
-      <TrainingDummy3D {...defaultProps} position={[5, 0, 3]} />,
-    );
-    expect(container).toBeTruthy();
+  it("scales marker size by difficulty, defaulting unknown modes to normal", () => {
+    const easy = renderDummy({ difficulty: "easy", vitalPointCount: 1 });
+    expect(captured.markers[0].sizeMultiplier).toBe(1.5);
+    easy.unmount();
+
+    const hard = renderDummy({ difficulty: "hard", vitalPointCount: 1 });
+    expect(captured.markers[0].sizeMultiplier).toBe(0.7);
+    hard.unmount();
+
+    const unknown = renderDummy({
+      difficulty: "nightmare" as TrainingDummy3DProps["difficulty"],
+      vitalPointCount: 1,
+    });
+    expect(captured.markers[0].sizeMultiplier).toBe(1.0);
+    unknown.unmount();
   });
 
-  it("should render with an explicit archetype", () => {
-    const { container } = renderWithCanvas(
-      <TrainingDummy3D
-        {...defaultProps}
-        archetype={PlayerArchetype.AMSALJA}
-      />,
+  it("forwards a vital-point hit from a marker to onVitalPointHit", () => {
+    const onVitalPointHit = vi.fn();
+    renderDummy({ onVitalPointHit, vitalPointCount: 2 });
+    act(() => captured.markers[1].onHit(captured.markers[1].id));
+    expect(onVitalPointHit).toHaveBeenCalledWith(captured.markers[1].id);
+  });
+
+  it("faces the opponent when positioned, and defaults to -PI/2 otherwise", () => {
+    const facing = renderDummy({ opponentPosition: [3, 0, 4] });
+    expect(captured.playerProps?.rotation).toBeCloseTo(Math.atan2(3, 4), 10);
+    facing.unmount();
+
+    renderDummy();
+    expect(captured.playerProps?.rotation).toBeCloseTo(-Math.PI / 2, 10);
+  });
+
+  it("forwards stance, anatomy, archetype, and mobile flags to the player model", () => {
+    renderDummy({
+      archetype: PlayerArchetype.AMSALJA,
+      anatomyActive: true,
+      anatomyOpacity: 0.25,
+      stance: TrigramStance.LI,
+      isMobile: true,
+    });
+    expect(captured.playerProps?.archetype).toBe(PlayerArchetype.AMSALJA);
+    expect(captured.playerProps?.anatomyActive).toBe(true);
+    expect(captured.playerProps?.anatomyOpacity).toBe(0.25);
+    expect(captured.playerProps?.stance).toBe(TrigramStance.LI);
+    expect(captured.playerProps?.isMobile).toBe(true);
+  });
+
+  it("renders children overlays inside the player model", () => {
+    renderDummy({ children: <div>anatomy-overlay</div> });
+    expect(screen.getByText("anatomy-overlay")).toBeInTheDocument();
+  });
+
+  it("shows the health bar only while training", () => {
+    const idle = renderDummy({ isTraining: false });
+    expect(idle.container.querySelectorAll("group").length).toBeLessThanOrEqual(1);
+    idle.unmount();
+
+    const active = renderDummy({ isTraining: true, health: 50, maxHealth: 100 });
+    const names = [...active.container.querySelectorAll("group")].map((g) =>
+      g.getAttribute("name"),
     );
-    expect(container).toBeTruthy();
+    expect(names).toContain("dummy-health-bar");
+  });
+
+  it("enters the hit reaction and bumps playbackKey on damage, then recovers", () => {
+    vi.useFakeTimers();
+    const { rerender } = renderDummy({ health: 100 });
+    expect(captured.playerProps?.currentAnimation).toBe("idle");
+    const baseKey = captured.playerProps?.playbackKey;
+
+    captured.markers = [];
+    rerender(<TrainingDummy3D {...defaultProps} health={80} />);
+    expect(captured.playerProps?.currentAnimation).toBe("hit");
+    expect(captured.playerProps?.isStunned).toBe(true);
+    expect(captured.playerProps?.playbackKey).toBe((baseKey as number) + 1);
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(captured.playerProps?.currentAnimation).toBe("idle");
+    expect(captured.playerProps?.isStunned).toBe(false);
+  });
+
+  it("fires onDefeated exactly once when health crosses to zero", () => {
+    const onDefeated = vi.fn();
+    const { rerender } = renderDummy({ health: 30, onDefeated });
+
+    rerender(<TrainingDummy3D {...defaultProps} health={0} onDefeated={onDefeated} />);
+    expect(onDefeated).toHaveBeenCalledTimes(1);
+    expect(captured.playerProps?.currentAnimation).toBe("ground_supine");
+
+    rerender(<TrainingDummy3D {...defaultProps} health={0} onDefeated={onDefeated} />);
+    rerender(<TrainingDummy3D {...defaultProps} health={-5} onDefeated={onDefeated} />);
+    expect(onDefeated).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fire onDefeated when mounted already defeated or when health rises", () => {
+    const onDefeated = vi.fn();
+    const { rerender } = renderDummy({ health: 0, onDefeated });
+    expect(onDefeated).not.toHaveBeenCalled();
+    expect(captured.playerProps?.currentAnimation).toBe("ground_supine");
+
+    rerender(<TrainingDummy3D {...defaultProps} health={50} onDefeated={onDefeated} />);
+    expect(onDefeated).not.toHaveBeenCalled();
+    expect(captured.playerProps?.currentAnimation).toBe("idle");
   });
 });
 

@@ -2,10 +2,15 @@
  * Tests for FootworkDrillsOverlayHtml component
  */
 
-import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FootworkDrillsOverlayHtml } from "./FootworkDrillsOverlayHtml";
 import type { FootworkDrill } from "./FootworkDrillsOverlayHtml";
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("FootworkDrillsOverlayHtml", () => {
   const defaultProps = {
@@ -130,5 +135,73 @@ describe("FootworkDrillsOverlayHtml", () => {
     expect(screen.getByText("미끄럼보")).toBeInTheDocument(); // Slide
     expect(screen.getByText("섞음보")).toBeInTheDocument(); // Shuffle
     expect(screen.getByText("자유")).toBeInTheDocument(); // Free practice
+  });
+
+  it("auto-hides instructions after 5s while active and reshows on drill select", () => {
+    vi.useFakeTimers();
+    const onDrillChange = vi.fn();
+    render(
+      <FootworkDrillsOverlayHtml
+        {...defaultProps}
+        isActive
+        onDrillChange={onDrillChange}
+      />,
+    );
+    expect(screen.getByText(/Follow the numbered floor markers/)).toBeInTheDocument();
+
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(screen.queryByText(/Follow the numbered floor markers/)).toBeNull();
+
+    // Selecting a drill re-arms the instructions.
+    fireEvent.click(screen.getByText("축족회전"));
+    expect(onDrillChange).toHaveBeenCalledWith("pivot_combo");
+    expect(screen.getByText(/Follow the numbered floor markers/)).toBeInTheDocument();
+  });
+
+  it("keeps instructions visible while inactive", () => {
+    vi.useFakeTimers();
+    render(<FootworkDrillsOverlayHtml {...defaultProps} isActive={false} />);
+    act(() => { vi.advanceTimersByTime(10000); });
+    expect(screen.getByText(/Follow the numbered floor markers/)).toBeInTheDocument();
+  });
+
+  it("scales drill and start buttons on hover and resets on leave", () => {
+    render(<FootworkDrillsOverlayHtml {...defaultProps} />);
+
+    const drillButton = screen.getByText("축족회전");
+    fireEvent.mouseEnter(drillButton);
+    expect(drillButton.style.transform).toBe("scale(1.05)");
+    fireEvent.mouseLeave(drillButton);
+    expect(drillButton.style.transform).toBe("scale(1)");
+
+    const startButton = screen.getByText("훈련 시작 | Start Drill");
+    fireEvent.mouseEnter(startButton);
+    expect(startButton.style.transform).toBe("scale(1.05)");
+    expect(startButton.style.boxShadow).not.toBe("none");
+    fireEvent.mouseLeave(startButton);
+    expect(startButton.style.transform).toBe("scale(1)");
+    expect(startButton.style.boxShadow).toBe("none");
+  });
+
+  it("memo comparator skips equal-prop rerenders and applies changed props", () => {
+    const props = {
+      currentDrill: "circular_left" as FootworkDrill,
+      onDrillChange: vi.fn(),
+      currentStep: 0,
+      onStepComplete: vi.fn(),
+      isActive: true,
+      onToggleActive: vi.fn(),
+      isMobile: false,
+    };
+    const { rerender } = render(<FootworkDrillsOverlayHtml {...props} />);
+    const before = screen.getByText("1", { exact: true }).getAttribute("aria-current");
+
+    // Identical values + callback identities: memo comparator returns true.
+    rerender(<FootworkDrillsOverlayHtml {...props} />);
+    expect(screen.getByText("1", { exact: true }).getAttribute("aria-current")).toBe(before);
+
+    // Changed currentStep: comparator returns false, highlight moves.
+    rerender(<FootworkDrillsOverlayHtml {...props} currentStep={1} />);
+    expect(screen.getByText("2", { exact: true })).toHaveAttribute("aria-current", "step");
   });
 });

@@ -7,7 +7,7 @@
  * @module shared/mobile/GestureRecognizerPure.test
  * @category Testing
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GestureRecognizerPure } from "./GestureRecognizerPure";
 
@@ -33,6 +33,7 @@ describe("GestureRecognizerPure", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("reports a right swipe and shows its feedback indicator", () => {
@@ -112,5 +113,22 @@ describe("GestureRecognizerPure", () => {
     expect(onGesture).toHaveBeenCalledWith(
       expect.objectContaining({ type: "swipe-right" }),
     );
+  });
+
+  it("ages feedback on the 100ms interval and expires it after 1s", () => {
+    vi.useFakeTimers();
+    const onGesture = vi.fn();
+    render(<GestureRecognizerPure onGesture={onGesture} />);
+
+    dispatchSwipe([100, 100], [260, 105]);
+    expect(screen.getByTestId("gesture-feedback-pure-0")).toBeTruthy();
+
+    // Interval ticks with the entry still alive: age advances in place.
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(screen.getByTestId("gesture-feedback-pure-0")).toBeTruthy();
+
+    // Past the 1000ms lifetime the filter branch drops the entry.
+    act(() => { vi.advanceTimersByTime(800); });
+    expect(screen.queryByTestId("gesture-feedback-pure-0")).toBeNull();
   });
 });

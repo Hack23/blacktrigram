@@ -258,10 +258,10 @@ export function resolveTechniqueAnimation(
     if (!id) return "jab";
   }
 
-  if (id) {
-    throw new Error(`No animation mapping for technique ${id}`);
-  }
-  return "jab";
+  // Reaching here with no id is impossible: the generic branch above
+  // returns "jab" for !id (its previous trailing `return "jab"` was dead
+  // code). A generic ID that fell through has no resolvable clip either.
+  throw new Error(`No animation mapping for technique ${id}`);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

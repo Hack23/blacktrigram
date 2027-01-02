@@ -6,6 +6,7 @@
  */
 
 import { colorUtils } from '../types/constants/colors';
+import { hexColorToCSS } from "./colorUtils";
 
 /**
  * Convert a numeric color value to a hex string with # prefix
@@ -21,7 +22,7 @@ import { colorUtils } from '../types/constants/colors';
  * ```
  */
 export function toHexColor(color: number): string {
-  return `#${color.toString(16).padStart(6, "0")}`;
+  return hexColorToCSS(color);
 }
 
 /**

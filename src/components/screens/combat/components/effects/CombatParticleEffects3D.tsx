@@ -48,7 +48,7 @@ export interface CombatParticleEffects3DProps {
  * Map HitEffectType → blood viscosity type
  * 타격 유형 → 혈액 점도 매핑
  */
-function getViscosityForHitType(type: HitEffectType): ViscosityType | null {
+export function getViscosityForHitType(type: HitEffectType): ViscosityType | null {
   switch (type) {
     case HitEffectType.HIT:
       return "thin";
@@ -67,10 +67,11 @@ function getViscosityForHitType(type: HitEffectType): ViscosityType | null {
  * Map HitEffectType → organ type based on strike position
  * 급소 유형 → 장기 매핑 (타격 위치 기반)
  */
-function getOrganForPosition(
+export function getOrganForPosition(
   position: { x: number; y: number } | undefined,
 ): OrganType {
-  if (!position) return "stomach";
+  // NaN y would fail every threshold below and silently land on "kidney".
+  if (!position || !Number.isFinite(position.y)) return "stomach";
   const y = position.y;
   if (y > 1.4) return "heart"; // 심장 - upper chest
   if (y > 1.1) return "stomach"; // 명치 - solar plexus
@@ -83,7 +84,7 @@ function getOrganForPosition(
  * Map HitEffect intensity → penetration depth
  * 타격 강도 → 관통 깊이 매핑
  */
-function getPenetrationDepth(intensity: number): PenetrationDepth {
+export function getPenetrationDepth(intensity: number): PenetrationDepth {
   if (intensity >= 1.5) return "critical";
   if (intensity >= 1.0) return "deep";
   if (intensity >= 0.5) return "shallow";
@@ -94,7 +95,7 @@ function getPenetrationDepth(intensity: number): PenetrationDepth {
  * Map HitEffectType → audio effect type
  * 타격 유형 → 오디오 효과 매핑
  */
-function getAudioEffectType(type: HitEffectType): ParticleEffectType | null {
+export function getAudioEffectType(type: HitEffectType): ParticleEffectType | null {
   switch (type) {
     case HitEffectType.HIT:
     case HitEffectType.COUNTER:
@@ -111,6 +112,17 @@ function getAudioEffectType(type: HitEffectType): ParticleEffectType | null {
   }
 }
 
+/**
+ * Clamp a hit intensity to a finite [0, 1] multiplier for child effects.
+ * `Math.min(1, NaN)` is NaN and `Math.min(1, -2)` is negative — both would
+ * reach particle geometry/audio as NaN or inverted sizes. Corrupt input
+ * collapses to 0 (invisible/silent) rather than propagating.
+ */
+export function sanitizeHitIntensity(intensity: number): number {
+  if (!Number.isFinite(intensity)) return 0;
+  return Math.min(1, Math.max(0, intensity));
+}
+
 /** Maximum concurrent effects to prevent performance issues */
 const MAX_BLOOD_EFFECTS = 8;
 const MAX_ORGAN_EFFECTS = 4;
@@ -119,7 +131,7 @@ const MAX_ORGAN_EFFECTS = 4;
  * Simple deterministic hash from string → [0, 1)
  * Used for deterministic direction calculations inside useMemo
  */
-function hashToFloat(str: string): number {
+export function hashToFloat(str: string): number {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     hash = (hash * 31 + str.charCodeAt(i)) | 0;
@@ -157,11 +169,18 @@ export const CombatParticleEffects3D: React.FC<
       if (processedIds.current.has(hit.id)) continue;
       processedIds.current.add(hit.id);
 
+      // Disabled: consume the hit without queueing effects. Previously the
+      // effect ran regardless of `enabled`, so audio triggers accumulated
+      // in state while the (unmounted) audio child could not acknowledge
+      // them, then burst-played stale sounds when re-enabled.
+      if (!enabled) continue;
+
       const pos: [number, number, number] = [
-        hit.position?.x ?? 0,
-        hit.position?.y ?? 1.0,
+        Number.isFinite(hit.position?.x) ? (hit.position?.x as number) : 0,
+        Number.isFinite(hit.position?.y) ? (hit.position?.y as number) : 1.0,
         0,
       ];
+      const intensity = sanitizeHitIntensity(hit.intensity);
 
       const viscosity = getViscosityForHitType(hit.type);
       if (viscosity) {
@@ -178,7 +197,7 @@ export const CombatParticleEffects3D: React.FC<
           position: pos,
           direction: dir,
           viscosityType: viscosity,
-          intensity: Math.min(1, hit.intensity),
+          intensity,
           startTime: hit.startTime,
         });
       }
@@ -197,7 +216,7 @@ export const CombatParticleEffects3D: React.FC<
       if (audioType) {
         newAudio.push({
           effectType: audioType,
-          intensity: Math.min(1, hit.intensity),
+          intensity,
           timestamp: hit.timestamp,
         });
       }
@@ -221,7 +240,7 @@ export const CombatParticleEffects3D: React.FC<
       const arr = Array.from(processedIds.current);
       processedIds.current = new Set(arr.slice(-250));
     }
-  }, [hitEffects]);
+  }, [hitEffects, enabled]);
 
   const handleBloodComplete = useCallback((id: string) => {
     setBloodEffects((prev) => prev.filter((e) => e.id !== id));

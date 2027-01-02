@@ -30,6 +30,7 @@ import { BoneAttachedGroup } from "../models/BoneAttachedGroup";
 import { useSkeletalRigContext } from "../models/SkeletalRigContext";
 import type { SkeletalRig } from "../../../../types/skeletal";
 import { VitalPoint } from "../../../../systems/vitalpoint/types";
+import { hexColorToCSS } from "../../../../utils/colorUtils";
 import type { PhysicalAttributes } from "../../../../types/common";
 import { VitalPointSeverity } from "../../../../types/common";
 import { FONT_FAMILY } from "../../../../types/constants";
@@ -89,7 +90,7 @@ const LABEL_STYLES = {
  * @returns RGBA hex string (e.g., "#ff0000dd")
  */
 const colorToRgbaHex = (color: number, alpha: string = "ff"): string => {
-  return `#${color.toString(16).padStart(6, "0")}${alpha}`;
+  return `${hexColorToCSS(color)}${alpha}`;
 };
 
 /**

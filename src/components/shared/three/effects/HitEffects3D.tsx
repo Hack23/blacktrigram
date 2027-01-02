@@ -30,6 +30,58 @@ interface ActiveEffect extends HitEffect {
 }
 
 /**
+ * Clamp an effect intensity to a finite, non-negative geometry multiplier.
+ * Non-finite intensity falls back to 1.0; negative collapses to 0 (an
+ * invisible effect) instead of inverting sphere/ring radii.
+ */
+export const sanitizeEffectIntensity = (intensity: number): number =>
+  Number.isFinite(intensity) ? Math.max(0, intensity) : 1.0;
+
+/**
+ * Effect progress in [0, 1] at `now`.
+ *
+ * A non-positive or non-finite duration is treated as already complete:
+ * the previous `(now - start) / duration` went negative for negative
+ * durations, so such an effect's progress decreased forever and it was
+ * never reported complete (stuck rendered). A start time in the future
+ * (clock skew) clamps to 0 instead of yielding alpha > 1 downstream.
+ */
+export const computeEffectProgress = (
+  now: number,
+  startTime: number,
+  duration: number,
+): number => {
+  if (!Number.isFinite(duration) || duration <= 0) return 1;
+  if (!Number.isFinite(now) || !Number.isFinite(startTime)) return 1;
+  const elapsed = now - startTime;
+  if (elapsed <= 0) return 0;
+  return Math.min(1, elapsed / duration);
+};
+
+/**
+ * Resolve an effect's world position, clamped to the arena bounds.
+ * Non-finite coordinates degrade per-axis to 0 instead of propagating NaN
+ * into the group position (which silently hides the mesh).
+ */
+export const resolveEffectPosition = (
+  position: { readonly x: number; readonly y: number } | undefined | null,
+  arenaBounds?: PhysicsArenaBounds,
+): [number, number, number] => {
+  if (!position) return [0, 1, 0];
+
+  const bounds = arenaBounds ?? DEFAULT_PHYSICS_ARENA_BOUNDS;
+  const halfWidth = bounds.worldWidthMeters / 2;
+  const halfDepth = bounds.worldDepthMeters / 2;
+
+  const clampAxis = (value: number, half: number): number => {
+    if (!Number.isFinite(value) || !Number.isFinite(half) || half < 0) return 0;
+    return Math.min(half, Math.max(-half, value));
+  };
+
+  return [clampAxis(position.x, halfWidth), 1.5, clampAxis(position.y, halfDepth)];
+};
+
+/**
  * Individual Hit Effect Component
  * Renders a single effect with Three.js primitives
  */
@@ -41,23 +93,12 @@ const HitEffectVisual: React.FC<{
   const groupRef = useRef<THREE.Group>(null);
   const alphaRef = useRef(1);
 
-  const position3D: [number, number, number] = useMemo(() => {
-    if (!effect.position) return [0, 1, 0];
+  const position3D: [number, number, number] = useMemo(
+    () => resolveEffectPosition(effect.position, arenaBounds),
+    [effect.position, arenaBounds],
+  );
 
-    const bounds = arenaBounds ?? DEFAULT_PHYSICS_ARENA_BOUNDS;
-    
-    const halfWidth = bounds.worldWidthMeters / 2;
-    const halfDepth = bounds.worldDepthMeters / 2;
-    
-    const clampedX = Math.min(halfWidth, Math.max(-halfWidth, effect.position.x));
-    const clampedZ = Math.min(halfDepth, Math.max(-halfDepth, effect.position.y));
-    
-    const x = clampedX; // Meter position X
-    const y = 1.5; // Mid-height for effects
-    const z = clampedZ; // Meter position Z (depth)
-
-    return [x, y, z];
-  }, [effect.position, arenaBounds]);
+  const intensity = sanitizeEffectIntensity(effect.intensity);
 
   useFrame(() => {
     if (!groupRef.current || !effectRef.current) return;
@@ -102,7 +143,7 @@ const HitEffectVisual: React.FC<{
         <group ref={groupRef} position={position3D}>
           {/* Impact flash sphere */}
           <mesh>
-            <sphereGeometry args={[0.3 * effect.intensity, 16, 16]} />
+            <sphereGeometry args={[0.3 * intensity, 16, 16]} />
             <meshBasicMaterial
               color={KOREAN_COLORS.ACCENT_RED}
               transparent
@@ -113,7 +154,7 @@ const HitEffectVisual: React.FC<{
           {/* Expanding ring */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
             <ringGeometry
-              args={[0.3 * effect.intensity, 0.35 * effect.intensity, 32]}
+              args={[0.3 * intensity, 0.35 * intensity, 32]}
             />
             <meshBasicMaterial
               color={KOREAN_COLORS.ACCENT_RED}
@@ -131,7 +172,7 @@ const HitEffectVisual: React.FC<{
         <group ref={groupRef} position={position3D}>
           {/* Large impact sphere */}
           <mesh>
-            <sphereGeometry args={[0.5 * effect.intensity, 16, 16]} />
+            <sphereGeometry args={[0.5 * intensity, 16, 16]} />
             <meshBasicMaterial
               color={KOREAN_COLORS.ACCENT_GOLD}
               transparent
@@ -167,7 +208,7 @@ const HitEffectVisual: React.FC<{
           {/* Shield arc */}
           <mesh rotation={[0, 0, Math.PI / 2]}>
             <torusGeometry
-              args={[0.4 * effect.intensity, 0.05, 8, 16, Math.PI]}
+              args={[0.4 * intensity, 0.05, 8, 16, Math.PI]}
             />
             <meshBasicMaterial
               color={KOREAN_COLORS.ACCENT_CYAN}
@@ -225,7 +266,7 @@ const HitEffectVisual: React.FC<{
         <group ref={groupRef} position={position3D}>
           {/* Pulsing sphere */}
           <mesh>
-            <sphereGeometry args={[0.35 * effect.intensity, 16, 16]} />
+            <sphereGeometry args={[0.35 * intensity, 16, 16]} />
             <meshBasicMaterial
               color={KOREAN_COLORS.SECONDARY_MAGENTA}
               transparent
@@ -274,7 +315,7 @@ const HitEffectVisual: React.FC<{
           {/* Deflection arc */}
           <mesh>
             <torusGeometry
-              args={[0.35 * effect.intensity, 0.05, 8, 16, Math.PI / 2]}
+              args={[0.35 * intensity, 0.05, 8, 16, Math.PI / 2]}
             />
             <meshBasicMaterial
               color={KOREAN_COLORS.ACCENT_GOLD}
@@ -332,7 +373,7 @@ const HitEffectVisual: React.FC<{
       return (
         <group ref={groupRef} position={position3D}>
           <mesh>
-            <sphereGeometry args={[0.3 * effect.intensity, 16, 16]} />
+            <sphereGeometry args={[0.3 * intensity, 16, 16]} />
             <meshBasicMaterial
               color={KOREAN_COLORS.ACCENT_GREEN}
               transparent
@@ -390,9 +431,10 @@ export const HitEffects3D: React.FC<HitEffects3DProps> = ({
     effectRefsMap.current.forEach((ref, id) => {
       if (!ref.current) return;
 
-      const progress = Math.min(
-        (now - ref.current.startTime) / ref.current.duration,
-        1
+      const progress = computeEffectProgress(
+        now,
+        ref.current.startTime,
+        ref.current.duration,
       );
       ref.current.progress = progress;
 

@@ -26,7 +26,6 @@ import { KOREAN_COLORS } from "../../../../types/constants";
 import type {
   FingerCurl,
   HandLODConfig,
-  HandPoseType,
   HandSide,
 } from "../../../../types/hand-animation";
 
@@ -41,12 +40,6 @@ export interface Hand3DProps {
    * @korean 손쪽
    */
   readonly side: HandSide;
-
-  /**
-   * Current hand pose
-   * @korean 현재손자세
-   */
-  readonly pose: HandPoseType;
 
   /**
    * Finger curl amounts (0-1 per finger)
@@ -112,21 +105,45 @@ const THUMB_CURL = { base: 0.9, tip: 0.7 } as const;
 const THUMB_SPLAY = 0.7 as const;
 
 /**
- * Determine LOD config based on camera distance
+ * Clamp a per-finger curl amount to [0, 1]. Non-finite values (partial
+ * HandAnimationState fixtures) degrade to an open finger (0) instead of
+ * rotating joints by NaN radians.
+ *
+ * @korean 손가락구부림제한
+ */
+export const sanitizeFingerCurl = (value: number | undefined): number =>
+  Number.isFinite(value) ? Math.min(1, Math.max(0, value as number)) : 0;
+
+/**
+ * Clamp the hand scale multiplier to a usable positive value. Non-finite
+ * or non-positive scales fall back to 1.0 so geometry args never go
+ * negative/NaN.
+ *
+ * @korean 손크기배율제한
+ */
+export const sanitizeHandScale = (scale: number): number =>
+  Number.isFinite(scale) && scale > 0 ? scale : 1.0;
+
+/**
+ * Determine LOD config based on camera distance.
+ *
+ * A non-finite distance (uninitialized camera state) resolves to the low
+ * detail branch — the same outcome the previous bare comparisons produced
+ * for NaN — rather than accidentally rendering the close-up finger chain.
  *
  * @param distance - Distance from camera
  * @returns LOD configuration
  * @korean LOD설정결정
  */
-const getLODConfig = (distance: number): HandLODConfig => {
-  if (distance < 5) {
+export const getHandLODConfig = (distance: number): HandLODConfig => {
+  if (Number.isFinite(distance) && distance < 5) {
     return {
       detailLevel: "high",
       distanceThresholds: { high: 5, medium: 15, low: 100 },
       renderFingers: true,
       fingerSegments: 4,
     };
-  } else if (distance < 15) {
+  } else if (Number.isFinite(distance) && distance < 15) {
     return {
       detailLevel: "medium",
       distanceThresholds: { high: 5, medium: 15, low: 100 },
@@ -211,6 +228,8 @@ interface FingerProps {
   readonly segments: number;
   readonly isHighlighted: boolean;
   readonly skinColor: number;
+  /** Hand scale multiplier (already sanitized by Hand3D) */
+  readonly scale: number;
 }
 
 const Finger: React.FC<FingerProps> = ({
@@ -220,21 +239,15 @@ const Finger: React.FC<FingerProps> = ({
   segments,
   isHighlighted,
   skinColor,
+  scale,
 }) => {
+  // Only the four fingers render through this component — the thumb has
+  // its own two-segment chain in Hand3D, so the previous "thumb" dimension
+  // branches here were unreachable. Dimensions scale with the hand (the
+  // fingers previously ignored `scale` while palm/thumb honored it).
   const dimensions = useMemo(() => {
-    const baseLength =
-      fingerName === "thumb"
-        ? 0.025 // Thumb proximal is shorter
-        : fingerName === "pinky"
-          ? 0.022 // Pinky is shorter
-          : 0.03; // Other fingers
-
-    const baseRadius =
-      fingerName === "pinky"
-        ? 0.006 // Pinky is thinner
-        : fingerName === "thumb"
-          ? 0.009 // Thumb is thicker
-          : 0.007;
+    const baseLength = (fingerName === "pinky" ? 0.022 : 0.03) * scale;
+    const baseRadius = (fingerName === "pinky" ? 0.006 : 0.007) * scale;
 
     return {
       proximalLength: baseLength,
@@ -242,7 +255,7 @@ const Finger: React.FC<FingerProps> = ({
       distalLength: baseLength * 0.55,
       radius: baseRadius,
     };
-  }, [fingerName]);
+  }, [fingerName, scale]);
 
   const highlightColor = isHighlighted ? KOREAN_COLORS.ACCENT_RED : skinColor;
   const hasIntermediate = segments >= 4;
@@ -307,7 +320,6 @@ const Finger: React.FC<FingerProps> = ({
  * ```tsx
  * <Hand3D
  *   side="right"
- *   pose={HandPoseType.FIST}
  *   fingerCurl={{
  *     thumb: 0.8,
  *     index: 1.0,
@@ -335,15 +347,17 @@ export const Hand3D: React.FC<Hand3DProps> = ({
   scale = 1.0,
 }) => {
   const lodConfig = useMemo(
-    () => getLODConfig(distanceFromCamera),
+    () => getHandLODConfig(distanceFromCamera),
     [distanceFromCamera],
   );
 
+  const safeScale = sanitizeHandScale(scale);
+
   const sideMultiplier = side === "left" ? -1 : 1;
 
-  const palmWidth = 0.085 * scale; // 8.5cm palm width
-  const palmLength = 0.095 * scale; // 9.5cm palm/metacarpal length
-  const palmThickness = 0.025 * scale; // 2.5cm palm thickness
+  const palmWidth = 0.085 * safeScale; // 8.5cm palm width
+  const palmLength = 0.095 * safeScale; // 9.5cm palm/metacarpal length
+  const palmThickness = 0.025 * safeScale; // 2.5cm palm thickness
 
   const highlightKnuckles = highlightMode === "knuckles";
   const highlightPalm = highlightMode === "palm";
@@ -448,7 +462,7 @@ export const Hand3D: React.FC<Hand3DProps> = ({
             <mesh
               key={`knuckle-${name}`}
               position={[
-                offset * sideMultiplier * scale,
+                offset * sideMultiplier * safeScale,
                 palmLength / 2,
                 -palmThickness * 0.4,
               ]}
@@ -456,9 +470,13 @@ export const Hand3D: React.FC<Hand3DProps> = ({
               receiveShadow
               name={`hand-knuckle-${name}-${side}`}
             >
-              <sphereGeometry args={[0.008 * scale, 6, 5]} />
+              <sphereGeometry args={[0.008 * safeScale, 6, 5]} />
               <meshPhysicalMaterial
-                color={skinColor}
+                color={
+                  isHighlighted && highlightKnuckles
+                    ? KOREAN_COLORS.ACCENT_GOLD
+                    : skinColor
+                }
                 metalness={0}
                 roughness={0.6}
                 clearcoat={0.3}
@@ -508,26 +526,26 @@ export const Hand3D: React.FC<Hand3DProps> = ({
                 palmThickness * 0.5,
               ]}
               rotation={[
-                fingerCurl.thumb * THUMB_CURL.base,
+                sanitizeFingerCurl(fingerCurl.thumb) * THUMB_CURL.base,
                 0,
                 -sideMultiplier * THUMB_SPLAY,
               ]}
               name={`hand-thumb-${side}`}
             >
               <FingerSegment
-                length={0.025 * scale}
-                radius={0.009 * scale}
+                length={0.025 * safeScale}
+                radius={0.009 * safeScale}
                 color={
                   isHighlighted && highlightFingertips
                     ? KOREAN_COLORS.ACCENT_RED
                     : skinColor
                 }
               />
-              <group position={[0, 0.025 * scale, 0]}>
-                <group rotation={[fingerCurl.thumb * THUMB_CURL.tip, 0, 0]}>
+              <group position={[0, 0.025 * safeScale, 0]}>
+                <group rotation={[sanitizeFingerCurl(fingerCurl.thumb) * THUMB_CURL.tip, 0, 0]}>
                   <FingerSegment
-                    length={0.014 * scale}
-                    radius={0.007 * scale}
+                    length={0.014 * safeScale}
+                    radius={0.007 * safeScale}
                     color={
                       isHighlighted && highlightFingertips
                         ? KOREAN_COLORS.ACCENT_RED
@@ -548,14 +566,15 @@ export const Hand3D: React.FC<Hand3DProps> = ({
                   palmLength / 2,
                   0,
                 ]}
-                curl={
-                  fingerCurl[name as keyof FingerCurl] ?? 0
-                }
+                curl={sanitizeFingerCurl(
+                  fingerCurl[name as keyof FingerCurl],
+                )}
                 segments={lodConfig.fingerSegments}
                 isHighlighted={
                   isHighlighted && (highlightFingertips || highlightKnuckles)
                 }
                 skinColor={skinColor}
+                scale={safeScale}
               />
             ))}
           </>

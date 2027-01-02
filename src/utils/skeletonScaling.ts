@@ -46,10 +46,6 @@
 import { PhysicalAttributes } from "@/types";
 
 
-
-// VISUAL_AMPLIFICATION_FACTOR and amplifyScaling imported from bodyRenderingConstants
-
-
 /**
  * Calculate body radius for hit distance calculation.
  *

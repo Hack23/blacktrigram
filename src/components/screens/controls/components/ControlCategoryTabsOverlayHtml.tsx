@@ -8,7 +8,7 @@
  */
 
 import React, { useMemo } from "react";
-import { hexToRgbaString } from "../../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../../utils/colorUtils";
 import { useKoreanTheme } from "../../../shared/base/useKoreanTheme";
 import { CONTROL_CATEGORIES } from "../constants/ControlsConstants";
 import { t } from "../../../../localization";
@@ -79,8 +79,8 @@ export const ControlCategoryTabs: React.FC<ControlCategoryTabsProps> = ({
             ? hexToRgbaString(category.color, 1)
             : hexToRgbaString(theme.colors.UI_BORDER, 0.6),
           color: isSelected
-            ? `#${category.color.toString(16).padStart(6, '0')}`
-            : `#${theme.colors.TEXT_SECONDARY.toString(16).padStart(6, '0')}`,
+            ? hexColorToCSS(category.color)
+            : hexColorToCSS(theme.colors.TEXT_SECONDARY),
         };
 
         return (

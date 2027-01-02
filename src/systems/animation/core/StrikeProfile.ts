@@ -315,7 +315,11 @@ export function getTechniqueStrikeProfile(
   animationType: AnimationType,
   preferredBones: readonly BoneName[] = STRIKER_BONES,
 ): StrikeProfile | undefined {
-  const cacheKey = `${techniqueId}|${stance}|${preferredBones.join(",")}`;
+  // animationType belongs in the key: the profile is measured against that
+  // type's declared peak time, and a timing-less type caches `undefined` —
+  // omitting it let one bad query poison every later valid query for the
+  // same technique/stance/bones.
+  const cacheKey = `${techniqueId}|${stance}|${animationType}|${preferredBones.join(",")}`;
   if (techniqueProfileCache.has(cacheKey)) {
     return techniqueProfileCache.get(cacheKey);
   }

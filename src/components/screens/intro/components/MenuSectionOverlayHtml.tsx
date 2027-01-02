@@ -5,6 +5,7 @@ import {
   getEnhancedKoreanOverlayStyles,
 } from "../../../../utils/koreanThemeHelpers";
 import { getMobileKoreanFontSize } from "../../../../utils/mobileUIUtils";
+import { hexColorToCSS } from "../../../../utils/colorUtils";
 import { getSafeAreaPadding } from "../../../../utils/safeAreaUtils";
 import {
   getNeonTextShadow,
@@ -61,15 +62,17 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
   );
 
   const titleColor = useMemo(
-    () => `#${KOREAN_COLORS.ACCENT_GOLD.toString(16).padStart(6, "0")}`,
+    () => hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD),
     [],
   );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!onSelectedIndexChange) return;
-
+      // Only the arrow branches need onSelectedIndexChange. Guarding the
+      // whole handler on it (previous behavior) silently disabled Enter and
+      // number-key selection for consumers that omit the callback.
       if (event.key === "ArrowUp") {
+        if (!onSelectedIndexChange) return;
         event.preventDefault();
         event.stopPropagation();
         const nextIndex =
@@ -77,6 +80,7 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
         onSelectedIndexChange(nextIndex);
         onPlaySFX?.("menu_hover");
       } else if (event.key === "ArrowDown") {
+        if (!onSelectedIndexChange) return;
         event.preventDefault();
         event.stopPropagation();
         const nextIndex =
@@ -93,7 +97,7 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
         if (numKey >= 1 && numKey <= menuItems.length) {
           event.stopPropagation();
           const targetIndex = numKey - 1;
-          onSelectedIndexChange(targetIndex);
+          onSelectedIndexChange?.(targetIndex);
           onPlaySFX?.("menu_select");
           onModeSelect(menuItems[targetIndex].mode);
         }
@@ -187,10 +191,7 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
           gap: isSmallScreen ? "4px" : "6px",
           textAlign: "center",
           fontSize: isSmallScreen ? "10px" : "12px",
-          color: `#${KOREAN_COLORS.TEXT_SECONDARY.toString(16).padStart(
-            6,
-            "0",
-          )}`,
+          color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY),
           fontFamily: FONT_FAMILY.KOREAN,
           marginTop: "auto",
         }}

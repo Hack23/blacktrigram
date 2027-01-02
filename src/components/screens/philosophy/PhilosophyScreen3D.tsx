@@ -8,7 +8,7 @@ import { KoreanCulture } from "../../../systems/trigram/KoreanCulture";
 import { TRIGRAM_DATA } from "../../../systems/trigram/types";
 import { TrigramStance } from "../../../types";
 import { Z_INDEX } from "../../../types/LayoutTypes";
-import { hexToRgbaString } from "../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../utils/colorUtils";
 import { shouldUseMobileControls } from "../../../utils/deviceDetection";
 import { getLayoutConstants } from "../../../utils/responsiveLayoutHelpers";
 import { useKoreanTheme } from "../../shared/base/useKoreanTheme";
@@ -101,11 +101,11 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
       borderCyan: hexToRgbaString(theme.colors.PRIMARY_CYAN, 0.6),
       borderMagenta: hexToRgbaString(theme.colors.SECONDARY_MAGENTA, 0.6),
       borderRed: hexToRgbaString(theme.colors.KOREAN_RED, 0.6),
-      textPrimary: `#${theme.colors.TEXT_PRIMARY.toString(16).padStart(6, "0")}`,
-      textSecondary: `#${theme.colors.TEXT_SECONDARY.toString(16).padStart(6, "0")}`,
-      textTertiary: `#${theme.colors.TEXT_TERTIARY.toString(16).padStart(6, "0")}`,
-      accentGold: `#${theme.colors.ACCENT_GOLD.toString(16).padStart(6, "0")}`,
-      accentCyan: `#${theme.colors.PRIMARY_CYAN.toString(16).padStart(6, "0")}`,
+      textPrimary: hexColorToCSS(theme.colors.TEXT_PRIMARY),
+      textSecondary: hexColorToCSS(theme.colors.TEXT_SECONDARY),
+      textTertiary: hexColorToCSS(theme.colors.TEXT_TERTIARY),
+      accentGold: hexColorToCSS(theme.colors.ACCENT_GOLD),
+      accentCyan: hexColorToCSS(theme.colors.PRIMARY_CYAN),
     }),
     [theme],
   );
@@ -411,9 +411,7 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
                     style={{
                       background: hexToRgbaString(trigram.theme.primary, 0.25),
                       borderRadius: "8px",
-                      border: `2px solid #${trigram.theme.primary
-                        .toString(16)
-                        .padStart(6, "0")}`,
+                      border: `2px solid ${hexColorToCSS(trigram.theme.primary)}`,
                       padding: "15px",
                     }}
                     data-testid={`trigram-${trigram.stance}`}
@@ -422,9 +420,7 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
                     <div
                       style={{
                         fontSize: isMobile ? "32px" : "40px",
-                        color: `#${trigram.theme.primary
-                          .toString(16)
-                          .padStart(6, "0")}`,
+                        color: hexColorToCSS(trigram.theme.primary),
                         textAlign: "center",
                         marginBottom: "10px",
                       }}
@@ -535,9 +531,7 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
                     style={{
                       background: hexToRgbaString(data.colors.primary, 0.2),
                       borderRadius: "6px",
-                      border: `1px solid #${data.colors.primary
-                        .toString(16)
-                        .padStart(6, "0")}`,
+                      border: `1px solid ${hexColorToCSS(data.colors.primary)}`,
                       padding: "15px",
                     }}
                     data-testid={`archetype-${archetype}`}
@@ -547,9 +541,7 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
                       style={{
                         fontSize: isMobile ? "16px" : "18px",
                         fontWeight: "bold",
-                        color: `#${data.colors.primary
-                          .toString(16)
-                          .padStart(6, "0")}`,
+                        color: hexColorToCSS(data.colors.primary),
                         marginBottom: "8px",
                       }}
                     >

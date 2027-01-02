@@ -475,7 +475,13 @@ import {
  * @korean 근육크기계산
  */
 export const calculateMuscleScaleFactor = (muscleMass: number): number => {
-  const massRatio = muscleMass / REFERENCE_MUSCLE_MASS;
+  // Unusable mass (NaN/non-positive from partial attributes) falls back to
+  // the reference mass instead of propagating NaN into mesh scales.
+  const safeMass =
+    Number.isFinite(muscleMass) && muscleMass > 0
+      ? muscleMass
+      : REFERENCE_MUSCLE_MASS;
+  const massRatio = safeMass / REFERENCE_MUSCLE_MASS;
   const deviation = massRatio - 1.0;
 
   const exponentialDeviation =
@@ -499,10 +505,25 @@ export const calculateMuscleScaleFactor = (muscleMass: number): number => {
  *
  * @korean 지방층투명도계산
  */
+/**
+ * Normalize fat mass to [0, 1] over the archetype range, mapping
+ * non-finite input to 0. Clamping before any fractional power is
+ * essential: `Math.pow` of a negative base with exponent 1.5 is NaN,
+ * which previously turned fat-layer mesh scales into NaN for any
+ * fighter leaner than 10kg (e.g. Amsalja at 9kg).
+ */
+function clampNormalizedFat(
+  fatMass: number,
+  minFat: number,
+  maxFat: number,
+): number {
+  if (!Number.isFinite(fatMass)) return 0;
+  const normalized = (fatMass - minFat) / (maxFat - minFat);
+  return Math.min(1, Math.max(0, normalized));
+}
+
 export const calculateFatLayerOpacity = (fatMass: number): number => {
-  const minFat = 10; // Amsalja minimum
-  const maxFat = 22; // Jojik maximum
-  const normalizedFat = (fatMass - minFat) / (maxFat - minFat);
+  const normalizedFat = clampNormalizedFat(fatMass, 10, 22);
 
   return Math.max(0.05, Math.min(0.85, 0.05 + normalizedFat * 0.8));
 };
@@ -521,11 +542,38 @@ export const calculateFatLayerOpacity = (fatMass: number): number => {
 export const calculateFatLayerThickness = (fatMass: number): number => {
   const minFat = 10;
   const maxFat = 22;
-  const normalizedFat = (fatMass - minFat) / (maxFat - minFat);
+  const normalizedFat = clampNormalizedFat(fatMass, minFat, maxFat);
 
   const exponentialFat = Math.pow(normalizedFat, 1.5);
 
   return Math.max(0.02, Math.min(0.6, 0.02 + exponentialFat * 0.58));
+};
+
+/**
+ * Angular shake offset (radians) for exhausted muscle tremor at a given
+ * clock time: a 20Hz sine with 0.02 rad amplitude, shared by the muscle
+ * mesh and its fat layer so they tremble in phase.
+ *
+ * @korean 피로떨림계산
+ */
+export const computeExhaustionShake = (elapsedTime: number): number =>
+  Math.sin(elapsedTime * 20 * Math.PI * 2) * 0.02;
+
+/**
+ * Z-rotation for a muscle/fat mesh on a given frame: the attachment's base
+ * rotation, plus the exhaustion shake while shaking. A non-finite base or
+ * elapsed time degrades to the base (or 0) instead of poisoning the mesh
+ * rotation with NaN.
+ */
+export const resolveMuscleRotationZ = (
+  isShaking: boolean,
+  elapsedTime: number,
+  baseRotationZ: number,
+): number => {
+  const base = Number.isFinite(baseRotationZ) ? baseRotationZ : 0;
+  if (!isShaking) return base;
+  const time = Number.isFinite(elapsedTime) ? elapsedTime : 0;
+  return base + computeExhaustionShake(time);
 };
 
 /**
@@ -604,15 +652,14 @@ export const BoneAttachedMuscle: React.FC<BoneAttachedMuscleProps> = ({
   useFrame((state) => {
     if (!meshRef.current) return;
 
-    if (!isShaking) {
-      meshRef.current.rotation.z = attachment.localRotation.z;
-      return;
-    }
-
-    const shake = Math.sin(state.clock.elapsedTime * 20 * Math.PI * 2) * 0.02;
-    meshRef.current.rotation.z = attachment.localRotation.z + shake;
-    if (fatMeshRef.current) {
-      fatMeshRef.current.rotation.z = attachment.localRotation.z + shake;
+    const rotationZ = resolveMuscleRotationZ(
+      isShaking,
+      state.clock.elapsedTime,
+      attachment.localRotation.z,
+    );
+    meshRef.current.rotation.z = rotationZ;
+    if (isShaking && fatMeshRef.current) {
+      fatMeshRef.current.rotation.z = rotationZ;
     }
   });
 

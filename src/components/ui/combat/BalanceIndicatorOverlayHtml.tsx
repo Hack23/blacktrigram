@@ -19,6 +19,7 @@ import { Html } from "@react-three/drei";
 import { KOREAN_COLORS, FONT_FAMILY } from "@/types/constants";
 import type { BalancePlayerState } from "@/systems/combat/BalanceSystem";
 import { useHUDScale, scalePx } from "@/components/shared/ui/HUDScaleContext";
+import { hexColorToCSS } from "@/utils/colorUtils";
 
 export interface BalanceIndicatorOverlayHtmlProps {
   /**
@@ -50,10 +51,10 @@ export interface BalanceIndicatorOverlayHtmlProps {
  * Get balance color based on percentage
  */
 function getBalanceColor(balance: number): string {
-  if (balance >= 80) return `#${KOREAN_COLORS.POSITIVE_GREEN.toString(16).padStart(6, "0")}`;
-  if (balance >= 50) return `#${KOREAN_COLORS.WARNING_YELLOW.toString(16).padStart(6, "0")}`;
-  if (balance >= 20) return `#${KOREAN_COLORS.WARNING_ORANGE.toString(16).padStart(6, "0")}`;
-  return `#${KOREAN_COLORS.ACCENT_RED.toString(16).padStart(6, "0")}`;
+  if (balance >= 80) return hexColorToCSS(KOREAN_COLORS.POSITIVE_GREEN);
+  if (balance >= 50) return hexColorToCSS(KOREAN_COLORS.WARNING_YELLOW);
+  if (balance >= 20) return hexColorToCSS(KOREAN_COLORS.WARNING_ORANGE);
+  return hexColorToCSS(KOREAN_COLORS.ACCENT_RED);
 }
 
 /**
@@ -116,7 +117,7 @@ export const BalanceIndicatorOverlayHtml: React.FC<
     [player.balance]
   );
 
-  const vulnerableColorHex = `#${KOREAN_COLORS.ACCENT_RED.toString(16).padStart(6, "0")}`;
+  const vulnerableColorHex = hexColorToCSS(KOREAN_COLORS.ACCENT_RED);
 
   // HUD scale from context (1.0 default / when rendered outside the
   // provider, 1.25/1.5 on large/4K desktops).
@@ -181,7 +182,7 @@ export const BalanceIndicatorOverlayHtml: React.FC<
           {/* Balance state label */}
           <div
             style={{
-              color: `#${KOREAN_COLORS.TEXT_SECONDARY.toString(16).padStart(6, "0")}`,
+              color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY),
               fontSize: `${scalePx(isMobile ? 10 : 12, hudScale)}px`,
             }}
           >
@@ -206,7 +207,7 @@ export const BalanceIndicatorOverlayHtml: React.FC<
           {player.rapidChangePenaltyEnd && currentTime < player.rapidChangePenaltyEnd && (
             <div
             style={{
-              color: `#${KOREAN_COLORS.WARNING_ORANGE.toString(16).padStart(6, "0")}`,
+              color: hexColorToCSS(KOREAN_COLORS.WARNING_ORANGE),
               fontSize: `${scalePx(isMobile ? 9 : 10, hudScale)}px`,
               marginTop: "2px",
             }}

@@ -12,15 +12,32 @@
 import { Canvas } from "@react-three/fiber";
 import { render } from "@testing-library/react";
 import React, { Suspense } from "react";
-import { describe, expect, it } from "vitest";
+import { vi, describe, expect, it } from "vitest";
 import {
+
   BONE_MUSCLE_MAP,
   BoneAttachedMuscle,
   BoneMuscles,
   calculateFatLayerOpacity,
   calculateFatLayerThickness,
   calculateMuscleScaleFactor,
+  computeExhaustionShake,
+  resolveMuscleRotationZ,
 } from "./BoneAttachedMuscles";
+
+// Render through the shared R3F harness instead of a real <Canvas>: jsdom
+// has no WebGL context, so a real Canvas never reconciles its children and
+// the component bodies under test silently never execute (the previous
+// "canvas exists" assertions passed while covering ~0% of the components).
+vi.mock("@react-three/fiber", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.fiberMock;
+});
+vi.mock("@react-three/drei", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.dreiMock;
+});
+
 
 // Helper to render Three.js components
 function render3D(component: React.ReactElement) {
@@ -369,7 +386,7 @@ describe("BoneAttachedMuscle", () => {
       />,
     );
 
-    expect(container.querySelector("canvas")).toBeTruthy();
+    expect(container.querySelector('[data-testid="three-canvas"]')).toBeTruthy();
   });
 
   describe("Tension scaling", () => {
@@ -526,7 +543,7 @@ describe("BoneMuscles", () => {
       />,
     );
 
-    expect(container.querySelector("canvas")).toBeTruthy();
+    expect(container.querySelector('[data-testid="three-canvas"]')).toBeTruthy();
   });
 
   it("should render nothing for bone without muscles", () => {
@@ -870,5 +887,60 @@ describe("Performance", () => {
     expect(container).toBeTruthy();
     // Initial render should be reasonably fast (generous timeout for CI)
     expect(renderTime).toBeLessThan(1000);
+  });
+});
+
+describe("fat/muscle scale regressions (finite-output guarantees)", () => {
+  it("keeps fat layer thickness finite for fighters leaner than 10kg", () => {
+    // Regression: Math.pow(negativeNormalized, 1.5) was NaN, producing NaN
+    // fat-layer mesh scales for e.g. Amsalja at 9kg fat mass.
+    expect(calculateFatLayerThickness(9)).toBe(0.02);
+    expect(calculateFatLayerThickness(0)).toBe(0.02);
+    expect(calculateFatLayerThickness(NaN)).toBe(0.02);
+  });
+
+  it("clamps fat layer opacity/thickness at both range ends", () => {
+    expect(calculateFatLayerOpacity(0)).toBe(0.05);
+    expect(calculateFatLayerOpacity(NaN)).toBe(0.05);
+    expect(calculateFatLayerOpacity(22)).toBeCloseTo(0.85, 10);
+    expect(calculateFatLayerOpacity(16)).toBeCloseTo(0.45, 10);
+    expect(calculateFatLayerThickness(22)).toBeCloseTo(0.6, 10);
+    expect(calculateFatLayerThickness(16)).toBeCloseTo(0.2251, 3);
+  });
+
+  it("falls back to the reference build for unusable muscle mass", () => {
+    expect(calculateMuscleScaleFactor(NaN)).toBe(1.0);
+    expect(calculateMuscleScaleFactor(-4)).toBe(1.0);
+    expect(calculateMuscleScaleFactor(35)).toBe(1.0);
+  });
+
+  it("computes a bounded 20Hz exhaustion shake", () => {
+    expect(computeExhaustionShake(0)).toBe(0);
+    // Quarter period of 20Hz (0.05s) reaches the +0.02 amplitude peak.
+    expect(computeExhaustionShake(0.0125)).toBeCloseTo(0.02, 10);
+    for (const t of [0.1, 0.33, 1.7, 12.9]) {
+      expect(Math.abs(computeExhaustionShake(t))).toBeLessThanOrEqual(0.02);
+    }
+  });
+});
+
+describe("resolveMuscleRotationZ", () => {
+  it("returns the base rotation unchanged when not shaking", () => {
+    expect(resolveMuscleRotationZ(false, 0, 0.42)).toBe(0.42);
+    expect(resolveMuscleRotationZ(false, 123.4, -0.7)).toBe(-0.7);
+  });
+
+  it("adds the exhaustion shake to the base rotation while shaking", () => {
+    // t=0.0125 is a quarter period of the 20Hz shake -> +0.02.
+    expect(resolveMuscleRotationZ(true, 0.0125, 0.42)).toBeCloseTo(0.44, 10);
+    expect(resolveMuscleRotationZ(true, 0, 0.42)).toBeCloseTo(0.42, 10);
+  });
+
+  it("degrades non-finite inputs instead of producing NaN rotations", () => {
+    expect(resolveMuscleRotationZ(false, 0, Number.NaN)).toBe(0);
+    expect(resolveMuscleRotationZ(false, 0, Number.POSITIVE_INFINITY)).toBe(0);
+    // Shaking with a broken clock: sin(NaN) would poison the rotation, so
+    // the result must still be finite (base + shake of a sanitized time).
+    expect(Number.isFinite(resolveMuscleRotationZ(true, Number.NaN, 0.3))).toBe(true);
   });
 });

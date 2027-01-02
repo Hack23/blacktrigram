@@ -1,47 +1,66 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  mockCanvasGl,
+  resetFrameCallbacks,
+  runFrames,
+} from "../../../test/r3fTestHarness";
 import { AudioProvider } from "../../../audio/AudioProvider";
 import { MatchStatistics } from "../../../systems/combat";
 import { PlayerArchetype } from "../../../types/common";
 import { createPlayerFromArchetype } from "../../../utils/playerUtils";
 import { EndScreen3D } from "./EndScreen3D";
 
+beforeEach(() => {
+  resetFrameCallbacks();
+  vi.clearAllMocks();
+  glHandlers.current = null;
+});
+
 // Cleanup after each test to prevent memory leaks and state pollution
 afterEach(() => {
   cleanup();
+  resetFrameCallbacks();
+  vi.useRealTimers();
 });
 
-// Mock AudioProvider
+const audioState = vi.hoisted(() => ({
+  playSFX: vi.fn(),
+  playMusic: vi.fn(),
+  stopMusic: vi.fn(),
+  fadeIn: vi.fn(() => Promise.resolve()),
+  fadeOut: vi.fn(() => Promise.resolve()),
+  isInitialized: true,
+  isAudioReady: true,
+}));
+
+// Mock AudioProvider (stable identity so the audio effect deps are sane)
 vi.mock("../../../audio/AudioProvider", () => ({
   AudioProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAudio: () => ({
-    isInitialized: true,
-    isAudioReady: true,
-    playMusic: vi.fn(),
-    stopMusic: vi.fn(),
-    playSFX: vi.fn(),
-    fadeIn: vi.fn(() => Promise.resolve()),
-    fadeOut: vi.fn(() => Promise.resolve()),
-  }),
+  useAudio: () => audioState,
 }));
 
-// Mock Three.js Canvas
-vi.mock("@react-three/fiber", () => ({
-  Canvas: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="three-canvas">{children}</div>
-  ),
-  useFrame: vi.fn(),
+const glHandlers = vi.hoisted(() => ({
+  current: null as { onContextLost?: () => void } | null,
 }));
 
-// Mock @react-three/drei
-vi.mock("@react-three/drei", () => ({
-  Html: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="html-overlay">{children}</div>
-  ),
-  PerspectiveCamera: ({ children }: { children?: React.ReactNode }) => (
-    <div data-testid="perspective-camera">{children}</div>
-  ),
+vi.mock("../../../hooks/useWebGLContextLossHandler", () => ({
+  useWebGLContextLossHandler: (options: { onContextLost?: () => void }) => {
+    glHandlers.current = options;
+  },
 }));
+
+// Shared R3F harness: captures useFrame callbacks for driven frames and
+// invokes Canvas onCreated with a stub GL.
+vi.mock("@react-three/fiber", async () => {
+  const h = await import("../../../test/r3fTestHarness");
+  return h.fiberMock;
+});
+
+vi.mock("@react-three/drei", async () => {
+  const h = await import("../../../test/r3fTestHarness");
+  return h.dreiMock;
+});
 
 describe("EndScreen3D", () => {
   const mockMatchStats: MatchStatistics = {
@@ -393,4 +412,215 @@ describe("EndScreen3D", () => {
 
     expect(screen.queryByTestId("progression-level-up")).toBeNull();
   });
+
+describe("EndScreen3D audio, toggles, and driven frames", () => {
+  const mockMatchStats: MatchStatistics = {
+    totalDamageDealt: 150,
+    totalDamageTaken: 100,
+    criticalHits: 3,
+    vitalPointHits: 2,
+    techniquesUsed: 8,
+    perfectStrikes: 1,
+    consecutiveWins: 1,
+    matchDuration: 120,
+    totalMatches: 1,
+    maxRounds: 3,
+    winner: 0,
+    totalRounds: 2,
+    currentRound: 2,
+    timeRemaining: 0,
+    combatEvents: [],
+    finalScore: { player1: 2, player2: 0 },
+    roundsWon: { player1: 2, player2: 0 },
+    player1: {
+      wins: 1, losses: 0, hitsTaken: 5, hitsLanded: 8,
+      totalDamageDealt: 150, totalDamageReceived: 100,
+      techniques: ["천둥벽력", "유수연타"], perfectStrikes: 1,
+      vitalPointHits: 2, consecutiveWins: 1, matchDuration: 120,
+    },
+    player2: {
+      wins: 0, losses: 1, hitsTaken: 8, hitsLanded: 5,
+      totalDamageDealt: 100, totalDamageReceived: 150,
+      techniques: ["화염지창", "벽력일섬"], perfectStrikes: 0,
+      vitalPointHits: 1, consecutiveWins: 0, matchDuration: 120,
+    },
+  };
+
+  const renderVictory = () =>
+    render(
+      <AudioProvider>
+        <EndScreen3D
+          winner={createPlayerFromArchetype(PlayerArchetype.MUSA, 0)}
+          matchStats={mockMatchStats}
+          onReturnToMenu={vi.fn()}
+          width={1920}
+          height={1080}
+        />
+      </AudioProvider>,
+    );
+
+  const renderDefeat = () =>
+    render(
+      <AudioProvider>
+        <EndScreen3D
+          winner={createPlayerFromArchetype(PlayerArchetype.AMSALJA, 1)}
+          matchStats={mockMatchStats}
+          onReturnToMenu={vi.fn()}
+          width={1920}
+          height={1080}
+        />
+      </AudioProvider>,
+    );
+
+  it("plays the victory fanfare immediately and the theme after 1s", () => {
+    vi.useFakeTimers();
+    renderVictory();
+    expect(audioState.playSFX).toHaveBeenCalledWith("victory_fanfare");
+    expect(audioState.playMusic).not.toHaveBeenCalled();
+
+    act(() => { vi.advanceTimersByTime(999); });
+    expect(audioState.playMusic).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(audioState.playMusic).toHaveBeenCalledWith("victory_theme");
+  });
+
+  it("cancels the delayed victory theme and stops music on unmount", () => {
+    vi.useFakeTimers();
+    const { unmount } = renderVictory();
+    unmount();
+    expect(audioState.stopMusic).toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(audioState.playMusic).not.toHaveBeenCalledWith("victory_theme");
+  });
+
+  it("plays defeat sound and theme immediately and stops music on unmount", () => {
+    const { unmount } = renderDefeat();
+    expect(audioState.playSFX).toHaveBeenCalledWith("defeat_sound");
+    expect(audioState.playMusic).toHaveBeenCalledWith("defeat_theme");
+    unmount();
+    expect(audioState.stopMusic).toHaveBeenCalled();
+  });
+
+  it("sets the clear color from Canvas onCreated", () => {
+    renderVictory();
+    expect(mockCanvasGl.setClearColor).toHaveBeenCalledWith(
+      expect.any(Number),
+      1,
+    );
+  });
+
+  it("logs WebGL context loss through the handler", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderVictory();
+    glHandlers.current?.onContextLost?.();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("WebGL context lost in EndScreen"),
+    );
+  });
+
+  it("toggles match statistics panel and plays menu_hover", () => {
+    renderVictory();
+    expect(screen.queryByTestId("match-statistics-display")).toBeNull();
+
+    fireEvent.mouseEnter(screen.getByTestId("toggle-stats-button"));
+    expect(audioState.playSFX).toHaveBeenCalledWith("menu_hover");
+    vi.clearAllMocks();
+
+    fireEvent.click(screen.getByTestId("toggle-stats-button"));
+    expect(audioState.playSFX).toHaveBeenCalledWith("menu_hover");
+    expect(screen.getByTestId("match-statistics-display")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("toggle-stats-button"));
+    expect(screen.queryByTestId("match-statistics-display")).toBeNull();
+  });
+
+  it("plays hover/select sounds from the toggle and navigation buttons", () => {
+    const onReturnToMenu = vi.fn();
+    render(
+      <AudioProvider>
+        <EndScreen3D
+          winner={createPlayerFromArchetype(PlayerArchetype.MUSA, 0)}
+          matchStats={mockMatchStats}
+          onReturnToMenu={onReturnToMenu}
+          onRematch={vi.fn()}
+          width={1920}
+          height={1080}
+        />
+      </AudioProvider>,
+    );
+
+    fireEvent.mouseEnter(screen.getByTestId("toggle-breakdown-button"));
+    expect(audioState.playSFX).toHaveBeenCalledWith("menu_hover");
+
+    vi.clearAllMocks();
+    fireEvent.mouseEnter(screen.getByTestId("return-to-menu-button"));
+    expect(audioState.playSFX).toHaveBeenCalledWith("menu_hover");
+
+    vi.clearAllMocks();
+    fireEvent.click(screen.getByTestId("return-to-menu-button"));
+    expect(audioState.playSFX).toHaveBeenCalledWith("menu_select");
+    expect(onReturnToMenu).toHaveBeenCalledTimes(1);
+  });
+
+  const stubSceneSurfaces = (container: HTMLElement) => {
+    container.querySelectorAll("group, gridHelper").forEach((el) => {
+      Object.defineProperty(el, "rotation", {
+        value: { x: 0, y: 0, z: 0 },
+        configurable: true,
+      });
+    });
+    const attrs: Array<{ array: Float32Array; needsUpdate: boolean }> = [];
+    container.querySelectorAll("points").forEach((el) => {
+      const attr = { array: new Float32Array(600), needsUpdate: false };
+      attrs.push(attr);
+      Object.defineProperty(el, "geometry", {
+        value: { attributes: { position: attr } },
+        configurable: true,
+      });
+      Object.defineProperty(el, "scale", {
+        value: { copy: vi.fn() },
+        configurable: true,
+      });
+      Object.defineProperty(el, "position", {
+        value: { copy: vi.fn() },
+        configurable: true,
+      });
+    });
+    return attrs;
+  };
+
+  it("drives background particles, grid rotation, and victory animation frames", () => {
+    const { container } = renderVictory();
+    const attrs = stubSceneSurfaces(container);
+    expect(attrs.length).toBeGreaterThan(0);
+
+    // Preset particle 0 beyond every wrap bound exercised by the frame loop.
+    attrs[0].array[0] = 25; // |x| > 20 bounce
+    attrs[0].array[1] = 20; // y > 15 reset
+    attrs[0].array[2] = -15; // |z| > 10 bounce
+
+    act(() => runFrames(1 / 60, 3));
+
+    // Exact landing spots depend on the (real) harness clock, so assert
+    // the wrap outcomes and movement directions rather than values:
+    // y reset below the spawn band, x/z bounced to the opposite side.
+    expect(attrs[0].array[1]).toBeLessThan(20);
+    expect(attrs[0].array[1]).toBeGreaterThanOrEqual(-15.5);
+    expect(attrs[0].array[0]).toBeLessThan(-20);
+    expect(attrs[0].array[2]).toBeGreaterThan(10);
+
+    const grid = container.querySelector("gridHelper") as unknown as {
+      rotation: { y: number };
+    };
+    expect(grid.rotation.y).toBeCloseTo(0.0015, 10);
+    // First points set belongs to BackgroundParticles3D.
+    expect(attrs[0].needsUpdate).toBe(true);
+  });
+
+  it("drives defeat animation frames without throwing", () => {
+    const { container } = renderDefeat();
+    stubSceneSurfaces(container);
+    expect(() => act(() => runFrames(1 / 60, 3))).not.toThrow();
+  });
+});
 });

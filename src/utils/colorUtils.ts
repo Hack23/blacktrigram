@@ -6,10 +6,11 @@ import { KOREAN_COLORS } from "../types/constants/colors";
  * Convert hex color to RGB components
  */
 function hexToRgb(hex: number): { r: number; g: number; b: number } {
+  const sanitized = sanitizeColor(hex);
   return {
-    r: (hex >> 16) & 0xff,
-    g: (hex >> 8) & 0xff,
-    b: hex & 0xff,
+    r: (sanitized >> 16) & 0xff,
+    g: (sanitized >> 8) & 0xff,
+    b: sanitized & 0xff,
   };
 }
 
@@ -22,7 +23,10 @@ function hexToRgb(hex: number): { r: number; g: number; b: number } {
  */
 export function hexToRgbaString(hex: number, alpha: number = 1): string {
   const { r, g, b } = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  // Non-finite alpha previously produced invalid CSS ("rgba(..., NaN)");
+  // out-of-range alpha is clamped into the CSS-visible [0, 1] band.
+  const safeAlpha = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1;
+  return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`;
 }
 
 /**
@@ -34,7 +38,17 @@ export function hexToRgbaString(hex: number, alpha: number = 1): string {
  * toHex(KOREAN_COLORS.PRIMARY_CYAN) // "00ffff"
  */
 export function toHex(color: number): string {
-  return color.toString(16).padStart(6, "0");
+  return sanitizeColor(color).toString(16).padStart(6, "0");
+}
+
+/**
+ * Coerce an arbitrary numeric color to a valid 24-bit RGB integer.
+ * Negative, non-finite, fractional, or >0xFFFFFF inputs previously produced
+ * invalid CSS (e.g. "#-1", "#ff.8", "#1ff0000") via `toString(16)`.
+ */
+function sanitizeColor(color: number): number {
+  if (!Number.isFinite(color) || color < 0) return 0;
+  return Math.trunc(color) & 0xffffff;
 }
 
 /**
@@ -46,7 +60,7 @@ export function toHex(color: number): string {
  * hexColorToCSS(KOREAN_COLORS.PRIMARY_CYAN) // "#00ffff"
  */
 export function hexColorToCSS(color: number): string {
-  return `#${color.toString(16).padStart(6, "0")}`;
+  return `#${toHex(color)}`;
 }
 
 /**

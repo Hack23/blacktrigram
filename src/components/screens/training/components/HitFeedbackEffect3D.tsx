@@ -32,6 +32,92 @@ export interface HitFeedbackEffect3DProps {
   readonly isMobile?: boolean;
 }
 
+/** Accent color per hit type; unknown types fall back to the success cyan. */
+export function getHitFeedbackColor(type: string): number {
+  switch (type) {
+    case "perfect":
+      return KOREAN_COLORS.ACCENT_GOLD;
+    case "success":
+      return KOREAN_COLORS.PRIMARY_CYAN;
+    case "miss":
+      return KOREAN_COLORS.TEXT_SECONDARY;
+    default:
+      return KOREAN_COLORS.PRIMARY_CYAN;
+  }
+}
+
+/** Particle burst size per hit type, reduced on mobile. */
+export function getHitFeedbackParticleCount(type: string, isMobile: boolean): number {
+  const isPerfect = type === "perfect";
+  const isSuccess = type === "success";
+  if (isMobile) {
+    return isPerfect ? 30 : isSuccess ? 20 : 10;
+  }
+  return isPerfect ? 80 : isSuccess ? 50 : 25;
+}
+
+/**
+ * Deterministic particle field for one impact point: positions start at the
+ * origin and velocities radiate spherically (speed 0.5-2.0 m/s) with a +1
+ * upward bias, seeded by position so repeated hits at the same spot burst
+ * identically. Invalid counts degrade to empty buffers; non-finite seed
+ * coordinates count as 0 instead of poisoning every velocity with NaN.
+ */
+export function createImpactParticleField(
+  count: number,
+  position: readonly [number, number, number],
+): { positions: Float32Array; velocities: Float32Array } {
+  const safeCount =
+    Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  const pos = new Float32Array(safeCount * 3);
+  const vel = new Float32Array(safeCount * 3);
+  const finite = (v: number) => (Number.isFinite(v) ? v : 0);
+  const seed =
+    finite(position[0]) + finite(position[1]) * 10 + finite(position[2]) * 100;
+
+  function seededRandom(index: number): number {
+    const x = Math.sin(seed + index) * 10000;
+    return x - Math.floor(x);
+  }
+
+  const tempVel = ThreeObjectPools.vector3.acquire();
+  try {
+    for (let i = 0; i < safeCount; i++) {
+      const i3 = i * 3;
+      const theta = seededRandom(i * 3) * Math.PI * 2;
+      const phi = seededRandom(i * 3 + 1) * Math.PI;
+      const speed = 0.5 + seededRandom(i * 3 + 2) * 1.5;
+
+      tempVel.set(
+        Math.sin(phi) * Math.cos(theta),
+        Math.cos(phi),
+        Math.sin(phi) * Math.sin(theta),
+      );
+      tempVel.normalize().multiplyScalar(speed);
+
+      vel[i3] = tempVel.x;
+      vel[i3 + 1] = tempVel.y + 1;
+      vel[i3 + 2] = tempVel.z;
+    }
+  } finally {
+    ThreeObjectPools.vector3.release(tempVel);
+  }
+
+  return { positions: pos, velocities: vel };
+}
+
+/** Expanding-ring progress over its 0.5s life; non-finite elapsed completes. */
+export function computeExpandingRingProgress(elapsedSeconds: number): number {
+  if (!Number.isFinite(elapsedSeconds)) return 1;
+  return Math.min(Math.max(elapsedSeconds / 0.5, 0), 1);
+}
+
+/** Floating damage-number progress over its 1.5s life; non-finite elapsed completes. */
+export function computeDamageNumberProgress(elapsedSeconds: number): number {
+  if (!Number.isFinite(elapsedSeconds)) return 1;
+  return Math.min(Math.max(elapsedSeconds / 1.5, 0), 1);
+}
+
 /**
  * Impact particle system
  */
@@ -46,48 +132,10 @@ const ImpactParticles: React.FC<{
 
   const [initialPosition] = useState(position);
 
-  const { positions, velocities } = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    const vel = new Float32Array(count * 3);
-
-    const seed =
-      initialPosition[0] + initialPosition[1] * 10 + initialPosition[2] * 100;
-
-    function seededRandom(index: number): number {
-      const x = Math.sin(seed + index) * 10000;
-      return x - Math.floor(x);
-    }
-
-    const tempVel = ThreeObjectPools.vector3.acquire();
-    
-    try {
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        pos[i3] = 0;
-        pos[i3 + 1] = 0;
-        pos[i3 + 2] = 0;
-
-        const theta = seededRandom(i * 3) * Math.PI * 2;
-        const phi = seededRandom(i * 3 + 1) * Math.PI;
-        const speed = 0.5 + seededRandom(i * 3 + 2) * 1.5;
-
-        tempVel.set(
-          Math.sin(phi) * Math.cos(theta),
-          Math.cos(phi),
-          Math.sin(phi) * Math.sin(theta)
-        );
-        tempVel.normalize().multiplyScalar(speed);
-        
-        vel[i3] = tempVel.x;
-        vel[i3 + 1] = tempVel.y + 1;
-        vel[i3 + 2] = tempVel.z;
-      }
-    } finally {
-      ThreeObjectPools.vector3.release(tempVel);
-    }
-
-    return { positions: pos, velocities: vel };
-  }, [count, initialPosition]); // initialPosition is captured at mount and won't change
+  const { positions, velocities } = useMemo(
+    () => createImpactParticleField(count, initialPosition),
+    [count, initialPosition],
+  ); // initialPosition is captured at mount and won't change
 
   useEffect(() => {
     velocitiesRef.current = velocities;
@@ -95,6 +143,9 @@ const ImpactParticles: React.FC<{
 
   useFrame((_, delta) => {
     if (!pointsRef.current || !velocitiesRef.current) return;
+    // A NaN/negative delta (clock hiccup) would permanently poison every
+    // particle position with NaN.
+    if (!Number.isFinite(delta) || delta <= 0) return;
 
     const attr = pointsRef.current.geometry.attributes.position;
     const array = attr.array as Float32Array;
@@ -156,7 +207,7 @@ const RingEffect: React.FC<{
     if (!meshRef.current) return;
 
     const elapsed = (Date.now() - startTime.current) / 1000;
-    const progress = Math.min(elapsed / 0.5, 1); // 0.5 second duration
+    const progress = computeExpandingRingProgress(elapsed);
 
     const radius = progress * maxRadius;
     const tempScale = ThreeObjectPools.vector3.acquire();
@@ -207,7 +258,7 @@ const DamageNumber: React.FC<{
 
   useFrame(() => {
     const elapsed = (Date.now() - startTime.current) / 1000;
-    const progress = Math.min(elapsed / 1.5, 1); // 1.5 second duration
+    const progress = computeDamageNumberProgress(elapsed);
 
     setOffset(progress * 1);
 
@@ -263,29 +314,11 @@ export const HitFeedbackEffect3D: React.FC<HitFeedbackEffect3DProps> = ({
   const [showEffect, setShowEffect] = useState(visible);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const effectColor = useMemo(() => {
-    switch (type) {
-      case "perfect":
-        return KOREAN_COLORS.ACCENT_GOLD;
-      case "success":
-        return KOREAN_COLORS.PRIMARY_CYAN;
-      case "miss":
-        return KOREAN_COLORS.TEXT_SECONDARY;
-      default:
-        return KOREAN_COLORS.PRIMARY_CYAN;
-    }
-  }, [type]);
-
-  const particleCount = useMemo(() => {
-    const isPerfect = type === "perfect";
-    const isSuccess = type === "success";
-
-    if (isMobile) {
-      return isPerfect ? 30 : isSuccess ? 20 : 10;
-    }
-
-    return isPerfect ? 80 : isSuccess ? 50 : 25;
-  }, [type, isMobile]);
+  const effectColor = useMemo(() => getHitFeedbackColor(type), [type]);
+  const particleCount = useMemo(
+    () => getHitFeedbackParticleCount(type, isMobile),
+    [type, isMobile],
+  );
   const ringRadius = type === "perfect" ? 1.5 : 1.0;
 
   const completedRef = useRef(false);
@@ -298,7 +331,11 @@ export const HitFeedbackEffect3D: React.FC<HitFeedbackEffect3DProps> = ({
   }, [onComplete]);
 
   useEffect(() => {
-    if (visible && showEffect) {
+    // The completion timer must run while this effect instance is alive,
+    // even if the parent temporarily hides it: previously `visible` gated
+    // the timer, so hiding after mount cancelled completion forever and
+    // the (still-rendered) effect animated indefinitely.
+    if (showEffect) {
       timeoutRef.current = setTimeout(handleComplete, duration);
     }
 
@@ -307,9 +344,11 @@ export const HitFeedbackEffect3D: React.FC<HitFeedbackEffect3DProps> = ({
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [visible, showEffect, duration, handleComplete]);
+  }, [showEffect, duration, handleComplete]);
 
-  if (!showEffect) return null;
+  // `visible` is controlled: hiding via prop must hide immediately, not
+  // only seed the initial state.
+  if (!visible || !showEffect) return null;
 
   return (
     <group name={`hit-feedback-${type}`}>

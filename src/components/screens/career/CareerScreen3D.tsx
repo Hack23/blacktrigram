@@ -20,7 +20,7 @@ import { useProgression } from "../../../hooks/useProgression";
 import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHandler";
 import { useWindowSize } from "../../../hooks/useWindowSize";
 import { Z_INDEX } from "../../../types/LayoutTypes";
-import { hexToRgbaString } from "../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../utils/colorUtils";
 import { shouldUseMobileControls } from "../../../utils/deviceDetection";
 import { getLayoutConstants } from "../../../utils/responsiveLayoutHelpers";
 import { useKoreanTheme } from "../../shared/base/useKoreanTheme";
@@ -103,9 +103,9 @@ export const CareerScreen3D: React.FC<CareerScreen3DProps> = ({
       background: hexToRgbaString(theme.colors.UI_BACKGROUND_DARK, 0.95),
       headerBg: hexToRgbaString(theme.colors.UI_BACKGROUND_DARK, 0.9),
       borderGold: hexToRgbaString(theme.colors.ACCENT_GOLD, 0.8),
-      textPrimary: `#${theme.colors.TEXT_PRIMARY.toString(16).padStart(6, "0")}`,
-      textSecondary: `#${theme.colors.TEXT_SECONDARY.toString(16).padStart(6, "0")}`,
-      accentGold: `#${theme.colors.ACCENT_GOLD.toString(16).padStart(6, "0")}`,
+      textPrimary: hexColorToCSS(theme.colors.TEXT_PRIMARY),
+      textSecondary: hexColorToCSS(theme.colors.TEXT_SECONDARY),
+      accentGold: hexColorToCSS(theme.colors.ACCENT_GOLD),
     }),
     [theme],
   );

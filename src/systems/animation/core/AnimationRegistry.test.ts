@@ -286,6 +286,22 @@ describe("Canonical IK combat & technique animations", () => {
     expect(rec(AnimationType.JAB)).toBeLessThan(rec(AnimationType.CROSS));
   });
 
+  it("rejects an unknown animationId instead of repairing it by name or type", () => {
+    expect(() => resolveTechniqueAnimation({
+      animationId: "totally_made_up_clip",
+    })).toThrow(/Unknown canonical animationId totally_made_up_clip/);
+    expect(() => resolveTechniqueAnimation({
+      animationId: "totally_made_up_clip",
+      animationType: AnimationType.JAB,
+    })).toThrow(/Unknown canonical animationId/);
+  });
+
+  it("defaults empty technique metadata to the basic jab clip", () => {
+    expect(resolveTechniqueAnimation({})).toBe("jab");
+    expect(resolveTechniqueAnimation(null)).toBe("jab");
+    expect(resolveTechniqueAnimation(undefined)).toBe("jab");
+  });
+
   it("rejects conflicting technique and animation IDs instead of aliasing", () => {
     expect(() => resolveTechniqueAnimation({
       id: "geon_heaven_strike",

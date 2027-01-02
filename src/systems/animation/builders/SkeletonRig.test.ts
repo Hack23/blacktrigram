@@ -15,6 +15,7 @@ import {
   MUSA_PHYSICAL,
 } from "../../../data/archetypePhysicalAttributes";
 import {
+  canonicalPoseToKeyframe,
   createHumanoidRig,
   createScaledHumanoidRig,
   DEFAULT_LEG_GEOMETRY,
@@ -245,5 +246,53 @@ describe("SkeletonRig", () => {
       expect(jojik.hipHalfWidth).toBeGreaterThan(musa.hipHalfWidth);
       expect(jojik.id).not.toBe(musa.id);
     });
+  });
+});
+
+describe("SkeletonRig canonicalPoseToKeyframe edge cases", () => {
+  const basePose = {
+    leftHand: [-0.5, 1.2, 0.3] as const,
+    rightHand: [0.5, 1.2, 0.3] as const,
+    leftFoot: [-0.22, 0.046, 0.15] as const,
+    rightFoot: [0.23, 0.046, -0.15] as const,
+  };
+
+  it("applies explicit bone overrides after IK", () => {
+    const keyframe = canonicalPoseToKeyframe(0.25, {
+      ...basePose,
+      overrides: [[BoneName.HEAD, [0.3, 0.4, 0.5]]],
+    });
+    expect(keyframe.time).toBe(0.25);
+    const head = keyframe.boneRotations.get(BoneName.HEAD);
+    expect(head?.x).toBeCloseTo(0.3, 10);
+    expect(head?.y).toBeCloseTo(0.4, 10);
+    expect(head?.z).toBeCloseTo(0.5, 10);
+  });
+
+  it("keeps every rotation finite for a leg raised fully overhead (opposite hip direction)", () => {
+    // Foot target directly above the hip makes the thigh direction the
+    // exact opposite of its bind direction — the antiparallel quaternion
+    // path in the solver.
+    const keyframe = canonicalPoseToKeyframe(0, {
+      ...basePose,
+      leftFoot: [-0.22, 1.7, 0.05],
+    });
+    for (const rot of keyframe.boneRotations.values()) {
+      expect(Number.isFinite(rot.x)).toBe(true);
+      expect(Number.isFinite(rot.y)).toBe(true);
+      expect(Number.isFinite(rot.z)).toBe(true);
+    }
+  });
+
+  it("keeps every rotation finite for a hand raised fully overhead (opposite arm direction)", () => {
+    const keyframe = canonicalPoseToKeyframe(0, {
+      ...basePose,
+      rightHand: [0.45, 2.1, 0.05],
+    });
+    for (const rot of keyframe.boneRotations.values()) {
+      expect(Number.isFinite(rot.x)).toBe(true);
+      expect(Number.isFinite(rot.y)).toBe(true);
+      expect(Number.isFinite(rot.z)).toBe(true);
+    }
   });
 });
