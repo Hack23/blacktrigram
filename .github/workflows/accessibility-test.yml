@@ -193,7 +193,7 @@ jobs:
             };
             const BG = 0x0a0a0a; // UI_BACKGROUND_DARK
 
-            const fs = require('fs');
+            const { writeFileSync } = await import('node:fs');
             const lines = [
               '## Color Contrast Validation Results',
               '',
@@ -209,7 +209,7 @@ jobs:
             }
             lines.push('');
             lines.push('All pairs are validated by `validateContrastPalette` in `src/utils/accessibility.test.ts`.');
-            fs.writeFileSync('color-contrast-report.md', lines.join('\n') + '\n');
+            writeFileSync('color-contrast-report.md', lines.join('\n') + '\n');
           NODE
 
       - name: Upload color contrast report
