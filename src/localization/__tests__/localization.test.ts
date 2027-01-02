@@ -60,10 +60,10 @@ describe("formatBilingualText", () => {
   });
 
   it("falls back to the pipe separator for an unknown format", () => {
-    expect(
-      // @ts-expect-error - intentionally invalid format to test the default branch
-      formatBilingualText("공격", "Attack", "invalid" as never),
-    ).toBe("공격 | Attack");
+    // Cast the invalid format so the default switch branch is exercised.
+    expect(formatBilingualText("공격", "Attack", "invalid" as never)).toBe(
+      "공격 | Attack",
+    );
   });
 });
 

@@ -4,8 +4,20 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { announceToScreenReader, getFocusStyle, handleKeyboardNav } from './accessibility';
+import {
+  announceToScreenReader,
+  channelLuminance,
+  contrastRatio,
+  getFocusStyle,
+  handleKeyboardNav,
+  hexToRgbNormalized,
+  isContrastCompliant,
+  validateContrastPalette,
+  WCAG_AA_LARGE_TEXT,
+  WCAG_AA_NORMAL_TEXT,
+} from './accessibility';
 import { createBilingualLabel } from '../types/AccessibilityTypes';
+import { KOREAN_COLORS } from '../types/constants';
 
 describe('Accessibility Utilities', () => {
   describe('Keyboard Navigation', () => {
@@ -220,5 +232,81 @@ describe('announceToScreenReader', () => {
     expect(region()).toBe(el);
     expect(el?.isConnected).toBe(true);
     expect(el?.textContent).toBe('again');
+  });
+});
+
+describe('Colour Contrast (WCAG 2.1)', () => {
+  describe('contrastRatio', () => {
+    it('returns 21 for black vs white', () => {
+      expect(contrastRatio(0x000000, 0xffffff)).toBe(21);
+    });
+
+    it('returns 1 for identical colours', () => {
+      expect(contrastRatio(0x123456, 0x123456)).toBe(1);
+    });
+
+    it('is symmetric regardless of argument order', () => {
+      const ab = contrastRatio(0xffffff, 0x0a0a0a);
+      const ba = contrastRatio(0x0a0a0a, 0xffffff);
+      expect(ab).toBe(ba);
+    });
+
+    it('normalizes channels via hexToRgbNormalized', () => {
+      const { r, g, b } = hexToRgbNormalized(0xffffff);
+      expect(r).toBeCloseTo(1, 5);
+      expect(g).toBeCloseTo(1, 5);
+      expect(b).toBeCloseTo(1, 5);
+    });
+
+    it('applies the linear segment below the 0.03928 threshold', () => {
+      expect(channelLuminance(0)).toBe(0);
+      expect(channelLuminance(0.03928)).toBeLessThan(0.0031);
+    });
+  });
+
+  describe('isContrastCompliant', () => {
+    it('passes white on black for normal text', () => {
+      expect(isContrastCompliant(KOREAN_COLORS.TEXT_PRIMARY, KOREAN_COLORS.UI_BACKGROUND_DARK)).toBe(true);
+    });
+
+    it('rejects a low-contrast pair', () => {
+      // near-identical mid tones
+      expect(isContrastCompliant(0x777777, 0x888888)).toBe(false);
+    });
+
+    it('allows a pair that meets only the large-text threshold', () => {
+      // 0x707070 on 0x0a0a0a has a ratio between 3 (large text) and 4.5 (normal text)
+      const ratio = contrastRatio(0x707070, 0x0a0a0a);
+      expect(ratio).toBeGreaterThanOrEqual(WCAG_AA_LARGE_TEXT);
+      expect(ratio).toBeLessThan(WCAG_AA_NORMAL_TEXT);
+      expect(isContrastCompliant(0x707070, 0x0a0a0a)).toBe(false);
+      expect(isContrastCompliant(0x707070, 0x0a0a0a, true)).toBe(true);
+    });
+  });
+
+  describe('validateContrastPalette', () => {
+    it('validates the real HUD palette against WCAG AA', () => {
+      const result = validateContrastPalette([
+        { name: 'Primary text on dark background', foreground: KOREAN_COLORS.TEXT_PRIMARY, background: KOREAN_COLORS.UI_BACKGROUND_DARK },
+        { name: 'Secondary text on dark background', foreground: KOREAN_COLORS.TEXT_SECONDARY, background: KOREAN_COLORS.UI_BACKGROUND_DARK },
+        { name: 'Primary cyan accent on dark background', foreground: KOREAN_COLORS.PRIMARY_CYAN, background: KOREAN_COLORS.UI_BACKGROUND_DARK },
+        { name: 'Accent gold on dark background', foreground: KOREAN_COLORS.ACCENT_GOLD, background: KOREAN_COLORS.UI_BACKGROUND_DARK },
+        { name: 'Warning red on dark background', foreground: KOREAN_COLORS.ACCENT_RED, background: KOREAN_COLORS.UI_BACKGROUND_DARK },
+      ]);
+
+      expect(result.total).toBe(5);
+      expect(result.violations).toEqual([]);
+      expect(result.passed).toBe(true);
+    });
+
+    it('reports failing pairs with their ratio and required threshold', () => {
+      const result = validateContrastPalette([
+        { name: 'bad', foreground: 0x777777, background: 0x888888 },
+      ]);
+      expect(result.passed).toBe(false);
+      expect(result.violations).toHaveLength(1);
+      expect(result.violations[0]).toMatchObject({ name: 'bad', required: WCAG_AA_NORMAL_TEXT });
+      expect(result.violations[0].ratio).toBeLessThan(WCAG_AA_NORMAL_TEXT);
+    });
   });
 });
