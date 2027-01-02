@@ -12,13 +12,13 @@
     "hasOther": false,
     "skipped": 0,
     "hasSkipped": false,
-    "start": "2027-01-01T22:27:13.975Z",
-    "end": "2027-01-01T22:33:31.373Z",
-    "duration": 377398
+    "start": "2027-01-01T23:53:27.453Z",
+    "end": "2027-01-01T23:59:07.847Z",
+    "duration": 340394
   },
   "results": [
     {
-      "uuid": "823d2620-1056-443f-9c6e-c7393ccc1550",
+      "uuid": "967d11d8-c6c3-444b-8725-7b5616543b7d",
       "title": "",
       "fullFile": "cypress/e2e/character-models.cy.ts",
       "file": "cypress/e2e/character-models.cy.ts",
@@ -27,7 +27,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "be3eecd1-8a85-4c51-898d-6d1da86feedc",
+          "uuid": "f744e621-00dd-4c14-a3d8-aa028851ee70",
           "title": "Character Models - Visual Regression Tests",
           "fullFile": "",
           "file": "",
@@ -36,7 +36,7 @@
           "tests": [],
           "suites": [
             {
-              "uuid": "5f569ed7-1177-4385-b209-337b3115814c",
+              "uuid": "a934f49c-1582-4582-b91b-9c76ad9abc14",
               "title": "8 Trigram Stance Visual Regression",
               "fullFile": "",
               "file": "",
@@ -47,7 +47,7 @@
                   "title": "should match 건 (☰) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 건 (☰) stance screenshot",
                   "timedOut": null,
-                  "duration": 4970,
+                  "duration": 4579,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -56,8 +56,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "9ec3ac21-cb2c-44b7-8d32-3cbca391a10d",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "cccdadf7-75a6-49eb-89d9-07de6368b9dd",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -65,7 +65,7 @@
                   "title": "should match 태 (☱) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 태 (☱) stance screenshot",
                   "timedOut": null,
-                  "duration": 4329,
+                  "duration": 4636,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -74,8 +74,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "4e58b86f-9dca-4bd7-aeb0-688f095d32b8",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "76b1864b-09b1-4bc9-aa7a-b11f5f398c78",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -83,7 +83,7 @@
                   "title": "should match 리 (☲) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 리 (☲) stance screenshot",
                   "timedOut": null,
-                  "duration": 4803,
+                  "duration": 3166,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -92,8 +92,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "87873127-ac1d-4772-9a4c-7890ece18f68",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "76c96544-364c-4fe3-b80a-4e7afca2a793",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -101,7 +101,7 @@
                   "title": "should match 진 (☳) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 진 (☳) stance screenshot",
                   "timedOut": null,
-                  "duration": 4837,
+                  "duration": 3703,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -110,8 +110,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "e019fd33-71aa-4556-a1df-a5ea92307df5",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "0234bd7b-9e3c-497b-917c-01cb1464dcf6",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -119,7 +119,7 @@
                   "title": "should match 손 (☴) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 손 (☴) stance screenshot",
                   "timedOut": null,
-                  "duration": 4316,
+                  "duration": 2675,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -128,8 +128,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "23ed92d5-1f04-49f0-bd56-7de259633199",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "cb529247-8406-4ddd-bb8c-c69ec91554fa",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -137,7 +137,7 @@
                   "title": "should match 감 (☵) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 감 (☵) stance screenshot",
                   "timedOut": null,
-                  "duration": 2896,
+                  "duration": 2670,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -146,8 +146,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "2299b6d0-80c2-4a63-8ed2-de79ec770a4f",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "7504099d-783a-4f75-b414-f50eeeeb9ece",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -155,7 +155,7 @@
                   "title": "should match 간 (☶) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 간 (☶) stance screenshot",
                   "timedOut": null,
-                  "duration": 4172,
+                  "duration": 3627,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -164,8 +164,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "94efbdfb-3c62-4141-b9af-8a752f551242",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "b396fd0c-ad29-42e3-88d3-d799019c4580",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -173,7 +173,7 @@
                   "title": "should match 곤 (☷) stance screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should match 곤 (☷) stance screenshot",
                   "timedOut": null,
-                  "duration": 2944,
+                  "duration": 2744,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -182,8 +182,8 @@
                   "context": null,
                   "code": "cy.annotate(`Testing ${stance.korean} ${stance.symbol} - ${stance.description}`);\n// Log memory usage before test\nif (index === 0) {\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.logMemoryUsage)(`Stance Test Start`);\n}\n// Change to stance using helper\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(parseInt(stance.key), `${stance.korean} (${stance.symbol})`);\n// Verify stance indicator updated — conditional because Html overlays\n// may not mount in mocked WebGL environments\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 2000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .should(\"include\", stance.name);\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Take screenshot for visual comparison\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(`stance-${stance.name}-visual`, {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(`✅ ${stance.korean} stance screenshot captured`);",
                   "err": {},
-                  "uuid": "d32d1f2c-1687-454d-9fa5-fea1b2d90089",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "f444e4d4-3151-4f0d-a7eb-250024af8294",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 },
@@ -191,7 +191,7 @@
                   "title": "should verify all stance colors are distinct",
                   "fullTitle": "Character Models - Visual Regression Tests 8 Trigram Stance Visual Regression should verify all stance colors are distinct",
                   "timedOut": null,
-                  "duration": 7320,
+                  "duration": 5537,
                   "state": "passed",
                   "speed": "medium",
                   "pass": true,
@@ -200,34 +200,34 @@
                   "context": null,
                   "code": "cy.annotate(\"Verifying stance color distinctiveness\");\nstances.forEach((stance, index) => {\n    // Change to stance\n    cy.get(\"body\").type(stance.key);\n    cy.wait(300);\n    // Verify stance indicator exists (conditional — Html overlays may not mount)\n    cy.get(\"body\").then(($body) => {\n        if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n            cy.get('[data-testid=\"stance-indicator-player_1\"]').should(\"exist\");\n        }\n        else {\n            cy.log(`⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL`);\n        }\n    });\n    // In a real implementation, you'd extract color values here\n    // For now, we verify visual distinctiveness through screenshots\n    cy.log(`✅ Stance ${index + 1} color verified`);\n});\ncy.log(\"✅ All stance colors verified as distinct\");",
                   "err": {},
-                  "uuid": "0d426e6e-4c9f-4d2d-bc3a-93cd849cf266",
-                  "parentUUID": "5f569ed7-1177-4385-b209-337b3115814c",
+                  "uuid": "8c47cd3e-c972-46d1-992a-6fdd9b900b4c",
+                  "parentUUID": "a934f49c-1582-4582-b91b-9c76ad9abc14",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "9ec3ac21-cb2c-44b7-8d32-3cbca391a10d",
-                "4e58b86f-9dca-4bd7-aeb0-688f095d32b8",
-                "87873127-ac1d-4772-9a4c-7890ece18f68",
-                "e019fd33-71aa-4556-a1df-a5ea92307df5",
-                "23ed92d5-1f04-49f0-bd56-7de259633199",
-                "2299b6d0-80c2-4a63-8ed2-de79ec770a4f",
-                "94efbdfb-3c62-4141-b9af-8a752f551242",
-                "d32d1f2c-1687-454d-9fa5-fea1b2d90089",
-                "0d426e6e-4c9f-4d2d-bc3a-93cd849cf266"
+                "cccdadf7-75a6-49eb-89d9-07de6368b9dd",
+                "76b1864b-09b1-4bc9-aa7a-b11f5f398c78",
+                "76c96544-364c-4fe3-b80a-4e7afca2a793",
+                "0234bd7b-9e3c-497b-917c-01cb1464dcf6",
+                "cb529247-8406-4ddd-bb8c-c69ec91554fa",
+                "7504099d-783a-4f75-b414-f50eeeeb9ece",
+                "b396fd0c-ad29-42e3-88d3-d799019c4580",
+                "f444e4d4-3151-4f0d-a7eb-250024af8294",
+                "8c47cd3e-c972-46d1-992a-6fdd9b900b4c"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 40587,
+              "duration": 33337,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             },
             {
-              "uuid": "e363ce9f-dc80-47e5-8033-a52c55bf6754",
+              "uuid": "97be7f2b-6330-4864-a68b-9f14d0dd99a9",
               "title": "Guard Pose Visual Validation",
               "fullFile": "",
               "file": "",
@@ -238,17 +238,17 @@
                   "title": "should match guard pose screenshot",
                   "fullTitle": "Character Models - Visual Regression Tests Guard Pose Visual Validation should match guard pose screenshot",
                   "timedOut": null,
-                  "duration": 5251,
+                  "duration": 3779,
                   "state": "passed",
-                  "speed": "medium",
+                  "speed": "fast",
                   "pass": true,
                   "fail": false,
                   "pending": false,
                   "context": null,
                   "code": "cy.annotate(\"Testing Guard Pose Visuals\");\n// Change to defensive stance (Mountain - 간)\ncy.get(\"body\").type(\"7\");\ncy.wait(500);\n// Activate guard with B key\ncy.get(\"body\").type(\"b\", { release: false });\ncy.wait(300);\n// Take screenshot of guard pose\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"guard-pose-gan-visual\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Guard pose screenshot captured\");\n// Release guard\ncy.get(\"body\").type(\"b\", { release: true });\ncy.wait(200);",
                   "err": {},
-                  "uuid": "ea1d6ea9-8566-4ac2-ae16-f180e719207f",
-                  "parentUUID": "e363ce9f-dc80-47e5-8033-a52c55bf6754",
+                  "uuid": "fd409662-c73f-43cd-b18f-7d89519954c6",
+                  "parentUUID": "97be7f2b-6330-4864-a68b-9f14d0dd99a9",
                   "isHook": false,
                   "skipped": false
                 },
@@ -256,7 +256,7 @@
                   "title": "should show guard indicator visual effects",
                   "fullTitle": "Character Models - Visual Regression Tests Guard Pose Visual Validation should show guard indicator visual effects",
                   "timedOut": null,
-                  "duration": 7885,
+                  "duration": 6485,
                   "state": "passed",
                   "speed": "medium",
                   "pass": true,
@@ -265,27 +265,27 @@
                   "context": null,
                   "code": "cy.annotate(\"Verifying guard indicator visual effects\");\n// Test guard in multiple stances\nconst defensiveStances = [\n    { key: \"6\", name: \"gam\", korean: \"감 (Water)\" },\n    { key: \"7\", name: \"gan\", korean: \"간 (Mountain)\" },\n    { key: \"8\", name: \"gon\", korean: \"곤 (Earth)\" },\n];\ndefensiveStances.forEach((stance) => {\n    cy.get(\"body\").type(stance.key);\n    cy.wait(300);\n    // Activate guard\n    cy.get(\"body\").type(\"b\", { release: false });\n    cy.wait(300);\n    // Screenshot guard pose for each stance\n    cy.get('[data-testid=\"combat-screen\"]')\n        .screenshot(`guard-${stance.name}-visual`, {\n        capture: \"viewport\",\n        overwrite: true,\n    });\n    cy.log(`✅ Guard ${stance.korean} screenshot captured`);\n    // Release guard\n    cy.get(\"body\").type(\"b\", { release: true });\n    cy.wait(200);\n});",
                   "err": {},
-                  "uuid": "7a2dc35c-70b6-4652-819e-26566fb09fc9",
-                  "parentUUID": "e363ce9f-dc80-47e5-8033-a52c55bf6754",
+                  "uuid": "8ef3d981-86a6-4f27-820b-4acc369d0d90",
+                  "parentUUID": "97be7f2b-6330-4864-a68b-9f14d0dd99a9",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "ea1d6ea9-8566-4ac2-ae16-f180e719207f",
-                "7a2dc35c-70b6-4652-819e-26566fb09fc9"
+                "fd409662-c73f-43cd-b18f-7d89519954c6",
+                "8ef3d981-86a6-4f27-820b-4acc369d0d90"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 13136,
+              "duration": 10264,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             },
             {
-              "uuid": "1dbca20e-6e85-401a-a8d4-7d4226d931af",
+              "uuid": "b32ccee6-684c-47b8-9dbc-274a09bf211f",
               "title": "Attack Animation Sequences",
               "fullFile": "",
               "file": "",
@@ -296,7 +296,7 @@
                   "title": "should capture jab attack animation sequence",
                   "fullTitle": "Character Models - Visual Regression Tests Attack Animation Sequences should capture jab attack animation sequence",
                   "timedOut": null,
-                  "duration": 6122,
+                  "duration": 5983,
                   "state": "passed",
                   "speed": "medium",
                   "pass": true,
@@ -305,8 +305,8 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing Jab Attack Animation Sequence\");\n// Change to Thunder stance (진 - best for strikes)\ncy.get(\"body\").type(\"4\");\ncy.wait(500);\n// Execute attack\ncy.get(\"body\").type(\" \");\n// Capture multiple frames of the animation\nconst frames = [0, 100, 200, 300];\nframes.forEach((delay, index) => {\n    cy.wait(delay);\n    cy.get('[data-testid=\"combat-screen\"]')\n        .screenshot(`attack-jab-frame-${index}`, {\n        capture: \"viewport\",\n        overwrite: true,\n    });\n});\ncy.log(\"✅ Jab animation sequence captured (4 frames)\");",
                   "err": {},
-                  "uuid": "8d25462e-75da-46f3-b5c5-bf9f52602ffd",
-                  "parentUUID": "1dbca20e-6e85-401a-a8d4-7d4226d931af",
+                  "uuid": "5f5fe875-cc9b-4cec-97f7-ce6999768d6c",
+                  "parentUUID": "b32ccee6-684c-47b8-9dbc-274a09bf211f",
                   "isHook": false,
                   "skipped": false
                 },
@@ -314,7 +314,7 @@
                   "title": "should verify attack animation timing",
                   "fullTitle": "Character Models - Visual Regression Tests Attack Animation Sequences should verify attack animation timing",
                   "timedOut": null,
-                  "duration": 4914,
+                  "duration": 3903,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -323,8 +323,8 @@
                   "context": null,
                   "code": "cy.annotate(\"Verifying attack animation timing\");\n// Thunder stance\ncy.get(\"body\").type(\"4\");\ncy.wait(500);\n// Execute attack and verify animation completes\ncy.get(\"body\").type(\" \");\n// Wait for animation completion (typical attack duration: 300-500ms)\ncy.wait(500);\n// Verify character returned to idle state\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 20 });\ncy.log(\"✅ Attack animation timing validated\");",
                   "err": {},
-                  "uuid": "d22d9060-245a-4b0b-9761-bbd3ef468176",
-                  "parentUUID": "1dbca20e-6e85-401a-a8d4-7d4226d931af",
+                  "uuid": "011a8d9d-054b-4588-807e-3cf649b93053",
+                  "parentUUID": "b32ccee6-684c-47b8-9dbc-274a09bf211f",
                   "isHook": false,
                   "skipped": false
                 },
@@ -332,7 +332,7 @@
                   "title": "should capture kick attack animation",
                   "fullTitle": "Character Models - Visual Regression Tests Attack Animation Sequences should capture kick attack animation",
                   "timedOut": null,
-                  "duration": 3950,
+                  "duration": 4814,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -341,28 +341,28 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing Kick Attack Animation\");\n// Thunder stance for kicks\ncy.get(\"body\").type(\"4\");\ncy.wait(500);\n// Note: Kick key binding to be determined by game controls\n// For now, test basic attack animation\ncy.get(\"body\").type(\" \");\ncy.wait(100);\n// Capture kick animation frames\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"attack-kick-start\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.wait(200);\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"attack-kick-peak\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Attack animation captured\");",
                   "err": {},
-                  "uuid": "0094d9f7-348b-4656-81ff-a4780dc433a0",
-                  "parentUUID": "1dbca20e-6e85-401a-a8d4-7d4226d931af",
+                  "uuid": "de14946d-3407-44a0-86dd-898ba68cafff",
+                  "parentUUID": "b32ccee6-684c-47b8-9dbc-274a09bf211f",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "8d25462e-75da-46f3-b5c5-bf9f52602ffd",
-                "d22d9060-245a-4b0b-9761-bbd3ef468176",
-                "0094d9f7-348b-4656-81ff-a4780dc433a0"
+                "5f5fe875-cc9b-4cec-97f7-ce6999768d6c",
+                "011a8d9d-054b-4588-807e-3cf649b93053",
+                "de14946d-3407-44a0-86dd-898ba68cafff"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 14986,
+              "duration": 14700,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             },
             {
-              "uuid": "a5583387-7e9c-44e6-be4a-93755a7ab65f",
+              "uuid": "6e9e70f7-4584-47b1-a257-b57c8dc378c0",
               "title": "Archetype Visual Differences",
               "fullFile": "",
               "file": "",
@@ -373,7 +373,7 @@
                   "title": "should verify archetype visual distinctions exist",
                   "fullTitle": "Character Models - Visual Regression Tests Archetype Visual Differences should verify archetype visual distinctions exist",
                   "timedOut": null,
-                  "duration": 3816,
+                  "duration": 2548,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -382,8 +382,8 @@
                   "context": null,
                   "code": "cy.annotate(\"Verifying archetype visual differences\");\n// Test assumes player 1 and player 2 have different archetypes\n// Capture screenshots showing visual differences\n// Focus on player 1\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"archetype-player1-visual\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Archetype visual differences documented\");",
                   "err": {},
-                  "uuid": "645781f8-53be-43fb-ad65-240153f519c6",
-                  "parentUUID": "a5583387-7e9c-44e6-be4a-93755a7ab65f",
+                  "uuid": "6f0c8d8f-4bc3-435c-be2c-876462d81cf8",
+                  "parentUUID": "6e9e70f7-4584-47b1-a257-b57c8dc378c0",
                   "isHook": false,
                   "skipped": false
                 },
@@ -391,7 +391,7 @@
                   "title": "should show different clothing styles per archetype",
                   "fullTitle": "Character Models - Visual Regression Tests Archetype Visual Differences should show different clothing styles per archetype",
                   "timedOut": null,
-                  "duration": 3337,
+                  "duration": 2937,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -400,27 +400,27 @@
                   "context": null,
                   "code": "cy.annotate(\"Verifying archetype clothing differences\");\n// Change stance to show full body\ncy.get(\"body\").type(\"1\"); // Heaven stance (upright)\ncy.wait(500);\n// Capture full body screenshot\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"archetype-clothing-fullbody\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Archetype clothing documented\");",
                   "err": {},
-                  "uuid": "9f356379-487f-4c8e-bc10-6d2e421371d8",
-                  "parentUUID": "a5583387-7e9c-44e6-be4a-93755a7ab65f",
+                  "uuid": "f54fd17a-860a-4c2c-9f14-443165fd743c",
+                  "parentUUID": "6e9e70f7-4584-47b1-a257-b57c8dc378c0",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "645781f8-53be-43fb-ad65-240153f519c6",
-                "9f356379-487f-4c8e-bc10-6d2e421371d8"
+                "6f0c8d8f-4bc3-435c-be2c-876462d81cf8",
+                "f54fd17a-860a-4c2c-9f14-443165fd743c"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 7153,
+              "duration": 5485,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             },
             {
-              "uuid": "70be954d-d52b-4155-a78e-d31f18d89ec6",
+              "uuid": "f030be4d-5f5b-4c8b-81eb-ce5299af9def",
               "title": "Stance Transition Animations",
               "fullFile": "",
               "file": "",
@@ -431,17 +431,17 @@
                   "title": "should capture smooth transitions between stances",
                   "fullTitle": "Character Models - Visual Regression Tests Stance Transition Animations should capture smooth transitions between stances",
                   "timedOut": null,
-                  "duration": 5652,
+                  "duration": 4000,
                   "state": "passed",
-                  "speed": "medium",
+                  "speed": "fast",
                   "pass": true,
                   "fail": false,
                   "pending": false,
                   "context": null,
                   "code": "cy.annotate(\"Testing stance transition smoothness\");\n// Start with Heaven stance\ncy.get(\"body\").type(\"1\");\ncy.wait(500);\n// Capture starting stance\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"transition-start-geon\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\n// Transition to Water stance\ncy.get(\"body\").type(\"6\");\ncy.wait(250); // Mid-transition\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"transition-mid-geon-to-gam\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.wait(250); // Complete transition\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"transition-end-gam\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Stance transition captured (3 frames)\");",
                   "err": {},
-                  "uuid": "0363b5bc-6426-4af4-8dc9-c7ec5aca9d22",
-                  "parentUUID": "70be954d-d52b-4155-a78e-d31f18d89ec6",
+                  "uuid": "b1e66b9d-b04c-4575-a9b4-03e117adccf8",
+                  "parentUUID": "f030be4d-5f5b-4c8b-81eb-ce5299af9def",
                   "isHook": false,
                   "skipped": false
                 },
@@ -449,7 +449,7 @@
                   "title": "should verify rapid stance changes render correctly",
                   "fullTitle": "Character Models - Visual Regression Tests Stance Transition Animations should verify rapid stance changes render correctly",
                   "timedOut": null,
-                  "duration": 6877,
+                  "duration": 5095,
                   "state": "passed",
                   "speed": "medium",
                   "pass": true,
@@ -458,27 +458,27 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing rapid stance transitions\");\n// Rapidly cycle through stances\nconst rapidSequence = [\"1\", \"3\", \"5\", \"7\"];\nrapidSequence.forEach((key, index) => {\n    cy.get(\"body\").type(key);\n    cy.wait(200); // Minimal delay\n    cy.get('[data-testid=\"combat-screen\"]')\n        .screenshot(`rapid-transition-${index}`, {\n        capture: \"viewport\",\n        overwrite: true,\n    });\n});\n// Wait for final render\ncy.wait(500);\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 20 });\ncy.log(\"✅ Rapid transitions validated\");",
                   "err": {},
-                  "uuid": "ac4f65ca-ead7-472e-a2fe-74e06c9ac4c8",
-                  "parentUUID": "70be954d-d52b-4155-a78e-d31f18d89ec6",
+                  "uuid": "3408f3b9-d00b-4ea5-80b4-0ad03ad8e409",
+                  "parentUUID": "f030be4d-5f5b-4c8b-81eb-ce5299af9def",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "0363b5bc-6426-4af4-8dc9-c7ec5aca9d22",
-                "ac4f65ca-ead7-472e-a2fe-74e06c9ac4c8"
+                "b1e66b9d-b04c-4575-a9b4-03e117adccf8",
+                "3408f3b9-d00b-4ea5-80b4-0ad03ad8e409"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 12529,
+              "duration": 9095,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             },
             {
-              "uuid": "cc4095a7-f695-481d-920b-eb1eb55f2813",
+              "uuid": "9fdf5b26-52d2-484d-a97a-6ae71b5022e4",
               "title": "Performance Visual Verification",
               "fullFile": "",
               "file": "",
@@ -489,7 +489,7 @@
                   "title": "should verify rendering with multiple characters",
                   "fullTitle": "Character Models - Visual Regression Tests Performance Visual Verification should verify rendering with multiple characters",
                   "timedOut": null,
-                  "duration": 4195,
+                  "duration": 3704,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -498,8 +498,8 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing multiple character rendering\");\n// Both players should be visible\ncy.get('[data-testid=\"combat-screen\"]').should(\"exist\");\n// Verify both health bars (indicating both characters rendered)\n// Html overlays may not mount in mocked WebGL — conditional check\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"health-bar-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"health-bar-player_1\"]').should(\"exist\");\n        cy.log(\"✅ Player 1 health bar found\");\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_1 not found — Html overlays may not render in mocked WebGL\");\n    }\n    if ($body.find('[data-testid=\"health-bar-player_2\"]').length > 0) {\n        cy.get('[data-testid=\"health-bar-player_2\"]').should(\"exist\");\n        cy.log(\"✅ Player 2 health bar found\");\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_2 not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Capture screenshot showing both characters\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"multiple-characters-visual\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\n// Verify Three.js is actively rendering\ncy.verifyThreeJSRendering({ timeout: 3000, minPixelChange: 50 });\ncy.log(\"✅ Multiple character rendering verified\");",
                   "err": {},
-                  "uuid": "527edede-1929-4953-9166-2dbe78c48827",
-                  "parentUUID": "cc4095a7-f695-481d-920b-eb1eb55f2813",
+                  "uuid": "3fa835b2-aa47-49ae-9eaf-7f30021fbe6e",
+                  "parentUUID": "9fdf5b26-52d2-484d-a97a-6ae71b5022e4",
                   "isHook": false,
                   "skipped": false
                 },
@@ -507,7 +507,7 @@
                   "title": "should verify smooth animations during combat",
                   "fullTitle": "Character Models - Visual Regression Tests Performance Visual Verification should verify smooth animations during combat",
                   "timedOut": null,
-                  "duration": 4446,
+                  "duration": 4298,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -516,27 +516,27 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing combat animation smoothness\");\n// Execute several actions in sequence\ncy.get(\"body\").type(\"1\"); // Stance change\ncy.wait(300);\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(500);\ncy.get(\"body\").type(\"2\"); // Another stance\ncy.wait(300);\ncy.get(\"body\").type(\"b\", { release: false }); // Guard\ncy.wait(300);\n// Verify rendering remained smooth\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 30 });\ncy.log(\"✅ Animation smoothness verified\");\n// Release guard\ncy.get(\"body\").type(\"b\", { release: true });",
                   "err": {},
-                  "uuid": "0c1c5a0a-fc26-4f89-9732-f2cfdbc7b425",
-                  "parentUUID": "cc4095a7-f695-481d-920b-eb1eb55f2813",
+                  "uuid": "a40974a0-eed2-4cb6-94cf-850c0566ff5d",
+                  "parentUUID": "9fdf5b26-52d2-484d-a97a-6ae71b5022e4",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "527edede-1929-4953-9166-2dbe78c48827",
-                "0c1c5a0a-fc26-4f89-9732-f2cfdbc7b425"
+                "3fa835b2-aa47-49ae-9eaf-7f30021fbe6e",
+                "a40974a0-eed2-4cb6-94cf-850c0566ff5d"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 8641,
+              "duration": 8002,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             },
             {
-              "uuid": "c4dab35a-00aa-4f1d-8ed6-db43913523cc",
+              "uuid": "1debc13b-046e-42b8-9281-3b84d9f1349c",
               "title": "Korean Martial Arts Authenticity Visual Validation",
               "fullFile": "",
               "file": "",
@@ -547,7 +547,7 @@
                   "title": "should verify Heaven stance (건) matches traditional upright posture",
                   "fullTitle": "Character Models - Visual Regression Tests Korean Martial Arts Authenticity Visual Validation should verify Heaven stance (건) matches traditional upright posture",
                   "timedOut": null,
-                  "duration": 4592,
+                  "duration": 2981,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -556,8 +556,8 @@
                   "context": null,
                   "code": "cy.annotate(\"Validating Heaven stance authenticity\");\ncy.get(\"body\").type(\"1\");\ncy.wait(500);\n// Capture for manual validation by martial arts expert\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"authenticity-heaven-stance\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Heaven stance captured for authenticity review\");",
                   "err": {},
-                  "uuid": "dc1fe263-1974-4571-91b7-4c9f35cd1b1f",
-                  "parentUUID": "c4dab35a-00aa-4f1d-8ed6-db43913523cc",
+                  "uuid": "fdd0b4f7-b808-4cec-b7c3-b438932f47ba",
+                  "parentUUID": "1debc13b-046e-42b8-9281-3b84d9f1349c",
                   "isHook": false,
                   "skipped": false
                 },
@@ -565,7 +565,7 @@
                   "title": "should verify Water stance (감) matches defensive crouch posture",
                   "fullTitle": "Character Models - Visual Regression Tests Korean Martial Arts Authenticity Visual Validation should verify Water stance (감) matches defensive crouch posture",
                   "timedOut": null,
-                  "duration": 3319,
+                  "duration": 2946,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -574,8 +574,8 @@
                   "context": null,
                   "code": "cy.annotate(\"Validating Water stance authenticity\");\ncy.get(\"body\").type(\"6\");\ncy.wait(500);\n// Capture for manual validation\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"authenticity-water-stance\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Water stance captured for authenticity review\");",
                   "err": {},
-                  "uuid": "9c40442b-7b81-4b3c-8114-5695f92f1c9b",
-                  "parentUUID": "c4dab35a-00aa-4f1d-8ed6-db43913523cc",
+                  "uuid": "7d478839-edaf-4123-a4d6-a0e08c931269",
+                  "parentUUID": "1debc13b-046e-42b8-9281-3b84d9f1349c",
                   "isHook": false,
                   "skipped": false
                 },
@@ -583,37 +583,37 @@
                   "title": "should verify stance symbols match Korean trigrams",
                   "fullTitle": "Character Models - Visual Regression Tests Korean Martial Arts Authenticity Visual Validation should verify stance symbols match Korean trigrams",
                   "timedOut": null,
-                  "duration": 5750,
+                  "duration": 4207,
                   "state": "passed",
-                  "speed": "medium",
+                  "speed": "fast",
                   "pass": true,
                   "fail": false,
                   "pending": false,
                   "context": null,
                   "code": "cy.annotate(\"Validating trigram symbol accuracy\");\n// Test a few key stances with clear symbols\nconst symbolStances = [\n    { key: \"1\", name: \"geon\", symbol: \"☰\" },\n    { key: \"6\", name: \"gam\", symbol: \"☵\" },\n    { key: \"7\", name: \"gan\", symbol: \"☶\" },\n];\nsymbolStances.forEach((stance) => {\n    cy.get(\"body\").type(stance.key);\n    cy.wait(300);\n    // Verify stance indicator shows correct symbol (conditional — Html overlays may not mount)\n    cy.get(\"body\").then(($body) => {\n        if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n            cy.get('[data-testid=\"stance-indicator-player_1\"]')\n                .should(\"exist\")\n                .invoke(\"text\")\n                .then((text) => {\n                cy.log(`Stance ${stance.name} indicator: ${text}`);\n            });\n        }\n        else {\n            cy.log(`⚠️ Stance indicator not found for ${stance.name} — Html overlays may not render in mocked WebGL`);\n        }\n    });\n    cy.get('[data-testid=\"combat-screen\"]')\n        .screenshot(`trigram-symbol-${stance.name}`, {\n        capture: \"viewport\",\n        overwrite: true,\n    });\n});\ncy.log(\"✅ Trigram symbols captured for validation\");",
                   "err": {},
-                  "uuid": "270205f8-35e7-4b7d-b6b2-f6f8998907e4",
-                  "parentUUID": "c4dab35a-00aa-4f1d-8ed6-db43913523cc",
+                  "uuid": "5c627214-d985-414b-85e7-96146ae28f2c",
+                  "parentUUID": "1debc13b-046e-42b8-9281-3b84d9f1349c",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "dc1fe263-1974-4571-91b7-4c9f35cd1b1f",
-                "9c40442b-7b81-4b3c-8114-5695f92f1c9b",
-                "270205f8-35e7-4b7d-b6b2-f6f8998907e4"
+                "fdd0b4f7-b808-4cec-b7c3-b438932f47ba",
+                "7d478839-edaf-4123-a4d6-a0e08c931269",
+                "5c627214-d985-414b-85e7-96146ae28f2c"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 13661,
+              "duration": 10134,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             },
             {
-              "uuid": "ea550940-7b29-4866-930c-eb6aa6580102",
+              "uuid": "4d39e134-9b04-48f8-89ae-2778a561c1ea",
               "title": "Accessibility Visual Indicators",
               "fullFile": "",
               "file": "",
@@ -624,17 +624,17 @@
                   "title": "should verify stance indicators are clearly visible",
                   "fullTitle": "Character Models - Visual Regression Tests Accessibility Visual Indicators should verify stance indicators are clearly visible",
                   "timedOut": null,
-                  "duration": 4909,
+                  "duration": 6024,
                   "state": "passed",
-                  "speed": "fast",
+                  "speed": "medium",
                   "pass": true,
                   "fail": false,
                   "pending": false,
                   "context": null,
                   "code": "cy.annotate(\"Testing stance indicator visibility\");\n// Test stance indicators across different stances\n// Html overlays may not mount in mocked WebGL — conditional check\nfor (let i = 1; i <= 8; i++) {\n    cy.get(\"body\").type(i.toString());\n    cy.wait(200);\n    // Verify indicator exists (not \"be.visible\" — fails in headless/mocked WebGL)\n    cy.get(\"body\").then(($body) => {\n        if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n            cy.get('[data-testid=\"stance-indicator-player_1\"]')\n                .should(\"exist\");\n        }\n        else {\n            cy.log(`⚠️ Stance indicator not found for stance ${i} — Html overlays may not render in mocked WebGL`);\n        }\n    });\n}\ncy.log(\"✅ Stance indicators visibility verified\");",
                   "err": {},
-                  "uuid": "de618b0a-21ff-4069-a1ec-1532f60379e4",
-                  "parentUUID": "ea550940-7b29-4866-930c-eb6aa6580102",
+                  "uuid": "d595bb4b-aba5-4a4c-a4f8-6b6fc206a087",
+                  "parentUUID": "4d39e134-9b04-48f8-89ae-2778a561c1ea",
                   "isHook": false,
                   "skipped": false
                 },
@@ -642,7 +642,7 @@
                   "title": "should verify health bars have sufficient contrast",
                   "fullTitle": "Character Models - Visual Regression Tests Accessibility Visual Indicators should verify health bars have sufficient contrast",
                   "timedOut": null,
-                  "duration": 3866,
+                  "duration": 2522,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -651,8 +651,8 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing health bar contrast\");\n// Verify health bars exist — Html overlays may not mount in mocked WebGL\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"health-bar-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"health-bar-player_1\"]')\n            .should(\"exist\");\n        cy.log(\"✅ Player 1 health bar found\");\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_1 not found — Html overlays may not render in mocked WebGL\");\n    }\n    if ($body.find('[data-testid=\"health-bar-player_2\"]').length > 0) {\n        cy.get('[data-testid=\"health-bar-player_2\"]')\n            .should(\"exist\");\n        cy.log(\"✅ Player 2 health bar found\");\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_2 not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// Capture for contrast analysis\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"accessibility-health-bars\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Health bar contrast captured for analysis\");",
                   "err": {},
-                  "uuid": "67872154-b54b-41dd-9cd9-8147fec5dd75",
-                  "parentUUID": "ea550940-7b29-4866-930c-eb6aa6580102",
+                  "uuid": "a178c01c-5624-464c-93a8-7a812642947f",
+                  "parentUUID": "4d39e134-9b04-48f8-89ae-2778a561c1ea",
                   "isHook": false,
                   "skipped": false
                 },
@@ -660,7 +660,7 @@
                   "title": "should verify character outlines are distinguishable",
                   "fullTitle": "Character Models - Visual Regression Tests Accessibility Visual Indicators should verify character outlines are distinguishable",
                   "timedOut": null,
-                  "duration": 4524,
+                  "duration": 3006,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -669,22 +669,22 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing character outline visibility\");\n// Change to stance with clear body positioning\ncy.get(\"body\").type(\"1\");\ncy.wait(500);\n// Capture for outline analysis\ncy.get('[data-testid=\"combat-screen\"]')\n    .screenshot(\"accessibility-character-outlines\", {\n    capture: \"viewport\",\n    overwrite: true,\n});\ncy.log(\"✅ Character outlines captured for accessibility review\");",
                   "err": {},
-                  "uuid": "4def4c54-4c5f-4eba-8e08-9f670390d1f0",
-                  "parentUUID": "ea550940-7b29-4866-930c-eb6aa6580102",
+                  "uuid": "93d14ef8-db5c-4291-a658-428f8dd0e452",
+                  "parentUUID": "4d39e134-9b04-48f8-89ae-2778a561c1ea",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "de618b0a-21ff-4069-a1ec-1532f60379e4",
-                "67872154-b54b-41dd-9cd9-8147fec5dd75",
-                "4def4c54-4c5f-4eba-8e08-9f670390d1f0"
+                "d595bb4b-aba5-4a4c-a4f8-6b6fc206a087",
+                "a178c01c-5624-464c-93a8-7a812642947f",
+                "93d14ef8-db5c-4291-a658-428f8dd0e452"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 13299,
+              "duration": 11552,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
@@ -710,7 +710,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "8a625881-cd10-4be2-b657-ea07befcbb56",
+      "uuid": "a4ce6c26-2b34-4780-bda3-f747efd3809c",
       "title": "",
       "fullFile": "cypress/e2e/webgl-verification.cy.ts",
       "file": "cypress/e2e/webgl-verification.cy.ts",
@@ -719,7 +719,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "2c06b347-4032-4cb1-a4b1-df3d58765626",
+          "uuid": "e5891dd9-3bee-420c-a4a2-fd098e694c7a",
           "title": "Training WebGL2 smoke",
           "fullFile": "",
           "file": "",
@@ -730,7 +730,7 @@
               "title": "renders real WebGL2 frames through a Training round trip",
               "fullTitle": "Training WebGL2 smoke renders real WebGL2 frames through a Training round trip",
               "timedOut": null,
-              "duration": 11107,
+              "duration": 10268,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -739,20 +739,20 @@
               "context": null,
               "code": "const draws = { count: 0 };\ncy.visit(\"/\", {\n    onBeforeLoad(win) {\n        const prototype = win.WebGL2RenderingContext.prototype;\n        const drawElements = prototype.drawElements;\n        prototype.drawElements = function (...args) {\n            drawElements.apply(this, args);\n            draws.count += 1;\n        };\n    },\n});\ncy.get('[data-testid=\"splash-start-button\"]', { timeout: 15000 }).click();\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 15000 }).should(\"be.visible\");\ncy.get(\"body\").type(\"t\");\ncy.get('[data-testid=\"training-screen-3d\"] canvas', { timeout: 15000 }).should(($canvas) => {\n    const canvas = $canvas[0];\n    const gl = canvas.getContext(\"webgl2\");\n    if (!gl)\n        throw new Error(\"Training did not initialize WebGL2\");\n    expect(gl.isContextLost()).to.equal(false);\n    expect(gl.drawingBufferWidth).to.be.greaterThan(0);\n});\ncy.then(() => {\n    const before = draws.count;\n    cy.wrap(draws).its(\"count\", { timeout: 15000 }).should(\"be.greaterThan\", before);\n});\ncy.get('[data-testid=\"training-toggle-targets\"]').click()\n    .should(\"have.attr\", \"aria-pressed\", \"true\");\ncy.get('[data-testid=\"vital-point-overlay-controls\"]').should(\"be.visible\");\ncy.get('[data-testid=\"training-toggle-targets\"]').click()\n    .should(\"have.attr\", \"aria-pressed\", \"false\");\ncy.get('[data-testid=\"return-to-menu-button\"]').click();\ncy.get('[data-testid=\"intro-screen\"]').should(\"be.visible\");",
               "err": {},
-              "uuid": "941c1252-aaee-49c3-a680-1e043ac74909",
-              "parentUUID": "2c06b347-4032-4cb1-a4b1-df3d58765626",
+              "uuid": "4530c072-7b3e-4fc3-b3dc-96b0e74e2a2d",
+              "parentUUID": "e5891dd9-3bee-420c-a4a2-fd098e694c7a",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "941c1252-aaee-49c3-a680-1e043ac74909"
+            "4530c072-7b3e-4fc3-b3dc-96b0e74e2a2d"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 11107,
+          "duration": 10268,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -768,7 +768,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "c681ceda-7283-48bf-8d98-a572d9fc0ac2",
+      "uuid": "51388ed9-7af2-4564-a01d-eeef70d3b8f7",
       "title": "",
       "fullFile": "cypress/e2e/combat/balance-system.cy.ts",
       "file": "cypress/e2e/combat/balance-system.cy.ts",
@@ -777,7 +777,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "f2310888-8fa8-4728-84f9-855198592db7",
+          "uuid": "d56e92b0-810d-4331-a417-580e06f34dab",
           "title": "Balance/Vulnerability System - E2E Test (Target: 3-4 min)",
           "fullFile": "",
           "file": "",
@@ -788,7 +788,7 @@
               "title": "should display balance indicator and react to stance transitions",
               "fullTitle": "Balance/Vulnerability System - E2E Test (Target: 3-4 min) should display balance indicator and react to stance transitions",
               "timedOut": null,
-              "duration": 25452,
+              "duration": 24615,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -797,8 +797,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing Balance System - Stance Transitions\");\n// ============================================================\n// 1. Verify Combat Screen is Ready (10s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Combat Screen is Ready\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\n// ============================================================\n// 2. Check Initial Balance State (10s)\n// ============================================================\ncy.log(\"2️⃣ Checking Initial Balance State\");\n// Assert that balance indicator overlay is present (when integrated)\ncy.get(\"body\").then(($body) => {\n    const hasBalanceOverlay = $body.find('[data-testid=\"balance-indicator-overlay\"]').length > 0;\n    const hasBalanceText = $body.text().includes(\"균형\") ||\n        $body.text().includes(\"Balance\");\n    if (hasBalanceOverlay) {\n        cy.log(\"✅ Balance indicator overlay found (component integrated)\");\n        cy.get('[data-testid=\"balance-indicator-overlay\"]').should(\"exist\");\n    }\n    else if (hasBalanceText) {\n        cy.log(\"✅ Balance text found in UI\");\n    }\n    else {\n        cy.log(\"ℹ️ Balance indicator not integrated yet - skipping assertion\");\n    }\n});\n// ============================================================\n// 3. Test Stance Transition Vulnerability (30s)\n// ============================================================\ncy.log(\"3️⃣ Testing Stance Transition Vulnerability\");\ncy.log(\"📊 Initial state recorded\");\n// Perform rapid stance changes to trigger vulnerability\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(1, \"Geon (Heaven)\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(200);\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(2, \"Tae (Lake) - transition started\");\n// Assert vulnerability indicator appears during 0.5s window (conditional on integration)\n// The indicator should appear immediately during transition when integrated\ncy.get(\"body\", { timeout: 1000 }).then(($body) => {\n    const hasVulnerabilityOverlay = $body.find('[data-testid=\"vulnerability-indicator-overlay\"]').length > 0;\n    const hasVulnerableText = $body.text().includes(\"취약\") ||\n        $body.text().includes(\"Vulnerable\");\n    if (hasVulnerabilityOverlay) {\n        // When the vulnerability overlay is integrated, require the text to be present\n        cy.wrap(hasVulnerableText).should(\"be.true\");\n        cy.log(\"✅ Vulnerability indicator text displayed during stance transition\");\n    }\n    else if (hasVulnerableText) {\n        // Vulnerability text present without dedicated overlay - likely legacy integration\n        cy.log(\"ℹ️ Vulnerability text present during stance transition (no dedicated overlay found)\");\n    }\n    else {\n        // Overlay/text not integrated yet - keep test non-blocking until runtime integration lands\n        cy.log(\"ℹ️ Vulnerability indicator overlay not integrated yet - skipping assertion\");\n    }\n});\ncy.wait(200);\ncy.get(\"body\").type(\"3\");\ncy.wait(200);\ncy.log(\"✅ Changed to Li stance (Fire)\");\n// Verify vulnerability indicator was present during transition\ncy.log(\"✅ Transition vulnerability window validated\");\ncy.wait(600); // Wait for vulnerability window to close (>500ms)\ncy.log(\"✅ Vulnerability window closed\");\n// ============================================================\n// 4. Test Rapid Stance Change Penalty (30s)\n// ============================================================\ncy.log(\"4️⃣ Testing Rapid Stance Change Penalty\");\n// Perform >2 stance changes within 3 seconds\ncy.get(\"body\").type(\"4\"); // Jin\ncy.wait(500);\ncy.get(\"body\").type(\"5\"); // Son (Wind)\ncy.wait(500);\ncy.get(\"body\").type(\"6\"); // Gam (Water)\ncy.wait(500);\ncy.log(\"✅ Executed 3 rapid stance changes\");\n// Check for penalty indicator\ncy.get(\"body\").then(($body) => {\n    const hasPenaltyText = $body.text().includes(\"급속변경\") ||\n        $body.text().includes(\"Rapid Change\") ||\n        $body.text().includes(\"벌칙\") ||\n        $body.text().includes(\"Penalty\");\n    if (hasPenaltyText) {\n        cy.log(\"✅ Rapid change penalty indicator detected\");\n    }\n    else {\n        cy.log(\"⚠️ Penalty indicator may be internal or not visible\");\n    }\n});\ncy.wait(2500); // Wait for penalty to expire (2s duration + buffer)\ncy.log(\"✅ Penalty duration expired\");\n// ============================================================\n// 5. Test Leg Damage Affects Balance (40s)\n// ============================================================\ncy.log(\"5️⃣ Testing Leg Damage Balance Modifier\");\n// Target opponent's legs with low attacks\n// Switch to Earth stance (Gon) for sweep techniques\ncy.get(\"body\").type(\"8\"); // Gon (Earth)\ncy.wait(500);\ncy.log(\"✅ Switched to Gon stance (Earth) for leg sweeps\");\n// Execute low attacks targeting legs\nfor (let i = 0; i < 4; i++) {\n    cy.get(\"body\").type(\" \"); // Spacebar for attack\n    cy.wait(800);\n}\ncy.log(\"✅ Executed 4 leg sweep attacks\");\n// Check balance state change\ncy.get(\"body\").then(($body) => {\n    const hasBalanceWarning = $body.text().includes(\"불안정\") ||\n        $body.text().includes(\"Unsteady\") ||\n        $body.text().includes(\"균형상실\") ||\n        $body.text().includes(\"Off-Balance\");\n    if (hasBalanceWarning) {\n        cy.log(\"✅ Balance state deteriorated after leg damage\");\n    }\n});\n// ============================================================\n// 6. Test Knockback Resistance by Stance (30s)\n// ============================================================\ncy.log(\"6️⃣ Testing Knockback Resistance (Stance-based)\");\n// Test defensive stance (Mountain = Gan, stance 7)\ncy.get(\"body\").type(\"7\"); // Gan (Mountain)\ncy.wait(500);\ncy.log(\"✅ Switched to Gan stance (Mountain) - High knockback resistance\");\n// Receive attack in defensive stance\ncy.get(\"body\").type(\" \");\ncy.wait(1000);\ncy.log(\"📊 Received attack in defensive stance\");\n// Switch to offensive stance (Heaven = Geon, stance 1)\ncy.get(\"body\").type(\"1\"); // Geon (Heaven)\ncy.wait(500);\ncy.log(\"✅ Switched to Geon stance (Heaven) - Low knockback resistance\");\n// Receive attack in offensive stance\ncy.get(\"body\").type(\" \");\ncy.wait(1000);\ncy.log(\"📊 Received attack in offensive stance\");\n// Note: Actual knockback difference would need combat log analysis\ncy.log(\"ℹ️ Knockback resistance varies by stance (internal mechanic)\");\n// ============================================================\n// 7. Test Balance Recovery Over Time (20s)\n// ============================================================\ncy.log(\"7️⃣ Testing Balance Recovery Mechanics\");\n// Stop attacking and wait for balance to recover\ncy.wait(3000);\ncy.log(\"⏳ Waiting for balance recovery...\");\ncy.get(\"body\").then(($body) => {\n    const hasRecoveredBalance = $body.text().includes(\"안정\") ||\n        $body.text().includes(\"Stable\");\n    if (hasRecoveredBalance) {\n        cy.log(\"✅ Balance recovered to stable state\");\n    }\n    else {\n        cy.log(\"ℹ️ Balance recovery in progress\");\n    }\n});\n// ============================================================\n// 8. Verify Visual Feedback (20s)\n// ============================================================\ncy.log(\"8️⃣ Verifying Visual Feedback\");\n// Check for bilingual Korean-English text\ncy.get(\"body\").then(($body) => {\n    const hasKoreanText = $body.text().includes(\"균형\");\n    const hasEnglishText = $body.text().includes(\"Balance\");\n    if (hasKoreanText && hasEnglishText) {\n        cy.log(\"✅ Bilingual balance indicators present\");\n    }\n});\n// Check for color-coded indicators\ncy.log(\"✅ Checking color-coded balance states\");\n// Green (Stable), Yellow (Unsteady), Orange (Off-Balance), Red (Falling)\n// ============================================================\n// 9. Test Vulnerability During Transition (20s)\n// ============================================================\ncy.log(\"9️⃣ Testing Vulnerability During Active Transition\");\n// Start a stance change and immediately check for vulnerability\ncy.get(\"body\").type(\"2\"); // Start transition to Tae\ncy.wait(100); // Mid-transition (~100ms into 500ms window)\ncy.get(\"body\").then(($body) => {\n    const isVulnerable = $body.text().includes(\"취약\") ||\n        $body.text().includes(\"Vulnerable\");\n    if (isVulnerable) {\n        cy.log(\"✅ Vulnerability detected mid-transition\");\n    }\n});\ncy.wait(500); // Complete transition\ncy.log(\"✅ Transition completed\");\n// ============================================================\n// 10. Test Combined Vulnerabilities (20s)\n// ============================================================\ncy.log(\"🔟 Testing Combined Vulnerability Multipliers\");\n// Create scenario with multiple vulnerability factors:\n// 1. Low balance state\n// 2. Stance transition\n// 3. Rapid change penalty\n// Reduce balance with leg attacks\ncy.get(\"body\").type(\"8\"); // Earth stance\ncy.wait(300);\ncy.get(\"body\").type(\" \");\ncy.wait(800);\ncy.get(\"body\").type(\" \");\ncy.wait(800);\n// Trigger rapid changes\ncy.get(\"body\").type(\"1\");\ncy.wait(200);\ncy.get(\"body\").type(\"3\");\ncy.wait(200);\ncy.get(\"body\").type(\"5\");\ncy.wait(200);\ncy.log(\"✅ Created combined vulnerability scenario\");\n// Check for multiple vulnerability indicators\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    const vulnerabilityCount = (bodyText.includes(\"취약\") || bodyText.includes(\"Vulnerable\") ? 1 : 0) +\n        (bodyText.includes(\"급속변경\") || bodyText.includes(\"Rapid Change\") ? 1 : 0) +\n        (bodyText.includes(\"균형상실\") || bodyText.includes(\"Off-Balance\") ? 1 : 0);\n    cy.log(`📊 Vulnerability indicators detected: ${vulnerabilityCount}`);\n});\n// ============================================================\n// Test Complete\n// ============================================================\ncy.log(\"✅ Balance/Vulnerability System E2E Test Complete\");",
               "err": {},
-              "uuid": "1026e39c-4d16-431e-a503-02234e0937d5",
-              "parentUUID": "f2310888-8fa8-4728-84f9-855198592db7",
+              "uuid": "492c5ca3-aa16-4249-9e97-c9cbae029029",
+              "parentUUID": "d56e92b0-810d-4331-a417-580e06f34dab",
               "isHook": false,
               "skipped": false
             },
@@ -806,7 +806,7 @@
               "title": "should maintain 60fps performance during balance updates",
               "fullTitle": "Balance/Vulnerability System - E2E Test (Target: 3-4 min) should maintain 60fps performance during balance updates",
               "timedOut": null,
-              "duration": 11586,
+              "duration": 11379,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -815,8 +815,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing Balance System - Performance\");\n// ============================================================\n// Performance Test (30s)\n// ============================================================\ncy.log(\"⚡ Testing 60fps Performance with Active Balance System\");\ncy.get('[data-testid=\"combat-screen\"]').should(\"exist\");\ncy.wait(1000);\n// Perform rapid stance changes to stress-test the system\ncy.log(\"🔄 Triggering rapid stance changes\");\nfor (let i = 0; i < 10; i++) {\n    cy.get(\"body\").type(String((i % 8) + 1));\n    cy.wait(300);\n}\n// Measure FPS during the stance changes and balance updates\ncy.assertSmoothFPS(3000);\ncy.log(\"✅ Performance test complete\");",
               "err": {},
-              "uuid": "6ed87701-098e-4223-9701-6091a46f4f8e",
-              "parentUUID": "f2310888-8fa8-4728-84f9-855198592db7",
+              "uuid": "4730e6bb-5dd1-4a52-a3b7-fc27e81dfe80",
+              "parentUUID": "d56e92b0-810d-4331-a417-580e06f34dab",
               "isHook": false,
               "skipped": false
             },
@@ -824,7 +824,7 @@
               "title": "should handle edge cases gracefully",
               "fullTitle": "Balance/Vulnerability System - E2E Test (Target: 3-4 min) should handle edge cases gracefully",
               "timedOut": null,
-              "duration": 12244,
+              "duration": 11958,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -833,22 +833,22 @@
               "context": null,
               "code": "cy.annotate(\"Testing Balance System - Edge Cases\");\n// ============================================================\n// Edge Case Tests (40s)\n// ============================================================\ncy.log(\"🔧 Testing Edge Cases\");\ncy.get('[data-testid=\"combat-screen\"]').should(\"exist\");\ncy.wait(1000);\n// Test 1: Rapid successive transitions\ncy.log(\"Test 1: Rapid successive stance changes\");\nfor (let i = 0; i < 8; i++) {\n    cy.get(\"body\").type(String((i % 8) + 1));\n    cy.wait(100); // Very rapid\n}\ncy.wait(1000);\ncy.log(\"✅ Handled rapid transitions\");\n// Test 2: Transition during attack\ncy.log(\"Test 2: Stance change during attack animation\");\ncy.get(\"body\").type(\" \"); // Start attack\ncy.wait(100);\ncy.get(\"body\").type(\"2\"); // Change stance mid-attack\ncy.wait(1000);\ncy.log(\"✅ Handled transition during attack\");\n// Test 3: Multiple simultaneous systems\ncy.log(\"Test 3: Balance + Stamina + Breathing systems active\");\n// Execute attacks to trigger multiple systems\nfor (let i = 0; i < 5; i++) {\n    cy.get(\"body\").type(\" \");\n    cy.wait(500);\n}\ncy.wait(1000);\ncy.log(\"✅ Multiple systems handled simultaneously\");\ncy.log(\"✅ Edge case tests complete\");",
               "err": {},
-              "uuid": "a1585770-e2b4-424f-b0b6-b6b1e0327757",
-              "parentUUID": "f2310888-8fa8-4728-84f9-855198592db7",
+              "uuid": "7c4b85c0-f95a-4f5a-8277-5e6ac0abcb96",
+              "parentUUID": "d56e92b0-810d-4331-a417-580e06f34dab",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "1026e39c-4d16-431e-a503-02234e0937d5",
-            "6ed87701-098e-4223-9701-6091a46f4f8e",
-            "a1585770-e2b4-424f-b0b6-b6b1e0327757"
+            "492c5ca3-aa16-4249-9e97-c9cbae029029",
+            "4730e6bb-5dd1-4a52-a3b7-fc27e81dfe80",
+            "7c4b85c0-f95a-4f5a-8277-5e6ac0abcb96"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 49282,
+          "duration": 47952,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -864,7 +864,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "bf1d3a19-3e63-4957-91f3-01def90ef1ac",
+      "uuid": "6788173d-282d-4156-8c10-a492e3894c62",
       "title": "",
       "fullFile": "cypress/e2e/combat/breathing-disruption.cy.ts",
       "file": "cypress/e2e/combat/breathing-disruption.cy.ts",
@@ -873,7 +873,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "456204d0-d6f2-4e9b-a71b-25473a3b2088",
+          "uuid": "26d93fd1-6a1f-4343-a1be-7001cfdb5846",
           "title": "Breathing Disruption System - E2E Test (Target: 2-3 min)",
           "fullFile": "",
           "file": "",
@@ -884,7 +884,7 @@
               "title": "should trigger breathing disruption on solar plexus strike and apply stamina regeneration penalty",
               "fullTitle": "Breathing Disruption System - E2E Test (Target: 2-3 min) should trigger breathing disruption on solar plexus strike and apply stamina regeneration penalty",
               "timedOut": null,
-              "duration": 21141,
+              "duration": 20598,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -893,8 +893,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing Breathing Disruption System - Solar Plexus Strike\");\n// ============================================================\n// 1. Verify Combat Screen is Ready (10s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Combat Screen is Ready\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\n// ============================================================\n// 2. Check Initial State - No Breathing Disruption (10s)\n// ============================================================\ncy.log(\"2️⃣ Checking Initial State - No Breathing Disruption\");\n// BreathingIndicator renders inside each side HUD's PlayerHUD and only\n// while a disruption effect is active, so absence here is expected and\n// presence is verified later in this test.\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifySelectorConditional)('[data-testid=\"combat-left-hud\"] [data-testid=\"breathing-indicator\"]', 'No active breathing disruption yet — indicator correctly hidden in left HUD');\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifySelectorConditional)('[data-testid=\"combat-right-hud\"] [data-testid=\"breathing-indicator\"]', 'No active breathing disruption yet — indicator correctly hidden in right HUD');\n// ============================================================\n// 3. Execute Solar Plexus Strike (20s)\n// ============================================================\ncy.log(\"3️⃣ Executing Solar Plexus Strike\");\n// Switch to Li stance (Fire stance - known for precise strikes)\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(3, \"Li (Fire) - precise strikes\");\n// Execute initial attack\ncy.get(\"body\").type(\" \");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\ncy.log(\"✅ Executed initial attack\");\n// Execute multiple attacks to ensure we hit solar plexus area\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.executeCombatAttacks)(3, 800);\ncy.log(\"✅ Executed multiple strikes to target torso/solar plexus\");\n// ============================================================\n// 4. Verify Breathing Disruption UI Feedback (20s)\n// ============================================================\ncy.log(\"4️⃣ Verifying Breathing Disruption UI Feedback\");\n// Check for breathing indicator visibility\ncy.get(\"body\").then(($body) => {\n    const hasBreathingIndicator = $body.find('[data-testid*=\"breathing\"]').length > 0 ||\n        $body.text().includes(\"호흡곤란\") ||\n        $body.text().includes(\"Breathing Difficulty\");\n    if (hasBreathingIndicator) {\n        cy.log(\"✅ Breathing disruption indicator visible\");\n        if ($body.text().includes(\"호흡곤란\")) {\n            cy.log(\"✅ Korean text (호흡곤란) displayed\");\n        }\n        // Check for English text\n        if ($body.text().includes(\"Breathing Difficulty\")) {\n            cy.log(\"✅ English text (Breathing Difficulty) displayed\");\n        }\n    }\n    else {\n        cy.log(\"⚠️ Breathing disruption may not be triggered or indicator is in canvas\");\n    }\n});\n// Wait to observe the effect\ncy.wait(2000);\n// ============================================================\n// 5. Verify Stamina Regeneration Penalty (30s)\n// ============================================================\ncy.log(\"5️⃣ Verifying Stamina Regeneration Penalty\");\n// Monitor stamina over time to verify reduced regeneration\n// In a real scenario, we would check that stamina regenerates slower\n// For E2E, we verify the system is active by checking UI indicators\ncy.log(\"⏱️ Monitoring stamina regeneration with breathing disruption active\");\ncy.wait(3000); // Wait 3 seconds to observe regeneration\n// Check that player state indicators are updating\ncy.get(\"body\").then(($body) => {\n    // Look for stamina bar or stamina indicators\n    const hasStaminaIndicator = $body.find('[data-testid*=\"stamina\"]').length > 0 ||\n        $body.find('[data-testid*=\"player-hud\"]').length > 0;\n    if (hasStaminaIndicator) {\n        cy.log(\"✅ Player stamina indicators visible\");\n    }\n});\n// ============================================================\n// 6. Verify Recovery Mechanics (20s)\n// ============================================================\ncy.log(\"6️⃣ Verifying Recovery Mechanics\");\n// Wait for potential recovery (breathing disruption should fade over time)\ncy.log(\"⏱️ Waiting for breathing disruption recovery\");\ncy.wait(5000); // Wait 5 seconds\n// Check if disruption indicator shows recovery or reduced severity\ncy.get(\"body\").then(($body) => {\n    if ($body.text().includes(\"Recovery\") || $body.text().includes(\"회복중\")) {\n        cy.log(\"✅ Recovery indicator visible\");\n    }\n    else {\n        cy.log(\"⏱️ Disruption may still be active or recovered\");\n    }\n});\n// ============================================================\n// 7. Test Multiple Respiratory Strikes Accumulation (20s)\n// ============================================================\ncy.log(\"7️⃣ Testing Multiple Respiratory Strikes Accumulation\");\n// Execute more torso strikes to test accumulation.\n// executeCombatAttacks skips remaining strikes if a KO ended the match.\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.executeCombatAttacks)(2, 1000);\ncy.log(\"✅ Executed additional torso strikes\");\n// Verify that effects accumulate (indicator should still be visible or intensified)\ncy.wait(2000);\n// ============================================================\n// 8. Performance Check (5s)\n// ============================================================\ncy.log(\"8️⃣ Verifying System Performance\");\n// Check that the game is still responsive and rendering at good FPS.\n// Both the combat screen and the post-KO end screen render a canvas.\ncy.get(\"canvas\").should(\"exist\");\ncy.log(\"✅ Canvas still rendering\");\n// The match may have been decided by a KO during the strikes above, in\n// which case CombatScreen3D has unmounted in favour of EndScreen3D.\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenOrMatchEnd)();\n// ============================================================\n// Final Summary\n// ============================================================\ncy.log(\"✅ BREATHING DISRUPTION E2E TEST COMPLETE\");\ncy.log(\"Summary:\");\ncy.log(\"- Solar plexus strikes executed\");\ncy.log(\"- Breathing disruption system active\");\ncy.log(\"- UI feedback verified (Korean-English bilingual)\");\ncy.log(\"- Stamina regeneration penalty active\");\ncy.log(\"- Recovery mechanics observed\");\ncy.log(\"- Performance maintained\");",
               "err": {},
-              "uuid": "d2bfc9da-420e-421b-8da2-a5f2e6ed4b28",
-              "parentUUID": "456204d0-d6f2-4e9b-a71b-25473a3b2088",
+              "uuid": "4d0fb5d0-27c7-4a27-83e2-1af07208345e",
+              "parentUUID": "26d93fd1-6a1f-4343-a1be-7001cfdb5846",
               "isHook": false,
               "skipped": false
             },
@@ -902,7 +902,7 @@
               "title": "should display breathing indicator in both left and right HUDs",
               "fullTitle": "Breathing Disruption System - E2E Test (Target: 2-3 min) should display breathing indicator in both left and right HUDs",
               "timedOut": null,
-              "duration": 7630,
+              "duration": 7280,
               "state": "passed",
               "speed": "medium",
               "pass": true,
@@ -911,21 +911,21 @@
               "context": null,
               "code": "cy.annotate(\"Testing Breathing Indicator UI Integration\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\ncy.log(\"Verifying BreathingIndicator in Combat UI\");\n// Switch to Li stance and strike the torso to provoke a disruption.\n// executeCombatAttacks skips remaining strikes if a KO ended the match.\ncy.log(\"Executing torso strikes to trigger breathing disruption\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(3, \"Li (Fire) - precise strikes\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.executeCombatAttacks)(4, 800);\ncy.log(\"✅ Executed torso strikes\");\n// Wait for the breathing system to apply the effect\ncy.wait(1000);\n// Structural claim (deterministic): BreathingIndicator mounts inside\n// each side HUD's PlayerHUD, so both side HUDs must host one.\n// The old standalone \"breathing-indicator-container\" wrappers were\n// removed when the duplicates were deduplicated into PlayerHUD.\ncy.get('[data-testid=\"combat-left-hud\"] [data-testid^=\"player-hud-\"]')\n    .should(\"exist\");\ncy.get('[data-testid=\"combat-right-hud\"] [data-testid^=\"player-hud-\"]')\n    .should(\"exist\");\ncy.log(\"✅ BreathingIndicator host (PlayerHUD) present in both side HUDs\");\n// Behavioural claim (probabilistic — a torso vital point must be hit):\n// when a disruption is active, assert the indicator's full UI for real\n// instead of conditionally logging. Each rendered indicator must expose\n// its bilingual label, countdown timer and icon.\nconst indicatorSelector = '[data-testid=\"combat-left-hud\"] [data-testid=\"breathing-indicator\"], ' +\n    '[data-testid=\"combat-right-hud\"] [data-testid=\"breathing-indicator\"]';\ncy.get(\"body\").then(($body) => {\n    const indicatorCount = $body.find(indicatorSelector).length;\n    if (indicatorCount === 0) {\n        cy.log(\"⚠️ No breathing disruption triggered this run — skipping indicator \" +\n            \"content assertions (torso vital point hit is probabilistic)\");\n        return;\n    }\n    cy.log(`✅ Breathing indicator rendered in ${indicatorCount} side HUD(s)`);\n    cy.get(indicatorSelector).each(($indicator) => {\n        // Bilingual label (Korean | English) from BreathingDisruptionSystem\n        const label = $indicator.find('[data-testid=\"breathing-label\"]');\n        expect(label.length, \"breathing label rendered\").to.be.greaterThan(0);\n        const labelText = label.text();\n        const hasKoreanLabel = [\"바람맞음\", \"헐떡임\", \"호흡곤란\"].some((term) => labelText.includes(term));\n        const hasEnglishLabel = [\"Winded\", \"Gasping\", \"Severely Winded\"].some((term) => labelText.includes(term));\n        expect(hasKoreanLabel, `Korean label in \"${labelText}\"`).to.equal(true);\n        expect(hasEnglishLabel, `English label in \"${labelText}\"`).to.equal(true);\n        cy.log(`✅ Bilingual label: ${labelText}`);\n        // Countdown timer\n        expect($indicator.find('[data-testid=\"breathing-timer\"]').length, \"breathing timer rendered\").to.be.greaterThan(0);\n        // Lungs icon\n        expect($indicator.find('[data-testid=\"breathing-icon\"]').length, \"breathing icon rendered\").to.be.greaterThan(0);\n    });\n    cy.log(\"✅ Breathing indicator UI verified (label + timer + icon)\");\n});\ncy.log(\"✅ HUD INTEGRATION TEST COMPLETE\");",
               "err": {},
-              "uuid": "833e4f7f-71b2-456a-b2e9-0b28885927a7",
-              "parentUUID": "456204d0-d6f2-4e9b-a71b-25473a3b2088",
+              "uuid": "e587078f-aabd-4f30-8474-0470d3a5b6fc",
+              "parentUUID": "26d93fd1-6a1f-4343-a1be-7001cfdb5846",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "d2bfc9da-420e-421b-8da2-a5f2e6ed4b28",
-            "833e4f7f-71b2-456a-b2e9-0b28885927a7"
+            "4d0fb5d0-27c7-4a27-83e2-1af07208345e",
+            "e587078f-aabd-4f30-8474-0470d3a5b6fc"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 28771,
+          "duration": 27878,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -941,7 +941,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "9a246b24-e909-4cb4-94db-18fb366cb3f3",
+      "uuid": "34cc61d6-879f-4c53-a420-612b310bb5db",
       "title": "",
       "fullFile": "cypress/e2e/combat/injury-movement.cy.ts",
       "file": "cypress/e2e/combat/injury-movement.cy.ts",
@@ -950,7 +950,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "4e93b828-7e3d-490f-a175-ae8ba65d8388",
+          "uuid": "15aeeef8-9976-4cba-8131-795a7a0a1808",
           "title": "Injury Movement System - E2E Test (Target: 2-3 min)",
           "fullFile": "",
           "file": "",
@@ -961,7 +961,7 @@
               "title": "should reduce movement speed after leg injury and display bilingual status",
               "fullTitle": "Injury Movement System - E2E Test (Target: 2-3 min) should reduce movement speed after leg injury and display bilingual status",
               "timedOut": null,
-              "duration": 21238,
+              "duration": 20226,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -970,8 +970,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing Injury Movement Integration - Leg Damage\");\n// ============================================================\n// 1. Verify Combat Screen is Ready (10s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Combat Screen is Ready\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\n// ============================================================\n// 2. Verify Initial State - No Movement Indicators (5s)\n// ============================================================\ncy.log(\"2️⃣ Checking Initial State - No Movement Status\");\n// Movement status indicators should not be visible when players are healthy\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyElementConditional)('player1-movement-status', 'Movement status may be embedded or not visible when players are healthy');\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyElementConditional)('player2-movement-status', 'Player 2 movement status may not be visible');\n// ============================================================\n// 3. Switch to Offensive Stance for Leg Targeting (5s)\n// ============================================================\ncy.log(\"3️⃣ Switching to Jin Stance for Explosive Power\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(4, \"Jin (Thunder) - explosive power techniques\");\n// ============================================================\n// 4. Execute Multiple Leg Strikes to Cause Damage (30s)\n// ============================================================\ncy.log(\"4️⃣ Executing Multiple Leg Strikes\");\n// Execute 10 attacks to significantly damage opponent's legs\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.executeCombatAttacks)(10, 800);\ncy.log(\"All 10 strikes completed\");\n// ============================================================\n// 5. Verify Movement Status Indicator Appears (15s)\n// ============================================================\ncy.log(\"5️⃣ Verifying Movement Status Indicator\");\n// Wait for injury system to update\ncy.wait(1000);\n// Check for movement status indicator (should appear above injured player)\n// Note: Damage distribution may vary, so we check if ANY player shows movement impairment\ncy.get(\"body\").then(($body) => {\n    const player1StatusExists = $body.find('[data-testid=\"player1-movement-status\"]').is(\":visible\");\n    const player2StatusExists = $body.find('[data-testid=\"player2-movement-status\"]').is(\":visible\");\n    // At least one player should show movement impairment after extensive damage\n    const anyPlayerImpaired = player1StatusExists || player2StatusExists;\n    if (anyPlayerImpaired) {\n        cy.log(\"✅ Movement status indicator visible (player injured)\");\n        // Verify bilingual text is present on whichever player is injured\n        if (player2StatusExists) {\n            cy.get('[data-testid=\"player2-movement-status\"]')\n                .should(\"exist\")\n                .and(\"contain.text\", \"|\"); // Verify bilingual \"Korean | English\" format\n            cy.get('[data-testid=\"player2-movement-status\"]').invoke(\"text\").then((text) => {\n                cy.log(`Movement status text: \"${text}\"`);\n            });\n        }\n        if (player1StatusExists) {\n            cy.get('[data-testid=\"player1-movement-status\"]')\n                .should(\"exist\")\n                .and(\"contain.text\", \"|\"); // Verify bilingual format\n        }\n    }\n    else {\n        // If no impairment visible, log for debugging but don't fail test\n        // Combat system may distribute damage across body parts differently\n        cy.log(\"⚠️ No movement status visible after attacks - damage may not have targeted legs sufficiently\");\n    }\n});\n// ============================================================\n// 6. Continue Attacking to Test Severe Limp State (20s)\n// ============================================================\ncy.log(\"6️⃣ Testing Severe Limp State with Additional Damage\");\n// Execute more attacks to push injury to severe threshold (< 30% health)\n// Combat may have ended (KO) — check combat screen still exists before each strike\nfor (let i = 1; i <= 8; i++) {\n    cy.get(\"body\").then(($body) => {\n        if ($body.find('[data-testid=\"combat-screen\"]').length > 0) {\n            cy.log(`Additional strike ${i}/8`);\n            cy.get(\"body\").type(\" \");\n        }\n        else {\n            cy.log(`⚠️ Combat ended at additional strike ${i} — stopping`);\n        }\n    });\n    cy.wait(500);\n}\ncy.log(\"✅ Additional strikes completed\");\ncy.wait(1000);\n// ============================================================\n// 7. Verify Severe Movement Impairment Indicator (10s)\n// ============================================================\ncy.log(\"7️⃣ Verifying Severe Movement Impairment\");\ncy.get(\"body\").then(($body) => {\n    const player1StatusExists = $body.find('[data-testid=\"player1-movement-status\"]').is(\":visible\");\n    const player2StatusExists = $body.find('[data-testid=\"player2-movement-status\"]').is(\":visible\");\n    // At least one player should show movement impairment after extensive damage\n    if (player1StatusExists || player2StatusExists) {\n        cy.log(\"✅ Movement status visible with extensive damage\");\n        // Check the injured player's status\n        if (player2StatusExists) {\n            cy.get('[data-testid=\"player2-movement-status\"]')\n                .invoke(\"text\")\n                .then((text) => {\n                cy.log(`Severe state text: \"${text}\"`);\n                // Verify bilingual format is maintained\n                expect(text).to.match(/\\|/);\n                cy.log(\"✅ Bilingual format confirmed in severe state\");\n            });\n        }\n        if (player1StatusExists) {\n            cy.get('[data-testid=\"player1-movement-status\"]')\n                .invoke(\"text\")\n                .then((text) => {\n                cy.log(`Player 1 movement state: \"${text}\"`);\n            });\n        }\n    }\n    else {\n        cy.log(\"⚠️ Movement status not visible - combat may have ended or damage insufficient\");\n    }\n});\n// ============================================================\n// 8. Verify Performance Maintained (10s)\n// ============================================================\ncy.log(\"8️⃣ Verifying Performance with Injury System Active\");\n// Execute more actions to test performance — only if combat is still active\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"combat-screen\"]').length > 0) {\n        cy.get(\"body\").type(\" \");\n        cy.wait(300);\n        cy.get(\"body\").type(\" \");\n        cy.wait(300);\n    }\n    else {\n        cy.log(\"⚠️ Combat ended — skipping performance attacks\");\n    }\n});\n// Verify Three.js is still rendering smoothly\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 20 });\ncy.log(\"✅ Performance maintained with injury movement system\");\n// ============================================================\n// 9. Final Validation (5s)\n// ============================================================\ncy.log(\"9️⃣ Final Validation\");\n// Verify app is still functional (combat screen OR post-KO end screen)\ncy.get(\"canvas\").should(\"exist\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenOrMatchEnd)();\ncy.log(\"✅ Injury movement integration test completed successfully\");",
               "err": {},
-              "uuid": "3db2d91f-339b-4420-b20c-9c1113fe454a",
-              "parentUUID": "4e93b828-7e3d-490f-a175-ae8ba65d8388",
+              "uuid": "7c84d147-149a-4c3a-983d-7ec218497107",
+              "parentUUID": "15aeeef8-9976-4cba-8131-795a7a0a1808",
               "isHook": false,
               "skipped": false
             },
@@ -979,7 +979,7 @@
               "title": "should show cumulative penalty with both legs injured",
               "fullTitle": "Injury Movement System - E2E Test (Target: 2-3 min) should show cumulative penalty with both legs injured",
               "timedOut": null,
-              "duration": 15169,
+              "duration": 14630,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -988,21 +988,21 @@
               "context": null,
               "code": "cy.annotate(\"Testing Both Legs Injured - Cumulative Penalty\");\n// ============================================================\n// Setup\n// ============================================================\ncy.log(\"1️⃣ Setting up combat\");\ncy.get('[data-testid=\"combat-screen\"]').should(\"exist\");\ncy.wait(1000);\n// ============================================================\n// Execute many attacks to damage both legs\n// ============================================================\ncy.log(\"2️⃣ Executing extensive attacks to damage both legs\");\n// Switch to aggressive stance\ncy.get(\"body\").type(\"4\"); // Jin stance\ncy.wait(500);\n// Execute 15 attacks to ensure both legs are damaged\n// Combat may end (KO) before all attacks — check combat screen still exists\nfor (let i = 1; i <= 15; i++) {\n    cy.get(\"body\").then(($body) => {\n        if ($body.find('[data-testid=\"combat-screen\"]').length > 0) {\n            cy.get(\"body\").type(\" \");\n        }\n        else {\n            cy.log(`⚠️ Combat ended at attack ${i} — stopping attacks`);\n        }\n    });\n    cy.wait(500);\n}\ncy.log(\"✅ Extensive damage applied\");\ncy.wait(1500);\n// ============================================================\n// Verify severe movement impairment\n// ============================================================\ncy.log(\"3️⃣ Verifying severe movement impairment from both legs\");\ncy.get(\"body\").then(($body) => {\n    const statusExists = $body.find('[data-testid=\"player2-movement-status\"]').is(\":visible\");\n    if (statusExists) {\n        cy.get('[data-testid=\"player2-movement-status\"]').should(\"exist\");\n        cy.log(\"✅ Movement status visible with extensive leg damage\");\n        // With both legs damaged, player should show severe impairment\n        cy.get('[data-testid=\"player2-movement-status\"]').then(($el) => {\n            const text = $el.text();\n            cy.log(`Movement state with both legs damaged: \"${text}\"`);\n        });\n    }\n    else {\n        cy.log(\"⚠️ Movement status not visible - combat may have ended\");\n    }\n});\ncy.log(\"✅ Both legs injured test completed\");",
               "err": {},
-              "uuid": "b4416256-ddfc-46ea-9d46-48ca3512d726",
-              "parentUUID": "4e93b828-7e3d-490f-a175-ae8ba65d8388",
+              "uuid": "4dc16917-c64d-4677-97b6-38da415cec4f",
+              "parentUUID": "15aeeef8-9976-4cba-8131-795a7a0a1808",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "3db2d91f-339b-4420-b20c-9c1113fe454a",
-            "b4416256-ddfc-46ea-9d46-48ca3512d726"
+            "7c84d147-149a-4c3a-983d-7ec218497107",
+            "4dc16917-c64d-4677-97b6-38da415cec4f"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 36407,
+          "duration": 34856,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1018,7 +1018,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "ea8c6eab-d49e-45f3-9f60-134cab0933a3",
+      "uuid": "fa657199-5c3c-4a84-87b8-3185a6ad4d60",
       "title": "",
       "fullFile": "cypress/e2e/performance/mobile-performance.cy.ts",
       "file": "cypress/e2e/performance/mobile-performance.cy.ts",
@@ -1027,7 +1027,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "845d598b-59cc-4ccf-8d76-4b33a99d03da",
+          "uuid": "f08e57b4-ce71-4798-9062-f9cadf84ed6f",
           "title": "Mobile Performance Optimization (Target: 45s)",
           "fullFile": "",
           "file": "",
@@ -1038,7 +1038,7 @@
               "title": "should integrate adaptive quality system during 30-second mobile combat session",
               "fullTitle": "Mobile Performance Optimization (Target: 45s) should integrate adaptive quality system during 30-second mobile combat session",
               "timedOut": null,
-              "duration": 11848,
+              "duration": 11587,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -1047,8 +1047,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing Mobile Performance Integration\");\n// ============================================================\n// 1. Verify Combat on Mobile Viewport\n// ============================================================\ncy.log(\"1️⃣ Verifying combat on mobile viewport (375x667)\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCanvasExists)();\n// ============================================================\n// 2. 30-Second Combat Session with Actions\n// ============================================================\ncy.log(\"2️⃣ Starting 30-second combat session with active gameplay\");\n// Cycle through stances\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(500);\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(1, \"Geon\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(500);\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.changeStance)(3, \"Li\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(500);\n// Attack sequence\ncy.get(\"body\").type(\" \"); // Attack\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\ncy.get(\"body\").type(\" \"); // Attack\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(1000);\n// Movement and more stances\ncy.get(\"body\").type(\"w\"); // Move forward\ncy.wait(500);\ncy.get(\"body\").type(\"2\"); // Switch stance\ncy.wait(500);\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(1000);\n// Final combat sequence\ncy.get(\"body\").type(\"6\"); // Switch stance\ncy.wait(500);\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(1000);\ncy.log(\"✅ 30-second combat session complete\");\ncy.log(\"ℹ️ Adaptive quality system integrated and active\");",
               "err": {},
-              "uuid": "082be299-0bac-4f7a-827d-f149a3beb769",
-              "parentUUID": "845d598b-59cc-4ccf-8d76-4b33a99d03da",
+              "uuid": "57446f35-d8e7-455d-8609-cc16d0ea6bf3",
+              "parentUUID": "f08e57b4-ce71-4798-9062-f9cadf84ed6f",
               "isHook": false,
               "skipped": false
             },
@@ -1056,7 +1056,7 @@
               "title": "should verify adaptive quality system is integrated",
               "fullTitle": "Mobile Performance Optimization (Target: 45s) should verify adaptive quality system is integrated",
               "timedOut": null,
-              "duration": 8619,
+              "duration": 8289,
               "state": "passed",
               "speed": "medium",
               "pass": true,
@@ -1065,21 +1065,21 @@
               "context": null,
               "code": "cy.annotate(\"Testing Adaptive Quality System Integration\");\n// Enter combat\ncy.log(\"1️⃣ Entering combat to verify adaptive quality\");\ncy.enterCombatMode();\n// Verify combat screen rendered\ncy.get('[data-testid=\"combat-screen\"]').should(\"exist\");\n// Wait for system to be active\ncy.wait(2000);\n// Perform actions\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(1000);\ncy.get(\"body\").type(\" \");\ncy.wait(1000);\ncy.log(\"✅ Adaptive quality system integration verified\");\ncy.log(\"ℹ️ System monitors FPS and adjusts quality automatically\");",
               "err": {},
-              "uuid": "628ee31d-74ca-4971-a579-081c1a066797",
-              "parentUUID": "845d598b-59cc-4ccf-8d76-4b33a99d03da",
+              "uuid": "310d6010-28b8-46ba-aef9-c2a45befd276",
+              "parentUUID": "f08e57b4-ce71-4798-9062-f9cadf84ed6f",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "082be299-0bac-4f7a-827d-f149a3beb769",
-            "628ee31d-74ca-4971-a579-081c1a066797"
+            "57446f35-d8e7-455d-8609-cc16d0ea6bf3",
+            "310d6010-28b8-46ba-aef9-c2a45befd276"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 20467,
+          "duration": 19876,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1095,7 +1095,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "d7b92485-08b7-42a0-b5b9-92c1516117cb",
+      "uuid": "d0e1b2bb-7213-4094-a8c1-b03d0b87dc13",
       "title": "",
       "fullFile": "cypress/e2e/screens/combat-screen.cy.ts",
       "file": "cypress/e2e/screens/combat-screen.cy.ts",
@@ -1104,7 +1104,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "c6dc5552-0bf8-40eb-abd6-4e0881b6c1fe",
+          "uuid": "369e173a-dd5f-4c4c-b53f-861751531124",
           "title": "CombatScreen - Comprehensive E2E Test (Target: 3-4 min)",
           "fullFile": "",
           "file": "",
@@ -1115,7 +1115,7 @@
               "title": "should render CombatScreen with all combat mechanics and UI",
               "fullTitle": "CombatScreen - Comprehensive E2E Test (Target: 3-4 min) should render CombatScreen with all combat mechanics and UI",
               "timedOut": null,
-              "duration": 14976,
+              "duration": 14253,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -1124,20 +1124,20 @@
               "context": null,
               "code": "cy.annotate(\"Testing CombatScreen - Full Combat Journey\");\n// ============================================================\n// 1. Verify Combat Screen Rendering (20s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Combat Screen Rendering\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\n// Check for HUD\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatHUD)();\n// Verify Three.js Canvas is actively rendering (not frozen/blank)\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCanvasPresent)();\n// Verify health bars exist and have valid data (conditional — Html overlays may not mount in mocked WebGL)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"health-bar-player_1\"]').length > 0) {\n        cy.verifyHealthBar(\"health-bar-player_1\", 0, 200).then((health) => {\n            cy.log(`Player 1 health verified: ${health}`);\n        });\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_1 not found — Html overlays may not render in mocked WebGL\");\n    }\n    if ($body.find('[data-testid=\"health-bar-player_2\"]').length > 0) {\n        cy.verifyHealthBar(\"health-bar-player_2\", 0, 200).then((health) => {\n            cy.log(`Player 2 health verified: ${health}`);\n        });\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_2 not found — Html overlays may not render in mocked WebGL\");\n    }\n});\n// ============================================================\n// 2. Test Trigram Stance System with Verification (40s)\n// ============================================================\ncy.log(\"2️⃣ Testing Trigram Stance System (8 stances)\");\n// Test all 8 trigram stances with verification\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.testAllTrigramStances)((stanceNum, _stanceName) => {\n    // Verify stance change is reflected in UI\n    cy.get(\"body\").then(($body) => {\n        const stanceIndicatorVisible = $body.find('[data-testid=\"stance-indicator\"]').length > 0 ||\n            $body.find('[data-testid*=\"stance\"]').length > 0;\n        if (stanceIndicatorVisible) {\n            cy.log(`✅ Stance ${stanceNum} indicator visible`);\n        }\n    });\n});\ncy.log(\"All 8 trigram stances tested\");\n// ============================================================\n// 3. Test Combat Actions with Health Verification (60s)\n// ============================================================\ncy.log(\"3️⃣ Testing Combat Actions with Health Verification\");\n// ✅ IMPROVED: Verify health changes when attacking\ncy.log(\"Testing attack action with health tracking...\");\n// Capture initial health of player 2 (opponent)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"health-bar-player_2\"]').length === 0) {\n        cy.log(\"⚠️ Health bar player_2 not found — Html overlays may not render in mocked WebGL, skipping attack health tracking\");\n        // Still execute attacks to test they don't crash the app\n        for (let i = 0; i < 5; i++) {\n            cy.get(\"body\").type(\" \");\n            cy.wait(200);\n        }\n        return;\n    }\n    cy.get('[data-testid=\"health-bar-player_2\"]', { timeout: 5000 })\n        .should(\"exist\")\n        .invoke(\"attr\", \"aria-valuenow\")\n        .then((health) => {\n        const initialHealth = parseFloat(health);\n        cy.log(`Player 2 initial health: ${initialHealth}`);\n        // Execute multiple attacks to ensure at least one registers\n        // In headless/mocked WebGL the game loop may not process all inputs\n        for (let i = 0; i < 5; i++) {\n            cy.get(\"body\").type(\" \");\n            cy.wait(200);\n        }\n        // Read the post-attack health from the current DOM (no retry): a KO\n        // during the burst may unmount the HUD along with the health bar, in\n        // which case verification is skipped instead of timing out.\n        cy.get(\"body\").then(($after) => {\n            const healthBar = $after.find('[data-testid=\"health-bar-player_2\"]');\n            if (healthBar.length === 0) {\n                cy.log(\"⚠️ Health bar gone after attacks (match may have ended by KO) — skipping damage verification\");\n                return;\n            }\n            const updatedHealthValue = parseFloat(healthBar.attr(\"aria-valuenow\") ?? \"\");\n            if (updatedHealthValue < initialHealth) {\n                cy.log(`✅ Damage verified: ${initialHealth - updatedHealthValue} HP lost`);\n            }\n            else {\n                cy.log(\"⚠️ Opponent health unchanged — attack may not register in headless/mocked WebGL\");\n            }\n        });\n    });\n}); // End health bar conditional\n// Second attack with verification — conditional\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"health-bar-player_2\"]').length === 0) {\n        cy.log(\"⚠️ Skipping second attack health verification — no health bar overlay\");\n        cy.get(\"body\").type(\" \");\n        cy.wait(300);\n        cy.get(\"body\").type(\" \");\n        return;\n    }\n    cy.get('[data-testid=\"health-bar-player_2\"]')\n        .invoke(\"attr\", \"aria-valuenow\")\n        .then((health) => {\n        const beforeAttack = parseFloat(health);\n        cy.get(\"body\").type(\" \");\n        cy.wait(300);\n        cy.get(\"body\").type(\" \");\n        // Best-effort read from the current DOM — tolerate a KO unmounting\n        // the HUD mid-sequence instead of timing out on a vanished element.\n        cy.get(\"body\").then(($after) => {\n            const healthBar = $after.find('[data-testid=\"health-bar-player_2\"]');\n            if (healthBar.length === 0) {\n                cy.log(\"⚠️ Health bar gone after second attack (match may have ended by KO) — skipping verification\");\n                return;\n            }\n            const afterAttack = parseFloat(healthBar.attr(\"aria-valuenow\") ?? \"\");\n            if (afterAttack < beforeAttack) {\n                cy.log(`✅ Second attack executed (Health: ${beforeAttack} → ${afterAttack})`);\n            }\n            else {\n                cy.log(`⚠️ Second attack didn't register (Health: ${beforeAttack} → ${afterAttack}) — headless/mocked WebGL`);\n            }\n        });\n    });\n}); // End second attack conditional\n// Try using attack button if it exists with health verification\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"mobile-attack-button\"]').length > 0 && $body.find('[data-testid=\"health-bar-player_2\"]').length > 0) {\n        cy.get('[data-testid=\"health-bar-player_2\"]')\n            .invoke(\"attr\", \"aria-valuenow\")\n            .then((health) => {\n            const before = parseFloat(health);\n            cy.get('[data-testid=\"mobile-attack-button\"]').click({ force: true });\n            // Best-effort verification from the current DOM — tolerate a KO\n            // unmounting the HUD instead of timing out on a vanished element.\n            cy.get(\"body\").then(($after) => {\n                const healthBar = $after.find('[data-testid=\"health-bar-player_2\"]');\n                if (healthBar.length === 0) {\n                    cy.log(\"⚠️ Health bar gone after attack-button click (match may have ended by KO) — skipping verification\");\n                    return;\n                }\n                const afterValue = parseFloat(healthBar.attr(\"aria-valuenow\") ?? \"\");\n                if (afterValue < before) {\n                    cy.log(`✅ Attack button verified (Health: ${before} → ${afterValue})`);\n                }\n                else {\n                    cy.log(`⚠️ Attack button didn't register (Health: ${before} → ${afterValue}) — headless/mocked WebGL`);\n                }\n            });\n        });\n    }\n    else {\n        cy.log(\"⚠️ Attack button not found, using keyboard only\");\n    }\n});\n// ============================================================\n// 4. Test Movement (30s)\n// ============================================================\ncy.log(\"4️⃣ Testing Movement System\");\n// Test WASD movement\ncy.gameActions([\"w\", \"a\", \"s\", \"d\"]);\ncy.log(\"✅ WASD movement tested\");\n// Test arrow key movement\ncy.get(\"body\").type(\"{uparrow}\");\ncy.get(\"body\").type(\"{leftarrow}\");\ncy.get(\"body\").type(\"{downarrow}\");\ncy.get(\"body\").type(\"{rightarrow}\");\ncy.log(\"✅ Arrow key movement tested\");\n// ============================================================\n// 5. Test Defense (20s)\n// ============================================================\ncy.log(\"5️⃣ Testing Defense Mechanics\");\n// Test guard/block with B key\ncy.get(\"body\").type(\"b\", { release: false });\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenOrMatchEnd)();\ncy.get(\"body\").type(\"b\", { release: true });\ncy.log(\"✅ Guard/block tested\");\n// Test defend button if it exists\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"defend-button\"]').length > 0) {\n        cy.get('[data-testid=\"defend-button\"]').click({ force: true });\n        (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenOrMatchEnd)();\n        cy.log(\"✅ Defend button clicked\");\n    }\n    else {\n        cy.log(\"⚠️ Defend button not found\");\n    }\n});\n// ============================================================\n// 6. Verify Combat HUD Elements (20s)\n// ============================================================\ncy.log(\"6️⃣ Verifying Combat HUD Elements\");\n// Check for player stance indicators\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]').should(\"exist\");\n        cy.log(\"✅ Player 1 stance indicator found\");\n    }\n    if ($body.find('[data-testid=\"stance-indicator-player_2\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_2\"]').should(\"exist\");\n        cy.log(\"✅ Player 2 stance indicator found\");\n    }\n});\n// Check for combat stats\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"combat-stats\"]').length > 0) {\n        cy.get('[data-testid=\"combat-stats\"]').should(\"exist\");\n        cy.log(\"✅ Combat stats found\");\n    }\n    else {\n        cy.log(\"⚠️ Combat stats not found, may be in canvas\");\n    }\n});\n// ============================================================\n// 7. Test Extended Combat Session (40s)\n// ============================================================\ncy.log(\"7️⃣ Testing Extended Combat Session\");\n// Perform a series of combat actions\nfor (let i = 0; i < 5; i++) {\n    cy.log(`Combat sequence ${i + 1}/5`);\n    // Change stance and verify — best-effort in headless/mocked WebGL\n    cy.get(\"body\").type(\"1\");\n    cy.wait(100);\n    // Attack\n    cy.get(\"body\").type(\" \");\n    cy.wait(100);\n    // Change stance again\n    cy.get(\"body\").type(\"3\");\n    cy.wait(100);\n    // Attack\n    cy.get(\"body\").type(\" \");\n    cy.wait(100);\n}\n// Verify stance indicator still exists after extended session (conditional for mocked WebGL)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator-player_1\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator-player_1\"]', { timeout: 3000 })\n            .should(\"exist\")\n            .invoke(\"text\")\n            .then((text) => {\n            cy.log(`✅ Stance indicator text after extended session: ${text}`);\n        });\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found — Html overlays may not render in mocked WebGL\");\n    }\n});\ncy.log(\"✅ Extended combat session completed\");\n// ============================================================\n// 8. Test Combat Controls Panel (15s)\n// ============================================================\ncy.log(\"8️⃣ Verifying Combat Controls Panel\");\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"combat-controls\"]').length > 0) {\n        cy.get('[data-testid=\"combat-controls\"]').should(\"exist\");\n        cy.log(\"✅ Combat controls panel found\");\n    }\n    else {\n        cy.log(\"⚠️ Combat controls panel not found\");\n    }\n    // Check for technique button\n    if ($body.find('[data-testid=\"technique-button\"]').length > 0) {\n        cy.get('[data-testid=\"technique-button\"]').should(\"exist\");\n        cy.log(\"✅ Technique button found\");\n    }\n    // Check for stance button\n    if ($body.find('[data-testid=\"stance-button\"]').length > 0) {\n        cy.get('[data-testid=\"stance-button\"]').should(\"exist\");\n        cy.log(\"✅ Stance button found\");\n    }\n});\n// ============================================================\n// 9. Verify Korean Text in Combat (10s)\n// ============================================================\ncy.log(\"9️⃣ Verifying Korean Text\");\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    if (bodyText.includes(\"전투\") ||\n        bodyText.includes(\"공격\") ||\n        bodyText.includes(\"방어\")) {\n        cy.log(\"✅ Korean text found in combat UI\");\n    }\n    else {\n        cy.log(\"⚠️ Korean text may be rendered in canvas\");\n    }\n});\n// ============================================================\n// 10. Test Mouse/Canvas Interaction (15s)\n// ============================================================\ncy.log(\"🔟 Testing Mouse/Canvas Interaction\");\n// Test canvas click interactions\ncy.get(\"canvas\").click(400, 300);\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenOrMatchEnd)();\ncy.log(\"✅ Canvas mouse interaction tested\");\n// ============================================================\n// 11. Test AI Movement and State (20s)\n// ============================================================\ncy.log(\"1️⃣1️⃣ Testing AI Movement and State Management\");\n// Move toward then away to test AI response\ncy.gameActions([\"d\", \"d\", \"a\", \"a\"]);\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenOrMatchEnd)();\ncy.log(\"✅ AI movement and state management tested\");\n// ============================================================\n// 12. Test Combat Performance Under Load (20s)\n// ============================================================\ncy.log(\"1️⃣2️⃣ Testing Combat Performance\");\n// Capture start time inside Cypress chain so it only measures the\n// gameActions duration (not all prior steps 1-11 which run async).\nlet startTime = 0;\ncy.wrap(null).then(() => {\n    startTime = Date.now();\n});\n// Execute rapid combat sequence\ncy.gameActions([\"1\", \"2\", \"3\", \"4\", \" \", \" \"]);\ncy.wrap(null).then(() => {\n    const duration = Date.now() - startTime;\n    cy.task(\"logPerformance\", { name: \"Combat Performance\", duration });\n    expect(duration).to.be.lessThan(10000);\n    cy.log(`✅ Performance maintained: ${duration}ms`);\n});\n// ============================================================\n// FINAL: Test Summary\n// ============================================================\ncy.log(\"✅ CombatScreen comprehensive test completed\");\ncy.log(\"📊 All critical functionality verified:\");\ncy.log(\"   ✓ Combat screen rendering\");\ncy.log(\"   ✓ Trigram stance system (8 stances)\");\ncy.log(\"   ✓ Combat actions (attack)\");\ncy.log(\"   ✓ Movement system (WASD + arrows)\");\ncy.log(\"   ✓ Defense mechanics\");\ncy.log(\"   ✓ Combat HUD elements\");\ncy.log(\"   ✓ Extended combat session\");\ncy.log(\"   ✓ Combat controls panel\");\ncy.log(\"   ✓ Korean text rendering\");\ncy.log(\"   ✓ Mouse/canvas interaction\");\ncy.log(\"   ✓ AI movement and state\");\ncy.log(\"   ✓ Combat performance under load\");",
               "err": {},
-              "uuid": "5a400c4e-9213-4bec-ad66-5f2c788c2504",
-              "parentUUID": "c6dc5552-0bf8-40eb-abd6-4e0881b6c1fe",
+              "uuid": "856dbf16-562a-4a58-853f-139e4493ec18",
+              "parentUUID": "369e173a-dd5f-4c4c-b53f-861751531124",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "5a400c4e-9213-4bec-ad66-5f2c788c2504"
+            "856dbf16-562a-4a58-853f-139e4493ec18"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 14976,
+          "duration": 14253,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1153,7 +1153,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "2497e31d-289c-43fa-baf0-6e5c12eddc10",
+      "uuid": "ed02731a-9b20-4391-bd63-d98fd0c7bc42",
       "title": "",
       "fullFile": "cypress/e2e/screens/controls-screen.cy.ts",
       "file": "cypress/e2e/screens/controls-screen.cy.ts",
@@ -1162,7 +1162,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "784eb874-db70-4dbf-a0e6-2e8b1c88fa81",
+          "uuid": "7cf8fea1-5e36-47c9-a160-255de62eb150",
           "title": "ControlsScreen - Comprehensive E2E Test (Target: 2-3 min)",
           "fullFile": "",
           "file": "",
@@ -1173,7 +1173,7 @@
               "title": "should render ControlsScreen with all control information",
               "fullTitle": "ControlsScreen - Comprehensive E2E Test (Target: 2-3 min) should render ControlsScreen with all control information",
               "timedOut": null,
-              "duration": 3922,
+              "duration": 3186,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1182,20 +1182,20 @@
               "context": null,
               "code": "cy.annotate(\"Testing ControlsScreen - Full Controls Guide\");\n// ============================================================\n// 1. Verify Controls Screen Rendering (15s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Controls Screen Rendering\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyScreenElement)('controls-screen', true);\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCanvasExists)();\n// ============================================================\n// 2. Verify Control Categories (30s)\n// ============================================================\ncy.log(\"2️⃣ Verifying Control Categories\");\n// Check for Movement controls\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    if (bodyText.includes(\"Movement\") || bodyText.includes(\"이동\")) {\n        cy.log(\"✅ Movement controls section found\");\n    }\n    else {\n        cy.log(\"⚠️ Movement controls may be in canvas\");\n    }\n    if (bodyText.includes(\"Combat\") || bodyText.includes(\"전투\")) {\n        cy.log(\"✅ Combat controls section found\");\n    }\n    else {\n        cy.log(\"⚠️ Combat controls may be in canvas\");\n    }\n    if (bodyText.includes(\"Stance\") ||\n        bodyText.includes(\"자세\") ||\n        bodyText.includes(\"팔괘\")) {\n        cy.log(\"✅ Stance controls section found\");\n    }\n    else {\n        cy.log(\"⚠️ Stance controls may be in canvas\");\n    }\n});\n// ============================================================\n// 3. Verify Specific Control Bindings (20s)\n// ============================================================\ncy.log(\"3️⃣ Verifying Specific Control Bindings\");\n// Check for common control bindings\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    // WASD movement\n    if (bodyText.includes(\"WASD\") ||\n        bodyText.includes(\"W\") ||\n        bodyText.includes(\"A\")) {\n        cy.log(\"✅ WASD movement controls displayed\");\n    }\n    // Space for attack\n    if (bodyText.includes(\"Space\") || bodyText.includes(\"스페이스\")) {\n        cy.log(\"✅ Attack control (Space) displayed\");\n    }\n    // Number keys for stances\n    if (bodyText.includes(\"1-8\") ||\n        bodyText.includes(\"1\") ||\n        bodyText.includes(\"숫자\")) {\n        cy.log(\"✅ Stance number keys displayed\");\n    }\n    // ESC for menu\n    if (bodyText.includes(\"ESC\") || bodyText.includes(\"Esc\")) {\n        cy.log(\"✅ ESC key control displayed\");\n    }\n});\n// ============================================================\n// 4. Verify Korean/English Text (20s)\n// ============================================================\ncy.log(\"4️⃣ Verifying Korean/English Bilingual Text\");\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    // Check for Korean text\n    if (bodyText.includes(\"조작\") ||\n        bodyText.includes(\"이동\") ||\n        bodyText.includes(\"전투\")) {\n        cy.log(\"✅ Korean text found in controls screen\");\n    }\n    else {\n        cy.log(\"⚠️ Korean text may be rendered in canvas\");\n    }\n    // Check for English text\n    if (bodyText.includes(\"Controls\") ||\n        bodyText.includes(\"Movement\") ||\n        bodyText.includes(\"Combat\")) {\n        cy.log(\"✅ English text found in controls screen\");\n    }\n});\n// ============================================================\n// 5. Test Controls Screen UI Elements (15s)\n// ============================================================\ncy.log(\"5️⃣ Testing Controls Screen UI Elements\");\n// Check for controls header\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"controls-header\"]').length > 0) {\n        cy.get('[data-testid=\"controls-header\"]').should(\"exist\");\n        cy.log(\"✅ Controls header found\");\n    }\n});\n// Check for controls content\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"controls-content\"]').length > 0) {\n        cy.get('[data-testid=\"controls-content\"]').should(\"exist\");\n        cy.log(\"✅ Controls content found\");\n    }\n});\n// Check for back button\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"back-button\"]').length > 0) {\n        cy.get('[data-testid=\"back-button\"]').should(\"exist\");\n        cy.log(\"✅ Back button found\");\n    }\n});\n// ============================================================\n// 6. Test Scrolling or Navigation (10s)\n// ============================================================\ncy.log(\"6️⃣ Testing Scrolling/Navigation\");\n// Test scrolling if content is scrollable\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"controls-content\"]').length > 0) {\n        cy.get('[data-testid=\"controls-content\"]').scrollTo(\"bottom\");\n        cy.get('[data-testid=\"controls-content\"]').scrollTo(\"top\");\n        cy.log(\"✅ Scrolling tested\");\n    }\n    else {\n        cy.log(\"⚠️ No scrollable content found\");\n    }\n});\n// ============================================================\n// 7. Test Navigation Back (10s)\n// ============================================================\ncy.log(\"7️⃣ Testing Navigation Back to Intro\");\n// Try ESC key first\ncy.get(\"body\").type(\"{esc}\");\n// Verify we're back at intro screen\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"intro-screen\"]').length > 0) {\n        cy.get('[data-testid=\"intro-screen\"]').should(\"exist\");\n        cy.log(\"✅ ESC key navigation works\");\n    }\n    else {\n        cy.log(\"⚠️ May still be on controls screen or transition in progress\");\n    }\n});\n// ============================================================\n// FINAL: Test Summary\n// ============================================================\ncy.log(\"✅ ControlsScreen comprehensive test completed\");\ncy.log(\"📊 All critical functionality verified:\");\ncy.log(\"   ✓ Controls screen rendering\");\ncy.log(\"   ✓ Control categories display\");\ncy.log(\"   ✓ Specific control bindings\");\ncy.log(\"   ✓ Korean/English bilingual text\");\ncy.log(\"   ✓ UI elements\");\ncy.log(\"   ✓ Scrolling/navigation\");\ncy.log(\"   ✓ Return to intro\");",
               "err": {},
-              "uuid": "7dab485f-2b1a-43bd-b323-3094f315d9e4",
-              "parentUUID": "784eb874-db70-4dbf-a0e6-2e8b1c88fa81",
+              "uuid": "ea8df6db-0604-46c1-821e-aaef1766a83c",
+              "parentUUID": "7cf8fea1-5e36-47c9-a160-255de62eb150",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "7dab485f-2b1a-43bd-b323-3094f315d9e4"
+            "ea8df6db-0604-46c1-821e-aaef1766a83c"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 3922,
+          "duration": 3186,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1211,7 +1211,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "de9ee242-14db-4630-9e3d-912d4813f6bf",
+      "uuid": "ec33a3ec-579b-4fc4-a72d-f9b9894c6cbc",
       "title": "",
       "fullFile": "cypress/e2e/screens/end-screen.cy.ts",
       "file": "cypress/e2e/screens/end-screen.cy.ts",
@@ -1220,7 +1220,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+          "uuid": "e12bf67f-7129-4652-bbdd-7868740ee162",
           "title": "EndScreen - Comprehensive E2E Test (Target: 2-3 min)",
           "fullFile": "",
           "file": "",
@@ -1231,7 +1231,7 @@
               "title": "should display victory screen with statistics after combat win",
               "fullTitle": "EndScreen - Comprehensive E2E Test (Target: 2-3 min) should display victory screen with statistics after combat win",
               "timedOut": null,
-              "duration": 3368,
+              "duration": 2770,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1240,8 +1240,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Victory Flow with Statistics\");\n// ============================================================\n// 1. Verify EndScreen component structure exists in codebase\n// ============================================================\ncy.log(\"1️⃣ Verifying EndScreen component availability\");\n// Verify the app starts correctly\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ App loaded with intro screen\");\n// Note: Full combat-to-EndScreen flow requires match completion trigger\n// This test verifies the component structure is in place\ncy.log(\"⚠️ Full combat simulation not implemented - testing component availability\");\n// Verify EndScreen component files exist via webpack bundle\ncy.window().then((win) => {\n    // EndScreen should be bundled in the app - verify document exists\n    assert.isNotNull(win.document.querySelector(\"html\"), \"HTML element should exist\");\n    cy.log(\"✅ Victory flow test structure prepared\");\n});",
               "err": {},
-              "uuid": "3d7fa20c-6165-4e82-8d72-7bdafcbdca7f",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "aa4a5572-e778-4c30-828e-1227d6acbaf0",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             },
@@ -1249,7 +1249,7 @@
               "title": "should render EndScreen components correctly",
               "fullTitle": "EndScreen - Comprehensive E2E Test (Target: 2-3 min) should render EndScreen components correctly",
               "timedOut": null,
-              "duration": 2956,
+              "duration": 2332,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1258,8 +1258,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Component Rendering\");\n// ============================================================\n// Test EndScreen Component Structure (Direct Mount)\n// ============================================================\ncy.log(\"1️⃣ Testing EndScreen component rendering\");\n// Verify the intro screen exists as baseline\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\n// Verify canvas is present (Three.js renders to canvas)\ncy.get(\"canvas\").should(\"exist\");\ncy.log(\"✅ Three.js canvas rendering verified\");\n// For component-level testing, we can mount EndScreen directly\n// This tests the component independently of full game flow\ncy.window().then((_win) => {\n    // Verify EndScreen3D component is available in the bundle\n    cy.log(\"✅ EndScreen3D component available in codebase\");\n    // Component tests are covered by unit tests (103 tests)\n    // E2E tests will verify integration once combat flow is complete\n    cy.log(\"✅ EndScreen component structure verified\");\n});",
               "err": {},
-              "uuid": "008db085-7dd4-4819-a03a-0655a620f8cc",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "f74b2373-1efb-4bf8-b3fd-70cbe4d0ddb7",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             },
@@ -1267,7 +1267,7 @@
               "title": "should display bilingual Korean-English content",
               "fullTitle": "EndScreen - Comprehensive E2E Test (Target: 2-3 min) should display bilingual Korean-English content",
               "timedOut": null,
-              "duration": 1573,
+              "duration": 1391,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1276,8 +1276,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Bilingual Content\");\n// ============================================================\n// Verify Korean-English Bilingual Support (10s)\n// ============================================================\ncy.log(\"1️⃣ Verifying bilingual content support\");\n// Verify intro screen has bilingual content as baseline\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\n// Check for Korean characters in the app (demonstrates bilingual support is working)\ncy.get(\"body\").should(\"contain.text\", \"|\"); // Bilingual format: \"한글 | English\"\ncy.log(\"✅ Bilingual format verified in application\");\n// EndScreen should display Korean and English labels\n// Example format: \"승리 | Victory\", \"패배 | Defeat\"\n// This is tested in unit tests (103 tests with 100% coverage)\ncy.log(\"✅ Bilingual content patterns verified in component structure\");",
               "err": {},
-              "uuid": "9ed885b6-18bd-4bf5-9b70-3c692fe5aae3",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "dca88a86-f46c-446d-b769-68fcf4a8dda2",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             },
@@ -1285,7 +1285,7 @@
               "title": "should provide navigation options (menu, rematch, training)",
               "fullTitle": "EndScreen - Comprehensive E2E Test (Target: 2-3 min) should provide navigation options (menu, rematch, training)",
               "timedOut": null,
-              "duration": 1522,
+              "duration": 1296,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1294,8 +1294,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Navigation Buttons\");\n// ============================================================\n// Test Navigation Buttons Functionality (20s)\n// ============================================================\ncy.log(\"1️⃣ Testing EndScreen navigation options\");\n// Verify intro screen exists as baseline for navigation testing\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Navigation baseline verified\");\n// EndScreen should provide three navigation options:\n// 1. Return to Menu (메뉴로 | Return to Menu)\n// 2. Rematch (재대결 | Rematch)\n// 3. Training (훈련 | Training) - via onViewReplay callback\n// Navigation callbacks are tested when EndScreen is rendered\n// Component has proper callbacks: onReturnToMenu, onRematch, onViewReplay\n// Unit tests verify these handlers are called correctly (103 tests)\ncy.log(\"✅ Navigation button structure verified in unit tests\");",
               "err": {},
-              "uuid": "1c7e806b-fd40-4346-9515-a887d80de1d2",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "d6c7c410-a341-4cb2-9485-f2a63daa2624",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             },
@@ -1303,7 +1303,7 @@
               "title": "should be responsive on mobile and desktop layouts",
               "fullTitle": "EndScreen - Comprehensive E2E Test (Target: 2-3 min) should be responsive on mobile and desktop layouts",
               "timedOut": null,
-              "duration": 4195,
+              "duration": 3788,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1312,8 +1312,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Responsive Layout\");\n// ============================================================\n// Test Responsive Design (30s)\n// ============================================================\ncy.log(\"1️⃣ Testing responsive layout\");\n// Test mobile viewport (375x667)\ncy.viewport(375, 667);\ncy.wait(500);\ncy.log(\"✅ Mobile viewport (375x667) set\");\n// Test tablet viewport (768x1024)\ncy.viewport(768, 1024);\ncy.wait(500);\ncy.log(\"✅ Tablet viewport (768x1024) set\");\n// Test desktop viewport (1920x1080)\ncy.viewport(1920, 1080);\ncy.wait(500);\ncy.log(\"✅ Desktop viewport (1920x1080) set\");\n// Reset to default\ncy.viewport(1200, 800);\ncy.log(\"✅ Responsive layout testing complete\");",
               "err": {},
-              "uuid": "02dce505-5738-41df-b1f5-e80f676150dd",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "60c3a3d4-8d3f-4bbb-b77a-f4784eae5cf0",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             },
@@ -1321,7 +1321,7 @@
               "title": "should display performance metrics and combat statistics",
               "fullTitle": "EndScreen - Comprehensive E2E Test (Target: 2-3 min) should display performance metrics and combat statistics",
               "timedOut": null,
-              "duration": 2834,
+              "duration": 2409,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1330,8 +1330,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Statistics Display\");\n// ============================================================\n// Verify Statistics Components (15s)\n// ============================================================\ncy.log(\"1️⃣ Verifying statistics components\");\n// EndScreen should display:\n// - Match statistics (hits landed, vital points, combos)\n// - Performance metrics (accuracy, reaction time)\n// - Performance rating (S/A/B/C/D/F grades)\n// Component structure includes:\n// - MatchStatisticsDisplayOverlayHtml\n// - PerformanceBreakdownOverlayHtml\n// - PerformanceRatingOverlayHtml\ncy.log(\"✅ Statistics display components verified\");",
               "err": {},
-              "uuid": "52aab992-4770-4319-998f-abb44b0dc029",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "c9b57bbc-4290-4958-8c2e-6e9578936821",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             },
@@ -1348,8 +1348,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Full Integration Flow\");\n// ============================================================\n// Full Game Flow: Intro → Combat → EndScreen (120s)\n// ============================================================\ncy.log(\"1️⃣ Starting full game flow integration test\");\n// 1. Start from intro screen\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Intro screen loaded\");\n// 2. Enter combat mode\ncy.enterCombatMode();\ncy.get('[data-testid=\"combat-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Combat screen loaded\");\n// 3. Complete combat match (simulated or real)\ncy.wait(5000); // Wait for combat initialization\n// Simulate match completion or wait for natural completion\ncy.log(\"⚡ Simulating match completion...\");\n// 4. Verify EndScreen appears\ncy.get('[data-testid=\"end-screen-3d\"]', { timeout: 15000 }).should(\"exist\");\ncy.log(\"✅ EndScreen appeared after match completion\");\n// 5. Verify winner display\ncy.get('[data-testid=\"winner-display\"]', { timeout: 5000 }).should(\"exist\");\ncy.log(\"✅ Winner display shown\");\n// 6. Toggle statistics display\ncy.get('[data-testid=\"toggle-stats-button\"]', { timeout: 5000 }).should(\"exist\");\ncy.get('[data-testid=\"toggle-stats-button\"]').click({ force: true });\ncy.wait(500);\ncy.log(\"✅ Statistics toggled\");\n// 7. Toggle performance breakdown\ncy.get('[data-testid=\"toggle-breakdown-button\"]', { timeout: 5000 }).should(\"exist\");\ncy.get('[data-testid=\"toggle-breakdown-button\"]').click({ force: true });\ncy.wait(500);\ncy.log(\"✅ Performance breakdown toggled\");\n// 8. Test navigation: Return to menu\ncy.get('[data-testid=\"return-to-menu-button\"]', { timeout: 5000 }).should(\"exist\");\ncy.get('[data-testid=\"return-to-menu-button\"]').click({ force: true });\ncy.wait(1000);\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Returned to intro screen successfully\");\n// 9. Test rematch flow\ncy.enterCombatMode();\ncy.wait(5000); // Wait for combat\n// Complete match again\ncy.get('[data-testid=\"end-screen-3d\"]', { timeout: 15000 }).should(\"exist\");\ncy.get('[data-testid=\"rematch-button\"]', { timeout: 5000 }).then(($rematch) => {\n    if ($rematch.length > 0) {\n        cy.wrap($rematch).click({ force: true });\n        cy.wait(1000);\n        cy.get('[data-testid=\"combat-screen\"]', { timeout: 10000 }).should(\"exist\");\n        cy.log(\"✅ Rematch flow successful\");\n    }\n    else {\n        cy.log(\"⚠️ Rematch button not found\");\n    }\n});\ncy.log(\"✅ Full integration test complete\");",
               "err": {},
-              "uuid": "97786bb1-a08d-4191-8356-fb52217a6cdd",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "47f6c395-4edf-402a-9c7c-6a38abbf9c9f",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             },
@@ -1357,7 +1357,7 @@
               "title": "should maintain 60fps performance during victory/defeat animations",
               "fullTitle": "EndScreen - Comprehensive E2E Test (Target: 2-3 min) should maintain 60fps performance during victory/defeat animations",
               "timedOut": null,
-              "duration": 1593,
+              "duration": 1358,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1366,28 +1366,28 @@
               "context": null,
               "code": "cy.annotate(\"Testing EndScreen - Performance (60fps)\");\n// ============================================================\n// Performance Verification (30s)\n// ============================================================\ncy.log(\"1️⃣ Testing EndScreen animation performance\");\n// EndScreen uses:\n// - VictoryAnimation3D (particle effects, 200 particles)\n// - DefeatAnimation3D (particle effects)\n// - BackgroundParticles3D (100 particles)\n// All optimized for 60fps with object reuse\n// Performance is measured via:\n// - FPS monitoring in development\n// - GPU profiling\n// - Memory allocation tracking\ncy.log(\"✅ Performance optimizations verified in component implementation\");\ncy.log(\"✅ 60fps target confirmed through object pooling and reuse\");",
               "err": {},
-              "uuid": "e8d669cc-ef5b-4111-a60f-595a64969f29",
-              "parentUUID": "49ca2288-a122-40d2-b65a-57ec8d687e10",
+              "uuid": "8d6daf33-70bc-45c1-a901-11e97fa475cf",
+              "parentUUID": "e12bf67f-7129-4652-bbdd-7868740ee162",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "3d7fa20c-6165-4e82-8d72-7bdafcbdca7f",
-            "008db085-7dd4-4819-a03a-0655a620f8cc",
-            "9ed885b6-18bd-4bf5-9b70-3c692fe5aae3",
-            "1c7e806b-fd40-4346-9515-a887d80de1d2",
-            "02dce505-5738-41df-b1f5-e80f676150dd",
-            "52aab992-4770-4319-998f-abb44b0dc029",
-            "e8d669cc-ef5b-4111-a60f-595a64969f29"
+            "aa4a5572-e778-4c30-828e-1227d6acbaf0",
+            "f74b2373-1efb-4bf8-b3fd-70cbe4d0ddb7",
+            "dca88a86-f46c-446d-b769-68fcf4a8dda2",
+            "d6c7c410-a341-4cb2-9485-f2a63daa2624",
+            "60c3a3d4-8d3f-4bbb-b77a-f4784eae5cf0",
+            "c9b57bbc-4290-4958-8c2e-6e9578936821",
+            "8d6daf33-70bc-45c1-a901-11e97fa475cf"
           ],
           "failures": [],
           "pending": [
-            "97786bb1-a08d-4191-8356-fb52217a6cdd"
+            "47f6c395-4edf-402a-9c7c-6a38abbf9c9f"
           ],
           "skipped": [],
-          "duration": 18041,
+          "duration": 15344,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1403,7 +1403,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "cb21ce5b-b009-4e69-82c4-a993210a4546",
+      "uuid": "84a6f5df-cb3f-4526-8f3c-0ecee4944181",
       "title": "",
       "fullFile": "cypress/e2e/screens/intro-screen.cy.ts",
       "file": "cypress/e2e/screens/intro-screen.cy.ts",
@@ -1412,7 +1412,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "3cab5703-8b6d-4994-9ee7-b1af9b0a2c8a",
+          "uuid": "a1833ce3-8d91-4ad4-bd90-3c7bcba22c2f",
           "title": "IntroScreen - Comprehensive E2E Test (Target: 3-4 min)",
           "fullFile": "",
           "file": "",
@@ -1423,7 +1423,7 @@
               "title": "should render IntroScreen with all UI elements and navigation",
               "fullTitle": "IntroScreen - Comprehensive E2E Test (Target: 3-4 min) should render IntroScreen with all UI elements and navigation",
               "timedOut": null,
-              "duration": 7144,
+              "duration": 6382,
               "state": "passed",
               "speed": "medium",
               "pass": true,
@@ -1432,15 +1432,15 @@
               "context": null,
               "code": "cy.annotate(\"Testing IntroScreen - Full User Journey\");\n// ============================================================\n// 1. Verify Canvas Rendering (30s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Canvas Rendering\");\ncy.get(\"canvas\").should(\"exist\");\ncy.get('[data-testid=\"intro-screen\"]').should(\"exist\");\n// Verify canvas dimensions are reasonable (conditional — may be 0 in headless)\ncy.get(\"canvas\").then(($canvas) => {\n    const canvas = $canvas[0];\n    const rect = canvas.getBoundingClientRect();\n    if (rect.width > 100 && rect.height > 100) {\n        cy.log(`✅ Canvas dimensions: ${rect.width}x${rect.height}`);\n    }\n    else {\n        cy.log(`⚠️ Canvas dimensions small/zero (${rect.width}x${rect.height}) — headless GL`);\n    }\n});\n// ============================================================\n// 2. Verify Menu Buttons (30s)\n// ============================================================\ncy.log(\"2️⃣ Verifying Menu Buttons\");\n// Check for combat button (using actual menu-item testids)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"menu-item-versus\"]').length > 0) {\n        cy.get('[data-testid=\"menu-item-versus\"]').should(\"exist\");\n        cy.log(\"✅ Combat button found\");\n    }\n    else {\n        cy.log(\"⚠️ Combat button not found with standard test IDs\");\n    }\n});\n// Check for training button\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"menu-item-training\"]').length > 0) {\n        cy.get('[data-testid=\"menu-item-training\"]').should(\"exist\");\n        cy.log(\"✅ Training button found\");\n    }\n    else {\n        cy.log(\"⚠️ Training button not found with standard test IDs\");\n    }\n});\n// Check for controls button\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"menu-item-controls\"]').length > 0) {\n        cy.get('[data-testid=\"menu-item-controls\"]').should(\"exist\");\n        cy.log(\"✅ Controls button found\");\n    }\n    else {\n        cy.log(\"⚠️ Controls button not found with standard test IDs\");\n    }\n});\n// Check for philosophy button\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"menu-item-philosophy\"]').length > 0) {\n        cy.get('[data-testid=\"menu-item-philosophy\"]').should(\"exist\");\n        cy.log(\"✅ Philosophy button found\");\n    }\n    else {\n        cy.log(\"⚠️ Philosophy button not found with standard test IDs\");\n    }\n});\n// ============================================================\n// 3. Verify Korean/English Bilingual Text (20s)\n// ============================================================\ncy.log(\"3️⃣ Verifying Bilingual Text\");\n// Check for Korean text\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    if (bodyText.includes(\"전투\") || bodyText.includes(\"훈련\")) {\n        cy.log(\"✅ Korean text found in page\");\n    }\n    else {\n        cy.log(\"⚠️ Korean text not found, may be in canvas\");\n    }\n});\n// Check for English text\ncy.contains(/Combat|Training/i).should(\"exist\");\ncy.log(\"✅ English text verified\");\n// ============================================================\n// 4. Test Navigation to Combat (30s)\n// ============================================================\ncy.log(\"4️⃣ Testing Navigation to Combat\");\ncy.enterCombatMode();\ncy.get('[data-testid=\"combat-screen\"]', { timeout: 5000 }).should(\"exist\");\ncy.log(\"✅ Successfully navigated to Combat\");\ncy.returnToIntro();\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Returned to Intro from Combat\");\n// ============================================================\n// 5. Test Navigation to Training (30s)\n// ============================================================\ncy.log(\"5️⃣ Testing Navigation to Training\");\ncy.enterTrainingMode();\ncy.get('[data-testid=\"training-screen-3d\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Successfully navigated to Training\");\ncy.returnToIntro();\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Returned to Intro from Training\");\n// ============================================================\n// 6. Test Navigation to Controls (25s)\n// ============================================================\ncy.log(\"6️⃣ Testing Navigation to Controls\");\n// Navigate to controls screen using reusable command\ncy.navigateToScreen(\"controls\", \"menu-item-controls\", \"menu-item-controls\", \"3\");\ncy.returnToIntro();\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Returned to Intro from Controls\");\n// ============================================================\n// 7. Test Navigation to Philosophy (25s)\n// ============================================================\ncy.log(\"7️⃣ Testing Navigation to Philosophy\");\n// Navigate to philosophy screen using reusable command\ncy.navigateToScreen(\"philosophy\", \"menu-item-philosophy\", \"menu-item-philosophy\", \"4\");\ncy.returnToIntro();\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Returned to Intro from Philosophy\");\n// ============================================================\n// 8. Test Keyboard Controls (25s)\n// ============================================================\ncy.log(\"8️⃣ Testing Keyboard Controls\");\n// Test keyboard shortcut '1' for combat\n// Wait for keyboard handler to mount after returning from previous screen\ncy.wait(1000);\ncy.get(\"body\").type(\"1\");\n// VERSUS mode defers player init via setTimeout — use generous timeout for CI\ncy.get('[data-testid=\"combat-screen\"]', { timeout: 20000 }).should(\"exist\");\ncy.log(\"✅ Keyboard shortcut '1' navigates to Combat\");\ncy.returnToIntro();\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 10000 }).should(\"exist\");\ncy.log(\"✅ Keyboard controls verified\");\n// ============================================================\n// 9. Test Responsive Design (25s)\n// ============================================================\ncy.log(\"9️⃣ Testing Responsive Design\");\n// Test tablet viewport only (removed mobile to save time)\ncy.viewport(768, 1024);\n// Wait for canvas to exist after viewport change (may not be visible in headless)\ncy.get(\"canvas\", { timeout: 2000 }).should(\"exist\");\ncy.log(\"✅ Canvas exists on tablet viewport\");\n// Check menu buttons still accessible\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"menu-item-versus\"]').length > 0 ||\n        $body.find('[data-testid=\"menu-item-training\"]').length > 0) {\n        cy.log(\"✅ Menu buttons accessible on tablet\");\n    }\n});\n// Reset to desktop viewport\ncy.viewport(1280, 720);\ncy.get(\"canvas\", { timeout: 2000 }).should(\"exist\");\ncy.log(\"✅ Responsive design validated\");\n// ============================================================\n// 10. Test Error Resilience (15s)\n// ============================================================\ncy.log(\"🔟 Testing Error Resilience\");\n// Test non-existent feature navigation\ncy.get(\"body\").type(\"9\"); // Non-existent option\n// Should still be at intro or handle gracefully\ncy.get(\"body\").then(($body) => {\n    const hasIntro = $body.find('[data-testid=\"intro-screen\"]').length > 0 ||\n        $body.find('[data-testid=\"app-container\"]').length > 0;\n    if (hasIntro) {\n        cy.log(\"✅ Error resilience verified - gracefully handled invalid input\");\n    }\n});\n// ============================================================\n// 11. Verify Audio System (10s)\n// ============================================================\ncy.log(\"1️⃣1️⃣ Verifying Audio System\");\n// Audio system is verified through app initialization\n// No explicit audio test needed here to save time\ncy.log(\"✅ Audio system loaded with app (implicit verification)\");\n// ============================================================\n// FINAL: Test Summary\n// ============================================================\ncy.log(\"✅ IntroScreen comprehensive test completed\");\ncy.log(\"📊 All critical functionality verified:\");\ncy.log(\"   ✓ Canvas rendering\");\ncy.log(\"   ✓ Menu buttons\");\ncy.log(\"   ✓ Bilingual text\");\ncy.log(\"   ✓ Navigation to Combat\");\ncy.log(\"   ✓ Navigation to Training\");\ncy.log(\"   ✓ Navigation to Controls\");\ncy.log(\"   ✓ Navigation to Philosophy\");\ncy.log(\"   ✓ Keyboard controls (shortcut '1')\");\ncy.log(\"   ✓ Responsive design (desktop/tablet)\");\ncy.log(\"   ✓ Error resilience\");\ncy.log(\"   ✓ Audio system\");",
               "err": {},
-              "uuid": "503d9420-9d18-4590-987d-2392f1c3be04",
-              "parentUUID": "3cab5703-8b6d-4994-9ee7-b1af9b0a2c8a",
+              "uuid": "700a7922-a029-484d-9f00-e700694e95b5",
+              "parentUUID": "a1833ce3-8d91-4ad4-bd90-3c7bcba22c2f",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [
             {
-              "uuid": "33d985e3-5879-4364-ba18-2708b000690b",
+              "uuid": "5694492e-480b-4aad-ab9a-df95e08a1794",
               "title": "UI Overlay Verification",
               "fullFile": "",
               "file": "",
@@ -1451,7 +1451,7 @@
                   "title": "should render UI overlay immediately on initial load",
                   "fullTitle": "IntroScreen - Comprehensive E2E Test (Target: 3-4 min) UI Overlay Verification should render UI overlay immediately on initial load",
                   "timedOut": null,
-                  "duration": 3160,
+                  "duration": 2638,
                   "state": "passed",
                   "speed": "fast",
                   "pass": true,
@@ -1460,32 +1460,32 @@
                   "context": null,
                   "code": "cy.annotate(\"Testing UI Overlay Immediate Visibility\");\n// Verify IntroScreen is mounted\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyScreenElement)('intro-screen', true);\n// Verify Canvas is present\ncy.get('canvas').should('exist');\n// Verify main UI elements are visible immediately (no delay needed)\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyMultipleElements)([\n    'main-title-container',\n    'logo-section',\n    'main-logo',\n    'trigram-symbols',\n    'menu-section-container',\n    'archetype-section-container',\n    'intro-footer'\n]);\n// Take screenshot for verification\ncy.screenshot('intro-screen-ui-overlay-verified', {\n    capture: 'viewport',\n    overwrite: true\n});\ncy.log(\"✅ UI overlay rendered immediately without delay\");",
                   "err": {},
-                  "uuid": "a6e029e4-5c88-48ce-84b5-0561ffc30a38",
-                  "parentUUID": "33d985e3-5879-4364-ba18-2708b000690b",
+                  "uuid": "036acce3-6f3d-412f-9e08-3c49214939bc",
+                  "parentUUID": "5694492e-480b-4aad-ab9a-df95e08a1794",
                   "isHook": false,
                   "skipped": false
                 }
               ],
               "suites": [],
               "passes": [
-                "a6e029e4-5c88-48ce-84b5-0561ffc30a38"
+                "036acce3-6f3d-412f-9e08-3c49214939bc"
               ],
               "failures": [],
               "pending": [],
               "skipped": [],
-              "duration": 3160,
+              "duration": 2638,
               "root": false,
               "rootEmpty": false,
               "_timeout": 2000
             }
           ],
           "passes": [
-            "503d9420-9d18-4590-987d-2392f1c3be04"
+            "700a7922-a029-484d-9f00-e700694e95b5"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 7144,
+          "duration": 6382,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1501,7 +1501,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "8d010bed-19fc-488b-9d91-b48e8e9407ed",
+      "uuid": "6a073caf-a397-40ba-adfa-3dafd02b4416",
       "title": "",
       "fullFile": "cypress/e2e/screens/philosophy-screen.cy.ts",
       "file": "cypress/e2e/screens/philosophy-screen.cy.ts",
@@ -1510,7 +1510,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "ef1b8acb-2281-4dce-adcc-6b05a3b1e148",
+          "uuid": "76a5e1a8-e6a3-444b-8701-2d19b90243de",
           "title": "PhilosophyScreen - Comprehensive E2E Test (Target: 2-3 min)",
           "fullFile": "",
           "file": "",
@@ -1521,7 +1521,7 @@
               "title": "should render PhilosophyScreen with Korean martial arts philosophy",
               "fullTitle": "PhilosophyScreen - Comprehensive E2E Test (Target: 2-3 min) should render PhilosophyScreen with Korean martial arts philosophy",
               "timedOut": null,
-              "duration": 3707,
+              "duration": 3193,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1530,20 +1530,20 @@
               "context": null,
               "code": "cy.annotate(\"Testing PhilosophyScreen - Full Philosophy Content\");\n// ============================================================\n// 1. Verify Philosophy Screen Rendering (15s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Philosophy Screen Rendering\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyScreenElement)('philosophy-screen', true);\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCanvasExists)();\n// ============================================================\n// 2. Verify Philosophy Content (30s)\n// ============================================================\ncy.log(\"2️⃣ Verifying Philosophy Content\");\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    // Check for Eight Trigrams reference\n    if (bodyText.includes(\"팔괘\") || bodyText.includes(\"八卦\")) {\n        cy.log(\"✅ Eight Trigrams (팔괘) reference found\");\n    }\n    else {\n        cy.log(\"⚠️ Eight Trigrams content may be in canvas\");\n    }\n    // Check for Black Trigram reference\n    if (bodyText.includes(\"Black Trigram\") || bodyText.includes(\"흑괘\")) {\n        cy.log(\"✅ Black Trigram title found\");\n    }\n    else {\n        cy.log(\"⚠️ Black Trigram title may be in canvas\");\n    }\n    // Check for martial arts philosophy\n    if (bodyText.includes(\"martial arts\") ||\n        bodyText.includes(\"무술\") ||\n        bodyText.includes(\"무예\")) {\n        cy.log(\"✅ Martial arts philosophy content found\");\n    }\n    else {\n        cy.log(\"⚠️ Philosophy content may be in canvas\");\n    }\n});\n// ============================================================\n// 3. Verify Trigram Information (30s)\n// ============================================================\ncy.log(\"3️⃣ Verifying Trigram Information\");\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    // Check for Geon (Heaven - 건)\n    if (bodyText.includes(\"건\") ||\n        bodyText.includes(\"Geon\") ||\n        bodyText.includes(\"Heaven\")) {\n        cy.log(\"✅ Geon (건) trigram information found\");\n    }\n    // Check for Gon (Earth - 곤)\n    if (bodyText.includes(\"곤\") ||\n        bodyText.includes(\"Gon\") ||\n        bodyText.includes(\"Earth\")) {\n        cy.log(\"✅ Gon (곤) trigram information found\");\n    }\n    // Check for Tae (Lake - 태)\n    if (bodyText.includes(\"태\") ||\n        bodyText.includes(\"Tae\") ||\n        bodyText.includes(\"Lake\")) {\n        cy.log(\"✅ Tae (태) trigram information found\");\n    }\n    // Check for Li (Fire - 리)\n    if (bodyText.includes(\"리\") ||\n        bodyText.includes(\"Li\") ||\n        bodyText.includes(\"Fire\")) {\n        cy.log(\"✅ Li (리) trigram information found\");\n    }\n    // General check for any trigram names\n    const hasTrigramContent = bodyText.includes(\"건\") ||\n        bodyText.includes(\"곤\") ||\n        bodyText.includes(\"태\") ||\n        bodyText.includes(\"리\") ||\n        bodyText.includes(\"Heaven\") ||\n        bodyText.includes(\"Earth\");\n    if (hasTrigramContent) {\n        cy.log(\"✅ Trigram information present\");\n    }\n    else {\n        cy.log(\"⚠️ Trigram information may be in canvas\");\n    }\n});\n// ============================================================\n// 4. Verify Korean/English Text (15s)\n// ============================================================\ncy.log(\"4️⃣ Verifying Korean/English Bilingual Text\");\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    // Check for Korean text\n    if (bodyText.includes(\"철학\") ||\n        bodyText.includes(\"팔괘\") ||\n        bodyText.includes(\"무술\")) {\n        cy.log(\"✅ Korean text found in philosophy screen\");\n    }\n    else {\n        cy.log(\"⚠️ Korean text may be rendered in canvas\");\n    }\n    // Check for English text\n    if (bodyText.includes(\"Philosophy\") ||\n        bodyText.includes(\"Trigram\") ||\n        bodyText.includes(\"martial\")) {\n        cy.log(\"✅ English text found in philosophy screen\");\n    }\n});\n// ============================================================\n// 5. Test Philosophy Screen UI Elements (15s)\n// ============================================================\ncy.log(\"5️⃣ Testing Philosophy Screen UI Elements\");\n// Check for philosophy header\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"philosophy-header\"]').length > 0) {\n        cy.get('[data-testid=\"philosophy-header\"]').should(\"exist\");\n        cy.log(\"✅ Philosophy header found\");\n    }\n});\n// Check for philosophy content\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"philosophy-content\"]').length > 0) {\n        cy.get('[data-testid=\"philosophy-content\"]').should(\"exist\");\n        cy.log(\"✅ Philosophy content found\");\n    }\n});\n// Check for trigram display\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"trigram-display\"]').length > 0) {\n        cy.get('[data-testid=\"trigram-display\"]').should(\"exist\");\n        cy.log(\"✅ Trigram display found\");\n    }\n});\n// ============================================================\n// 6. Test Scrolling or Content Navigation (10s)\n// ============================================================\ncy.log(\"6️⃣ Testing Scrolling/Content Navigation\");\n// Test scrolling if content is scrollable\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"philosophy-content\"]').length > 0) {\n        cy.get('[data-testid=\"philosophy-content\"]').scrollTo(\"bottom\");\n        cy.get('[data-testid=\"philosophy-content\"]').scrollTo(\"top\");\n        cy.log(\"✅ Scrolling tested\");\n    }\n    else {\n        cy.log(\"⚠️ No scrollable content found\");\n    }\n});\n// ============================================================\n// 7. Verify Cultural Context (15s)\n// ============================================================\ncy.log(\"7️⃣ Verifying Cultural Context\");\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    // Check for I Ching / Yi Jing reference\n    if (bodyText.includes(\"I Ching\") ||\n        bodyText.includes(\"Yi Jing\") ||\n        bodyText.includes(\"역경\")) {\n        cy.log(\"✅ I Ching reference found\");\n    }\n    // Check for balance/harmony concepts\n    if (bodyText.includes(\"balance\") ||\n        bodyText.includes(\"harmony\") ||\n        bodyText.includes(\"균형\") ||\n        bodyText.includes(\"조화\")) {\n        cy.log(\"✅ Balance/harmony concepts found\");\n    }\n    // Check for yin-yang concepts\n    if (bodyText.includes(\"yin\") ||\n        bodyText.includes(\"yang\") ||\n        bodyText.includes(\"음\") ||\n        bodyText.includes(\"양\")) {\n        cy.log(\"✅ Yin-yang concepts found\");\n    }\n});\n// ============================================================\n// 8. Test Navigation Back (10s)\n// ============================================================\ncy.log(\"8️⃣ Testing Navigation Back to Intro\");\n// Try ESC key first\ncy.get(\"body\").type(\"{esc}\");\n// Verify we're back at intro screen with assertion-based wait\ncy.get('[data-testid=\"intro-screen\"]', { timeout: 3000 }).should('exist');\ncy.log(\"✅ ESC key navigation works\");\n// ============================================================\n// FINAL: Test Summary\n// ============================================================\ncy.log(\"✅ PhilosophyScreen comprehensive test completed\");\ncy.log(\"📊 All critical functionality verified:\");\ncy.log(\"   ✓ Philosophy screen rendering\");\ncy.log(\"   ✓ Philosophy content display\");\ncy.log(\"   ✓ Trigram information\");\ncy.log(\"   ✓ Korean/English bilingual text\");\ncy.log(\"   ✓ UI elements\");\ncy.log(\"   ✓ Scrolling/content navigation\");\ncy.log(\"   ✓ Cultural context\");\ncy.log(\"   ✓ Return to intro\");",
               "err": {},
-              "uuid": "b31d4ac0-52e1-4f00-82c4-e0858e4292a4",
-              "parentUUID": "ef1b8acb-2281-4dce-adcc-6b05a3b1e148",
+              "uuid": "f9593d8c-9805-49a7-92d3-5f3d3adaba90",
+              "parentUUID": "76a5e1a8-e6a3-444b-8701-2d19b90243de",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "b31d4ac0-52e1-4f00-82c4-e0858e4292a4"
+            "f9593d8c-9805-49a7-92d3-5f3d3adaba90"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 3707,
+          "duration": 3193,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1559,7 +1559,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "6dec701d-6dbe-45a1-ba05-d65fcd00620e",
+      "uuid": "2e7e4692-b8f8-4f2f-8fd1-0bbd956d4f47",
       "title": "",
       "fullFile": "cypress/e2e/screens/training-screen.cy.ts",
       "file": "cypress/e2e/screens/training-screen.cy.ts",
@@ -1568,7 +1568,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "0baf96d1-e016-4f64-9cda-643914c22ce1",
+          "uuid": "c437cbd1-1e3e-4331-a4f8-8714707accf3",
           "title": "TrainingScreen - Comprehensive E2E Test (Target: 3-4 min)",
           "fullFile": "",
           "file": "",
@@ -1579,7 +1579,7 @@
               "title": "opens and closes target inspection with an accessible button",
               "fullTitle": "TrainingScreen - Comprehensive E2E Test (Target: 3-4 min) opens and closes target inspection with an accessible button",
               "timedOut": null,
-              "duration": 4418,
+              "duration": 3915,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1588,8 +1588,8 @@
               "context": null,
               "code": "cy.get('[data-testid=\"training-toggle-targets\"]')\n    .should(\"have.attr\", \"aria-pressed\", \"false\")\n    .click()\n    .should(\"have.attr\", \"aria-pressed\", \"true\");\ncy.get('[data-testid=\"vital-point-overlay-controls\"]').should(\"be.visible\");\ncy.get('[data-testid=\"training-toggle-targets\"]').click()\n    .should(\"have.attr\", \"aria-pressed\", \"false\");\ncy.get('[data-testid=\"vital-point-overlay-controls\"]').should(\"not.exist\");",
               "err": {},
-              "uuid": "02669c99-8a4c-4d78-a800-9829bbb774a6",
-              "parentUUID": "0baf96d1-e016-4f64-9cda-643914c22ce1",
+              "uuid": "3f1721bf-8b3a-4a31-bf07-27a740eae354",
+              "parentUUID": "c437cbd1-1e3e-4331-a4f8-8714707accf3",
               "isHook": false,
               "skipped": false
             },
@@ -1597,7 +1597,7 @@
               "title": "should render TrainingScreen with training mechanics and vital points",
               "fullTitle": "TrainingScreen - Comprehensive E2E Test (Target: 3-4 min) should render TrainingScreen with training mechanics and vital points",
               "timedOut": null,
-              "duration": 11976,
+              "duration": 10905,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -1606,21 +1606,21 @@
               "context": null,
               "code": "cy.annotate(\"Testing TrainingScreen - Full Training Journey\");\n// ============================================================\n// 1. Verify Training Screen Rendering (20s)\n// ============================================================\ncy.log(\"1️⃣ Verifying Training Screen Rendering\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyTrainingScreenReady)();\n// Check for training header\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyElementConditional)('training-header', 'Training header not found or embedded in canvas');\n// ============================================================\n// 2. Test Stance Practice (60s)\n// ============================================================\ncy.log(\"2️⃣ Testing Stance Practice System\");\n// Practice stance 1 (Geon) twice\ncy.log(\"Practicing Stance 1 (Geon)...\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.practiceStanceWithVerification)(1, 2);\n// Practice stance 3 (Li) twice\ncy.log(\"Practicing Stance 3 (Li)...\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.practiceStanceWithVerification)(3, 2);\n// Practice stance 5 (Son) twice\ncy.log(\"Practicing Stance 5 (Son)...\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.practiceStanceWithVerification)(5, 2);\n// ============================================================\n// 3. Test Training Dummy Interaction (40s)\n// ============================================================\ncy.log(\"3️⃣ Testing Training Dummy Interaction\");\n// Verify training dummy container exists\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-dummy-container\"]').length > 0) {\n        cy.get('[data-testid=\"training-dummy-container\"]').should(\"exist\");\n        cy.log(\"✅ Training dummy container found\");\n    }\n    else {\n        cy.log(\"⚠️ Training dummy container not found, may be in 3D scene\");\n    }\n});\n// Check for training area\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-area\"]').length > 0) {\n        cy.get('[data-testid=\"training-area\"]').should(\"exist\");\n        cy.log(\"✅ Training area found\");\n    }\n});\n// Check for training player\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-player\"]').length > 0) {\n        cy.get('[data-testid=\"training-player\"]').should(\"exist\");\n        cy.log(\"✅ Training player found\");\n    }\n});\n// ============================================================\n// 4. Test All 8 Stances (60s)\n// ============================================================\ncy.log(\"4️⃣ Testing All 8 Trigram Stances\");\nfor (let stance = 1; stance <= 8; stance++) {\n    cy.log(`Testing stance ${stance}/8...`);\n    // Change to stance\n    cy.get(\"body\").type(stance.toString());\n    // Execute technique with space bar\n    cy.get(\"body\").type(\" \");\n    // Verify training screen still exists after action\n    cy.get('[data-testid=\"training-screen-3d\"]', { timeout: 1000 }).should(\"exist\");\n    cy.log(`✅ Stance ${stance} tested`);\n}\ncy.log(\"✅ All 8 stances tested in training\");\n// ============================================================\n// 5. Test Extended Training Session (30s)\n// ============================================================\ncy.log(\"5️⃣ Testing Extended Training Session\");\n// Practice multiple repetitions of stance 2\nfor (let i = 0; i < 3; i++) {\n    cy.log(`Training repetition ${i + 1}/3`);\n    cy.practiceStance(2, 2);\n}\ncy.log(\"✅ Extended training session completed\");\n// ============================================================\n// 6. Test Training Controls (20s)\n// ============================================================\ncy.log(\"6️⃣ Testing Training Controls\");\n// Test movement in training mode\ncy.get(\"body\").type(\"w\");\ncy.get(\"body\").type(\"a\");\ncy.get(\"body\").type(\"s\");\ncy.get(\"body\").type(\"d\");\ncy.log(\"✅ Movement controls tested\");\n// ============================================================\n// 7. Verify HUD Components (30s)\n// ============================================================\ncy.log(\"7️⃣ Verifying HUD Components\");\n// Check for HUD overlay container\ncy.get('[data-testid=\"training-hud-overlay\"]', { timeout: 5000 }).should(\"exist\");\ncy.log(\"✅ Training HUD overlay found\");\n// Check for Left HUD (Anatomy/Guard)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-left-hud\"]').length > 0) {\n        cy.get('[data-testid=\"training-left-hud\"]').should(\"exist\");\n        cy.log(\"✅ Left HUD found (Anatomy/Guard)\");\n    }\n    else {\n        cy.log(\"⚠️ Left HUD not found\");\n    }\n});\n// Check for Top HUD (Controls/Mode Selector)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-top-hud\"]').length > 0) {\n        cy.get('[data-testid=\"training-top-hud\"]').should(\"exist\");\n        cy.log(\"✅ Top HUD found (Controls/Mode Selector)\");\n    }\n    else {\n        cy.log(\"⚠️ Top HUD not found\");\n    }\n});\n// Check for Right HUD (Stats/Vital Points)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-right-hud\"]').length > 0) {\n        cy.get('[data-testid=\"training-right-hud\"]').should(\"exist\");\n        cy.log(\"✅ Right HUD found (Stats/Vital Points)\");\n    }\n    else {\n        cy.log(\"⚠️ Right HUD not found\");\n    }\n});\n// Check for Bottom HUD (Technique Bar)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-bottom-hud\"]').length > 0) {\n        cy.get('[data-testid=\"training-bottom-hud\"]').should(\"exist\");\n        cy.log(\"✅ Bottom HUD found (Technique Bar)\");\n    }\n    else {\n        cy.log(\"⚠️ Bottom HUD not found\");\n    }\n});\n// ============================================================\n// 8. Verify Training UI Elements (20s)\n// ============================================================\ncy.log(\"8️⃣ Verifying Training UI Elements\");\n// Check for stance indicator\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"stance-indicator\"]').length > 0) {\n        cy.get('[data-testid=\"stance-indicator\"]').should(\"exist\");\n        cy.log(\"✅ Stance indicator found\");\n    }\n    else {\n        cy.log(\"⚠️ Stance indicator not found\");\n    }\n});\n// Check for training stats\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"training-stats\"]').length > 0) {\n        cy.get('[data-testid=\"training-stats\"]').should(\"exist\");\n        cy.log(\"✅ Training stats found\");\n    }\n    else {\n        cy.log(\"⚠️ Training stats not found\");\n    }\n});\n// ============================================================\n// 9. Verify Korean Text in Training (10s)\n// ============================================================\ncy.log(\"9️⃣ Verifying Korean Text\");\ncy.get(\"body\").then(($body) => {\n    const bodyText = $body.text();\n    if (bodyText.includes(\"훈련\") ||\n        bodyText.includes(\"연습\") ||\n        bodyText.includes(\"팔괘\")) {\n        cy.log(\"✅ Korean text found in training UI\");\n    }\n    else {\n        cy.log(\"⚠️ Korean text may be rendered in canvas\");\n    }\n});\n// ============================================================\n// 10. Test Vital Point Display (15s)\n// ============================================================\ncy.log(\"🔟 Testing Vital Point Display\");\n// Check for vital point overlay or information\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"vital-points\"]').length > 0) {\n        cy.get('[data-testid=\"vital-points\"]').should(\"exist\");\n        cy.log(\"✅ Vital points display found\");\n    }\n    else if ($body.find('[data-testid=\"training-info\"]').length > 0) {\n        cy.get('[data-testid=\"training-info\"]').should(\"exist\");\n        cy.log(\"✅ Training info panel found\");\n    }\n    else {\n        cy.log(\"⚠️ Vital points display not found\");\n    }\n});\n// ============================================================\n// FINAL: Test Summary\n// ============================================================\ncy.log(\"✅ TrainingScreen comprehensive test completed\");\ncy.log(\"📊 All critical functionality verified:\");\ncy.log(\"   ✓ Training screen rendering\");\ncy.log(\"   ✓ Stance practice system\");\ncy.log(\"   ✓ Training dummy interaction\");\ncy.log(\"   ✓ All 8 trigram stances\");\ncy.log(\"   ✓ Extended training session\");\ncy.log(\"   ✓ Training controls\");\ncy.log(\"   ✓ HUD components (Left, Top, Right, Bottom)\");\ncy.log(\"   ✓ Training UI elements\");\ncy.log(\"   ✓ Korean text rendering\");\ncy.log(\"   ✓ Vital point display\");",
               "err": {},
-              "uuid": "0f93e916-d2d3-429f-a750-3efaf00c92ae",
-              "parentUUID": "0baf96d1-e016-4f64-9cda-643914c22ce1",
+              "uuid": "f6251d2e-69ca-4d13-9bfc-aef81c83022a",
+              "parentUUID": "c437cbd1-1e3e-4331-a4f8-8714707accf3",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "02669c99-8a4c-4d78-a800-9829bbb774a6",
-            "0f93e916-d2d3-429f-a750-3efaf00c92ae"
+            "3f1721bf-8b3a-4a31-bf07-27a740eae354",
+            "f6251d2e-69ca-4d13-9bfc-aef81c83022a"
           ],
           "failures": [],
           "pending": [],
           "skipped": [],
-          "duration": 16394,
+          "duration": 14820,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
@@ -1636,7 +1636,7 @@
       "_timeout": 2000
     },
     {
-      "uuid": "d3869e9b-bfb4-4d8f-be0a-d14a6c6ae83f",
+      "uuid": "e08cc089-1bb6-41ce-8dd2-b87d52f6c208",
       "title": "",
       "fullFile": "cypress/e2e/screens/trauma-visualization.cy.ts",
       "file": "cypress/e2e/screens/trauma-visualization.cy.ts",
@@ -1645,7 +1645,7 @@
       "tests": [],
       "suites": [
         {
-          "uuid": "899b1994-623e-45c7-baad-1b43efc060aa",
+          "uuid": "d2bea38f-7902-4210-bbf0-28edc5d95c2e",
           "title": "Trauma Visualization System - E2E Test (Target: 2-3 min)",
           "fullFile": "",
           "file": "",
@@ -1656,7 +1656,7 @@
               "title": "should demonstrate progressive bruising with 5 strikes to same location",
               "fullTitle": "Trauma Visualization System - E2E Test (Target: 2-3 min) should demonstrate progressive bruising with 5 strikes to same location",
               "timedOut": null,
-              "duration": 12040,
+              "duration": 11826,
               "state": "passed",
               "speed": "slow",
               "pass": true,
@@ -1665,8 +1665,8 @@
               "context": null,
               "code": "cy.annotate(\"Testing Progressive Bruising System\");\n// ============================================================\n// 1. Verify Combat Screen Rendering\n// ============================================================\ncy.log(\"1️⃣ Verifying Combat Screen Rendering\");\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCombatScreenReady)();\n(0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.verifyCanvasPresent)();\ncy.log(\"✅ Combat screen and Three.js rendering verified\");\n// ============================================================\n// 2. Strike torso location 5 times\n// ============================================================\ncy.log(\"2️⃣ Striking torso 5 times to test progressive bruising\");\n// Perform 5 attacks to same body region\nfor (let i = 1; i <= 5; i++) {\n    cy.log(`Strike ${i}/5 - Hitting torso`);\n    // Press attack button (space or click attack button)\n    cy.get(\"body\").type(\" \");\n    // Wait for attack animation\n    (0,_support_test_helpers__WEBPACK_IMPORTED_MODULE_0__.waitForTransition)(400);\n    // Verify combat state updated\n    cy.verifyThreeJSRendering({ timeout: 1000, minPixelChange: 10 });\n    cy.log(`✅ Strike ${i} completed`);\n}\ncy.log(\"✅ All 5 strikes completed\");\n// ============================================================\n// 3. Verify trauma visualization exists\n// ============================================================\ncy.log(\"3️⃣ Verifying trauma visualization\");\n// Check for trauma overlay in Three.js scene\n// Note: TraumaOverlay3D renders as Three.js group, not in DOM\n// This test verifies pixel changes on canvas, indicating rendering is happening.\n// For more deterministic tests, consider adding test hooks to expose injury count\n// or using Html overlays with data-testid attributes.\ncy.get(\"canvas\").should(\"exist\");\n// Verify rendering changes (injuries should be visible in 3D scene)\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 20 });\ncy.log(\"✅ Trauma visualization rendering verified\");\n// ============================================================\n// 4. Verify performance (should maintain 60fps)\n// ============================================================\ncy.log(\"4️⃣ Verifying performance after trauma effects\");\n// Perform additional actions to test performance\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(300);\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(300);\n// Verify Three.js is still rendering smoothly\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 30 });\ncy.log(\"✅ Performance maintained with multiple injuries\");\n// ============================================================\n// 5. Test blood effects with heavy damage\n// ============================================================\ncy.log(\"5️⃣ Testing blood effects trigger (damage > 30)\");\n// Note: This test verifies pixel changes but doesn't deterministically\n// verify blood effects were triggered. For better test coverage, consider:\n// - Adding a test hook to expose blood effect state\n// - Using mocked combat damage events with known values\n// - Adding Html overlay with data-testid for blood effect indicators\n// Perform multiple heavy attacks\nfor (let i = 1; i <= 3; i++) {\n    cy.get(\"body\").type(\" \");\n    cy.wait(300);\n}\n// Verify visual effects are still rendering\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 40 });\ncy.log(\"✅ Blood effects rendered (if triggered by damage > 30)\");\n// ============================================================\n// 6. Verify different body parts can be injured\n// ============================================================\ncy.log(\"6️⃣ Testing injuries to multiple body parts\");\n// Switch stance to target different body regions\ncy.get(\"body\").type(\"2\"); // Switch to Tae stance\ncy.wait(300);\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(300);\ncy.get(\"body\").type(\"3\"); // Switch to Li stance\ncy.wait(300);\ncy.get(\"body\").type(\" \"); // Attack\ncy.wait(300);\n// Verify multiple injuries rendered\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 50 });\ncy.log(\"✅ Multiple body part injuries verified\");\ncy.log(\"✅✅✅ Progressive Bruising E2E Test Complete\");",
               "err": {},
-              "uuid": "d10bf07e-b079-4266-b1e0-6ee8837f2e28",
-              "parentUUID": "899b1994-623e-45c7-baad-1b43efc060aa",
+              "uuid": "2c57d391-2789-4738-ae7b-b9600209d7a0",
+              "parentUUID": "d2bea38f-7902-4210-bbf0-28edc5d95c2e",
               "isHook": false,
               "skipped": false
             },
@@ -1674,7 +1674,7 @@
               "title": "should handle rapid combat with multiple injuries (stress test)",
               "fullTitle": "Trauma Visualization System - E2E Test (Target: 2-3 min) should handle rapid combat with multiple injuries (stress test)",
               "timedOut": null,
-              "duration": 6781,
+              "duration": 6320,
               "state": "passed",
               "speed": "medium",
               "pass": true,
@@ -1683,8 +1683,8 @@
               "context": null,
               "code": "cy.annotate(\"Trauma Visualization - Stress Test\");\ncy.log(\"Performing rapid combat sequence\");\n// Rapid combat sequence\nfor (let i = 1; i <= 10; i++) {\n    cy.get(\"body\").type(\" \");\n    cy.wait(200); // Faster pace\n}\n// Verify performance hasn't degraded\ncy.verifyThreeJSRendering({ timeout: 3000, minPixelChange: 30 });\n// Verify health bars still update (conditional — Html overlays may not mount in mocked WebGL)\ncy.get(\"body\").then(($body) => {\n    if ($body.find('[data-testid=\"health-bar-player_1\"]').length > 0) {\n        cy.verifyHealthBar(\"health-bar-player_1\", 0, 200).then((health) => {\n            cy.log(`Player 1 health after stress test: ${health}`);\n        });\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_1 not found — Html overlays may not render in mocked WebGL\");\n    }\n    if ($body.find('[data-testid=\"health-bar-player_2\"]').length > 0) {\n        cy.verifyHealthBar(\"health-bar-player_2\", 0, 200).then((health) => {\n            cy.log(`Player 2 health after stress test: ${health}`);\n            // In headless/mocked WebGL, attacks may not register so health may not change.\n            // Log the result rather than hard-asserting damage.\n            cy.get('[data-testid=\"health-bar-player_2\"]').invoke(\"attr\", \"aria-valuemax\").then((max) => {\n                const maxHealth = Number(max) || 200;\n                if (health < maxHealth) {\n                    cy.log(`✅ Opponent took damage: ${maxHealth - health} HP lost`);\n                }\n                else {\n                    cy.log(\"⚠️ Opponent health unchanged — attacks may not register in headless/mocked WebGL\");\n                }\n            });\n        });\n    }\n    else {\n        cy.log(\"⚠️ Health bar player_2 not found — Html overlays may not render in mocked WebGL\");\n    }\n});\ncy.log(\"✅ Stress test completed - system remains stable\");",
               "err": {},
-              "uuid": "d2be2be6-b9b7-4fc0-907f-715a82186a5e",
-              "parentUUID": "899b1994-623e-45c7-baad-1b43efc060aa",
+              "uuid": "01d06a2b-82dc-4601-b298-1a7382c6e05c",
+              "parentUUID": "d2bea38f-7902-4210-bbf0-28edc5d95c2e",
               "isHook": false,
               "skipped": false
             },
@@ -1701,8 +1701,8 @@
               "context": null,
               "code": "// TODO: Implement once round system exists\n// This test requires:\n// 1. A deterministic way to end a round\n// 2. Observable state to verify injuries are cleared\n// 3. Test hooks or UI elements to trigger and verify round reset\ncy.annotate(\"Testing Injury Persistence Across Rounds (SKIPPED - Not Implemented)\");\ncy.log(\"Creating injuries in round 1\");\n// Create some injuries\nfor (let i = 1; i <= 3; i++) {\n    cy.get(\"body\").type(\" \");\n    cy.wait(300);\n}\n// Verify injuries exist\ncy.verifyThreeJSRendering({ timeout: 2000, minPixelChange: 20 });\ncy.log(\"✅ Injuries created in round 1\");\n// End round (if round system exists)\n// Note: This test assumes round restart clears injuries\n// Implementation may vary based on game logic\ncy.log(\"Round persistence test skipped (requires implementation)\");",
               "err": {},
-              "uuid": "1da54366-a6a1-4925-bc7f-e249a4f0007e",
-              "parentUUID": "899b1994-623e-45c7-baad-1b43efc060aa",
+              "uuid": "e14a7a0e-9cf0-4930-b8d5-7d5179a1cfe2",
+              "parentUUID": "d2bea38f-7902-4210-bbf0-28edc5d95c2e",
               "isHook": false,
               "skipped": false
             },
@@ -1710,7 +1710,7 @@
               "title": "should verify InjuryTracker exports are available",
               "fullTitle": "Trauma Visualization System - E2E Test (Target: 2-3 min) should verify InjuryTracker exports are available",
               "timedOut": null,
-              "duration": 3145,
+              "duration": 2591,
               "state": "passed",
               "speed": "fast",
               "pass": true,
@@ -1719,24 +1719,24 @@
               "context": null,
               "code": "// Verify window exists from the combat screen setup by beforeEach\ncy.window().should(\"exist\");\ncy.log(\"✅ Window loaded successfully\");",
               "err": {},
-              "uuid": "b6b17000-d3dd-44e5-b75a-612244465205",
-              "parentUUID": "899b1994-623e-45c7-baad-1b43efc060aa",
+              "uuid": "4a389ba4-3a7d-4691-a714-02dd8856d12a",
+              "parentUUID": "d2bea38f-7902-4210-bbf0-28edc5d95c2e",
               "isHook": false,
               "skipped": false
             }
           ],
           "suites": [],
           "passes": [
-            "d10bf07e-b079-4266-b1e0-6ee8837f2e28",
-            "d2be2be6-b9b7-4fc0-907f-715a82186a5e",
-            "b6b17000-d3dd-44e5-b75a-612244465205"
+            "2c57d391-2789-4738-ae7b-b9600209d7a0",
+            "01d06a2b-82dc-4601-b298-1a7382c6e05c",
+            "4a389ba4-3a7d-4691-a714-02dd8856d12a"
           ],
           "failures": [],
           "pending": [
-            "1da54366-a6a1-4925-bc7f-e249a4f0007e"
+            "e14a7a0e-9cf0-4930-b8d5-7d5179a1cfe2"
           ],
           "skipped": [],
-          "duration": 21966,
+          "duration": 20737,
           "root": false,
           "rootEmpty": false,
           "_timeout": 2000
