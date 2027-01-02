@@ -48,7 +48,7 @@ export interface CombatParticleEffects3DProps {
  * Map HitEffectType → blood viscosity type
  * 타격 유형 → 혈액 점도 매핑
  */
-function getViscosityForHitType(type: HitEffectType): ViscosityType | null {
+export function getViscosityForHitType(type: HitEffectType): ViscosityType | null {
   switch (type) {
     case HitEffectType.HIT:
       return "thin";
@@ -67,7 +67,7 @@ function getViscosityForHitType(type: HitEffectType): ViscosityType | null {
  * Map HitEffectType → organ type based on strike position
  * 급소 유형 → 장기 매핑 (타격 위치 기반)
  */
-function getOrganForPosition(
+export function getOrganForPosition(
   position: { x: number; y: number } | undefined,
 ): OrganType {
   if (!position) return "stomach";
@@ -83,7 +83,7 @@ function getOrganForPosition(
  * Map HitEffect intensity → penetration depth
  * 타격 강도 → 관통 깊이 매핑
  */
-function getPenetrationDepth(intensity: number): PenetrationDepth {
+export function getPenetrationDepth(intensity: number): PenetrationDepth {
   if (intensity >= 1.5) return "critical";
   if (intensity >= 1.0) return "deep";
   if (intensity >= 0.5) return "shallow";
@@ -94,7 +94,7 @@ function getPenetrationDepth(intensity: number): PenetrationDepth {
  * Map HitEffectType → audio effect type
  * 타격 유형 → 오디오 효과 매핑
  */
-function getAudioEffectType(type: HitEffectType): ParticleEffectType | null {
+export function getAudioEffectType(type: HitEffectType): ParticleEffectType | null {
   switch (type) {
     case HitEffectType.HIT:
     case HitEffectType.COUNTER:
@@ -119,7 +119,7 @@ const MAX_ORGAN_EFFECTS = 4;
  * Simple deterministic hash from string → [0, 1)
  * Used for deterministic direction calculations inside useMemo
  */
-function hashToFloat(str: string): number {
+export function hashToFloat(str: string): number {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     hash = (hash * 31 + str.charCodeAt(i)) | 0;

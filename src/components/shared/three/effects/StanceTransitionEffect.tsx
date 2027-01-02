@@ -26,6 +26,41 @@ import {
 /**
  * Props for StanceTransitionEffect component
  */
+/**
+ * Transition progress in [0, 1] from elapsed/duration.
+ *
+ * A non-positive or non-finite duration completes immediately (progress 1)
+ * rather than dividing by zero and leaving the ring visible forever; a
+ * negative elapsed (clock skew) clamps to 0; a non-finite elapsed also
+ * completes, so a broken clock cannot strand the effect on screen.
+ */
+export function computeTransitionProgress(
+  elapsedSeconds: number,
+  durationSeconds: number,
+): number {
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 1;
+  if (!Number.isFinite(elapsedSeconds)) return 1;
+  return THREE.MathUtils.clamp(elapsedSeconds / durationSeconds, 0, 1);
+}
+
+/** Sanitize a progress value into [0, 1]; non-finite counts as complete. */
+function sanitizeProgress(progress: number): number {
+  if (!Number.isFinite(progress)) return 1;
+  return THREE.MathUtils.clamp(progress, 0, 1);
+}
+
+/** Expanding ring scale: 0.45 at rest, easing out to 1.25 at completion. */
+export function computeRingScale(progress: number): number {
+  const p = sanitizeProgress(progress);
+  return 0.45 + 0.8 * (1 - (1 - p) ** 2);
+}
+
+/** Ring opacity: 0.85 fading smoothly to 0 as the transition completes. */
+export function computeRingOpacity(progress: number): number {
+  const p = sanitizeProgress(progress);
+  return 0.85 * (1 - THREE.MathUtils.smoothstep(p, 0, 1));
+}
+
 export interface StanceTransitionEffectProps {
   /** Previous stance (for color interpolation) */
   readonly fromStance: TrigramStance | null;
@@ -94,13 +129,11 @@ export const StanceTransitionEffect: React.FC<StanceTransitionEffectProps> = ({
 
     startTimeRef.current ??= state.clock.elapsedTime;
     const elapsed = state.clock.elapsedTime - startTimeRef.current;
-    const progress = duration > 0 && Number.isFinite(duration)
-      ? THREE.MathUtils.clamp(elapsed / duration, 0, 1)
-      : 1;
+    const progress = computeTransitionProgress(elapsed, duration);
     ring.material.color.setHex(colorUtils.blend(fromColor, toColor, progress));
     // Keep the flash near the changing fighter rather than spanning both guards.
-    ring.scale.setScalar(0.45 + 0.8 * (1 - (1 - progress) ** 2));
-    ring.material.opacity = 0.85 * (1 - THREE.MathUtils.smoothstep(progress, 0, 1));
+    ring.scale.setScalar(computeRingScale(progress));
+    ring.material.opacity = computeRingOpacity(progress);
 
     if (progress >= 1.0) {
       finished.current = true;

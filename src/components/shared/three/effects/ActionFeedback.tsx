@@ -28,6 +28,45 @@ const FADE_IN_THRESHOLD = 0.2;
 const FADE_OUT_THRESHOLD = 0.8;
 
 /**
+ * Animation progress in [0, 1] for an elapsed/duration pair.
+ *
+ * A non-positive or non-finite duration is treated as complete: the raw
+ * division went negative for negative durations, leaving opacity > 1 and
+ * the animation never finishing. Negative elapsed (clock skew) clamps to 0.
+ */
+export const computeFeedbackProgress = (
+  elapsed: number,
+  duration: number,
+): number => {
+  if (!Number.isFinite(duration) || duration <= 0) return 1;
+  if (!Number.isFinite(elapsed)) return 1;
+  if (elapsed <= 0) return 0;
+  return Math.min(1, elapsed / duration);
+};
+
+/**
+ * Opacity/scale for TechniqueName at a given progress: fade in over the
+ * first 20%, hold until 80%, then fade out while scaling up slightly.
+ */
+export const getTechniqueAnimationState = (
+  progress: number,
+): { opacity: number; scale: number } => {
+  const clamped = Number.isFinite(progress)
+    ? Math.min(1, Math.max(0, progress))
+    : 1;
+  if (clamped < FADE_IN_THRESHOLD) {
+    const fadeInProgress = clamped / FADE_IN_THRESHOLD;
+    return { opacity: fadeInProgress, scale: 0.5 + fadeInProgress * 0.5 };
+  }
+  if (clamped < FADE_OUT_THRESHOLD) {
+    return { opacity: 1, scale: 1 };
+  }
+  const fadeOutProgress =
+    (clamped - FADE_OUT_THRESHOLD) / (1 - FADE_OUT_THRESHOLD);
+  return { opacity: 1 - fadeOutProgress, scale: 1 + fadeOutProgress * 0.2 };
+};
+
+/**
  * Props for the ActionFeedback component
  */
 export interface ActionFeedbackProps {
@@ -60,7 +99,7 @@ export interface TechniqueNameProps {
 /**
  * Get color based on feedback type
  */
-function getFeedbackColor(type: ActionFeedbackType): string {
+export function getFeedbackColor(type: ActionFeedbackType): string {
   switch (type) {
     case "perfect":
       return hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD);
@@ -82,7 +121,7 @@ function getFeedbackColor(type: ActionFeedbackType): string {
 /**
  * Get glow color based on feedback type
  */
-function getGlowColor(type: ActionFeedbackType): string {
+export function getGlowColor(type: ActionFeedbackType): string {
   switch (type) {
     case "perfect":
       return hexToRgbaString(KOREAN_COLORS.ACCENT_GOLD, 0.8);
@@ -119,6 +158,7 @@ const SingleFeedback: React.FC<SingleFeedbackProps> = ({
 }) => {
   const [progress, setProgress] = useState(0);
   const startTimeRef = useRef(feedback.timestamp);
+  const completedRef = useRef(false);
 
   const halfWidth = arenaBounds.worldWidthMeters / 2;
   const halfDepth = arenaBounds.worldDepthMeters / 2;
@@ -132,8 +172,12 @@ const SingleFeedback: React.FC<SingleFeedbackProps> = ({
   const position3D: [number, number, number] = [x, y, z];
 
   useFrame(() => {
-    const elapsed = Date.now() - startTimeRef.current;
-    const newProgress = Math.min(elapsed / animationDuration, 1);
+    if (completedRef.current) return;
+    const newProgress = computeFeedbackProgress(
+      Date.now() - startTimeRef.current,
+      animationDuration,
+    );
+    if (newProgress >= 1) completedRef.current = true;
     setProgress(newProgress);
   });
 
@@ -240,29 +284,29 @@ export const TechniqueName: React.FC<TechniqueNameProps> = ({
 }) => {
   const [opacity, setOpacity] = useState(0);
   const [scale, setScale] = useState(0.5);
+  // Lazy initializer: calling Date.now() directly in useRef(...) would run
+  // an impure call during render (react-hooks/purity).
   const [startTime] = useState(() => Date.now());
   const startTimeRef = useRef(startTime);
+  const completedRef = useRef(false);
 
   useFrame(() => {
-    const elapsed = Date.now() - startTimeRef.current;
-    const progress = Math.min(elapsed / duration, 1);
+    if (completedRef.current) return;
 
-    if (progress < FADE_IN_THRESHOLD) {
-      const fadeInProgress = progress / FADE_IN_THRESHOLD;
-      setOpacity(fadeInProgress);
-      setScale(0.5 + fadeInProgress * 0.5);
-    } else if (progress < FADE_OUT_THRESHOLD) {
-      setOpacity(1);
-      setScale(1);
-    } else {
-      const fadeOutProgress =
-        (progress - FADE_OUT_THRESHOLD) / (1 - FADE_OUT_THRESHOLD);
-      setOpacity(1 - fadeOutProgress);
-      setScale(1 + fadeOutProgress * 0.2);
-    }
+    const progress = computeFeedbackProgress(
+      Date.now() - startTimeRef.current,
+      duration,
+    );
+    const animationState = getTechniqueAnimationState(progress);
+    setOpacity(animationState.opacity);
+    setScale(animationState.scale);
 
-    if (progress >= 1 && onComplete) {
-      onComplete();
+    if (progress >= 1) {
+      // Fire exactly once: previously onComplete ran on every frame after
+      // completion, spamming parent callbacks/setState at 60fps until the
+      // parent happened to unmount this component.
+      completedRef.current = true;
+      onComplete?.();
     }
   });
 

@@ -67,9 +67,11 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!onSelectedIndexChange) return;
-
+      // Only the arrow branches need onSelectedIndexChange. Guarding the
+      // whole handler on it (previous behavior) silently disabled Enter and
+      // number-key selection for consumers that omit the callback.
       if (event.key === "ArrowUp") {
+        if (!onSelectedIndexChange) return;
         event.preventDefault();
         event.stopPropagation();
         const nextIndex =
@@ -77,6 +79,7 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
         onSelectedIndexChange(nextIndex);
         onPlaySFX?.("menu_hover");
       } else if (event.key === "ArrowDown") {
+        if (!onSelectedIndexChange) return;
         event.preventDefault();
         event.stopPropagation();
         const nextIndex =
@@ -93,7 +96,7 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
         if (numKey >= 1 && numKey <= menuItems.length) {
           event.stopPropagation();
           const targetIndex = numKey - 1;
-          onSelectedIndexChange(targetIndex);
+          onSelectedIndexChange?.(targetIndex);
           onPlaySFX?.("menu_select");
           onModeSelect(menuItems[targetIndex].mode);
         }

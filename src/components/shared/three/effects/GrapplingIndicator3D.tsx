@@ -29,6 +29,7 @@ import { KOREAN_COLORS } from "../../../../types/constants";
 import type { Position3D } from "../../../../types/physics";
 import { GrappleControl, GrappleState } from "../../../../types/common";
 import { DEFAULT_GRAPPLE_CONFIG } from "../../../../systems/combat/GrappleSystem";
+import { hexColorToCSS } from "../../../../utils/colorUtils";
 
 /**
  * Props for GrapplingIndicator3D component
@@ -61,13 +62,39 @@ const PARTICLE_COUNT_MAP: Record<string, number> = {
 };
 
 /**
+ * Particle count for a grapple state, reduced on mobile. Unknown states
+ * (stale serialized state, future enum additions reaching an older build)
+ * resolve to 0 particles instead of `undefined`/`NaN` buffer sizes.
+ */
+export const getGrappleParticleCount = (
+  state: GrappleState,
+  isMobile = false,
+): number => {
+  const base = PARTICLE_COUNT_MAP[state] ?? 0;
+  return isMobile ? Math.floor(base * 0.6) : base;
+};
+
+/**
+ * Grip strength as a bar percentage in [0, 100]. A zero/non-finite maximum
+ * or non-finite grip previously produced `Infinity%`/`NaN%` bar widths.
+ */
+export const computeGripPercentage = (
+  gripStrength: number,
+  maxGripStrength: number,
+): number => {
+  if (!Number.isFinite(gripStrength) || !Number.isFinite(maxGripStrength)) return 0;
+  if (maxGripStrength <= 0) return 0;
+  return Math.min(100, Math.max(0, (gripStrength / maxGripStrength) * 100));
+};
+
+/**
  * Get bilingual text for grapple state
  *
  * @param state - Current grapple state
  * @param isController - Whether viewing as controller
  * @returns Korean and English text for the state
  */
-function getGrappleStateText(
+export function getGrappleStateText(
   state: GrappleState,
   isController: boolean
 ): { korean: string; english: string } {
@@ -85,6 +112,8 @@ function getGrappleStateText(
         return { korean: "던지기", english: "Throwing" };
       case GrappleState.LOCKING:
         return { korean: "관절기", english: "Joint Lock" };
+      default:
+        return { korean: "없음", english: "None" };
     }
   } else {
     switch (state) {
@@ -100,6 +129,8 @@ function getGrappleStateText(
         return { korean: "던져짐", english: "Being Thrown" };
       case GrappleState.LOCKING:
         return { korean: "관절기당함", english: "Locked" };
+      default:
+        return { korean: "없음", english: "None" };
     }
   }
 }
@@ -111,7 +142,7 @@ function getGrappleStateText(
  * @param isController - Whether viewing as controller
  * @returns Hex color value
  */
-function getGrappleStateColor(
+export function getGrappleStateColor(
   state: GrappleState,
   isController: boolean
 ): number {
@@ -129,6 +160,8 @@ function getGrappleStateColor(
         return KOREAN_COLORS.ACCENT_PURPLE;
       case GrappleState.LOCKING:
         return KOREAN_COLORS.CRITICAL_HIT;
+      default:
+        return KOREAN_COLORS.UI_GRAY;
     }
   } else {
     switch (state) {
@@ -144,6 +177,8 @@ function getGrappleStateColor(
         return KOREAN_COLORS.WARNING_YELLOW;
       case GrappleState.LOCKING:
         return KOREAN_COLORS.NEGATIVE_RED;
+      default:
+        return KOREAN_COLORS.UI_GRAY;
     }
   }
 }
@@ -271,8 +306,8 @@ export const GripStrengthMeter: React.FC<{
   /** Optional escape hint shown to the grappled player */
   readonly escapeHint?: string;
 }> = ({ gripStrength, maxGripStrength, stateText, color, escapeHint }) => {
-  const percentage = (gripStrength / maxGripStrength) * 100;
-  const hexColor = `#${color.toString(16).padStart(6, "0")}`;
+  const percentage = computeGripPercentage(gripStrength, maxGripStrength);
+  const hexColor = hexColorToCSS(color);
 
   return (
     <div
@@ -374,9 +409,7 @@ export const GrapplingIndicator3D: React.FC<GrapplingIndicator3DProps> = ({
 
   const { state, gripStrength, canEscape } = grappleControl;
 
-  const particleCount = isMobile
-    ? Math.floor(PARTICLE_COUNT_MAP[state] * 0.6) // Reduce particles on mobile
-    : PARTICLE_COUNT_MAP[state];
+  const particleCount = getGrappleParticleCount(state, isMobile);
 
   const color = getGrappleStateColor(state, isController);
   const stateText = getGrappleStateText(state, isController);

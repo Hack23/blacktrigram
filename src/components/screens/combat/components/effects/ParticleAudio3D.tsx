@@ -113,6 +113,11 @@ export const ParticleAudio3D: React.FC<ParticleAudio3DProps> = ({
 
       const lastTime = lastTriggerTime.current[trigger.effectType];
       if (now - lastTime < DEBOUNCE_TIME) {
+        // Debounced: drop the trigger (and acknowledge it so the parent
+        // removes it). Previously it was left queued, so the next effect
+        // run replayed a stale sound long after the particle effect ended.
+        processedTimestamps.current.add(trigger.timestamp);
+        onTriggerProcessed?.(trigger.timestamp);
         return;
       }
 

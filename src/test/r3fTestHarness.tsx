@@ -131,10 +131,17 @@ export const fiberMock = {
   createRoot: () => ({ render: () => {} }),
 };
 
-/** Html passthrough: drei's Html renders children into a DOM overlay. */
-export const MockHtml: React.FC<{ children?: React.ReactNode }> = ({
-  children,
-}) => <>{children}</>;
+/**
+ * Html passthrough: drei's Html renders children into a DOM overlay.
+ * When the caller passes a data-testid (real drei forwards it to the
+ * overlay div), carry it on a wrapper div so tests can query the overlay;
+ * otherwise render a bare fragment to keep existing structure assertions.
+ */
+export const MockHtml: React.FC<{
+  children?: React.ReactNode;
+  "data-testid"?: string;
+}> = ({ children, "data-testid": testId }) =>
+  testId ? <div data-testid={testId}>{children}</div> : <>{children}</>;
 
 /** Text passthrough (troika Text in real drei). */
 export const MockText: React.FC<{ children?: React.ReactNode }> = ({

@@ -362,3 +362,70 @@ describe("AnimationPriority", () => {
   // ===== Interruptibility Window Tests =====
 
 });
+
+describe("AnimationQueue conflict strategies (forced/state_order/current)", () => {
+  const req = (
+    state: AnimationState,
+    timestamp: number,
+    forced?: boolean,
+  ): AnimationRequest => ({
+    state,
+    timestamp,
+    priority: AnimationPriority.ATTACK,
+    ...(forced === undefined ? {} : { forced }),
+  });
+
+  it("lets a forced request win over an earlier non-forced request", () => {
+    const q = new AnimationQueue(3, "timestamp");
+    q.enqueue(req(AnimationState.ATTACK, 1000));
+    q.enqueue(req(AnimationState.DEFEND, 1001, true));
+    expect(q.dequeue()?.state).toBe(AnimationState.DEFEND);
+  });
+
+  it("keeps a forced incumbent over a later non-forced request", () => {
+    const q = new AnimationQueue(3, "timestamp");
+    q.enqueue(req(AnimationState.ATTACK, 1000, true));
+    q.enqueue(req(AnimationState.DEFEND, 1001));
+    expect(q.dequeue()?.state).toBe(AnimationState.ATTACK);
+  });
+
+  it("resolves equal-priority conflicts by state order under state_order", () => {
+    const q = new AnimationQueue(3, "state_order");
+    // STEP_FORWARD was requested first (and would win by timestamp), but
+    // "attack" sorts before "step_forward", so the state_order strategy
+    // selects ATTACK.
+    q.enqueue(req(AnimationState.STEP_FORWARD, 1000));
+    q.enqueue(req(AnimationState.ATTACK, 1001));
+    expect(q.dequeue()?.state).toBe(AnimationState.ATTACK);
+  });
+
+  it("always keeps the incumbent under the current strategy, ignoring timestamps", () => {
+    const q = new AnimationQueue(3, "current");
+    // Incumbent has the LATER timestamp; timestamp strategy would pick the
+    // earlier one enqueued second, current strategy must keep the first.
+    q.enqueue(req(AnimationState.DEFEND, 2000));
+    q.enqueue(req(AnimationState.ATTACK, 1000));
+    expect(q.dequeue()?.state).toBe(AnimationState.DEFEND);
+  });
+});
+
+describe("AnimationQueue unknown conflict strategy falls back to timestamp", () => {
+  it("resolves equal-priority conflicts by timestamp for an unrecognized strategy", () => {
+    const q = new AnimationQueue(3, "bogus_strategy" as never);
+    const early: AnimationRequest = {
+      state: AnimationState.DEFEND,
+      timestamp: 1000,
+      priority: AnimationPriority.ATTACK,
+    };
+    const late: AnimationRequest = {
+      state: AnimationState.ATTACK,
+      timestamp: 2000,
+      priority: AnimationPriority.ATTACK,
+    };
+    q.enqueue(late);
+    q.enqueue(early);
+    // Default branch = timestamp strategy: the earlier request wins even
+    // though it was enqueued second.
+    expect(q.dequeue()?.state).toBe(AnimationState.DEFEND);
+  });
+});

@@ -40,12 +40,17 @@ import {
   QUAD_RADIUS,
   calculateClothingRadius,
 } from "../../../../constants/bodyDimensions";
+import {
+  REFERENCE_PHYSICAL_ATTRIBUTES,
+  calculateBodyThickness,
+} from "../../../../constants/bodyRenderingConstants";
 import { getArchetypeClothing } from "../../../../data/archetypeClothing";
 import type {
   ClothingItem,
   ClothingMaterial,
 } from "../../../../types/clothing";
 import type { PlayerArchetype } from "../../../../types/common";
+import { toHex } from "../../../../utils/colorUtils";
 import {
   FABRIC_PRESETS,
   generateFabricTextureSet,
@@ -79,6 +84,12 @@ export interface ClothingAttachment {
   readonly roughness?: number;
   /** Clothing item ID */
   readonly itemId: string;
+  /**
+   * Fabric material of the source item, carried on the attachment so the
+   * material builder never has to reverse-lookup the item by prefix-matching
+   * `itemId` (which silently mis-binds if two item ids share a prefix).
+   */
+  readonly material: ClothingMaterial;
 }
 
 /**
@@ -101,38 +112,13 @@ export interface BoneClothingProps {
 }
 
 /**
- * Calculate body thickness multiplier based on muscle mass and fat mass
- *
- * Uses linear scaling with reasonable limits to prevent "michelin man" effect.
- * This matches the BodySurface calculation for consistency.
- *
- * @param muscleMass - Muscle mass in kg
- * @param fatMass - Fat mass in kg
- * @returns Body thickness multiplier (0.75 - 1.20)
- */
-const calculateBodyThickness = (
-  muscleMass: number,
-  fatMass: number,
-): number => {
-  const referenceMuscle = 35; // Reference: athletic build
-  const referenceFat = 12; // Reference: low body fat
-
-  const muscleRatio = muscleMass / referenceMuscle;
-  const fatRatio = fatMass / referenceFat;
-
-  const muscleContribution = (muscleRatio - 1.0) * 0.15;
-  const fatContribution = (fatRatio - 1.0) * 0.2;
-
-  return Math.max(
-    0.75,
-    Math.min(1.2, 0.85 + muscleContribution + fatContribution),
-  );
-};
-
-/**
  * Get fabric preset based on clothing material type
+ *
+ * Body thickness sizing uses the shared `calculateBodyThickness` from
+ * constants/bodyRenderingConstants — the same implementation BodySurface
+ * uses, so skin and clothing layers cannot drift from each other.
  */
-const getFabricPreset = (
+export const getFabricPreset = (
   material: ClothingMaterial,
 ): keyof typeof FABRIC_PRESETS => {
   switch (material) {
@@ -149,13 +135,6 @@ const getFabricPreset = (
     default:
       return "dobok";
   }
-};
-
-/**
- * Convert number color to hex string
- */
-const numberToHex = (color: number): string => {
-  return `#${color.toString(16).padStart(6, "0")}`;
 };
 
 /**
@@ -251,6 +230,7 @@ const getAttachmentsForItem = (
           emissiveIntensity: item.emissiveIntensity,
           metalness: item.metalness,
           roughness: item.roughness,
+          material: item.material,
           itemId: item.id,
         });
       }
@@ -277,6 +257,7 @@ const getAttachmentsForItem = (
           emissiveIntensity: item.emissiveIntensity,
           metalness: item.metalness,
           roughness: item.roughness,
+          material: item.material,
           itemId: `${item.id}-sleeve-upper-${boneName}`,
         });
       }
@@ -303,6 +284,7 @@ const getAttachmentsForItem = (
           emissiveIntensity: item.emissiveIntensity,
           metalness: item.metalness,
           roughness: item.roughness,
+          material: item.material,
           itemId: `${item.id}-sleeve-forearm-${boneName}`,
         });
       }
@@ -332,6 +314,7 @@ const getAttachmentsForItem = (
           emissiveIntensity: item.emissiveIntensity,
           metalness: item.metalness,
           roughness: item.roughness,
+          material: item.material,
           itemId: `${item.id}-thigh-${boneName}`,
         });
       }
@@ -359,6 +342,7 @@ const getAttachmentsForItem = (
           emissiveIntensity: item.emissiveIntensity,
           metalness: item.metalness,
           roughness: item.roughness,
+          material: item.material,
           itemId: `${item.id}-shin-${boneName}`,
         });
       }
@@ -387,6 +371,7 @@ const getAttachmentsForItem = (
           emissiveIntensity: item.emissiveIntensity,
           metalness: item.metalness,
           roughness: item.roughness,
+          material: item.material,
           itemId: item.id,
         });
       }
@@ -419,9 +404,17 @@ const getAttachmentsForItem = (
           emissiveIntensity: item.emissiveIntensity,
           metalness: item.metalness,
           roughness: item.roughness,
+          material: item.material,
           itemId: item.id,
         });
       }
+      break;
+
+    default:
+      // "boots" and "gloves" items intentionally produce no bone-clothing
+      // geometry: extremities are owned by Foot3D/Hand3D skin meshes in the
+      // skeleton view. The explicit default keeps that omission deliberate
+      // instead of looking like an unhandled case.
       break;
   }
 
@@ -443,14 +436,7 @@ export const BoneClothing: React.FC<BoneClothingProps> = ({
 }) => {
   const attrs = useMemo(
     () =>
-      physicalAttributes ?? {
-        muscleMass: 35,
-        fatMass: 12,
-        shoulderWidth: 45,
-        torsoLength: 59,
-        armLength: 62,
-        legLength: 96,
-      },
+      physicalAttributes ?? REFERENCE_PHYSICAL_ATTRIBUTES,
     [physicalAttributes],
   );
 
@@ -478,7 +464,7 @@ export const BoneClothing: React.FC<BoneClothingProps> = ({
     for (const item of clothingSet.items) {
       if (!textureMap.has(item.material)) {
         const preset = getFabricPreset(item.material);
-        const colorHex = numberToHex(item.colorPrimary);
+        const colorHex = `#${toHex(item.colorPrimary)}`;
         textureMap.set(
           item.material,
           generateFabricTextureSet(colorHex, preset),
@@ -511,18 +497,8 @@ export const BoneClothing: React.FC<BoneClothingProps> = ({
    */
   const materials = useMemo(() => {
     return attachments.map((attachment) => {
-      const clothingItem = clothingSet.items.find((item) =>
-        attachment.itemId.startsWith(item.id),
-      );
-      const materialType = clothingItem?.material ?? "fabric";
-      const textureSet = fabricTextures.get(materialType);
-
-      let normalScale: THREE.Vector2 | undefined;
-      try {
-        normalScale = new THREE.Vector2(0.3, 0.3);
-      } catch {
-        normalScale = undefined;
-      }
+      const textureSet = fabricTextures.get(attachment.material);
+      const normalScale = new THREE.Vector2(0.3, 0.3);
 
       const mat = new THREE.MeshPhysicalMaterial({
         color: attachment.color,
@@ -545,7 +521,7 @@ export const BoneClothing: React.FC<BoneClothingProps> = ({
       });
       return mat;
     });
-  }, [attachments, clothingSet, fabricTextures]);
+  }, [attachments, fabricTextures]);
 
   useEffect(() => {
     return () => {

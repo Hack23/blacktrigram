@@ -2,11 +2,24 @@
  * Tests for AdaptiveQuality system
  */
 
+import { act, renderHook } from "@testing-library/react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import {
+  resetFrameCallbacks,
+  runFrames,
+} from "../../../../test/r3fTestHarness";
 import {
   AdaptiveQualitySystem,
   QUALITY_PRESETS,
+  useAdaptiveQuality,
 } from "./AdaptiveQuality";
+
+// The hook registers its frame callback through fiber's useFrame; route it
+// to the shared harness so frames can be driven manually.
+vi.mock("@react-three/fiber", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.fiberMock;
+});
 
 describe("AdaptiveQualitySystem", () => {
   let system: AdaptiveQualitySystem;
@@ -269,5 +282,137 @@ describe("AdaptiveQualitySystem", () => {
       
       expect(customSystem.getCurrentQuality()).toBe("high"); // Should upgrade
     });
+  });
+});
+
+describe("AdaptiveQualitySystem input guards", () => {
+  const advancingClock = () => {
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => {
+      now += 100;
+      return now;
+    });
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("ignores non-finite and non-positive FPS samples instead of poisoning the average", () => {
+    advancingClock();
+    const guarded = new AdaptiveQualitySystem();
+
+    for (let i = 0; i < 61; i++) {
+      expect(guarded.update(NaN)).toBeNull();
+      expect(guarded.update(0)).toBeNull();
+      expect(guarded.update(-30)).toBeNull();
+      expect(guarded.update(Infinity)).toBeNull();
+    }
+    expect(guarded.getCurrentQuality()).toBe("high");
+
+    // Valid samples still drive a downgrade afterwards: the bad samples
+    // above must not have occupied the rolling window.
+    for (let i = 0; i <= 60; i++) guarded.update(40);
+    expect(guarded.getCurrentQuality()).toBe("medium");
+  });
+
+  it("sanitizes a zero sampleSize back to the default window instead of dividing by zero", () => {
+    advancingClock();
+    const guarded = new AdaptiveQualitySystem({ sampleSize: 0 });
+
+    // With the default window of 60, 30 low samples are not enough yet.
+    for (let i = 0; i < 30; i++) guarded.update(40);
+    expect(guarded.getCurrentQuality()).toBe("high");
+
+    for (let i = 0; i <= 30; i++) guarded.update(40);
+    expect(guarded.getCurrentQuality()).toBe("medium");
+  });
+
+  it("sanitizes non-finite thresholds and negative debounce to defaults", () => {
+    advancingClock();
+    const guarded = new AdaptiveQualitySystem({
+      downgradeThreshold: NaN,
+      upgradeThreshold: Infinity,
+      debounceTime: -100,
+      sampleSize: NaN,
+    });
+
+    for (let i = 0; i <= 60; i++) guarded.update(40);
+    // Default downgrade threshold (45) applies, not NaN comparisons.
+    expect(guarded.getCurrentQuality()).toBe("medium");
+  });
+});
+
+describe("useAdaptiveQuality hook", () => {
+  let nowMs = 0;
+
+  beforeEach(() => {
+    resetFrameCallbacks();
+    nowMs = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => nowMs);
+  });
+
+  afterEach(() => {
+    resetFrameCallbacks();
+    vi.restoreAllMocks();
+  });
+
+  it("starts at the high preset on desktop and the medium preset on mobile", () => {
+    const desktop = renderHook(() => useAdaptiveQuality(true, false));
+    expect(desktop.result.current).toBe(QUALITY_PRESETS.high);
+    desktop.unmount();
+
+    const mobile = renderHook(() => useAdaptiveQuality(true, true));
+    expect(mobile.result.current).toBe(QUALITY_PRESETS.medium);
+    mobile.unmount();
+  });
+
+  it("downgrades and notifies when sustained low FPS is detected", () => {
+    const onQualityChange = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useAdaptiveQuality(true, false, onQualityChange),
+    );
+    expect(result.current).toBe(QUALITY_PRESETS.high);
+
+    // Drive ~120 frames at 10fps (100ms apart): past the 90-sample window
+    // and the 3s debounce, avg fps 10 < 50 threshold -> medium.
+    act(() => {
+      for (let i = 0; i < 160; i++) {
+        nowMs += 100;
+        runFrames(1 / 60, 1);
+      }
+    });
+
+    expect(onQualityChange).toHaveBeenCalledWith("medium");
+    expect(result.current).toBe(QUALITY_PRESETS.medium);
+    unmount();
+  });
+
+  it("ignores frames entirely while disabled", () => {
+    const onQualityChange = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useAdaptiveQuality(false, false, onQualityChange),
+    );
+    act(() => {
+      for (let i = 0; i < 160; i++) {
+        nowMs += 100;
+        runFrames(1 / 60, 1);
+      }
+    });
+    expect(onQualityChange).not.toHaveBeenCalled();
+    expect(result.current).toBe(QUALITY_PRESETS.high);
+    unmount();
+  });
+
+  it("resyncs to the mobile preset when isMobile flips mid-session", () => {
+    const { result, rerender, unmount } = renderHook(
+      ({ isMobile }: { isMobile: boolean }) => useAdaptiveQuality(true, isMobile),
+      { initialProps: { isMobile: false } },
+    );
+    expect(result.current).toBe(QUALITY_PRESETS.high);
+
+    rerender({ isMobile: true });
+    expect(result.current).toBe(QUALITY_PRESETS.medium);
+    unmount();
   });
 });

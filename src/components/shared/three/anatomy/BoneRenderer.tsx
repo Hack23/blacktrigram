@@ -12,7 +12,10 @@
 import { useFrame } from "@react-three/fiber";
 import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { calculateBoneThickness } from "../../../../constants/bodyRenderingConstants";
+import {
+  REFERENCE_PHYSICAL_ATTRIBUTES,
+  calculateBoneThickness,
+} from "../../../../constants/bodyRenderingConstants";
 import { getAnatomyJointRadius, getBoneSegmentRadii } from "./anatomyRadii";
 import type { PlayerArchetype } from "../../../../types/common";
 import { KOREAN_COLORS } from "../../../../types/constants";
@@ -142,6 +145,66 @@ export interface BoneRendererProps {
   readonly isExhausted?: boolean;
 }
 
+/** Capsule placement for one bone segment: length plus the rotation/offset that aims a Y-up capsule at the bone's child direction. */
+export interface BoneCapsuleTransform {
+  readonly length: number;
+  readonly rotation: THREE.Euler;
+  readonly offset: THREE.Vector3;
+}
+
+/**
+ * Compute the capsule transform for a bone from its length and position.
+ *
+ * Capsules are authored along +Y; a child bone's `position` in its parent
+ * frame gives the direction the segment must span. Root bones (no parent)
+ * and zero-length positions keep the default -Y half-length offset.
+ * Extracted as a pure helper so the orientation math (downward thigh =
+ * 180° flip, horizontal arm = 90°) can be unit-tested directly instead of
+ * being re-derived inside component tests.
+ *
+ * @korean 뼈캡슐변환계산
+ */
+export const computeBoneCapsuleTransform = (bone: {
+  readonly length: number;
+  readonly parent?: unknown;
+  readonly position: { readonly x: number; readonly y: number; readonly z: number };
+}): BoneCapsuleTransform => {
+  const length = bone.length;
+  const capsuleDefaultDirection = new THREE.Vector3(0, 1, 0);
+
+  let rotation = new THREE.Euler(0, 0, 0);
+  let offset = new THREE.Vector3(0, -length / 2, 0);
+
+  if (bone.parent) {
+    const x = bone.position.x ?? 0;
+    const y = bone.position.y ?? 0;
+    const z = bone.position.z ?? 0;
+
+    const positionLength = Math.sqrt(x * x + y * y + z * z);
+    if (positionLength > 0.001) {
+      const target = new THREE.Vector3(
+        x / positionLength,
+        y / positionLength,
+        z / positionLength,
+      );
+
+      const quaternion = new THREE.Quaternion().setFromUnitVectors(
+        capsuleDefaultDirection,
+        target,
+      );
+      rotation = new THREE.Euler().setFromQuaternion(quaternion);
+
+      offset = new THREE.Vector3(
+        (-target.x * length) / 2,
+        (-target.y * length) / 2,
+        (-target.z * length) / 2,
+      );
+    }
+  }
+
+  return { length, rotation, offset };
+};
+
 /**
  * Single bone renderer with transformation
  *
@@ -215,41 +278,7 @@ const SingleBone: React.FC<{
     }
   });
 
-  const boneTransform = useMemo(() => {
-    const length = bone.length;
-    const capsuleDefaultDirection = new THREE.Vector3(0, 1, 0);
-
-    let rotation = new THREE.Euler(0, 0, 0);
-    let offset = new THREE.Vector3(0, -length / 2, 0);
-
-    if (bone.parent) {
-      const x = bone.position.x ?? 0;
-      const y = bone.position.y ?? 0;
-      const z = bone.position.z ?? 0;
-
-      const positionLength = Math.sqrt(x * x + y * y + z * z);
-      if (positionLength > 0.001) {
-        const targetX = x / positionLength;
-        const targetY = y / positionLength;
-        const targetZ = z / positionLength;
-        const target = new THREE.Vector3(targetX, targetY, targetZ);
-
-        const quaternion = new THREE.Quaternion().setFromUnitVectors(
-          capsuleDefaultDirection,
-          target,
-        );
-        rotation = new THREE.Euler().setFromQuaternion(quaternion);
-
-        offset = new THREE.Vector3(
-          (-targetX * length) / 2,
-          (-targetY * length) / 2,
-          (-targetZ * length) / 2,
-        );
-      }
-    }
-
-    return { length, rotation, offset };
-  }, [bone]);
+  const boneTransform = useMemo(() => computeBoneCapsuleTransform(bone), [bone]);
 
   const hasMuscles = muscleStates !== undefined && muscleStates.size > 0;
 
@@ -261,6 +290,27 @@ const SingleBone: React.FC<{
   const capsuleRadius =
     ((segmentRadii.start + segmentRadii.end) / 2) * boneThicknessMultiplier;
   const jointRadius = getAnatomyJointRadius(bone.name) * boneThicknessMultiplier;
+
+  // Normalized once for both surface layers; missing dimension fields fall
+  // back to the shared reference attributes instead of per-call literals.
+  const surfaceAttributes = physicalAttributes
+    ? {
+        muscleMass: physicalAttributes.muscleMass,
+        fatMass: physicalAttributes.fatMass,
+        shoulderWidth:
+          physicalAttributes.shoulderWidth ??
+          REFERENCE_PHYSICAL_ATTRIBUTES.shoulderWidth,
+        torsoLength:
+          physicalAttributes.torsoLength ??
+          REFERENCE_PHYSICAL_ATTRIBUTES.torsoLength,
+        armLength:
+          physicalAttributes.armLength ??
+          REFERENCE_PHYSICAL_ATTRIBUTES.armLength,
+        legLength:
+          physicalAttributes.legLength ??
+          REFERENCE_PHYSICAL_ATTRIBUTES.legLength,
+      }
+    : undefined;
 
   return (
     <group
@@ -348,35 +398,21 @@ const SingleBone: React.FC<{
       )}
 
       {/* Render body surface (skin/flesh layer) - provides continuous humanoid appearance */}
-      {renderMode === "solid" && archetype && physicalAttributes && (
+      {renderMode === "solid" && archetype && surfaceAttributes && (
         <BodySurface
           boneName={bone.name}
           archetype={archetype}
           cameraDistance={cameraDistance}
-          physicalAttributes={{
-            muscleMass: physicalAttributes.muscleMass,
-            fatMass: physicalAttributes.fatMass,
-            shoulderWidth: physicalAttributes.shoulderWidth ?? 45,
-            torsoLength: physicalAttributes.torsoLength ?? 59,
-            armLength: physicalAttributes.armLength ?? 77,
-            legLength: physicalAttributes.legLength ?? 96,
-          }}
+          physicalAttributes={surfaceAttributes}
         />
       )}
 
       {/* Render bone-attached clothing */}
-      {renderMode === "solid" && archetype && physicalAttributes && (
+      {renderMode === "solid" && archetype && surfaceAttributes && (
         <BoneClothing
           boneName={bone.name}
           archetype={archetype}
-          physicalAttributes={{
-            muscleMass: physicalAttributes.muscleMass,
-            fatMass: physicalAttributes.fatMass,
-            shoulderWidth: physicalAttributes.shoulderWidth ?? 45,
-            torsoLength: physicalAttributes.torsoLength ?? 59,
-            armLength: physicalAttributes.armLength ?? 77,
-            legLength: physicalAttributes.legLength ?? 96,
-          }}
+          physicalAttributes={surfaceAttributes}
         />
       )}
 
@@ -407,7 +443,6 @@ const SingleBone: React.FC<{
       {bone.name === "hand_L" && leftHandState && (
         <Hand3D
           side="left"
-          pose={leftHandState.currentPose}
           fingerCurl={leftHandState.currentFingerCurl}
           distanceFromCamera={cameraDistance}
           wristRotation={leftHandState.currentWristRotation}
@@ -420,7 +455,6 @@ const SingleBone: React.FC<{
       {bone.name === "hand_R" && rightHandState && (
         <Hand3D
           side="right"
-          pose={rightHandState.currentPose}
           fingerCurl={rightHandState.currentFingerCurl}
           distanceFromCamera={cameraDistance}
           wristRotation={rightHandState.currentWristRotation}

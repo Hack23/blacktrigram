@@ -12,9 +12,24 @@
 import { Canvas } from "@react-three/fiber";
 import { render } from "@testing-library/react";
 import React, { Suspense } from "react";
-import { describe, expect, it } from "vitest";
+import { vi, describe, expect, it } from "vitest";
 import { PlayerArchetype } from "../../../../types/common";
-import { BoneClothing } from "./BoneClothing";
+import { BoneClothing, getFabricPreset } from "./BoneClothing";
+import { calculateBodyThickness } from "../../../../constants/bodyRenderingConstants";
+
+// Render through the shared R3F harness instead of a real <Canvas>: jsdom
+// has no WebGL context, so a real Canvas never reconciles its children and
+// the component bodies under test silently never execute (the previous
+// "canvas exists" assertions passed while covering ~0% of the components).
+vi.mock("@react-three/fiber", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.fiberMock;
+});
+vi.mock("@react-three/drei", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.dreiMock;
+});
+
 
 // Helper to render Three.js components
 function render3D(component: React.ReactElement) {
@@ -25,16 +40,9 @@ function render3D(component: React.ReactElement) {
   );
 }
 
-// Helper to calculate body thickness (matching implementation)
-function calculateBodyThickness(muscleMass: number, fatMass: number): number {
-  const referenceMuscle = 35;
-  const referenceFat = 12;
-  const muscleRatio = muscleMass / referenceMuscle;
-  const muscleContribution = Math.sqrt(muscleRatio) * 0.7;
-  const fatRatio = fatMass / referenceFat;
-  const fatContribution = Math.sqrt(fatRatio) * 0.3;
-  return muscleContribution + fatContribution;
-}
+// Body thickness expectations below use the production implementation
+// (previously this file re-derived a different sqrt formula locally, so
+// the assertions could not fail when production changed).
 
 describe("BoneClothing", () => {
   // ========================================
@@ -46,7 +54,7 @@ describe("BoneClothing", () => {
         <BoneClothing boneName="spine_middle" archetype={PlayerArchetype.MUSA} />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render without crashing for Amsalja archetype", () => {
@@ -54,7 +62,7 @@ describe("BoneClothing", () => {
         <BoneClothing boneName="spine_middle" archetype={PlayerArchetype.AMSALJA} />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render with default physical attributes", () => {
@@ -71,7 +79,7 @@ describe("BoneClothing", () => {
       );
 
       // Component renders canvas but no clothing meshes
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
   });
 
@@ -84,43 +92,46 @@ describe("BoneClothing", () => {
 
       expect(thickness).toBeLessThan(1.0);
       expect(thickness).toBeGreaterThan(0.7);
-      expect(thickness).toBeCloseTo(0.837, 2);
+      // 0.85 + (25/35-1)*0.15 + (8/12-1)*0.2 = 0.7405, clamped to 0.75
+      expect(thickness).toBeCloseTo(0.75, 3);
     });
 
     it("should calculate correct thickness for average build", () => {
       const thickness = calculateBodyThickness(35, 12);
 
-      expect(thickness).toBeCloseTo(1.0, 2);
+      // Reference build sits at the 0.85 baseline of the linear formula.
+      expect(thickness).toBeCloseTo(0.85, 3);
     });
 
     it("should calculate correct thickness for muscular build", () => {
       const thickness = calculateBodyThickness(50, 10);
 
-      expect(thickness).toBeGreaterThan(1.1);
-      expect(thickness).toBeCloseTo(1.11, 2);
+      expect(thickness).toBeGreaterThan(0.85);
+      // 0.85 + (50/35-1)*0.15 + (10/12-1)*0.2 = 0.8810
+      expect(thickness).toBeCloseTo(0.881, 3);
     });
 
     it("should calculate correct thickness for Amsalja (30kg muscle, 10kg fat)", () => {
       const thickness = calculateBodyThickness(30, 10);
 
-      // Amsalja: very lean build
-      expect(thickness).toBeLessThan(1.0);
-      expect(thickness).toBeCloseTo(0.92, 2);
+      // Amsalja: very lean build (0.7952)
+      expect(thickness).toBeLessThan(0.85);
+      expect(thickness).toBeCloseTo(0.795, 3);
     });
 
     it("should calculate correct thickness for Musa (35kg muscle, 13kg fat)", () => {
       const thickness = calculateBodyThickness(35, 13);
 
-      // Musa: balanced build
-      expect(thickness).toBeCloseTo(1.01, 2);
+      // Musa: balanced build (0.8667)
+      expect(thickness).toBeCloseTo(0.867, 3);
     });
 
     it("should calculate correct thickness for Jojik (48kg muscle, 20kg fat)", () => {
       const thickness = calculateBodyThickness(48, 20);
 
-      // Jojik: bulky build
-      expect(thickness).toBeGreaterThan(1.2);
-      expect(thickness).toBeCloseTo(1.21, 2);
+      // Jojik: bulky build (1.0390)
+      expect(thickness).toBeGreaterThan(1.0);
+      expect(thickness).toBeCloseTo(1.039, 3);
     });
   });
 
@@ -485,7 +496,7 @@ describe("BoneClothing", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render Amsalja: Black tactical gear with tight fit", () => {
@@ -505,7 +516,7 @@ describe("BoneClothing", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render Hacker: Cyberpunk style with emissive accents", () => {
@@ -525,7 +536,7 @@ describe("BoneClothing", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render Jeongbo Yowon: Intelligence operative clothing", () => {
@@ -545,7 +556,7 @@ describe("BoneClothing", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render Jojik Pokryeokbae: Organized crime attire", () => {
@@ -565,7 +576,7 @@ describe("BoneClothing", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
   });
 
@@ -727,8 +738,9 @@ describe("BoneClothing", () => {
       
       // Verify thickness calculation still works
       const thickness = calculateBodyThickness(55, 22);
-      expect(thickness).toBeGreaterThan(1.25);
-      expect(thickness).toBeLessThan(1.35);
+      // 1.1024 under the linear formula (clamp ceiling is 1.2)
+      expect(thickness).toBeGreaterThan(1.05);
+      expect(thickness).toBeLessThan(1.15);
     });
 
     it("should use defaults for missing physical attributes", () => {
@@ -736,14 +748,14 @@ describe("BoneClothing", () => {
         <BoneClothing boneName="spine_middle" archetype={PlayerArchetype.MUSA} />
       );
 
-      // Should use default values:
-      // muscleMass: 35, fatMass: 12, shoulderWidth: 45, 
-      // torsoLength: 59, armLength: 62, legLength: 96
+      // Should use the shared reference defaults (REFERENCE_PHYSICAL_ATTRIBUTES):
+      // muscleMass: 35, fatMass: 12, shoulderWidth: 45,
+      // torsoLength: 59, armLength: 77, legLength: 96
       expect(container).toBeTruthy();
       
-      // Verify default thickness
+      // Verify default thickness (reference build baseline)
       const defaultThickness = calculateBodyThickness(35, 12);
-      expect(defaultThickness).toBeCloseTo(1.0, 2);
+      expect(defaultThickness).toBeCloseTo(0.85, 3);
     });
   });
 
@@ -763,7 +775,7 @@ describe("BoneClothing", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render complete lower body clothing set", () => {
@@ -778,7 +790,7 @@ describe("BoneClothing", () => {
       );
 
       expect(container).toBeTruthy();
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render complete full body clothing set for all archetypes", () => {
@@ -803,7 +815,7 @@ describe("BoneClothing", () => {
         );
 
         expect(container).toBeTruthy();
-        expect(container.querySelector("canvas")).toBeInTheDocument();
+        expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
       });
     });
   });
@@ -925,5 +937,22 @@ describe("BoneClothing", () => {
 
       expect(container).toBeTruthy();
     });
+  });
+});
+
+describe("getFabricPreset", () => {
+  it("maps each clothing material to its fabric preset", () => {
+    expect(getFabricPreset("fabric")).toBe("dobok");
+    expect(getFabricPreset("tactical")).toBe("tactical");
+    expect(getFabricPreset("synthetic")).toBe("tactical");
+    expect(getFabricPreset("leather")).toBe("leather");
+    expect(getFabricPreset("armored")).toBe("leather");
+    expect(getFabricPreset("cybernetic")).toBe("silk");
+  });
+
+  it("falls back to the dobok preset for unknown materials", () => {
+    // Runtime data can carry material strings outside the typed union.
+    expect(getFabricPreset("unobtainium" as never)).toBe("dobok");
+    expect(getFabricPreset("" as never)).toBe("dobok");
   });
 });

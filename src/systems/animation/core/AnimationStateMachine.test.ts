@@ -10,6 +10,8 @@ import {
   DEFAULT_ANIMATION_CONFIGS,
   PlayerAnimationStateMachine,
 } from "./AnimationStateMachine";
+import { TrigramStance } from "@/types/common";
+import type { AnimationKeyframe } from "@/types/skeletal";
 import type { AnimationEvents } from "./types";
 import { AnimationState } from "./types";
 
@@ -980,6 +982,233 @@ describe("PlayerAnimationStateMachine", () => {
           queueState.pending[1].timestamp,
         );
       });
+    });
+  });
+});
+
+describe("PlayerAnimationStateMachine dispose", () => {
+  it("resets to IDLE at frame 0 and is safe to call repeatedly", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    machine.transitionTo(AnimationState.WALK);
+    const config = DEFAULT_ANIMATION_CONFIGS.get(AnimationState.WALK);
+    if (!config) return;
+    machine.update(1 / config.fps);
+    expect(machine.getCurrentState()).toBe(AnimationState.WALK);
+
+    machine.dispose();
+
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+    expect(machine.getCurrentFrame()).toBe(0);
+
+    // The documented cleanup contract is component-unmount safety: a second
+    // dispose (queue already null) must not throw.
+    expect(() => machine.dispose()).not.toThrow();
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+  });
+
+  it("clears any queued transition so nothing fires after dispose", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    machine.transitionTo(AnimationState.ATTACK);
+    // Queue a follow-up while ATTACK is playing, then dispose mid-flight.
+    machine.transitionToQueued(AnimationState.WALK);
+    machine.dispose();
+
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+    // Advancing time after dispose must not resurrect the queued WALK.
+    for (let i = 0; i < 30; i++) machine.update(1 / 60);
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+  });
+});
+
+describe("PlayerAnimationStateMachine guards and attack timing", () => {
+  it("returns a zeroed update result when the current state has no config", () => {
+    const walkOnly = new Map([
+      [
+        AnimationState.WALK,
+        { ...DEFAULT_ANIMATION_CONFIGS.get(AnimationState.WALK)! },
+      ],
+    ]);
+    const machine = new PlayerAnimationStateMachine(walkOnly);
+    expect(machine.update(1 / 60)).toEqual({
+      state: AnimationState.IDLE,
+      frame: 0,
+      progress: 0,
+      justCompleted: false,
+      justStarted: false,
+    });
+  });
+
+  it("refuses transitions to states missing from the config map", () => {
+    const configs = new Map(DEFAULT_ANIMATION_CONFIGS);
+    configs.delete(AnimationState.ATTACK);
+    const machine = new PlayerAnimationStateMachine(configs);
+    expect(machine.canTransitionTo(AnimationState.ATTACK)).toBe(false);
+    expect(machine.transitionTo(AnimationState.ATTACK)).toBe(false);
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+  });
+
+  it("chains footwork directly into more footwork", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    expect(machine.transitionTo(AnimationState.STEP_FORWARD)).toBe(true);
+    // step -> step has no explicit rule; the footwork-chain branch allows it.
+    expect(machine.canTransitionTo(AnimationState.STEP_BACK)).toBe(true);
+    expect(machine.transitionTo(AnimationState.STEP_BACK)).toBe(true);
+    expect(machine.getCurrentState()).toBe(AnimationState.STEP_BACK);
+  });
+
+  it("transitionToAttack stretches the ATTACK config to the technique duration", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    const attackConfig = DEFAULT_ANIMATION_CONFIGS.get(AnimationState.ATTACK);
+    expect(attackConfig).toBeDefined();
+    if (!attackConfig) return;
+
+    expect(machine.transitionToAttack(0.5)).toBe(true);
+    expect(machine.getCurrentState()).toBe(AnimationState.ATTACK);
+
+    // The machine must stay in ATTACK for the stretched duration, then settle.
+    const frameDuration = 1 / attackConfig.fps;
+    const stretchedFrames = Math.max(1, Math.round(0.5 * attackConfig.fps));
+    for (let i = 0; i < stretchedFrames + 1; i++) machine.update(frameDuration);
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+  });
+
+  it("a refused transitionToAttack leaves the playing attack's timing untouched", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    const attackConfig = DEFAULT_ANIMATION_CONFIGS.get(AnimationState.ATTACK);
+    expect(attackConfig).toBeDefined();
+    if (!attackConfig) return;
+
+    expect(machine.transitionTo(AnimationState.ATTACK)).toBe(true);
+    // Already attacking: canTransitionTo(ATTACK) is false, so this must not
+    // retime the in-flight attack to 9 seconds.
+    expect(machine.transitionToAttack(9)).toBe(false);
+
+    const frameDuration = 1 / attackConfig.fps;
+    for (let i = 0; i < attackConfig.frames + 1; i++) machine.update(frameDuration);
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+  });
+
+  it("a refused transitionToAttack without an ATTACK config changes nothing", () => {
+    const configs = new Map(DEFAULT_ANIMATION_CONFIGS);
+    configs.delete(AnimationState.ATTACK);
+    const machine = new PlayerAnimationStateMachine(configs);
+    expect(machine.transitionToAttack(0.5)).toBe(false);
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+  });
+
+  it("keeps the follow-up state chosen by onAnimationComplete instead of forcing the settle state", () => {
+    const holder: { current?: PlayerAnimationStateMachine } = {};
+    const events: AnimationEvents = {
+      onAnimationComplete: (state) => {
+        if (state === AnimationState.ATTACK) {
+          // A counter-hit landing exactly as the attack completes: HIT is
+          // the one transition still legal from ATTACK at its last frame.
+          holder.current?.transitionTo(AnimationState.HIT);
+        }
+      },
+    };
+    const machine = new PlayerAnimationStateMachine(
+      DEFAULT_ANIMATION_CONFIGS,
+      events,
+    );
+    holder.current = machine;
+    const attackConfig = DEFAULT_ANIMATION_CONFIGS.get(AnimationState.ATTACK);
+    expect(attackConfig).toBeDefined();
+    if (!attackConfig) return;
+
+    expect(machine.transitionTo(AnimationState.ATTACK)).toBe(true);
+    const frameDuration = 1 / attackConfig.fps;
+    for (let i = 0; i < attackConfig.frames + 1; i++) machine.update(frameDuration);
+
+    // The completion handler's choice (HIT) wins over the default settle (IDLE).
+    expect(machine.getCurrentState()).toBe(AnimationState.HIT);
+  });
+
+  it("warns and returns null for an unmapped stance_guard state", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    // No typed AnimationState can reach this defensive branch; drive the
+    // private field directly to pin the documented warn+null fallback.
+    (machine as unknown as { currentState: AnimationState }).currentState =
+      "stance_guard_bogus" as AnimationState;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(machine.getCurrentGuardStance()).toBeNull();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("stance_guard_bogus"),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("refuses a stance change with no transition data (unknown stance)", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      // The 8x8 matrix includes identity transitions, so only an unknown
+      // stance can miss; cast pins the defensive warn+false fallback.
+      expect(
+        machine.transitionToStanceChange(
+          "bogus_stance" as TrigramStance,
+          TrigramStance.GEON,
+        ),
+      ).toBe(false);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("No transition data"),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("ignores updateMotionPredictionState while prediction is disabled", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    expect(machine.isMotionPredictionEnabled()).toBe(false);
+    const keyframe: AnimationKeyframe = {
+      time: 0,
+      boneRotations: new Map(),
+      bonePositions: new Map(),
+      easing: "linear",
+    };
+    expect(() => machine.updateMotionPredictionState(keyframe, 1 / 60)).not.toThrow();
+    // Disabled tracking must not store the keyframe: prediction stays identity.
+    expect(machine.getPredictedKeyframe(keyframe)).toBe(keyframe);
+  });
+
+  it("warns and settles when a queued animation cannot transition on completion", () => {
+    const configs = new Map(DEFAULT_ANIMATION_CONFIGS);
+    configs.delete(AnimationState.DEFEND);
+    const machine = new PlayerAnimationStateMachine(configs);
+    const attackConfig = DEFAULT_ANIMATION_CONFIGS.get(AnimationState.ATTACK);
+    expect(attackConfig).toBeDefined();
+    if (!attackConfig) return;
+
+    expect(machine.transitionTo(AnimationState.ATTACK)).toBe(true);
+    // DEFEND has no config here: enqueue accepts it, execution will refuse.
+    expect(machine.transitionToQueued(AnimationState.DEFEND)).toBe("queued");
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const frameDuration = 1 / attackConfig.fps;
+      for (let i = 0; i < attackConfig.frames + 1; i++) machine.update(frameDuration);
+      expect(warn).toHaveBeenCalledWith(
+        "[AnimationStateMachine] Failed to transition to queued animation state",
+        expect.objectContaining({ requestedState: AnimationState.DEFEND }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+    expect(machine.getCurrentState()).toBe(AnimationState.IDLE);
+  });
+
+  it("reports a disabled empty queue after dispose", () => {
+    const machine = new PlayerAnimationStateMachine(DEFAULT_ANIMATION_CONFIGS);
+    machine.dispose();
+    expect(machine.getQueueState()).toEqual({
+      enabled: false,
+      size: 0,
+      maxSize: 0,
+      pending: [],
     });
   });
 });

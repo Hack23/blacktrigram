@@ -10,9 +10,23 @@
 
 import { render } from "@testing-library/react";
 import { Canvas } from "@react-three/fiber";
-import { describe, expect, it } from "vitest";
-import { BodySurface } from "./BodySurface";
+import { vi, describe, expect, it } from "vitest";
+import { BodySurface, getLODSegmentCount } from "./BodySurface";
 import { PlayerArchetype } from "../../../../types/common";
+
+// Render through the shared R3F harness instead of a real <Canvas>: jsdom
+// has no WebGL context, so a real Canvas never reconciles its children and
+// the component bodies under test silently never execute (the previous
+// "canvas exists" assertions passed while covering ~0% of the components).
+vi.mock("@react-three/fiber", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.fiberMock;
+});
+vi.mock("@react-three/drei", async () => {
+  const h = await import("../../../../test/r3fTestHarness");
+  return h.dreiMock;
+});
+
 
 /**
  * Helper to render a Three.js component within a Canvas
@@ -41,7 +55,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render without crashing for arm bone", () => {
@@ -53,7 +67,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render without crashing for leg bone", () => {
@@ -65,7 +79,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render without crashing for neck bone", () => {
@@ -77,7 +91,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
   });
 
@@ -100,7 +114,7 @@ describe("BodySurface", () => {
           />
         );
 
-        expect(container.querySelector("canvas")).toBeInTheDocument();
+        expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
       });
     });
   });
@@ -124,7 +138,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should handle lean character (Amsalja) properly", () => {
@@ -145,7 +159,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should use default attributes when not provided", () => {
@@ -156,7 +170,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
   });
 
@@ -187,7 +201,7 @@ describe("BodySurface", () => {
           />
         );
 
-        expect(container.querySelector("canvas")).toBeInTheDocument();
+        expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
       });
     });
 
@@ -201,7 +215,7 @@ describe("BodySurface", () => {
       );
 
       // Component should render but not create any meshes
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
   });
 
@@ -216,7 +230,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render with medium detail at normal distance", () => {
@@ -229,7 +243,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should render with low detail at far distance", () => {
@@ -242,7 +256,7 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
 
     it("should use default cameraDistance when not provided", () => {
@@ -254,7 +268,68 @@ describe("BodySurface", () => {
         />
       );
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="three-canvas"]')).toBeInTheDocument();
     });
+  });
+});
+
+describe("BodySurface bone coverage and LOD (harness-rendered)", () => {
+  const attrs = {
+    muscleMass: 35,
+    fatMass: 12,
+    shoulderWidth: 45,
+    torsoLength: 59,
+    armLength: 77,
+    legLength: 96,
+  };
+
+  it.each([
+    ["neck", 2],
+    ["head", 2],
+    ["spine_upper", 1],
+    ["spine_middle", 1],
+    ["spine_lower", 1],
+    ["pelvis", 1],
+    ["shoulder_L", 1],
+    ["upper_arm_R", 1],
+    ["forearm_L", 1],
+    ["thigh_R", 1],
+    ["shin_L", 1],
+    ["elbow_R", 1],
+    ["wrist_L", 1],
+    ["hand_R", 1],
+    ["knee_L", 2],
+    ["hip_R", 1],
+    ["foot_L", 1],
+  ])("renders %i surface mesh(es) for %s", (boneName, expected) => {
+    const { container } = render3D(
+      <BodySurface
+        boneName={boneName as string}
+        archetype={PlayerArchetype.MUSA}
+        physicalAttributes={attrs}
+      />,
+    );
+    expect(container.querySelectorAll("mesh").length).toBe(expected);
+  });
+
+  it("renders nothing for a bone without a surface segment", () => {
+    const { container } = render3D(
+      <BodySurface
+        boneName="clavicle_L"
+        archetype={PlayerArchetype.MUSA}
+        physicalAttributes={attrs}
+      />,
+    );
+    expect(container.querySelectorAll("mesh").length).toBe(0);
+  });
+
+  it("selects segment counts by camera distance LOD bands", () => {
+    expect(getLODSegmentCount(3)).toBe(20);
+    expect(getLODSegmentCount(5)).toBe(16);
+    expect(getLODSegmentCount(9.9)).toBe(16);
+    expect(getLODSegmentCount(10)).toBe(12);
+    expect(getLODSegmentCount(40)).toBe(12);
+    // Uninitialized distance must not silently drop to coarse geometry.
+    expect(getLODSegmentCount(NaN)).toBe(20);
   });
 });

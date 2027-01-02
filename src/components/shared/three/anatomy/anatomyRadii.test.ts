@@ -53,3 +53,11 @@ describe("anatomy radii", () => {
     );
   });
 });
+
+describe("anatomy radii fallbacks", () => {
+  it("returns the default surface radius for non-limb bones", () => {
+    expect(getLimbSurfaceRadius("pelvis")).toBe(0.05);
+    expect(getLimbSurfaceRadius("spine_middle")).toBe(0.05);
+    expect(getLimbSurfaceRadius("")).toBe(0.05);
+  });
+});

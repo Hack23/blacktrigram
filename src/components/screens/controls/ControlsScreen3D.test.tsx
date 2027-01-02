@@ -1,18 +1,61 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import React, { useEffect } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ControlsScreen3D } from "./ControlsScreen3D";
 
+const audioState = vi.hoisted(() => ({
+  playSFX: vi.fn(),
+  playMusic: vi.fn(),
+  stopMusic: vi.fn(),
+  fadeIn: vi.fn().mockResolvedValue(undefined),
+  fadeOut: vi.fn().mockResolvedValue(undefined),
+  isInitialized: true,
+}));
+
+const glState = vi.hoisted(() => ({
+  setClearColor: vi.fn(),
+  handlers: null as {
+    onContextLost?: () => void;
+    onContextRestored?: () => void;
+  } | null,
+}));
+
 // Cleanup after each test to prevent memory leaks and state pollution
+beforeEach(() => {
+  vi.clearAllMocks();
+  audioState.playSFX.mockImplementation(() => {});
+  glState.handlers = null;
+});
+
 afterEach(() => {
   cleanup();
 });
 
 // Mock Three.js Canvas to avoid WebGL issues in test environment
 vi.mock("@react-three/fiber", () => ({
-  Canvas: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="three-canvas">{children}</div>
-  ),
+  Canvas: ({
+    children,
+    onCreated,
+  }: {
+    children: React.ReactNode;
+    onCreated?: (state: { gl: { setClearColor: typeof glState.setClearColor } }) => void;
+  }) => {
+    useEffect(() => {
+      onCreated?.({ gl: { setClearColor: glState.setClearColor } });
+    }, []);
+    return <div data-testid="three-canvas">{children}</div>;
+  },
   useFrame: vi.fn(),
+}));
+
+// Capture the WebGL context-loss handlers so they can be invoked directly.
+vi.mock("../../../hooks/useWebGLContextLossHandler", () => ({
+  useWebGLContextLossHandler: (options: {
+    onContextLost?: () => void;
+    onContextRestored?: () => void;
+  }) => {
+    glState.handlers = options;
+  },
 }));
 
 vi.mock("@react-three/drei", () => ({
@@ -23,14 +66,7 @@ vi.mock("@react-three/drei", () => ({
 
 // Mock audio provider
 vi.mock("../../../audio/AudioProvider", () => ({
-  useAudio: () => ({
-    playSFX: vi.fn(),
-    playMusic: vi.fn(),
-    stopMusic: vi.fn(),
-    fadeIn: vi.fn().mockResolvedValue(undefined),
-    fadeOut: vi.fn().mockResolvedValue(undefined),
-    isInitialized: true,
-  }),
+  useAudio: () => audioState,
 }));
 
 describe("ControlsScreen3D", () => {
@@ -332,6 +368,120 @@ describe("ControlsScreen3D", () => {
       expect(content).toContain("고급 보법"); // Advanced footwork
       expect(content).toContain("기술 실행"); // Technique execution
       expect(content).toContain("특수 기능"); // Special features
+    });
+  });
+
+  describe("Interactions", () => {
+    it("sets the clear color when the Canvas is created", () => {
+      render(<ControlsScreen3D onReturnToMenu={vi.fn()} width={1280} height={800} />);
+      expect(glState.setClearColor).toHaveBeenCalledWith(expect.any(Number), 1);
+    });
+
+    it("logs WebGL context loss and restoration through the handler", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      render(<ControlsScreen3D onReturnToMenu={vi.fn()} width={1280} height={800} />);
+
+      glState.handlers?.onContextLost?.();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("WebGL context lost in ControlsScreen"),
+      );
+      glState.handlers?.onContextRestored?.();
+      expect(log).toHaveBeenCalledWith(
+        expect.stringContaining("WebGL context restored in ControlsScreen"),
+      );
+    });
+
+    it("returns to menu on 'm' key, with a menu_back SFX", () => {
+      const onReturnToMenu = vi.fn();
+      render(<ControlsScreen3D onReturnToMenu={onReturnToMenu} width={1280} height={800} />);
+
+      fireEvent.keyDown(window, { key: "M" });
+      expect(audioState.playSFX).toHaveBeenCalledWith("menu_back");
+      expect(onReturnToMenu).toHaveBeenCalledTimes(1);
+    });
+
+    it("still returns on Escape when the SFX throws", () => {
+      audioState.playSFX.mockImplementation(() => {
+        throw new Error("audio device gone");
+      });
+      const onReturnToMenu = vi.fn();
+      render(<ControlsScreen3D onReturnToMenu={onReturnToMenu} width={1280} height={800} />);
+
+      expect(() => fireEvent.keyDown(window, { key: "Escape" })).not.toThrow();
+      expect(onReturnToMenu).toHaveBeenCalledTimes(1);
+    });
+
+    it("still returns from the back button when the SFX throws", () => {
+      audioState.playSFX.mockImplementation(() => {
+        throw new Error("audio device gone");
+      });
+      const onReturnToMenu = vi.fn();
+      render(<ControlsScreen3D onReturnToMenu={onReturnToMenu} width={1280} height={800} />);
+
+      fireEvent.click(screen.getByTestId("controls-back-button"));
+      expect(onReturnToMenu).toHaveBeenCalledTimes(1);
+    });
+
+    it("plays menu_select and switches to gamepad category", () => {
+      render(<ControlsScreen3D onReturnToMenu={vi.fn()} width={1280} height={800} />);
+
+      fireEvent.click(screen.getByTestId("gamepad-mode-button"));
+      expect(audioState.playSFX).toHaveBeenCalledWith("menu_select");
+      // The gamepad button now carries the active (cyan) border.
+      expect(screen.getByTestId("gamepad-mode-button").style.border).toContain("rgb(0, 230, 230)");
+    });
+
+    it("plays menu_select and switches back to keyboard category", () => {
+      render(<ControlsScreen3D onReturnToMenu={vi.fn()} width={1280} height={800} />);
+
+      fireEvent.click(screen.getByTestId("gamepad-mode-button"));
+      vi.clearAllMocks();
+      fireEvent.click(screen.getByTestId("keyboard-mode-button"));
+      expect(audioState.playSFX).toHaveBeenCalledWith("menu_select");
+      expect(screen.getByTestId("keyboard-mode-button").style.border).toContain("rgb(0, 230, 230)");
+    });
+
+    it("highlights the inactive mode button on hover and restores it on leave", () => {
+      render(<ControlsScreen3D onReturnToMenu={vi.fn()} width={1280} height={800} />);
+      const gamepadBtn = screen.getByTestId("gamepad-mode-button");
+
+      fireEvent.mouseEnter(gamepadBtn);
+      expect(gamepadBtn.style.background).toContain("rgba(0, 230, 230, 0.1)");
+      expect(gamepadBtn.style.borderColor).toContain("rgba(0, 230, 230, 0.8)");
+
+      fireEvent.mouseLeave(gamepadBtn);
+      expect(gamepadBtn.style.background).not.toContain("rgba(0, 230, 230, 0.1)");
+    });
+
+    it("does not restyle the active mode button on hover", () => {
+      render(<ControlsScreen3D onReturnToMenu={vi.fn()} width={1280} height={800} />);
+      const keyboardBtn = screen.getByTestId("keyboard-mode-button");
+      const before = keyboardBtn.style.background;
+
+      fireEvent.mouseEnter(keyboardBtn);
+      expect(keyboardBtn.style.background).toBe(before);
+      fireEvent.mouseLeave(keyboardBtn);
+      expect(keyboardBtn.style.background).toBe(before);
+    });
+
+    it("plays menu_select when a category tab is chosen", () => {
+      render(<ControlsScreen3D onReturnToMenu={vi.fn()} width={1280} height={800} />);
+
+      const movementTab = screen.getByTestId("tab-movement");
+      fireEvent.click(movementTab);
+      expect(audioState.playSFX).toHaveBeenCalledWith("menu_select");
+    });
+
+    it("removes the keydown listener on unmount", () => {
+      const onReturnToMenu = vi.fn();
+      const { unmount } = render(
+        <ControlsScreen3D onReturnToMenu={onReturnToMenu} width={1280} height={800} />,
+      );
+      unmount();
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      expect(onReturnToMenu).not.toHaveBeenCalled();
     });
   });
 });

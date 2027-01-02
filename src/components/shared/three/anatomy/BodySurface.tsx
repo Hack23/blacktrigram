@@ -31,6 +31,10 @@ import {
   QUAD_RADIUS,
   CALF_RADIUS,
 } from "../../../../constants/bodyDimensions";
+import {
+  REFERENCE_PHYSICAL_ATTRIBUTES,
+  calculateBodyThickness,
+} from "../../../../constants/bodyRenderingConstants";
 import type { PlayerArchetype } from "../../../../types/common";
 import { getArchetypeSkinTone } from "../../../../utils/colorUtils";
 
@@ -84,44 +88,20 @@ interface BodySurfaceSegment {
 }
 
 /**
- * Calculate body thickness multiplier with reasonable limits
+ * Determine segment count based on camera distance for LOD.
  *
- * Uses linear scaling instead of square root to prevent excessive inflation
- * for heavy characters. Caps maximum thickness at 1.20x to maintain realism.
- *
- * @param muscleMass - Muscle mass in kg
- * @param fatMass - Fat mass in kg
- * @returns Body thickness multiplier (0.75 - 1.20)
- * @korean 신체두께계산
- */
-const calculateBodyThickness = (
-  muscleMass: number,
-  fatMass: number,
-): number => {
-  const referenceMuscle = 35; // Reference: athletic build
-  const referenceFat = 12; // Reference: low body fat
-
-  const muscleRatio = muscleMass / referenceMuscle;
-  const fatRatio = fatMass / referenceFat;
-
-  const muscleContribution = (muscleRatio - 1.0) * 0.15;
-  const fatContribution = (fatRatio - 1.0) * 0.2;
-
-  return Math.max(
-    0.75,
-    Math.min(1.2, 0.85 + muscleContribution + fatContribution),
-  );
-};
-
-/**
- * Determine segment count based on camera distance for LOD
+ * Body thickness itself comes from the shared
+ * `calculateBodyThickness` in constants/bodyRenderingConstants (this file
+ * and BoneClothing previously carried private copies of the formula).
  *
  * @param cameraDistance - Distance from camera
  * @returns Segment count for geometry
  * @korean LOD세그먼트수
  */
-const getLODSegmentCount = (cameraDistance: number): number => {
-  if (cameraDistance < 5) {
+export const getLODSegmentCount = (cameraDistance: number): number => {
+  if (!Number.isFinite(cameraDistance) || cameraDistance < 5) {
+    // Non-finite distance (uninitialized camera) takes the close-up branch
+    // rather than silently dropping to the coarsest geometry.
     return 20; // High detail for close-ups
   } else if (cameraDistance < 10) {
     return 16; // Medium detail for normal distance
@@ -526,15 +506,7 @@ export const BodySurface: React.FC<BodySurfaceProps> = ({
   cameraDistance = 10,
 }) => {
   const attrs = useMemo(
-    () =>
-      physicalAttributes ?? {
-        muscleMass: 35,
-        fatMass: 12,
-        shoulderWidth: 45,
-        torsoLength: 59,
-        armLength: 77,
-        legLength: 96,
-      },
+    () => physicalAttributes ?? REFERENCE_PHYSICAL_ATTRIBUTES,
     [physicalAttributes],
   );
 

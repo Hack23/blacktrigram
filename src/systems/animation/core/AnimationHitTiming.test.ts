@@ -148,6 +148,24 @@ describe("AnimationHitTiming", () => {
       expect(reach).toBe(0);
     });
 
+    it("should return max reach at the jab peak time", () => {
+      // JAB window: start 0.10, peak 0.15, end 0.25, max 0.95.
+      // At the peak normalized time is 0.5 and the peak factor is 1.
+      expect(getCurrentReachMultiplier(AnimationType.JAB, 0.15)).toBeCloseTo(0.95, 10);
+    });
+
+    it("should taper symmetrically before and after the peak", () => {
+      // t=0.125 -> normalized 0.25; t=0.20 -> normalized 0.75.
+      // peakFactor = 1 - (2n-1)^2 = 0.75 on both sides -> 0.95 * 0.75.
+      expect(getCurrentReachMultiplier(AnimationType.JAB, 0.125)).toBeCloseTo(0.7125, 10);
+      expect(getCurrentReachMultiplier(AnimationType.JAB, 0.2)).toBeCloseTo(0.7125, 10);
+    });
+
+    it("should return max reach at the cross peak", () => {
+      // CROSS window: peak 0.25, maxReachMultiplier 1.0.
+      expect(getCurrentReachMultiplier(AnimationType.CROSS, 0.25)).toBeCloseTo(1.0, 10);
+    });
+
   });
 
   describe("Edge Cases", () => {

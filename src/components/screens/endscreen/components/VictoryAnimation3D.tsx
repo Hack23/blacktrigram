@@ -9,6 +9,68 @@ import { KOREAN_COLORS } from "../../../../types/constants";
  * Enhanced with additional Korean symbolism and dynamic effects
  * Optimized for 60fps performance with object reuse
  */
+/** Primary particle shell: radius 3-5 around the origin. Invalid counts degrade to empty. */
+export function createVictoryParticlePositions(count: number): Float32Array {
+  const safeCount =
+    Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  const positions = new Float32Array(safeCount * 3);
+  for (let i = 0; i < safeCount; i++) {
+    const i3 = i * 3;
+    const radius = 3 + Math.random() * 2;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.random() * Math.PI;
+
+    positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
+    positions[i3 + 1] = radius * Math.cos(phi);
+    positions[i3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+  }
+  return positions;
+}
+
+/** Secondary particle ring: radius 5-8, y in [-2, 2]. Invalid counts degrade to empty. */
+export function createVictorySecondaryPositions(count: number): Float32Array {
+  const safeCount =
+    Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  const positions = new Float32Array(safeCount * 3);
+  for (let i = 0; i < safeCount; i++) {
+    const i3 = i * 3;
+    const radius = 5 + Math.random() * 3;
+    const theta = Math.random() * Math.PI * 2;
+
+    positions[i3] = radius * Math.cos(theta);
+    positions[i3 + 1] = Math.random() * 4 - 2;
+    positions[i3 + 2] = radius * Math.sin(theta);
+  }
+  return positions;
+}
+
+/** Root group yaw (0.3 rad/s). Non-finite time -> 0. */
+export function getVictoryGroupRotationY(time: number): number {
+  return Number.isFinite(time) ? time * 0.3 : 0;
+}
+
+/** Particle pulse scale: 1 +/- 0.2. Non-finite time -> neutral 1. */
+export function getVictoryParticleScale(time: number): number {
+  return Number.isFinite(time) ? 1 + Math.sin(time * 2) * 0.2 : 1;
+}
+
+/** Particle bob offset: +/- 0.5. Non-finite time -> 0. */
+export function getVictoryParticleY(time: number): number {
+  return Number.isFinite(time) ? Math.sin(time * 0.8) * 0.5 : 0;
+}
+
+/** Ring tilts (x: 0.5 rad/s, z: 0.3 rad/s). Non-finite time -> zeros. */
+export function getVictoryRingsRotation(time: number): { x: number; z: number } {
+  if (!Number.isFinite(time)) return { x: 0, z: 0 };
+  return { x: time * 0.5, z: time * 0.3 };
+}
+
+/** Symbol halo counter-rotation + sway. Non-finite time -> zeros. */
+export function getVictorySymbolsRotation(time: number): { y: number; x: number } {
+  if (!Number.isFinite(time)) return { y: 0, x: 0 };
+  return { y: -time * 0.4, x: Math.sin(time * 0.5) * 0.1 };
+}
+
 export const VictoryAnimation3D: React.FC = () => {
   const groupRef = useRef<THREE.Group>(null);
   const particlesRef = useRef<THREE.Points>(null);
@@ -18,65 +80,35 @@ export const VictoryAnimation3D: React.FC = () => {
   const [reusableScale] = useState(() => new THREE.Vector3());
   const [reusablePosition] = useState(() => new THREE.Vector3());
 
-  const [particlePositions] = useState(() => {
-    const count = 200; // Increased from 150 for more dramatic effect
-    const positions = new Float32Array(count * 3);
-
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3;
-      const radius = 3 + Math.random() * 2;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.random() * Math.PI;
-
-      positions[i3] = radius * Math.sin(phi) * Math.cos(theta);
-      positions[i3 + 1] = radius * Math.cos(phi);
-      positions[i3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
-    }
-
-    return positions;
-  });
-
-  const [secondaryParticles] = useState(() => {
-    const count = 50;
-    const positions = new Float32Array(count * 3);
-
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3;
-      const radius = 5 + Math.random() * 3;
-      const theta = Math.random() * Math.PI * 2;
-
-      positions[i3] = radius * Math.cos(theta);
-      positions[i3 + 1] = Math.random() * 4 - 2;
-      positions[i3 + 2] = radius * Math.sin(theta);
-    }
-
-    return positions;
-  });
+  // Increased from 150 for a more dramatic effect.
+  const [particlePositions] = useState(() => createVictoryParticlePositions(200));
+  const [secondaryParticles] = useState(() => createVictorySecondaryPositions(50));
 
   useFrame((state) => {
     const time = state.clock.elapsedTime;
 
     if (groupRef.current) {
-      groupRef.current.rotation.y = time * 0.3;
+      groupRef.current.rotation.y = getVictoryGroupRotationY(time);
     }
 
     if (particlesRef.current) {
-      const scale = 1 + Math.sin(time * 2) * 0.2;
-      reusableScale.setScalar(scale);
+      reusableScale.setScalar(getVictoryParticleScale(time));
       particlesRef.current.scale.copy(reusableScale);
-      
-      reusablePosition.set(0, Math.sin(time * 0.8) * 0.5, 0);
+
+      reusablePosition.set(0, getVictoryParticleY(time), 0);
       particlesRef.current.position.copy(reusablePosition);
     }
 
     if (ringsRef.current) {
-      ringsRef.current.rotation.x = time * 0.5;
-      ringsRef.current.rotation.z = time * 0.3;
+      const ringsRotation = getVictoryRingsRotation(time);
+      ringsRef.current.rotation.x = ringsRotation.x;
+      ringsRef.current.rotation.z = ringsRotation.z;
     }
 
     if (symbolsRef.current) {
-      symbolsRef.current.rotation.y = -time * 0.4;
-      symbolsRef.current.rotation.x = Math.sin(time * 0.5) * 0.1;
+      const symbolsRotation = getVictorySymbolsRotation(time);
+      symbolsRef.current.rotation.y = symbolsRotation.y;
+      symbolsRef.current.rotation.x = symbolsRotation.x;
     }
   });
 

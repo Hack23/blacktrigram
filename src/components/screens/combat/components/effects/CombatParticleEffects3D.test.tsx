@@ -1,305 +1,311 @@
 /**
- * Unit tests for CombatParticleEffects3D component
+ * Unit tests for CombatParticleEffects3D.
  *
- * Tests HitEffect → particle effect mapping, audio coordination,
- * and effect lifecycle management.
- * 전투 입자 효과 통합 테스트
+ * The coordinator maps HitEffect events to blood/organ/audio child
+ * effects. The previous suite rendered inside a real <Canvas> (which
+ * never reconciles children in jsdom) and only asserted a canvas node
+ * existed, so none of the mapping or lifecycle logic executed. These
+ * tests stub the three child components and capture the props the
+ * coordinator passes to them, exercising the real conversion logic.
+ *
+ * @module screens/combat/components/effects/CombatParticleEffects3D.test
+ * @category Tests
+ * @korean 전투입자효과테스트
  */
 
-import { render } from "@testing-library/react";
-import { Canvas } from "@react-three/fiber";
-import { describe, it, expect, vi } from "vitest";
-import React, { Suspense } from "react";
-import {
-  CombatParticleEffects3D,
-  type CombatParticleEffects3DProps,
-} from "./CombatParticleEffects3D";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HitEffect } from "../../../../../systems";
 import { HitEffectType } from "../../../../../systems/effects";
+import type { BloodViscosityEffect } from "./BloodViscosity3D";
+import type { InternalDamageEffect } from "./InternalDamage3D";
+import type { ParticleAudioTrigger } from "./ParticleAudio3D";
+import {
+  CombatParticleEffects3D,
+  getAudioEffectType,
+  getOrganForPosition,
+  getPenetrationDepth,
+  getViscosityForHitType,
+  hashToFloat,
+} from "./CombatParticleEffects3D";
 
-// Mock audio provider
-vi.mock("../../../../../audio/AudioProvider", () => ({
-  useAudio: () => ({
-    playSFX: vi.fn(),
-    isInitialized: true,
-  }),
+interface CapturedProps {
+  blood: BloodViscosityEffect[];
+  organ: InternalDamageEffect[];
+  audio: ParticleAudioTrigger[];
+  onBloodComplete?: (id: string) => void;
+  onOrganComplete?: (id: string) => void;
+  onAudioProcessed?: (timestamp: number) => void;
+}
+
+const captured = vi.hoisted((): CapturedProps => ({
+  blood: [],
+  organ: [],
+  audio: [],
 }));
 
-/**
- * Helper to render Three.js components in test environment
- */
-const renderCombatEffects = (props: CombatParticleEffects3DProps) => {
-  return render(
-    <Canvas>
-      <Suspense fallback={null}>
-        <CombatParticleEffects3D {...props} />
-      </Suspense>
-    </Canvas>,
-  );
-};
+vi.mock("./BloodViscosity3D", () => ({
+  BloodViscosity3D: (props: {
+    effects: readonly BloodViscosityEffect[];
+    onEffectComplete?: (id: string) => void;
+  }) => {
+    captured.blood = [...props.effects];
+    captured.onBloodComplete = props.onEffectComplete;
+    return <div data-testid="blood-stub" />;
+  },
+}));
 
-/**
- * Create a test HitEffect
- */
-function createTestHitEffect(overrides: Partial<HitEffect> = {}): HitEffect {
+vi.mock("./InternalDamage3D", () => ({
+  InternalDamage3D: (props: {
+    effects: readonly InternalDamageEffect[];
+    onEffectComplete?: (id: string) => void;
+  }) => {
+    captured.organ = [...props.effects];
+    captured.onOrganComplete = props.onEffectComplete;
+    return <div data-testid="organ-stub" />;
+  },
+}));
+
+vi.mock("./ParticleAudio3D", () => ({
+  ParticleAudio3D: (props: {
+    triggers: readonly ParticleAudioTrigger[];
+    onTriggerProcessed?: (timestamp: number) => void;
+  }) => {
+    captured.audio = [...props.triggers];
+    captured.onAudioProcessed = props.onTriggerProcessed;
+    return <div data-testid="audio-stub" />;
+  },
+}));
+
+function createHit(overrides: Partial<HitEffect> = {}): HitEffect {
   return {
-    id: `test_${Date.now()}_${Math.random()}`,
+    id: "hit-1",
     type: HitEffectType.HIT,
     attackerId: "player1",
     defenderId: "player2",
-    timestamp: Date.now(),
+    timestamp: 1_000,
     duration: 1000,
     position: { x: 0, y: 1.0 },
     intensity: 1.0,
-    startTime: Date.now(),
+    startTime: 1_000,
     ...overrides,
   };
 }
 
-describe("CombatParticleEffects3D", () => {
-  describe("Component Rendering", () => {
-    it("should render without crashing with empty effects", () => {
-      const { container } = renderCombatEffects({
-        hitEffects: [],
-        enabled: true,
-        isMobile: false,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with HIT effects (blood viscosity)", () => {
-      const hitEffect = createTestHitEffect({
-        id: "hit-1",
-        type: HitEffectType.HIT,
-        intensity: 0.8,
-      });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [hitEffect],
-        enabled: true,
-        isMobile: false,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with CRITICAL_HIT effects (thick blood)", () => {
-      const critEffect = createTestHitEffect({
-        id: "crit-1",
-        type: HitEffectType.CRITICAL_HIT,
-        intensity: 1.5,
-      });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [critEffect],
-        enabled: true,
-        isMobile: false,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with VITAL_POINT_STRIKE effects (organ damage)", () => {
-      const vitalEffect = createTestHitEffect({
-        id: "vital-1",
-        type: HitEffectType.VITAL_POINT_STRIKE,
-        position: { x: 0.5, y: 1.2 },
-        intensity: 1.2,
-      });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [vitalEffect],
-        enabled: true,
-        isMobile: false,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should not render when disabled", () => {
-      const hitEffect = createTestHitEffect({ id: "disabled-1" });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [hitEffect],
-        enabled: false,
-        isMobile: false,
-      });
-
-      // Component returns null when disabled — canvas still exists from wrapper
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should render with mobile optimization", () => {
-      const hitEffect = createTestHitEffect({ id: "mobile-1" });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [hitEffect],
-        enabled: true,
-        isMobile: true,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+describe("CombatParticleEffects3D mapping helpers", () => {
+  it("maps hit types to blood viscosity, defaulting to no blood", () => {
+    expect(getViscosityForHitType(HitEffectType.HIT)).toBe("thin");
+    expect(getViscosityForHitType(HitEffectType.COUNTER)).toBe("medium");
+    expect(getViscosityForHitType(HitEffectType.CRITICAL_HIT)).toBe("thick");
+    expect(getViscosityForHitType(HitEffectType.VITAL_POINT_STRIKE)).toBe("gout");
+    expect(getViscosityForHitType(HitEffectType.BLOCK)).toBeNull();
+    expect(getViscosityForHitType(HitEffectType.PARRY)).toBeNull();
+    expect(getViscosityForHitType(HitEffectType.MISS)).toBeNull();
+    expect(getViscosityForHitType(HitEffectType.GENERAL_DAMAGE)).toBeNull();
+    expect(getViscosityForHitType(HitEffectType.STATUS_EFFECT)).toBeNull();
   });
 
-  describe("HitEffect Type Mapping", () => {
-    it("should handle COUNTER effects (medium viscosity)", () => {
-      const counterEffect = createTestHitEffect({
-        id: "counter-1",
-        type: HitEffectType.COUNTER,
-        intensity: 0.9,
-      });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [counterEffect],
-        enabled: true,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle BLOCK effects (audio only, no blood)", () => {
-      const blockEffect = createTestHitEffect({
-        id: "block-1",
-        type: HitEffectType.BLOCK,
-        intensity: 0.5,
-      });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [blockEffect],
-        enabled: true,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle MISS effects (no particles)", () => {
-      const missEffect = createTestHitEffect({
-        id: "miss-1",
-        type: HitEffectType.MISS,
-        intensity: 0,
-      });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [missEffect],
-        enabled: true,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle PARRY effects (block audio)", () => {
-      const parryEffect = createTestHitEffect({
-        id: "parry-1",
-        type: HitEffectType.PARRY,
-        intensity: 0.7,
-      });
-
-      const { container } = renderCombatEffects({
-        hitEffects: [parryEffect],
-        enabled: true,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("maps strike height to organs with a stomach fallback", () => {
+    expect(getOrganForPosition(undefined)).toBe("stomach");
+    expect(getOrganForPosition({ x: 0, y: 1.5 })).toBe("heart");
+    expect(getOrganForPosition({ x: 0, y: 1.2 })).toBe("stomach");
+    expect(getOrganForPosition({ x: 0, y: 0.9 })).toBe("liver");
+    expect(getOrganForPosition({ x: 0, y: 0.6 })).toBe("spleen");
+    expect(getOrganForPosition({ x: 0, y: 0.2 })).toBe("kidney");
   });
 
-  describe("Multiple Effects", () => {
-    it("should render multiple concurrent effects", () => {
-      const effects: HitEffect[] = [
-        createTestHitEffect({
-          id: "multi-1",
-          type: HitEffectType.HIT,
-          position: { x: -2, y: 1.0 },
-        }),
-        createTestHitEffect({
-          id: "multi-2",
-          type: HitEffectType.CRITICAL_HIT,
-          position: { x: 2, y: 1.5 },
-        }),
-        createTestHitEffect({
-          id: "multi-3",
-          type: HitEffectType.VITAL_POINT_STRIKE,
-          position: { x: 0, y: 0.8 },
-        }),
-      ];
-
-      const { container } = renderCombatEffects({
-        hitEffects: effects,
-        enabled: true,
-        isMobile: false,
-      });
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
-
-    it("should handle effect deduplication (same IDs)", () => {
-      const effect = createTestHitEffect({ id: "dedup-1" });
-
-      // First render
-      const { rerender, container } = renderCombatEffects({
-        hitEffects: [effect],
-        enabled: true,
-      });
-
-      // Re-render with same effect id
-      rerender(
-        <Canvas>
-          <Suspense fallback={null}>
-            <CombatParticleEffects3D hitEffects={[effect]} enabled={true} />
-          </Suspense>
-        </Canvas>,
-      );
-
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("maps intensity to penetration depth at the exact boundaries", () => {
+    expect(getPenetrationDepth(1.5)).toBe("critical");
+    expect(getPenetrationDepth(2)).toBe("critical");
+    expect(getPenetrationDepth(1.49)).toBe("deep");
+    expect(getPenetrationDepth(1.0)).toBe("deep");
+    expect(getPenetrationDepth(0.5)).toBe("shallow");
+    expect(getPenetrationDepth(0.49)).toBe("surface");
+    expect(getPenetrationDepth(0)).toBe("surface");
   });
 
-  describe("Position-Based Organ Mapping", () => {
-    it("should map high position to heart (심장)", () => {
-      const heartStrike = createTestHitEffect({
-        id: "organ-heart",
-        type: HitEffectType.VITAL_POINT_STRIKE,
-        position: { x: 0, y: 1.5 },
-      });
+  it("maps hit types to audio effects", () => {
+    expect(getAudioEffectType(HitEffectType.HIT)).toBe("viscosity");
+    expect(getAudioEffectType(HitEffectType.COUNTER)).toBe("viscosity");
+    expect(getAudioEffectType(HitEffectType.CRITICAL_HIT)).toBe("bone");
+    expect(getAudioEffectType(HitEffectType.VITAL_POINT_STRIKE)).toBe("organ");
+    expect(getAudioEffectType(HitEffectType.BLOCK)).toBe("bone");
+    expect(getAudioEffectType(HitEffectType.PARRY)).toBe("bone");
+    expect(getAudioEffectType(HitEffectType.MISS)).toBeNull();
+    expect(getAudioEffectType(HitEffectType.GENERAL_DAMAGE)).toBeNull();
+  });
 
-      const { container } = renderCombatEffects({
-        hitEffects: [heartStrike],
-        enabled: true,
-      });
+  it("hashes ids deterministically into [0, 1)", () => {
+    const a = hashToFloat("hit-42");
+    expect(a).toBe(hashToFloat("hit-42"));
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(a).toBeLessThan(1);
+    expect(hashToFloat("")).toBe(0);
+    expect(hashToFloat("other")).not.toBe(a);
+  });
+});
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+describe("CombatParticleEffects3D coordinator behavior", () => {
+  beforeEach(() => {
+    captured.blood = [];
+    captured.organ = [];
+    captured.audio = [];
+    captured.onBloodComplete = undefined;
+    captured.onOrganComplete = undefined;
+    captured.onAudioProcessed = undefined;
+  });
 
-    it("should map mid-high position to stomach (명치)", () => {
-      const stomachStrike = createTestHitEffect({
-        id: "organ-stomach",
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("renders nothing when disabled", () => {
+    render(<CombatParticleEffects3D hitEffects={[createHit()]} enabled={false} />);
+    expect(screen.queryByTestId("blood-stub")).toBeNull();
+  });
+
+  it("converts a HIT into thin blood plus a viscosity audio trigger", () => {
+    render(
+      <CombatParticleEffects3D
+        hitEffects={[createHit({ intensity: 0.8, position: { x: 0.5, y: 1.2 } })]}
+      />,
+    );
+    expect(captured.blood).toHaveLength(1);
+    const blood = captured.blood[0];
+    expect(blood.id).toBe("blood_hit-1");
+    expect(blood.viscosityType).toBe("thin");
+    expect(blood.intensity).toBeCloseTo(0.8, 10);
+    expect(blood.position).toEqual([0.5, 1.2, 0]);
+    expect(blood.startTime).toBe(1_000);
+    // Direction: horizontal magnitude 0.5, upward spread 0.3-0.7.
+    expect(Math.hypot(blood.direction[0], blood.direction[2])).toBeCloseTo(0.5, 10);
+    expect(blood.direction[1]).toBeGreaterThanOrEqual(0.3);
+    expect(blood.direction[1]).toBeLessThanOrEqual(0.7);
+
+    expect(captured.organ).toHaveLength(0);
+    expect(captured.audio).toEqual([
+      { effectType: "viscosity", intensity: 0.8, timestamp: 1_000 },
+    ]);
+  });
+
+  it("clamps blood/audio intensity to 1 for overpowered hits", () => {
+    render(
+      <CombatParticleEffects3D
+        hitEffects={[createHit({ type: HitEffectType.CRITICAL_HIT, intensity: 1.5 })]}
+      />,
+    );
+    expect(captured.blood[0].viscosityType).toBe("thick");
+    expect(captured.blood[0].intensity).toBe(1);
+    expect(captured.audio[0]).toMatchObject({ effectType: "bone", intensity: 1 });
+  });
+
+  it("converts a vital strike into gout blood, an organ pulse, and organ audio", () => {
+    render(
+      <CombatParticleEffects3D
+        hitEffects={[
+          createHit({
+            type: HitEffectType.VITAL_POINT_STRIKE,
+            position: { x: 0, y: 1.5 },
+            intensity: 1.2,
+          }),
+        ]}
+      />,
+    );
+    expect(captured.blood[0].viscosityType).toBe("gout");
+    expect(captured.organ).toEqual([
+      {
+        id: "organ_hit-1",
+        position: [0, 1.5, 0],
+        organType: "heart",
+        penetrationDepth: "deep",
+        startTime: 1_000,
+      },
+    ]);
+    expect(captured.audio[0].effectType).toBe("organ");
+  });
+
+  it("defaults a missing hit position to [0, 1.0, 0]", () => {
+    render(
+      <CombatParticleEffects3D
+        hitEffects={[createHit({ position: undefined })]}
+      />,
+    );
+    expect(captured.blood[0].position).toEqual([0, 1.0, 0]);
+  });
+
+  it("produces only audio for BLOCK and nothing at all for MISS", () => {
+    const { rerender } = render(
+      <CombatParticleEffects3D
+        hitEffects={[createHit({ id: "blk", type: HitEffectType.BLOCK, intensity: 0.5 })]}
+      />,
+    );
+    expect(captured.blood).toHaveLength(0);
+    expect(captured.audio).toEqual([
+      { effectType: "bone", intensity: 0.5, timestamp: 1_000 },
+    ]);
+
+    rerender(
+      <CombatParticleEffects3D
+        hitEffects={[createHit({ id: "miss", type: HitEffectType.MISS, intensity: 0 })]}
+      />,
+    );
+    expect(captured.blood).toHaveLength(0);
+    expect(captured.audio).toHaveLength(1); // unchanged: miss adds no trigger
+  });
+
+  it("does not duplicate effects when the same hit id is re-rendered", () => {
+    const hit = createHit();
+    const { rerender } = render(<CombatParticleEffects3D hitEffects={[hit]} />);
+    expect(captured.blood).toHaveLength(1);
+
+    rerender(<CombatParticleEffects3D hitEffects={[hit]} />);
+    expect(captured.blood).toHaveLength(1);
+    expect(captured.audio).toHaveLength(1);
+  });
+
+  it("caps concurrent blood effects at the newest 8 and organ effects at 4", () => {
+    const hits = Array.from({ length: 12 }, (_, i) =>
+      createHit({ id: `cap-${i}`, type: HitEffectType.HIT }),
+    );
+    const { rerender } = render(<CombatParticleEffects3D hitEffects={hits} />);
+    expect(captured.blood).toHaveLength(8);
+    expect(captured.blood[0].id).toBe("blood_cap-4");
+    expect(captured.blood[7].id).toBe("blood_cap-11");
+
+    const vitals = Array.from({ length: 6 }, (_, i) =>
+      createHit({
+        id: `vital-cap-${i}`,
         type: HitEffectType.VITAL_POINT_STRIKE,
         position: { x: 0, y: 1.2 },
-      });
+      }),
+    );
+    rerender(<CombatParticleEffects3D hitEffects={[...hits, ...vitals]} />);
+    expect(captured.organ).toHaveLength(4);
+    expect(captured.organ[0].id).toBe("organ_vital-cap-2");
+  });
 
-      const { container } = renderCombatEffects({
-        hitEffects: [stomachStrike],
-        enabled: true,
-      });
+  it("removes effects and audio triggers through completion callbacks", () => {
+    const hit = createHit({ type: HitEffectType.VITAL_POINT_STRIKE });
+    render(<CombatParticleEffects3D hitEffects={[hit]} />);
+    expect(captured.blood).toHaveLength(1);
+    expect(captured.organ).toHaveLength(1);
+    expect(captured.audio).toHaveLength(1);
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+    act(() => captured.onBloodComplete?.("blood_hit-1"));
+    expect(captured.blood).toHaveLength(0);
 
-    it("should map low position to kidney (신장)", () => {
-      const kidneyStrike = createTestHitEffect({
-        id: "organ-kidney",
-        type: HitEffectType.VITAL_POINT_STRIKE,
-        position: { x: 0, y: 0.3 },
-      });
+    act(() => captured.onOrganComplete?.("organ_hit-1"));
+    expect(captured.organ).toHaveLength(0);
 
-      const { container } = renderCombatEffects({
-        hitEffects: [kidneyStrike],
-        enabled: true,
-      });
+    act(() => captured.onAudioProcessed?.(1_000));
+    expect(captured.audio).toHaveLength(0);
+  });
 
-      expect(container.querySelector("canvas")).toBeInTheDocument();
-    });
+  it("forwards isMobile to the child effect systems", () => {
+    render(<CombatParticleEffects3D hitEffects={[]} isMobile />);
+    expect(screen.getByTestId("blood-stub")).toBeInTheDocument();
+    expect(screen.getByTestId("organ-stub")).toBeInTheDocument();
+    expect(screen.getByTestId("audio-stub")).toBeInTheDocument();
   });
 });

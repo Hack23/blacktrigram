@@ -202,12 +202,6 @@ export const HAMSTRING_RADIUS = 0.05;
  */
 export const HAMSTRING_LENGTH = 0.23;
 
-/**
- * Combined thigh radius for clothing calculations.
- * Uses the larger of quad/hamstring for proper fit.
- * @korean 허벅지반지름
- */
-
 // ============================================================================
 // LOWER LEG DIMENSIONS (종아리 치수)
 // ============================================================================
@@ -298,5 +292,19 @@ export const calculateClothingRadius = (
   bodyThickness: number,
   clothingThickness: number,
 ): number => {
-  return bodyRadius * bodyThickness + clothingThickness;
+  // Geometry radii must stay finite and non-negative: a negative or NaN
+  // input (unclamped upstream attribute) would otherwise produce inverted
+  // or NaN cylinder geometry. Unusable inputs degrade to a zero body
+  // contribution, a neutral thickness multiplier, and no fabric thickness.
+  const safeBodyRadius =
+    Number.isFinite(bodyRadius) && bodyRadius > 0 ? bodyRadius : 0;
+  const safeBodyThickness = Number.isFinite(bodyThickness) ? bodyThickness : 1;
+  const safeClothingThickness =
+    Number.isFinite(clothingThickness) && clothingThickness > 0
+      ? clothingThickness
+      : 0;
+  return Math.max(
+    0,
+    safeBodyRadius * safeBodyThickness + safeClothingThickness,
+  );
 };

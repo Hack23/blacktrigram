@@ -96,7 +96,25 @@ export class AdaptiveQualitySystem {
   private readonly thresholds: AdaptiveQualityThresholds;
 
   constructor(thresholds: Partial<AdaptiveQualityThresholds> = {}) {
-    this.thresholds = { ...DEFAULT_MOBILE_THRESHOLDS, ...thresholds };
+    const merged = { ...DEFAULT_MOBILE_THRESHOLDS, ...thresholds };
+    // Sanitize: a zero/NaN sampleSize would divide by zero (avg = NaN) and
+    // a negative debounce would disable debouncing entirely.
+    this.thresholds = {
+      downgradeThreshold: Number.isFinite(merged.downgradeThreshold)
+        ? merged.downgradeThreshold
+        : DEFAULT_MOBILE_THRESHOLDS.downgradeThreshold,
+      upgradeThreshold: Number.isFinite(merged.upgradeThreshold)
+        ? merged.upgradeThreshold
+        : DEFAULT_MOBILE_THRESHOLDS.upgradeThreshold,
+      debounceTime:
+        Number.isFinite(merged.debounceTime) && merged.debounceTime >= 0
+          ? merged.debounceTime
+          : DEFAULT_MOBILE_THRESHOLDS.debounceTime,
+      sampleSize:
+        Number.isFinite(merged.sampleSize) && merged.sampleSize >= 1
+          ? Math.floor(merged.sampleSize)
+          : DEFAULT_MOBILE_THRESHOLDS.sampleSize,
+    };
   }
 
   /**
@@ -104,6 +122,11 @@ export class AdaptiveQualitySystem {
    * Returns new quality level if changed, null otherwise
    */
   update(currentFps: number): QualityLevel | null {
+    // Ignore unusable samples: a NaN/negative FPS (clock hiccup, tab
+    // switch) otherwise poisons the rolling average until it rotates out,
+    // suppressing every quality decision in between.
+    if (!Number.isFinite(currentFps) || currentFps <= 0) return null;
+
     const now = performance.now();
 
     this.fpsHistory.push(currentFps);
@@ -248,10 +271,13 @@ export function useAdaptiveQuality(
 
     systemRef.current = new AdaptiveQualitySystem(thresholds);
     systemRef.current.setQuality(initialQuality);
+    // Keep the returned settings in sync with the recreated system when
+    // isMobile flips mid-session; previously the state kept reporting the
+    // old device class's quality while the system tracked the new one.
+    setCurrentQuality(initialQuality);
   }, [isMobile, initialQuality]);
 
   const lastTimeRef = useRef(0);
-  const frameCountRef = useRef(0);
   const initializedRef = useRef(false);
 
   useFrame(() => {
@@ -269,7 +295,6 @@ export function useAdaptiveQuality(
 
     if (delta > 0) {
       const fps = 1000 / delta;
-      frameCountRef.current++;
 
       const newQuality = systemRef.current.update(fps);
 

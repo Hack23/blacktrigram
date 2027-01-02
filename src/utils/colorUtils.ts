@@ -34,7 +34,17 @@ export function hexToRgbaString(hex: number, alpha: number = 1): string {
  * toHex(KOREAN_COLORS.PRIMARY_CYAN) // "00ffff"
  */
 export function toHex(color: number): string {
-  return color.toString(16).padStart(6, "0");
+  return sanitizeColor(color).toString(16).padStart(6, "0");
+}
+
+/**
+ * Coerce an arbitrary numeric color to a valid 24-bit RGB integer.
+ * Negative, non-finite, fractional, or >0xFFFFFF inputs previously produced
+ * invalid CSS (e.g. "#-1", "#ff.8", "#1ff0000") via `toString(16)`.
+ */
+function sanitizeColor(color: number): number {
+  if (!Number.isFinite(color) || color < 0) return 0;
+  return Math.trunc(color) & 0xffffff;
 }
 
 /**
@@ -46,7 +56,7 @@ export function toHex(color: number): string {
  * hexColorToCSS(KOREAN_COLORS.PRIMARY_CYAN) // "#00ffff"
  */
 export function hexColorToCSS(color: number): string {
-  return `#${color.toString(16).padStart(6, "0")}`;
+  return `#${toHex(color)}`;
 }
 
 /**

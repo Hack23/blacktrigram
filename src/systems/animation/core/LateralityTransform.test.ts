@@ -25,6 +25,7 @@ import * as THREE from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   applyLaterality,
+  mirrorBoneName,
 } from "./LateralityTransform";
 
 /**
@@ -345,5 +346,21 @@ describe("laterality fidelity (black-belt regressions)", () => {
     expect(once.name).toBe("stack_check_left");
     expect(twice.name).toBe("stack_check_left");
     expect(twice.koreanName).not.toContain("(왼발) (왼발)");
+  });
+});
+
+describe("LateralityTransform mirrorBoneName prefixes", () => {
+  it("mirrors left_/right_ prefixes", () => {
+    expect(mirrorBoneName("left_hand")).toBe("right_hand");
+    expect(mirrorBoneName("right_foot")).toBe("left_foot");
+    // Suffix mirroring is checked before prefixes.
+    expect(mirrorBoneName("left_elbow_R")).toBe("left_elbow_L");
+  });
+
+  it("mirrors _L/_R suffixes and leaves neutral names unchanged", () => {
+    expect(mirrorBoneName("shoulder_L")).toBe("shoulder_R");
+    expect(mirrorBoneName("hip_R")).toBe("hip_L");
+    expect(mirrorBoneName("pelvis")).toBe("pelvis");
+    expect(mirrorBoneName("spine")).toBe("spine");
   });
 });
