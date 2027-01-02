@@ -199,9 +199,10 @@ describe("StanceTransitionEffect rendering", () => {
       color: { setHex },
       opacity: 1,
     } as unknown as THREE.MeshBasicMaterial;
-    meshEl.scale = {
-      setScalar,
-    } as unknown as THREE.Vector3;
+    Object.defineProperty(meshEl, "scale", {
+      value: { setScalar },
+      configurable: true,
+    });
 
     // Frames at t=0.06 (start), 0.12 (progress 0.6), 0.18 (progress 1).
     act(() => runFrames(0.06, 3));

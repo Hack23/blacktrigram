@@ -28,6 +28,7 @@ import {
   getPenetrationDepth,
   getViscosityForHitType,
   hashToFloat,
+  sanitizeHitIntensity,
 } from "./CombatParticleEffects3D";
 
 interface CapturedProps {
@@ -113,6 +114,16 @@ describe("CombatParticleEffects3D mapping helpers", () => {
     expect(getOrganForPosition({ x: 0, y: 0.9 })).toBe("liver");
     expect(getOrganForPosition({ x: 0, y: 0.6 })).toBe("spleen");
     expect(getOrganForPosition({ x: 0, y: 0.2 })).toBe("kidney");
+    // NaN height must not silently fall through every threshold to kidney.
+    expect(getOrganForPosition({ x: 0, y: Number.NaN })).toBe("stomach");
+  });
+
+  it("sanitizes hit intensity to a finite [0, 1] multiplier", () => {
+    expect(sanitizeHitIntensity(0.8)).toBeCloseTo(0.8, 10);
+    expect(sanitizeHitIntensity(1.5)).toBe(1);
+    expect(sanitizeHitIntensity(-2)).toBe(0);
+    expect(sanitizeHitIntensity(Number.NaN)).toBe(0);
+    expect(sanitizeHitIntensity(Number.POSITIVE_INFINITY)).toBe(0);
   });
 
   it("maps intensity to penetration depth at the exact boundaries", () => {
@@ -307,5 +318,46 @@ describe("CombatParticleEffects3D coordinator behavior", () => {
     expect(screen.getByTestId("blood-stub")).toBeInTheDocument();
     expect(screen.getByTestId("organ-stub")).toBeInTheDocument();
     expect(screen.getByTestId("audio-stub")).toBeInTheDocument();
+  });
+
+  it("collapses non-finite intensity and position instead of propagating NaN", () => {
+    render(
+      <CombatParticleEffects3D
+        hitEffects={[
+          createHit({
+            intensity: Number.NaN,
+            position: { x: Number.NaN, y: Number.NaN },
+          }),
+        ]}
+      />,
+    );
+    expect(Number.isFinite(captured.blood[0].intensity)).toBe(true);
+    expect(captured.blood[0].intensity).toBe(0);
+    expect(captured.blood[0].position).toEqual([0, 1, 0]);
+    expect(captured.audio[0].intensity).toBe(0);
+  });
+
+  it("consumes hits while disabled so re-enabling does not replay stale effects", () => {
+    const hit = createHit();
+    const { rerender } = render(
+      <CombatParticleEffects3D hitEffects={[hit]} enabled={false} />,
+    );
+    expect(screen.queryByTestId("blood-stub")).toBeNull();
+
+    // Same hit re-rendered after enabling: already consumed, no burst.
+    rerender(<CombatParticleEffects3D hitEffects={[hit]} enabled />);
+    expect(screen.getByTestId("blood-stub")).toBeInTheDocument();
+    expect(captured.blood).toHaveLength(0);
+    expect(captured.audio).toHaveLength(0);
+
+    // A fresh hit after enabling converts normally.
+    rerender(
+      <CombatParticleEffects3D
+        hitEffects={[hit, createHit({ id: "fresh" })]}
+        enabled
+      />,
+    );
+    expect(captured.blood).toHaveLength(1);
+    expect(captured.audio).toHaveLength(1);
   });
 });

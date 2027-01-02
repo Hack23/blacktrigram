@@ -42,4 +42,16 @@ describe("hexToRgbaString", () => {
     expect(hexToRgbaString(0xff6600, 0.5)).toBe("rgba(255, 102, 0, 0.5)");
     expect(hexToRgbaString(0x000000)).toBe("rgba(0, 0, 0, 1)");
   });
+
+  it("clamps alpha into [0, 1] and defaults non-finite alpha to opaque", () => {
+    expect(hexToRgbaString(0xff6600, 2)).toBe("rgba(255, 102, 0, 1)");
+    expect(hexToRgbaString(0xff6600, -0.5)).toBe("rgba(255, 102, 0, 0)");
+    expect(hexToRgbaString(0xff6600, Number.NaN)).toBe("rgba(255, 102, 0, 1)");
+  });
+
+  it("sanitizes the hex input like toHex", () => {
+    expect(hexToRgbaString(Number.NaN, 1)).toBe("rgba(0, 0, 0, 1)");
+    expect(hexToRgbaString(-1, 1)).toBe("rgba(0, 0, 0, 1)");
+    expect(hexToRgbaString(0x1ff6600, 1)).toBe("rgba(255, 102, 0, 1)");
+  });
 });

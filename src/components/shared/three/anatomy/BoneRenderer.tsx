@@ -34,6 +34,14 @@ import Foot3D from "./Foot3D";
 import Hand3D from "./Hand3D";
 
 /**
+ * Default eye-tracking target when no opponent position is supplied.
+ * Module-level (not `new THREE.Vector3(...)` inline) so Face3D's
+ * eye-direction memo is not invalidated by a fresh vector on every render.
+ * Face3D only reads the coordinates, so sharing one instance is safe.
+ */
+const DEFAULT_OPPONENT_POSITION = new THREE.Vector3(5, 2, 0);
+
+/**
  * Props for BoneRenderer component
  *
  * @category Component Props
@@ -488,7 +496,7 @@ const SingleBone: React.FC<{
         <Face3D
           expression={facialExpression}
           damage={facialDamage ?? DEFAULT_FACIAL_DAMAGE}
-          opponentPosition={opponentPosition ?? new THREE.Vector3(5, 2, 0)}
+          opponentPosition={opponentPosition ?? DEFAULT_OPPONENT_POSITION}
           headRotation={bone.rotation.clone()}
           enableEyeTracking={enableEyeTracking}
           enableDamageVisuals={true}

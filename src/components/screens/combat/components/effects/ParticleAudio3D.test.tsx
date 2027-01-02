@@ -11,6 +11,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ParticleAudio3D,
+  getParticleAudioVolume,
   type ParticleAudioTrigger,
   type ParticleEffectType,
 } from "./ParticleAudio3D";
@@ -58,14 +59,14 @@ describe("ParticleAudio3D", () => {
         onTriggerProcessed={onTriggerProcessed}
       />,
     );
-    expect(audioState.playSFX).toHaveBeenCalledWith("block_break");
+    expect(audioState.playSFX).toHaveBeenCalledWith("block_break", 0.85);
     expect(onTriggerProcessed).toHaveBeenCalledWith(1);
   });
 
   it("selects the last variant when Math.random nears 1", () => {
     vi.mocked(Math.random).mockReturnValue(0.999);
     render(<ParticleAudio3D triggers={[trigger("arterial", 2)]} />);
-    expect(audioState.playSFX).toHaveBeenCalledWith("ki_release_4");
+    expect(audioState.playSFX).toHaveBeenCalledWith("ki_release_4", 0.85);
   });
 
   it("plays nothing while disabled or uninitialized, but still renders", () => {
@@ -122,8 +123,8 @@ describe("ParticleAudio3D", () => {
       />,
     );
     expect(audioState.playSFX).toHaveBeenCalledTimes(2);
-    expect(audioState.playSFX).toHaveBeenNthCalledWith(1, "block_break");
-    expect(audioState.playSFX).toHaveBeenNthCalledWith(2, "hit_flesh");
+    expect(audioState.playSFX).toHaveBeenNthCalledWith(1, "block_break", 0.85);
+    expect(audioState.playSFX).toHaveBeenNthCalledWith(2, "hit_flesh", 0.85);
   });
 
   it("plays again for the same type after the debounce window", () => {
@@ -135,7 +136,7 @@ describe("ParticleAudio3D", () => {
     nowMs += 150;
     rerender(<ParticleAudio3D triggers={[trigger("nerve", 31)]} />);
     expect(audioState.playSFX).toHaveBeenCalledTimes(2);
-    expect(audioState.playSFX).toHaveBeenLastCalledWith("energy_pulse");
+    expect(audioState.playSFX).toHaveBeenLastCalledWith("energy_pulse", 0.85);
   });
 
   it("ignores already-processed timestamps on re-render", () => {
@@ -184,5 +185,50 @@ describe("ParticleAudio3D", () => {
     expect(onTriggerProcessed).toHaveBeenCalledTimes(1005);
     // Only the first trigger per type within the same instant actually plays.
     expect(audioState.playSFX.mock.calls.length).toBeLessThanOrEqual(5);
+  });
+
+  it("scales playback volume from trigger intensity (clamped, floored)", () => {
+    expect(getParticleAudioVolume(0)).toBeCloseTo(0.25, 10);
+    expect(getParticleAudioVolume(0.5)).toBeCloseTo(0.625, 10);
+    expect(getParticleAudioVolume(1)).toBeCloseTo(1, 10);
+    expect(getParticleAudioVolume(2.5)).toBeCloseTo(1, 10);
+    expect(getParticleAudioVolume(-1)).toBeCloseTo(0.25, 10);
+    expect(getParticleAudioVolume(Number.NaN)).toBeCloseTo(0.25, 10);
+    expect(getParticleAudioVolume(Number.POSITIVE_INFINITY)).toBeCloseTo(0.25, 10);
+  });
+
+  it("passes the intensity-derived volume to playSFX", () => {
+    render(
+      <ParticleAudio3D
+        triggers={[{ effectType: "bone", intensity: 0, timestamp: 70 }]}
+      />,
+    );
+    expect(audioState.playSFX).toHaveBeenCalledWith("block_break", 0.25);
+  });
+
+  it("plays the first trigger even when the clock is near zero", () => {
+    nowMs = 10;
+    render(<ParticleAudio3D triggers={[trigger("bone", 80)]} />);
+    expect(audioState.playSFX).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns (not unhandled rejection) when playSFX rejects asynchronously", async () => {
+    audioState.playSFX.mockImplementationOnce(() =>
+      Promise.reject(new Error("device gone")),
+    );
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onTriggerProcessed = vi.fn();
+    render(
+      <ParticleAudio3D
+        triggers={[trigger("bone", 90)]}
+        onTriggerProcessed={onTriggerProcessed}
+      />,
+    );
+    await vi.waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(warn).toHaveBeenCalledWith(
+      "Failed to play particle audio: block_break",
+      expect.any(Error),
+    );
+    expect(onTriggerProcessed).toHaveBeenCalledWith(90);
   });
 });

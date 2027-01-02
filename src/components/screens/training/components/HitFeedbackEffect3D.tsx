@@ -143,6 +143,9 @@ const ImpactParticles: React.FC<{
 
   useFrame((_, delta) => {
     if (!pointsRef.current || !velocitiesRef.current) return;
+    // A NaN/negative delta (clock hiccup) would permanently poison every
+    // particle position with NaN.
+    if (!Number.isFinite(delta) || delta <= 0) return;
 
     const attr = pointsRef.current.geometry.attributes.position;
     const array = attr.array as Float32Array;
@@ -328,7 +331,11 @@ export const HitFeedbackEffect3D: React.FC<HitFeedbackEffect3DProps> = ({
   }, [onComplete]);
 
   useEffect(() => {
-    if (visible && showEffect) {
+    // The completion timer must run while this effect instance is alive,
+    // even if the parent temporarily hides it: previously `visible` gated
+    // the timer, so hiding after mount cancelled completion forever and
+    // the (still-rendered) effect animated indefinitely.
+    if (showEffect) {
       timeoutRef.current = setTimeout(handleComplete, duration);
     }
 
@@ -337,9 +344,11 @@ export const HitFeedbackEffect3D: React.FC<HitFeedbackEffect3DProps> = ({
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [visible, showEffect, duration, handleComplete]);
+  }, [showEffect, duration, handleComplete]);
 
-  if (!showEffect) return null;
+  // `visible` is controlled: hiding via prop must hide immediately, not
+  // only seed the initial state.
+  if (!visible || !showEffect) return null;
 
   return (
     <group name={`hit-feedback-${type}`}>

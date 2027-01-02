@@ -16,7 +16,6 @@ import {
   runFrames,
 } from "../../../../test/r3fTestHarness";
 import React, { Suspense } from "react";
-import * as THREE from "three";
 import { vi, describe, expect, it } from "vitest";
 import { createHumanoidRig } from "../../../../systems/animation";
 import { KOREAN_COLORS } from "../../../../types/constants";
@@ -320,12 +319,14 @@ describe("BoneRenderer frame sync", () => {
       const groups = container.querySelectorAll("group");
       expect(groups.length).toBeGreaterThan(0);
       groups.forEach((el) => {
-        (el as unknown as THREE.Group).rotation = {
-          set: setRotation,
-        } as unknown as THREE.Euler;
-        (el as unknown as THREE.Group).position = {
-          set: setPosition,
-        } as unknown as THREE.Vector3;
+        Object.defineProperty(el, "rotation", {
+          value: { set: setRotation },
+          configurable: true,
+        });
+        Object.defineProperty(el, "position", {
+          value: { set: setPosition },
+          configurable: true,
+        });
       });
 
       act(() => runFrames(1 / 60, 1));

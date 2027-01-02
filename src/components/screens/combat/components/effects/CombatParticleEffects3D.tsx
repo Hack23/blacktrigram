@@ -70,7 +70,8 @@ export function getViscosityForHitType(type: HitEffectType): ViscosityType | nul
 export function getOrganForPosition(
   position: { x: number; y: number } | undefined,
 ): OrganType {
-  if (!position) return "stomach";
+  // NaN y would fail every threshold below and silently land on "kidney".
+  if (!position || !Number.isFinite(position.y)) return "stomach";
   const y = position.y;
   if (y > 1.4) return "heart"; // 심장 - upper chest
   if (y > 1.1) return "stomach"; // 명치 - solar plexus
@@ -109,6 +110,17 @@ export function getAudioEffectType(type: HitEffectType): ParticleEffectType | nu
     default:
       return null;
   }
+}
+
+/**
+ * Clamp a hit intensity to a finite [0, 1] multiplier for child effects.
+ * `Math.min(1, NaN)` is NaN and `Math.min(1, -2)` is negative — both would
+ * reach particle geometry/audio as NaN or inverted sizes. Corrupt input
+ * collapses to 0 (invisible/silent) rather than propagating.
+ */
+export function sanitizeHitIntensity(intensity: number): number {
+  if (!Number.isFinite(intensity)) return 0;
+  return Math.min(1, Math.max(0, intensity));
 }
 
 /** Maximum concurrent effects to prevent performance issues */
@@ -157,11 +169,18 @@ export const CombatParticleEffects3D: React.FC<
       if (processedIds.current.has(hit.id)) continue;
       processedIds.current.add(hit.id);
 
+      // Disabled: consume the hit without queueing effects. Previously the
+      // effect ran regardless of `enabled`, so audio triggers accumulated
+      // in state while the (unmounted) audio child could not acknowledge
+      // them, then burst-played stale sounds when re-enabled.
+      if (!enabled) continue;
+
       const pos: [number, number, number] = [
-        hit.position?.x ?? 0,
-        hit.position?.y ?? 1.0,
+        Number.isFinite(hit.position?.x) ? (hit.position?.x as number) : 0,
+        Number.isFinite(hit.position?.y) ? (hit.position?.y as number) : 1.0,
         0,
       ];
+      const intensity = sanitizeHitIntensity(hit.intensity);
 
       const viscosity = getViscosityForHitType(hit.type);
       if (viscosity) {
@@ -178,7 +197,7 @@ export const CombatParticleEffects3D: React.FC<
           position: pos,
           direction: dir,
           viscosityType: viscosity,
-          intensity: Math.min(1, hit.intensity),
+          intensity,
           startTime: hit.startTime,
         });
       }
@@ -197,7 +216,7 @@ export const CombatParticleEffects3D: React.FC<
       if (audioType) {
         newAudio.push({
           effectType: audioType,
-          intensity: Math.min(1, hit.intensity),
+          intensity,
           timestamp: hit.timestamp,
         });
       }
@@ -221,7 +240,7 @@ export const CombatParticleEffects3D: React.FC<
       const arr = Array.from(processedIds.current);
       processedIds.current = new Set(arr.slice(-250));
     }
-  }, [hitEffects]);
+  }, [hitEffects, enabled]);
 
   const handleBloodComplete = useCallback((id: string) => {
     setBloodEffects((prev) => prev.filter((e) => e.id !== id));

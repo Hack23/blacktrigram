@@ -142,13 +142,28 @@ describe("VictoryAnimation3D rendering and frame driving", () => {
     const rootRotation = { y: 0, x: 0, z: 0 };
     const ringsRotation = { y: 0, x: 0, z: 0 };
     const symbolsRotation = { y: 0, x: 0, z: 0 };
-    rootGroup.rotation = rootRotation as THREE.Euler;
-    ringsGroup.rotation = ringsRotation as THREE.Euler;
-    symbolsGroup.rotation = symbolsRotation as THREE.Euler;
+    Object.defineProperty(rootGroup, "rotation", {
+      value: rootRotation,
+      configurable: true,
+    });
+    Object.defineProperty(ringsGroup, "rotation", {
+      value: ringsRotation,
+      configurable: true,
+    });
+    Object.defineProperty(symbolsGroup, "rotation", {
+      value: symbolsRotation,
+      configurable: true,
+    });
     const scaleCopy = vi.fn();
     const positionCopy = vi.fn();
-    points.scale = { copy: scaleCopy } as unknown as THREE.Vector3;
-    points.position = { copy: positionCopy } as unknown as THREE.Vector3;
+    Object.defineProperty(points, "scale", {
+      value: { copy: scaleCopy },
+      configurable: true,
+    });
+    Object.defineProperty(points, "position", {
+      value: { copy: positionCopy },
+      configurable: true,
+    });
 
     act(() => runFrames(2, 1));
 

@@ -6,10 +6,11 @@ import { KOREAN_COLORS } from "../types/constants/colors";
  * Convert hex color to RGB components
  */
 function hexToRgb(hex: number): { r: number; g: number; b: number } {
+  const sanitized = sanitizeColor(hex);
   return {
-    r: (hex >> 16) & 0xff,
-    g: (hex >> 8) & 0xff,
-    b: hex & 0xff,
+    r: (sanitized >> 16) & 0xff,
+    g: (sanitized >> 8) & 0xff,
+    b: sanitized & 0xff,
   };
 }
 
@@ -22,7 +23,10 @@ function hexToRgb(hex: number): { r: number; g: number; b: number } {
  */
 export function hexToRgbaString(hex: number, alpha: number = 1): string {
   const { r, g, b } = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  // Non-finite alpha previously produced invalid CSS ("rgba(..., NaN)");
+  // out-of-range alpha is clamped into the CSS-visible [0, 1] band.
+  const safeAlpha = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1;
+  return `rgba(${r}, ${g}, ${b}, ${safeAlpha})`;
 }
 
 /**

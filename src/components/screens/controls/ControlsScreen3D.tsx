@@ -7,7 +7,7 @@ import { useWindowSize } from "../../../hooks/useWindowSize";
 import { COMBAT_CONTROLS } from "../../../systems";
 import { FONT_FAMILY } from "@/types/constants";
 import { Z_INDEX } from "../../../types/LayoutTypes";
-import { hexToRgbaString } from "../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../utils/colorUtils";
 import { shouldUseMobileControls } from "../../../utils/deviceDetection";
 import { DEFAULT_BINDINGS } from "../../../utils/controlMapping";
 import { getLayoutConstants } from "../../../utils/responsiveLayoutHelpers";
@@ -109,11 +109,11 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
       borderGold: hexToRgbaString(theme.colors.ACCENT_GOLD, 0.6),
       borderCyan: hexToRgbaString(theme.colors.PRIMARY_CYAN, 0.5),
       borderRed: hexToRgbaString(theme.colors.KOREAN_RED, 0.8),
-      textPrimary: `#${theme.colors.TEXT_PRIMARY.toString(16).padStart(6, "0")}`,
-      textSecondary: `#${theme.colors.TEXT_SECONDARY.toString(16).padStart(6, "0")}`,
-      accentGold: `#${theme.colors.ACCENT_GOLD.toString(16).padStart(6, "0")}`,
-      accentCyan: `#${theme.colors.PRIMARY_CYAN.toString(16).padStart(6, "0")}`,
-      koreanBlack: `#${theme.colors.KOREAN_BLACK.toString(16).padStart(6, "0")}`,
+      textPrimary: hexColorToCSS(theme.colors.TEXT_PRIMARY),
+      textSecondary: hexColorToCSS(theme.colors.TEXT_SECONDARY),
+      accentGold: hexColorToCSS(theme.colors.ACCENT_GOLD),
+      accentCyan: hexColorToCSS(theme.colors.PRIMARY_CYAN),
+      koreanBlack: hexColorToCSS(theme.colors.KOREAN_BLACK),
     }),
     [theme],
   );
@@ -1393,10 +1393,7 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                 style={{
                   fontSize: isMobile ? "18px" : "22px",
                   fontWeight: "bold",
-                  color: `#${theme.colors.KOREAN_RED.toString(16).padStart(
-                    6,
-                    "0",
-                  )}`,
+                  color: hexColorToCSS(theme.colors.KOREAN_RED),
                   margin: "0 0 20px 0",
                 }}
               >
@@ -1551,10 +1548,7 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                 padding: "8px 12px",
                 fontSize: isMobile ? "11px" : "12px",
                 fontWeight: "bold",
-                color: `#${theme.colors.SECONDARY_MAGENTA.toString(16).padStart(
-                  6,
-                  "0",
-                )}`,
+                color: hexColorToCSS(theme.colors.SECONDARY_MAGENTA),
                 border: `1px solid ${colors.borderGold}`,
               }}
               data-testid="keyboard-shortcuts"

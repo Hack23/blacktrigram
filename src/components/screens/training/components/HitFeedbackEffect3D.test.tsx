@@ -162,7 +162,10 @@ describe("HitFeedbackEffect3D driven lifecycle", () => {
     expect(meshEl).not.toBeNull();
     if (!meshEl) throw new Error("ring mesh element missing");
     const scaleCopy = vi.fn();
-    meshEl.scale = { copy: scaleCopy } as unknown as THREE.Vector3;
+    Object.defineProperty(meshEl, "scale", {
+      value: { copy: scaleCopy },
+      configurable: true,
+    });
     const material = { opacity: 1 };
     meshEl.material = material as unknown as THREE.Material;
 
@@ -292,6 +295,58 @@ describe("HitFeedbackEffect3D driven lifecycle", () => {
       />,
     );
     expect(screen.getByTestId("damage-number").style.fontSize).toBe("20px");
+  });
+
+  it("hides immediately when visible flips false, and still completes once", () => {
+    vi.useFakeTimers();
+    const onComplete = vi.fn();
+    const { container, rerender } = render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        duration={1000}
+        onComplete={onComplete}
+      />,
+    );
+    expect(container.querySelector("points")).not.toBeNull();
+
+    rerender(
+      <Canvas>
+        <Suspense fallback={null}>
+          <HitFeedbackEffect
+            position={[0, 1, 0]}
+            type="success"
+            duration={1000}
+            visible={false}
+            onComplete={onComplete}
+          />
+        </Suspense>
+      </Canvas>,
+    );
+    expect(container.querySelector("points")).toBeNull();
+
+    // Completion still fires (exactly once) while hidden, so the parent
+    // can remove this effect instance instead of leaking it.
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores non-finite frame deltas instead of poisoning particle positions", () => {
+    const { container } = render3D(
+      <HitFeedbackEffect
+        position={[0, 1, 0]}
+        type="success"
+        duration={60_000}
+      />,
+    );
+    const { attr } = stubEffectSurfaces(container, 50);
+
+    act(() => runFrames(Number.NaN, 2));
+    act(() => runFrames(-1, 2));
+    expect([...attr.array].every((v) => Number.isFinite(v))).toBe(true);
+    expect(attr.needsUpdate).toBe(false);
   });
 
   it("renders nothing when initially invisible", () => {

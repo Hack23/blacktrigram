@@ -125,12 +125,24 @@ describe("DefeatAnimation3D rendering and frame driving", () => {
 
     const rootRotation = { y: 0, z: 0 };
     const spiralRotation = { y: 0, z: 0 };
-    rootGroup.rotation = rootRotation as THREE.Euler;
-    spiralGroup.rotation = spiralRotation as THREE.Euler;
+    Object.defineProperty(rootGroup, "rotation", {
+      value: rootRotation,
+      configurable: true,
+    });
+    Object.defineProperty(spiralGroup, "rotation", {
+      value: spiralRotation,
+      configurable: true,
+    });
     const scaleCopy = vi.fn();
     const positionCopy = vi.fn();
-    points.scale = { copy: scaleCopy } as unknown as THREE.Vector3;
-    points.position = { copy: positionCopy } as unknown as THREE.Vector3;
+    Object.defineProperty(points, "scale", {
+      value: { copy: scaleCopy },
+      configurable: true,
+    });
+    Object.defineProperty(points, "position", {
+      value: { copy: positionCopy },
+      configurable: true,
+    });
 
     // One frame at t=2 (harness delta 2 from t=0).
     act(() => runFrames(2, 1));

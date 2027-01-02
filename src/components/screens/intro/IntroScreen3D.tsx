@@ -18,7 +18,7 @@ import {
   getPerformanceSettings,
 } from "../../../types/constants";
 import { Z_INDEX } from "../../../types/LayoutTypes";
-import { hexToRgbaString } from "../../../utils/colorUtils";
+import { hexColorToCSS, hexToRgbaString } from "../../../utils/colorUtils";
 import { shouldUseMobileControls } from "../../../utils/deviceDetection";
 import { getArchetypeAssets } from "../../../utils/playerUtils";
 import { useKoreanTheme } from "../../shared/base/useKoreanTheme";
@@ -390,7 +390,7 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
                 lineHeight: theme.koreanTypography.lineHeight,
                 letterSpacing: theme.koreanTypography.letterSpacing,
                 wordBreak: theme.koreanTypography.wordBreak,
-                color: `#${theme.colors.ACCENT_GOLD.toString(16).padStart(6, "0")}`,
+                color: hexColorToCSS(theme.colors.ACCENT_GOLD),
                 textShadow: "0 0 10px rgba(255, 170, 0, 0.5)",
               }}
             >
@@ -400,7 +400,7 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
               style={{
                 fontSize: screenWidth < 768 ? "10px" : "11px",
                 fontFamily: theme.koreanTypography.fontFamily,
-                color: `#${theme.colors.TEXT_SECONDARY.toString(16).padStart(6, "0")}`,
+                color: hexColorToCSS(theme.colors.TEXT_SECONDARY),
               }}
             >
               한국 무술 시뮬레이터 | Korean Martial Arts Simulator
@@ -440,10 +440,7 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
             <div
               style={{
                 fontSize: screenWidth < 768 ? "16px" : "18px",
-                color: `#${theme.colors.PRIMARY_CYAN.toString(16).padStart(
-                  6,
-                  "0",
-                )}`,
+                color: hexColorToCSS(theme.colors.PRIMARY_CYAN),
                 letterSpacing: screenWidth < 768 ? "6px" : "8px",
                 textAlign: "center",
                 marginTop: screenWidth < 768 ? "8px" : "10px",
@@ -570,7 +567,7 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
             <div
               style={{
                 fontSize: `${Math.max(getKoreanFontSize("SMALL", screenWidth) - 3, 10)}px`,
-                color: `#${theme.colors.ACCENT_CYAN.toString(16).padStart(6, "0")}`,
+                color: hexColorToCSS(theme.colors.ACCENT_CYAN),
                 fontFamily: theme.koreanTypography.fontFamily,
                 fontStyle: "italic",
                 textAlign: "center",
@@ -583,7 +580,7 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
             <div
               style={{
                 fontSize: `${Math.max(getKoreanFontSize("SMALL", screenWidth) - 4, 9)}px`,
-                color: `#${theme.colors.ACCENT_BLUE.toString(16).padStart(6, "0")}`,
+                color: hexColorToCSS(theme.colors.ACCENT_BLUE),
                 textAlign: "center",
                 cursor: "pointer",
               }}
@@ -598,7 +595,7 @@ export const IntroScreen3D: React.FC<IntroScreen3DProps> = ({
             <div
               style={{
                 fontSize: `${Math.max(getKoreanFontSize("SMALL", screenWidth) - 5, 8)}px`,
-                color: `#${theme.colors.ACCENT_BLUE.toString(16).padStart(6, "0")}`,
+                color: hexColorToCSS(theme.colors.ACCENT_BLUE),
                 textAlign: "center",
                 cursor: "pointer",
               }}

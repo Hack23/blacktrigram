@@ -5,6 +5,7 @@ import {
   getEnhancedKoreanOverlayStyles,
 } from "../../../../utils/koreanThemeHelpers";
 import { getMobileKoreanFontSize } from "../../../../utils/mobileUIUtils";
+import { hexColorToCSS } from "../../../../utils/colorUtils";
 import { getSafeAreaPadding } from "../../../../utils/safeAreaUtils";
 import {
   getNeonTextShadow,
@@ -61,7 +62,7 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
   );
 
   const titleColor = useMemo(
-    () => `#${KOREAN_COLORS.ACCENT_GOLD.toString(16).padStart(6, "0")}`,
+    () => hexColorToCSS(KOREAN_COLORS.ACCENT_GOLD),
     [],
   );
 
@@ -190,10 +191,7 @@ export const MenuSectionOverlayHtml = React.memo<MenuSectionOverlayHtmlProps>(
           gap: isSmallScreen ? "4px" : "6px",
           textAlign: "center",
           fontSize: isSmallScreen ? "10px" : "12px",
-          color: `#${KOREAN_COLORS.TEXT_SECONDARY.toString(16).padStart(
-            6,
-            "0",
-          )}`,
+          color: hexColorToCSS(KOREAN_COLORS.TEXT_SECONDARY),
           fontFamily: FONT_FAMILY.KOREAN,
           marginTop: "auto",
         }}
