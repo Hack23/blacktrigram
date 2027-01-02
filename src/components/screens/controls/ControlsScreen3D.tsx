@@ -1,5 +1,6 @@
 import { Canvas } from "@react-three/fiber";
 import React, { useCallback, useLayoutEffect, useMemo } from "react";
+import { t } from "../../../localization";
 import { useAudio } from "../../../audio/AudioProvider";
 import { useWebGLContextLossHandler } from "../../../hooks/useWebGLContextLossHandler";
 import { useWindowSize } from "../../../hooks/useWindowSize";
@@ -1373,9 +1374,7 @@ export const ControlsScreen3D: React.FC<ControlsScreen3DProps> = ({
                   fontStyle: "italic",
                 }}
               >
-                💡 <strong>Tip</strong>: Keys positioned around WASD for easy
-                access without interfering with movement. Each archetype has
-                unique techniques.
+                {t("controls.tip")}
               </div>
             </div>
 

@@ -310,6 +310,9 @@ describe("ArchetypeCardGrid", () => {
 
     const grid = screen.getByTestId("archetype-card-grid");
     expect(grid).toHaveAttribute("role", "region");
-    expect(grid).toHaveAttribute("aria-label", "Archetype selection grid");
+    expect(grid).toHaveAttribute(
+      "aria-label",
+      "원형 선택 그리드 | Archetype selection grid",
+    );
   });
 });

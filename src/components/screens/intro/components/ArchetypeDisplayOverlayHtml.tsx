@@ -12,6 +12,7 @@ import {
   getSmoothTransition,
 } from "../../../../utils/visualEffects";
 import { StatBar } from "./StatBarOverlayHtml";
+import { t } from "../../../../localization";
 
 export interface ArchetypeDataShape {
   readonly id: string;
@@ -245,7 +246,7 @@ export const ArchetypeDisplayOverlayHtml: React.FC<ArchetypeDisplayOverlayHtmlPr
             >
               <button
                 onClick={handlePrevious}
-                aria-label="Previous archetype"
+                aria-label={t("intro.prevArchetypeAria")}
                 style={{
                   flex: 1,
                   height: "30px",
@@ -276,7 +277,7 @@ export const ArchetypeDisplayOverlayHtml: React.FC<ArchetypeDisplayOverlayHtmlPr
               </button>
               <button
                 onClick={handleNext}
-                aria-label="Next archetype"
+                aria-label={t("intro.nextArchetypeAria")}
                 style={{
                   flex: 1,
                   height: "30px",

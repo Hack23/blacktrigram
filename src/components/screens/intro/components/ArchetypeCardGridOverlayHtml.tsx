@@ -3,6 +3,7 @@ import { PlayerArchetype } from "../../../../types/common";
 import { FONT_FAMILY, KOREAN_COLORS } from "../../../../types/constants";
 import { hexColorToCSS, hexToRgbaString } from "../../../../utils/colorUtils";
 import { ArchetypeCard, ArchetypeCardData } from "./ArchetypeCardOverlayHtml";
+import { t } from "../../../../localization";
 
 export interface ArchetypeCardGridProps {
   readonly archetypes: readonly ArchetypeCardData[];
@@ -128,7 +129,7 @@ export const ArchetypeCardGrid: React.FC<ArchetypeCardGridProps> = React.memo(
         }}
         data-testid="archetype-card-grid"
         role="region"
-        aria-label="Archetype selection grid"
+        aria-label={t("intro.archetypeGridAria")}
       >
         {/* Header */}
         <div

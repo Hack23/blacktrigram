@@ -278,5 +278,29 @@ describe("newly localized HUD messages", () => {
       "원형을 바꾸면 도장 테마와 기술 세트가 함께 바뀝니다. | Changing the archetype swaps the dojang theme and the technique set.",
     );
   });
+
+  it("renders the intro archetype grid aria-label bilingual via t()", () => {
+    expect(t("intro.archetypeGridAria")).toBe(
+      "원형 선택 그리드 | Archetype selection grid",
+    );
+  });
+
+  it("renders the intro previous/next archetype aria-labels bilingual via t()", () => {
+    expect(t("intro.prevArchetypeAria")).toBe("이전 원형 | Previous archetype");
+    expect(t("intro.nextArchetypeAria")).toBe("다음 원형 | Next archetype");
+  });
+
+  it("renders the controls category tab aria-label bilingual via t()", () => {
+    expect(t("controls.categoryTabAria", { name: "Combat" })).toBe(
+      "제어 범주 Combat | Control category Combat",
+    );
+  });
+
+  it("renders the controls tip bilingual via t()", () => {
+    const result = t("controls.tip");
+    expect(result).toContain("팁");
+    expect(result).toContain("Tip");
+    expect(result).toContain(" | ");
+  });
 });
 

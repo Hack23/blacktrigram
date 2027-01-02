@@ -480,7 +480,7 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
                         marginBottom: "6px",
                       }}
                     >
-                      {trigram.philosophy.korean}
+                      {trigram.philosophy.korean} | {trigram.philosophy.english}
                     </div>
 
                     {/* Combat description */}
@@ -492,7 +492,7 @@ export const PhilosophyScreen3D: React.FC<PhilosophyScreen3DProps> = ({
                         fontStyle: "italic",
                       }}
                     >
-                      {trigram.combat.english}
+                      {trigram.combat.korean} | {trigram.combat.english}
                     </div>
                   </div>
                 ))}

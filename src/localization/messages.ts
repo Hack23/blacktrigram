@@ -304,6 +304,30 @@ export const HUD_MESSAGES: BilingualMap = {
     korean: "최적화 필요",
     english: "NEEDS OPTIMIZATION",
   },
+
+  // ─── Intro / menu screen ───────────────────────────────────────────
+  "intro.archetypeGridAria": {
+    korean: "원형 선택 그리드",
+    english: "Archetype selection grid",
+  },
+  "intro.prevArchetypeAria": {
+    korean: "이전 원형",
+    english: "Previous archetype",
+  },
+  "intro.nextArchetypeAria": {
+    korean: "다음 원형",
+    english: "Next archetype",
+  },
+
+  // ─── Controls screen ───────────────────────────────────────────────
+  "controls.categoryTabAria": {
+    korean: "제어 범주 {name}",
+    english: "Control category {name}",
+  },
+  "controls.tip": {
+    korean: "💡 팁: 키는 WASD 주변에 배치되어 이동을 방해하지 않고 쉽게 접근할 수 있습니다. 원형마다 고유한 기술이 있습니다.",
+    english: "💡 Tip: Keys positioned around WASD for easy access without interfering with movement. Each archetype has unique techniques.",
+  },
 } as const;
 
 /**

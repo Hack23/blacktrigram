@@ -31,6 +31,10 @@ import { DifficultyIndicator } from "@/components/screens/combat/components/hud/
 import { InputBufferDisplay } from "@/components/screens/combat/components/indicators/InputBufferDisplay";
 import { TrainingMobileSetupSheet } from "@/components/screens/training/components/hud/TrainingMobileSetupSheet";
 import { TrainingMobileHUD } from "@/components/screens/training/components/hud/TrainingMobileHUD";
+import { ArchetypeCardGrid } from "@/components/screens/intro/components/ArchetypeCardGridOverlayHtml";
+import { EnhancedArchetypeDisplay } from "@/components/screens/intro/components/EnhancedArchetypeDisplayOverlayHtml";
+import type { ArchetypeCardData } from "@/components/screens/intro/components/ArchetypeCardOverlayHtml";
+import { KOREAN_COLORS } from "@/types/constants";
 
 import {
   AttackAnimationType,
@@ -317,6 +321,79 @@ describe("Game HUD components — axe-core accessibility", () => {
     it("SplashScreen exposes an accessible start control", async () => {
       await expectAccessible(
         <SplashScreen width={1200} height={800} onStart={vi.fn()} />,
+      );
+    });
+  });
+
+  describe("Intro / archetype selection screen", () => {
+    const mockArchetypes: ArchetypeCardData[] = [
+      {
+        archetype: PlayerArchetype.MUSA,
+        id: "musa",
+        korean: "무사 (Musa)",
+        english: "Traditional Warrior",
+        description: "Path of the traditional warrior",
+        color: KOREAN_COLORS.TRIGRAM_GEON_PRIMARY,
+        textureKey: "musa",
+        stats: {
+          attackPower: 80,
+          defense: 70,
+          speed: 75,
+          technique: 85,
+        },
+        philosophy: {
+          korean: "명예와 정의의 길",
+          english: "The way of honor and justice",
+        },
+        specialAbilities: ["Sword Mastery"],
+      },
+      {
+        archetype: PlayerArchetype.AMSALJA,
+        id: "amsalja",
+        korean: "암살자 (Amsalja)",
+        english: "Shadow Assassin",
+        description: "Path of the shadow assassin",
+        color: KOREAN_COLORS.TRIGRAM_SON_PRIMARY,
+        textureKey: "amsalja",
+        stats: {
+          attackPower: 75,
+          defense: 60,
+          speed: 95,
+          technique: 90,
+        },
+        philosophy: {
+          korean: "침묵과 정확성의 도",
+          english: "The way of silence and precision",
+        },
+        specialAbilities: ["Shadow Strike"],
+      },
+    ];
+
+    it("ArchetypeCardGrid exposes an accessible archetype selection region", async () => {
+      await expectAccessible(
+        <ArchetypeCardGrid
+          archetypes={mockArchetypes}
+          selectedArchetype={PlayerArchetype.MUSA}
+          onArchetypeChange={vi.fn()}
+          onPlaySFX={vi.fn()}
+          width={900}
+          height={600}
+          isMobile={false}
+        />,
+      );
+    });
+
+    it("EnhancedArchetypeDisplay exposes an accessible archetype display", async () => {
+      await expectAccessible(
+        <EnhancedArchetypeDisplay
+          archetypes={mockArchetypes}
+          selectedIndex={0}
+          onArchetypeChange={vi.fn()}
+          onPlaySFX={vi.fn()}
+          width={900}
+          height={600}
+          isMobile={false}
+        />,
       );
     });
   });
