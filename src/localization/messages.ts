@@ -38,6 +38,10 @@ export const HUD_MESSAGES: BilingualMap = {
   "common.restart": { korean: "재시작", english: "Restart" },
   "common.returnToMenu": { korean: "메인 메뉴", english: "Main Menu" },
   "common.player": { korean: "선수", english: "Player" },
+  "common.valueOutOf": {
+    korean: "{current} / {max}",
+    english: "{current} out of {max}",
+  },
 
   // ─── Combat screen ─────────────────────────────────────────────────
   "combat.title": { korean: "전투", english: "Combat" },
@@ -68,6 +72,12 @@ export const HUD_MESSAGES: BilingualMap = {
     korean: "전투 준비도",
     english: "Combat Readiness",
   },
+  "combat.roundScore": { korean: "라운드 스코어", english: "Round score" },
+  "combat.vitalOverlayAria": {
+    korean: "급소 오버레이",
+    english: "Vital point overlay",
+  },
+  "combat.vitalTargets": { korean: "급소", english: "Targets" },
 
   // Round status flash messages
   "roundStatus.start": { korean: "라운드 시작!", english: "Round Start!" },
@@ -136,6 +146,7 @@ export const HUD_MESSAGES: BilingualMap = {
   "difficulty.aiLabel": { korean: "AI 난이도", english: "AI Difficulty" },
   "difficulty.label": { korean: "난이도", english: "Difficulty" },
   "difficulty.adjust": { korean: "난이도 조절", english: "Adjust difficulty" },
+  "difficulty.selectAria": { korean: "난이도 선택", english: "Select Difficulty" },
 
   // Input buffer
   "inputBuffer.title": { korean: "입력 대기열", english: "Input Queue" },
@@ -183,6 +194,18 @@ export const HUD_MESSAGES: BilingualMap = {
   "training.vitalPoints": { korean: "급소", english: "Vital" },
   "training.setup": { korean: "설정", english: "Setup" },
   "training.menu": { korean: "메뉴", english: "Menu" },
+  "training.setupTitle": { korean: "훈련 설정", english: "Training Setup" },
+  "training.setupCloseAria": { korean: "설정 닫기", english: "Close setup" },
+  "training.setupTabsAria": { korean: "훈련 설정 탭", english: "Setup tabs" },
+  "training.archetypeSelectAria": {
+    korean: "훈련 원형 선택",
+    english: "Training archetype",
+  },
+  "training.archetypeHint": {
+    korean: "원형을 바꾸면 도장 테마와 기술 세트가 함께 바뀝니다.",
+    english: "Changing the archetype swaps the dojang theme and the technique set.",
+  },
+  "training.audioLabel": { korean: "음량", english: "Audio" },
   "vitalPoint.regionAll": { korean: "전체", english: "All Regions" },
   "vitalPoint.regionHead": { korean: "머리", english: "Head" },
   "vitalPoint.regionTorso": { korean: "몸통", english: "Torso" },

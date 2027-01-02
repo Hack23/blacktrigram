@@ -216,7 +216,7 @@ const PlayerHUDComponent: React.FC<PlayerHUDProps> = ({
         <div data-testid={`archetype-icon-${playerId}`} style={iconStyle}>
           <img
             src={archetypeImagePath}
-            alt={`${player.name.english} archetype`}
+            alt={`${player.name.korean} | ${player.name.english} archetype`}
             style={{
               width: "100%",
               height: "100%",

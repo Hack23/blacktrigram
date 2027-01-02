@@ -83,11 +83,13 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
     <div
       data-testid={`combat-readiness-bar-${playerId}`}
       role="progressbar"
-      aria-label="전투 준비도 | Combat Readiness"
+      aria-label={t("combat.combatReadiness")}
       aria-valuenow={readiness}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuetext={`${readiness}% Combat Readiness - ${readinessLabel.english}`}
+      aria-valuetext={
+        `${readiness}% ${readinessLabel.korean} | ${readiness}% ${readinessLabel.english}`
+      }
       style={{
         width: `${barWidth}px`,
         maxWidth: "100%",
@@ -111,7 +113,7 @@ export const CombatReadinessBar: React.FC<CombatReadinessBarProps> = ({
           fontWeight: "bold",
         }}
       >
-        <span>전투 준비도 | Combat Readiness</span>
+        <span>{t("combat.combatReadiness")}</span>
         <span data-testid={`combat-readiness-value-${playerId}`}>
           {statusText}
         </span>

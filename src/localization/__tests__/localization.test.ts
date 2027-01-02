@@ -22,6 +22,22 @@ import {
 const HANGUL = /[가-힣]/;
 const LATIN = /[A-Za-z]/;
 
+/**
+ * A field is a "pure format template" when it contains `{token}` placeholders
+ * and no letters at all (only placeholders, digits, punctuation and spaces).
+ * Such fields are numeric/format patterns rather than translatable text, so
+ * the Hangul/Latin invariant does not apply to them.
+ */
+function isPureTemplate(field: string): boolean {
+  if (!field.includes("{")) {
+    return false;
+  }
+  // Strip {token} placeholders first — the token names are Latin, but they
+  // are not translatable text. What remains must have no letters at all.
+  const stripped = field.replace(/\{\w+\}/g, "");
+  return !HANGUL.test(stripped) && !LATIN.test(stripped);
+}
+
 describe("formatBilingualText", () => {
   it("joins Korean and English with a pipe by default", () => {
     expect(formatBilingualText("체력", "Health")).toBe("체력 | Health");
@@ -41,6 +57,13 @@ describe("formatBilingualText", () => {
 
   it("is exposed through the bilingual shorthand", () => {
     expect(bilingual("방어", "Defense")).toBe("방어 | Defense");
+  });
+
+  it("falls back to the pipe separator for an unknown format", () => {
+    expect(
+      // @ts-expect-error - intentionally invalid format to test the default branch
+      formatBilingualText("공격", "Attack", "invalid" as never),
+    ).toBe("공격 | Attack");
   });
 });
 
@@ -63,6 +86,14 @@ describe("interpolate", () => {
     expect(interpolate("라운드 {round} {missing}", { round: 2 })).toBe(
       "라운드 2 {missing}",
     );
+  });
+
+  it("substitutes zero and negative numeric values", () => {
+    expect(interpolate("{a} {b}", { a: 0, b: -5 })).toBe("0 -5");
+  });
+
+  it("handles an empty vars record", () => {
+    expect(interpolate("공격")).toBe("공격");
   });
 });
 
@@ -87,6 +118,13 @@ describe("t", () => {
       english: "Round 2 starting",
     });
   });
+
+  it("getMessage returns the raw pair without variables", () => {
+    expect(getMessage("combat.round")).toEqual({
+      korean: "라운드",
+      english: "Round",
+    });
+  });
 });
 
 describe("HUD_MESSAGES catalog integrity", () => {
@@ -105,9 +143,10 @@ describe("HUD_MESSAGES catalog integrity", () => {
       message.english.trim(),
       `${key}: english must not be empty`,
     ).not.toBe("");
-    expect(HANGUL.test(message.korean), `${key}: korean must contain Hangul`).toBe(
-      true,
-    );
+    expect(
+      HANGUL.test(message.korean) || isPureTemplate(message.korean),
+      `${key}: korean must contain Hangul (or be a pure format template)`,
+    ).toBe(true);
     expect(
       LATIN.test(message.english),
       `${key}: english must contain Latin letters`,
@@ -121,10 +160,11 @@ describe("HUD_MESSAGES catalog integrity", () => {
         HANGUL.test(english),
         `${key}: english field must not contain Hangul`,
       ).toBe(false);
-      // Korean fields may include numerals/symbols but must stay Hangul-led.
+      // Korean fields may include numerals/symbols but must stay Hangul-led,
+      // unless they are a pure format template (no letters at all).
       expect(
-        HANGUL.test(korean),
-        `${key}: korean field must contain Hangul`,
+        HANGUL.test(korean) || isPureTemplate(korean),
+        `${key}: korean field must contain Hangul (or be a pure template)`,
       ).toBe(true);
     }
   });
@@ -203,6 +243,40 @@ describe("newly localized HUD messages", () => {
     expect(t("audio.sfxVolume")).toBe("효과음 | SFX Volume");
     expect(t("audio.musicVolume")).toBe("음악 | Music Volume");
     expect(t("audio.muteAll")).toBe("음소거 | Mute All");
+  });
+
+  it("renders the progressbar value template with interpolation", () => {
+    expect(t("common.valueOutOf", { current: 85, max: 100 })).toBe(
+      "85 / 100 | 85 out of 100",
+    );
+  });
+
+  it("renders the difficulty selector aria-label bilingual via t()", () => {
+    expect(t("difficulty.selectAria")).toBe("난이도 선택 | Select Difficulty");
+  });
+
+  it("renders combat mobile HUD button labels bilingual via t()", () => {
+    expect(t("combat.roundScore")).toBe("라운드 스코어 | Round score");
+    expect(t("combat.vitalOverlayAria")).toBe(
+      "급소 오버레이 | Vital point overlay",
+    );
+    expect(t("combat.vitalTargets")).toBe("급소 | Targets");
+  });
+
+  it("renders the training setup sheet labels bilingual via t()", () => {
+    expect(t("training.setupTitle")).toBe("훈련 설정 | Training Setup");
+    expect(t("training.setupCloseAria")).toBe("설정 닫기 | Close setup");
+    expect(t("training.setupTabsAria")).toBe("훈련 설정 탭 | Setup tabs");
+    expect(t("training.archetypeSelectAria")).toBe(
+      "훈련 원형 선택 | Training archetype",
+    );
+    expect(t("training.audioLabel")).toBe("음량 | Audio");
+  });
+
+  it("renders the archetype hint bilingual via t()", () => {
+    expect(t("training.archetypeHint")).toBe(
+      "원형을 바꾸면 도장 테마와 기술 세트가 함께 바뀝니다. | Changing the archetype swaps the dojang theme and the technique set.",
+    );
   });
 });
 

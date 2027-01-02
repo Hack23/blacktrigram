@@ -71,25 +71,25 @@ describe("HealthBar", () => {
     it("should have readable aria-valuetext", () => {
       render(<HealthBar {...defaultProps} current={85} max={100} />);
       const bar = screen.getByTestId("health-bar-player-1");
-      expect(bar).toHaveAttribute("aria-valuetext", "85 out of 100");
+      expect(bar).toHaveAttribute("aria-valuetext", "85 / 100 | 85 out of 100");
     });
 
     it("should update ARIA attributes when health changes", () => {
       const { rerender } = render(<HealthBar {...defaultProps} current={85} max={100} />);
       const bar = screen.getByTestId("health-bar-player-1");
       expect(bar).toHaveAttribute("aria-valuenow", "85");
-      expect(bar).toHaveAttribute("aria-valuetext", "85 out of 100");
+      expect(bar).toHaveAttribute("aria-valuetext", "85 / 100 | 85 out of 100");
 
       rerender(<HealthBar {...defaultProps} current={50} max={100} />);
       expect(bar).toHaveAttribute("aria-valuenow", "50");
-      expect(bar).toHaveAttribute("aria-valuetext", "50 out of 100");
+      expect(bar).toHaveAttribute("aria-valuetext", "50 / 100 | 50 out of 100");
     });
 
     it("should handle decimal health values in ARIA attributes", () => {
       render(<HealthBar {...defaultProps} current={85.7} max={100} />);
       const bar = screen.getByTestId("health-bar-player-1");
       expect(bar).toHaveAttribute("aria-valuenow", "86");
-      expect(bar).toHaveAttribute("aria-valuetext", "86 out of 100");
+      expect(bar).toHaveAttribute("aria-valuetext", "86 / 100 | 86 out of 100");
     });
   });
 

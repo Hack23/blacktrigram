@@ -32,7 +32,7 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
       className={className}
       data-testid="difficulty-selector"
       role="radiogroup"
-      aria-label="난이도 선택 | Select Difficulty"
+      aria-label={t("difficulty.selectAria")}
       style={{
         display: "inline-flex",
         alignItems: "center",

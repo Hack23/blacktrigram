@@ -60,8 +60,6 @@ function labelFromMessage(
   };
 }
 
-
-
 /**
  * Props for VitalPointOverlayControlsPure component
  */

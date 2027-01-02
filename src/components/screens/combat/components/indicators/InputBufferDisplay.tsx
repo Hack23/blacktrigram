@@ -87,7 +87,7 @@ export const InputBufferDisplay: React.FC<InputBufferDisplayProps> = ({
         data-testid="input-buffer-display"
         role="log"
         aria-live="polite"
-        aria-label="Input queue"
+        aria-label={t("inputBuffer.title")}
         style={{
           position: "absolute",
           top,

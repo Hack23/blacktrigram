@@ -217,10 +217,10 @@ describe("AnatomyControlsOverlayHtml", () => {
       />
     );
 
-    const skeletonButton = screen.getByLabelText("Toggle Skeleton layer");
-    const nervesButton = screen.getByLabelText("Toggle Nerves layer");
-    const vascularButton = screen.getByLabelText("Toggle Vascular layer");
-    const surfaceButton = screen.getByLabelText("Toggle Surface layer");
+    const skeletonButton = screen.getByLabelText("골격 토글 | Toggle Skeleton layer");
+    const nervesButton = screen.getByLabelText("신경 토글 | Toggle Nerves layer");
+    const vascularButton = screen.getByLabelText("혈관 토글 | Toggle Vascular layer");
+    const surfaceButton = screen.getByLabelText("표면 토글 | Toggle Surface layer");
 
     expect(skeletonButton).toBeInTheDocument();
     expect(nervesButton).toBeInTheDocument();
@@ -259,12 +259,12 @@ describe("AnatomyControlsOverlayHtml", () => {
       />
     );
 
-    fireEvent.change(screen.getByLabelText("Anatomy opacity"), {
+    fireEvent.change(screen.getByLabelText("불투명도 조절 | Anatomy opacity"), {
       target: { value: "0.85" },
     });
     expect(onOpacityChange).toHaveBeenCalledWith(0.85);
-    fireEvent.click(screen.getByLabelText("Show all anatomy layers"));
-    fireEvent.click(screen.getByLabelText("Hide all anatomy layers"));
+    fireEvent.click(screen.getByLabelText("모든 해부 레이어 표시 | Show all anatomy layers"));
+    fireEvent.click(screen.getByLabelText("모든 해부 레이어 숨김 | Hide all anatomy layers"));
     expect(onShowAll).toHaveBeenCalledOnce();
     expect(onHideAll).toHaveBeenCalledOnce();
   });

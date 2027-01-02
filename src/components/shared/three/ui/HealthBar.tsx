@@ -85,7 +85,9 @@ export const HealthBar: React.FC<HealthBarProps> = React.memo(({
       aria-valuenow={Math.ceil(current)}
       aria-valuemin={0}
       aria-valuemax={max}
-      aria-valuetext={`${Math.ceil(current)} out of ${max}`}
+      aria-valuetext={
+        t("common.valueOutOf", { current: Math.ceil(current), max })
+      }
       className="hud-animated"
       style={{
         width: `${layout.barWidth}px`,

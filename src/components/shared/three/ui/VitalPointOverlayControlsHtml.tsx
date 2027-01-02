@@ -649,7 +649,7 @@ export const VitalPointOverlayControlsHtml: React.FC<
                     }}
                     data-testid="show-labels-checkbox"
                   />
-                  <span style={{ fontSize }}>라벨 표시 | Show Labels</span>
+                  <span style={{ fontSize }}>{t("vitalPoint.showLabels")}</span>
                 </label>
                 <label
                   style={{
@@ -670,7 +670,7 @@ export const VitalPointOverlayControlsHtml: React.FC<
                     }}
                     data-testid="animated-checkbox"
                   />
-                  <span style={{ fontSize }}>애니메이션 | Animations</span>
+                  <span style={{ fontSize }}>{t("vitalPoint.animations")}</span>
                 </label>
               </div>
             </div>

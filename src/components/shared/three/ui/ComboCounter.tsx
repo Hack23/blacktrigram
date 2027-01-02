@@ -119,6 +119,7 @@ export const ComboCounter: React.FC<ComboCounterProps> = ({
   const position3D: [number, number, number] = useMemo(() => {
     return [0, 4.5, 0];
   }, []);
+  const comboLabel = useMemo(() => getMessage("combat.combo"), []);
 
   useEffect(() => {
     if (combo > prevCombo) {
@@ -231,7 +232,7 @@ export const ComboCounter: React.FC<ComboCounterProps> = ({
             marginTop: "4px",
           }}
         >
-          {getMessage("combat.combo").korean}
+          {comboLabel.korean}
         </div>
 
         {/* English text */}
@@ -244,7 +245,7 @@ export const ComboCounter: React.FC<ComboCounterProps> = ({
             textShadow: "2px 2px 4px rgba(0, 0, 0, 0.8)",
           }}
         >
-          {combo} {getMessage("combat.combo").english}
+          {combo} {comboLabel.english}
         </div>
 
         {/* Milestone indicator */}

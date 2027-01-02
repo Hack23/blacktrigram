@@ -77,7 +77,7 @@ describe("TrainingMobileSetupSheet", () => {
       render(<TrainingMobileSetupSheet {...defaultProps} />);
 
       const dialog = screen.getByRole("dialog", {
-        name: "훈련 설정 | Training setup",
+        name: "훈련 설정 | Training Setup",
       });
       expect(dialog).toHaveAttribute("aria-modal", "true");
       expect(screen.getByTestId("training-mobile-setup-sheet")).toBe(dialog);
@@ -270,7 +270,9 @@ describe("TrainingMobileSetupSheet", () => {
       render(<TrainingMobileSetupSheet {...defaultProps} tab="anatomy" />);
 
       expect(screen.getByTestId("anatomy-controls-html")).toBeInTheDocument();
-      expect(screen.getByLabelText("Anatomy opacity")).toBeInTheDocument();
+      expect(
+        screen.getByLabelText("불투명도 조절 | Anatomy opacity"),
+      ).toBeInTheDocument();
     });
 
     it("clamps the anatomy panel width to the sheet", () => {
