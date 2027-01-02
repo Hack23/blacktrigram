@@ -762,12 +762,17 @@ src/components/shared/three/scene/BackgroundScene3D.tsx
 src/components/shared/three/scene/CombatArena3D.test.tsx
 src/components/shared/three/scene/CombatArena3D.tsx
 src/components/shared/three/scene/KoreanSignage3D.tsx
+src/components/shared/three/scene/rooftop/ArchetypeProps3D.tsx
 src/components/shared/three/scene/rooftop/RooftopDojang3D.tsx
 src/components/shared/three/scene/rooftop/SkyTraffic3D.tsx
 src/components/shared/three/scene/rooftop/TrigramFloor3D.tsx
 src/components/shared/three/scene/rooftop/archetypeDojangThemes.test.ts
 src/components/shared/three/scene/rooftop/archetypeDojangThemes.ts
+src/components/shared/three/scene/rooftop/archetypePropsGeometry.test.ts
+src/components/shared/three/scene/rooftop/archetypePropsGeometry.ts
 src/components/shared/three/scene/rooftop/arenaQuality.ts
+src/components/shared/three/scene/rooftop/arenaSurfaceTextures.test.ts
+src/components/shared/three/scene/rooftop/arenaSurfaceTextures.ts
 src/components/shared/three/scene/rooftop/dojangArchitecture.ts
 src/components/shared/three/scene/rooftop/neonSignTexture.test.ts
 src/components/shared/three/scene/rooftop/neonSignTexture.ts
@@ -1263,6 +1268,7 @@ src/utils/deviceDetection.test.ts
 src/utils/deviceDetection.ts
 src/utils/fabricTextures.test.ts
 src/utils/fabricTextures.ts
+src/utils/fabricTexturesPartialThreeMock.test.ts
 src/utils/hapticFeedback.test.ts
 src/utils/hapticFeedback.ts
 src/utils/haptics.test.ts
